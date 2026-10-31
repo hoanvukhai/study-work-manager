@@ -5,9 +5,10 @@ import { KnowledgeModule } from '../knowledge/knowledge.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { RecurrenceModule } from '../recurrence/recurrence.module';
 import { LoopCoreModule } from '../loop/loop-core.module';
+import { AttachmentsModule } from '../attachments/attachments.module';
 
 @Module({
-  imports: [KnowledgeModule, NotificationsModule, RecurrenceModule, LoopCoreModule],
+  imports: [KnowledgeModule, NotificationsModule, RecurrenceModule, LoopCoreModule, AttachmentsModule],
   controllers: [ObjectsController],
   providers: [ObjectsService],
   exports: [ObjectsService],

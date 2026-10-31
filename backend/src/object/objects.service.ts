@@ -8,6 +8,7 @@ import { KnowledgeService } from '../knowledge/knowledge.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RecurrenceService } from '../recurrence/recurrence.service';
 import { ReflectionContextService } from '../loop/reflection-context.service';
+import { AttachmentsService } from '../attachments/attachments.service';
 import { ObjectLifecycle, ObjectType, TaskStatus, Priority, RelationType, ReflectPref } from '@prisma/client';
 
 /** Giới hạn cứng số mục trả về một lần (chống truy vấn quá nặng). */
@@ -32,6 +33,7 @@ export class ObjectsService {
     private readonly notifications: NotificationsService,
     private readonly recurrence: RecurrenceService,
     private readonly reflectionCtx: ReflectionContextService,
+    private readonly attachments: AttachmentsService,
   ) {}
 
   /**
@@ -356,7 +358,9 @@ export class ObjectsService {
     if (existing.lifecycle !== ObjectLifecycle.TRASH) {
       throw new BadRequestException('Chỉ có thể xoá vĩnh viễn mục đang nằm trong Thùng rác');
     }
+    const fileKeys = await this.attachments.keysOfObjects({ objectIds: [id] });
     await this.prisma.object.delete({ where: { id } });
+    await this.attachments.removeFiles(fileKeys); // tệp đính kèm xoá sau khi CSDL đã commit
     return { message: 'Đã xoá mục thành công' };
   }
 
@@ -499,12 +503,14 @@ export class ObjectsService {
   }
 
   async emptyTrash(userId: string) {
+    const fileKeys = await this.attachments.keysOfObjects({ trashedOf: userId });
     const { count } = await this.prisma.object.deleteMany({
       where: {
         userId,
         lifecycle: ObjectLifecycle.TRASH,
       },
     });
+    await this.attachments.removeFiles(fileKeys);
     return { message: `Đã dọn sạch ${count} mục trong Thùng rác`, count };
   }
 }

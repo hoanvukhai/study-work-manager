@@ -7,5 +7,6 @@ import { LoopCoreModule } from '../loop/loop-core.module';
   imports: [LoopCoreModule],
   controllers: [ReportsController],
   providers: [ReportsService],
+  exports: [ReportsService],
 })
 export class ReportsModule {}

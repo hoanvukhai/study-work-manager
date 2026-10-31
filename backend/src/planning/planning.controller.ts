@@ -1,5 +1,5 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
-import { QuickAddDto } from './quick-add.dto';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query, UseGuards } from '@nestjs/common';
+import { AcceptBlocksDto, QuickAddDto, ScheduleQueryDto } from './quick-add.dto';
 import { PlanningService } from './planning.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -18,6 +18,16 @@ export class PlanningController {
   @Post('quick-add')
   quickAdd(@CurrentUser('id') userId: string, @Body() dto: QuickAddDto) {
     return this.planningService.quickAdd(userId, dto.text);
+  }
+
+  @Get('schedule-suggestions')
+  scheduleSuggestions(@CurrentUser('id') userId: string, @Query() q: ScheduleQueryDto) {
+    return this.planningService.scheduleSuggestions(userId, q);
+  }
+
+  @Post('schedule-suggestions/accept')
+  acceptBlocks(@CurrentUser('id') userId: string, @Body() dto: AcceptBlocksDto) {
+    return this.planningService.acceptBlocks(userId, dto.blocks);
   }
 
   @Get('overview')

@@ -32,6 +32,8 @@ export function makeApi(app: INestApplication) {
   }
 
   const post = (t: string, url: string, body: object = {}) => http.post(`/api/v1${url}`).set(auth(t)).send(body);
+  /** Tải tệp (multipart): không gửi JSON. */
+  const up = (t: string, url: string) => http.post(`/api/v1${url}`).set(auth(t));
   const patch = (t: string, url: string, body: object = {}) => http.patch(`/api/v1${url}`).set(auth(t)).send(body);
   const get = (t: string, url: string) => http.get(`/api/v1${url}`).set(auth(t));
 
@@ -44,5 +46,5 @@ export function makeApi(app: INestApplication) {
   const doneTask = (t: string, title: string, extra: Record<string, unknown> = {}) =>
     create(t, { type: 'TASK', title, status: 'DONE', reflectPref: 'ALWAYS', ...extra });
 
-  return { http, auth, newUser, post, patch, get, create, note, space, doneTask };
+  return { http, auth, newUser, post, up, patch, get, create, note, space, doneTask };
 }

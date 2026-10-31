@@ -19,6 +19,11 @@ import { CalendarModule } from './calendar/calendar.module';
 import { ReportsModule } from './reports/reports.module';
 import { AccountModule } from './account/account.module';
 import { LoopModule } from './loop/loop.module';
+import { ImportModule } from './import/import.module';
+import { AttachmentsModule } from './attachments/attachments.module';
+import { AiModule } from './ai/ai.module';
+import { PushModule } from './push/push.module';
+import { ShareModule } from './share/share.module';
 
 @Module({
   imports: [
@@ -42,6 +47,11 @@ import { LoopModule } from './loop/loop.module';
     ReportsModule,
     AccountModule,
     LoopModule,
+    ImportModule,
+    AttachmentsModule,
+    AiModule,
+    PushModule,
+    ShareModule,
   ],
   controllers: [],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

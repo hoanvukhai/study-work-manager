@@ -1,10 +1,11 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { ObjectLifecycle, ObjectType, RelationType, TaskStatus } from '@prisma/client';
+import { ObjectLifecycle, ObjectType, Priority, RelationType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildOverview, PlanOverview, PlanTask } from './scoring';
 import { ObjectsService } from '../object/objects.service';
 import { CreateObjectDto } from '../object/dto/create-object.dto';
 import { parseQuickAdd } from './quick-add';
+import { planBlocks } from './schedule';
 
 @Injectable()
 export class PlanningService {
@@ -91,5 +92,80 @@ export class PlanningService {
     }));
 
     return buildOverview(planTasks, now);
+  }
+
+  /**
+   * B4: gợi ý khung giờ làm cho các việc có ước lượng (chưa xong, không bị chặn, chưa có khối giờ).
+   * Thứ tự: hạn chót gần trước, rồi ưu tiên cao trước.
+   */
+  async scheduleSuggestions(userId: string, opts: { days?: number; dayStart?: string; dayEnd?: string } = {}, now: Date = new Date()) {
+    const days = opts.days ?? 7;
+    const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+    const dayStartMin = toMin(opts.dayStart ?? '08:00');
+    const dayEndMin = toMin(opts.dayEnd ?? '22:00');
+    if (dayEndMin - dayStartMin < 25) throw new BadRequestException('Khoảng giờ làm việc quá ngắn');
+    const horizon = new Date(now.getTime() + (days + 1) * 24 * 3600 * 1000);
+
+    const [tasks, events, blockedRows] = await Promise.all([
+      this.prisma.object.findMany({
+        where: { userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] }, estimatedMinutes: { not: null } },
+        select: { id: true, title: true, estimatedMinutes: true, dueDate: true, priority: true },
+      }),
+      this.prisma.object.findMany({
+        where: { userId, type: ObjectType.EVENT, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, startAt: { lte: horizon }, OR: [{ endAt: { gte: now } }, { endAt: null, startAt: { gte: new Date(now.getTime() - 3600000) } }] },
+        select: { startAt: true, endAt: true, metadata: true },
+      }),
+      this.prisma.objectRelation.findMany({
+        where: { relationType: RelationType.DEPENDS_ON, fromObject: { userId }, toObject: { status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] }, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null } },
+        select: { fromObjectId: true },
+      }),
+    ]);
+
+    const blocked = new Set(blockedRows.map((r) => r.fromObjectId));
+    const scheduled = new Set(events.map((e) => (e.metadata as { blockFor?: string } | null)?.blockFor).filter((x): x is string => !!x));
+    const rank = { URGENT: 4, HIGH: 3, MEDIUM: 2, LOW: 1 } as Record<Priority, number>;
+    const candidates = tasks
+      .filter((t) => !blocked.has(t.id) && !scheduled.has(t.id) && (t.estimatedMinutes ?? 0) > 0)
+      .sort((a, b) => (a.dueDate?.getTime() ?? Infinity) - (b.dueDate?.getTime() ?? Infinity) || (rank[b.priority ?? 'MEDIUM'] - rank[a.priority ?? 'MEDIUM']))
+      .map((t) => ({ id: t.id, title: t.title, estimatedMinutes: t.estimatedMinutes as number, dueDate: t.dueDate }));
+
+    const busy = events
+      .filter((e) => e.startAt)
+      .map((e) => ({ start: e.startAt!.getTime(), end: (e.endAt ?? new Date(e.startAt!.getTime() + 3600000)).getTime() }));
+
+    const plan = planBlocks(candidates, busy, { now, days, dayStartMin, dayEndMin });
+    const titles = new Map(candidates.map((c) => [c.id, c.title]));
+    return {
+      blocks: plan.blocks.map((b) => ({ ...b, title: titles.get(b.taskId) ?? '' })),
+      unplaced: plan.unplaced.map((u) => ({ ...u, title: titles.get(u.taskId) ?? '' })),
+    };
+  }
+
+  /** B4: nhận các khối gợi ý → tạo Sự kiện "⏱ {việc}" nối với việc, cùng Không gian. */
+  async acceptBlocks(userId: string, blocks: { taskId: string; start: string; end: string }[]) {
+    const ids = [...new Set(blocks.map((b) => b.taskId))];
+    const tasks = await this.prisma.object.findMany({
+      where: { id: { in: ids }, userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
+      select: { id: true, title: true, spaceObjects: { select: { spaceId: true } } },
+    });
+    if (tasks.length !== ids.length) throw new BadRequestException('Có việc không tồn tại hoặc không phải của bạn');
+    for (const b of blocks) {
+      if (new Date(b.end).getTime() <= new Date(b.start).getTime()) throw new BadRequestException('Giờ kết thúc phải sau giờ bắt đầu');
+    }
+    const byId = new Map(tasks.map((t) => [t.id, t]));
+    const created = await this.prisma.$transaction(async (tx) => {
+      const out: { id: string; taskId: string }[] = [];
+      for (const b of blocks) {
+        const t = byId.get(b.taskId)!;
+        const ev = await tx.object.create({
+          data: { userId, type: ObjectType.EVENT, title: `⏱ ${t.title}`.slice(0, 255), startAt: new Date(b.start), endAt: new Date(b.end), priority: Priority.MEDIUM, lifecycle: ObjectLifecycle.ACTIVE, metadata: { blockFor: t.id } },
+        });
+        if (t.spaceObjects.length) await tx.spaceObject.createMany({ data: t.spaceObjects.map((s) => ({ spaceId: s.spaceId, objectId: ev.id })) });
+        await tx.objectRelation.create({ data: { fromObjectId: ev.id, toObjectId: t.id, relationType: RelationType.RELATES_TO } });
+        out.push({ id: ev.id, taskId: t.id });
+      }
+      return out;
+    });
+    return { created };
   }
 }

@@ -65,4 +65,14 @@ export class UpdateNotificationSettingsDto {
   @IsOptional()
   @IsBoolean()
   enableReflect?: boolean;
+
+  /** Gửi bản tin sáng qua email (cần cấu hình SMTP). */
+  @IsOptional()
+  @IsBoolean()
+  emailDigest?: boolean;
+
+  /** Gửi nhắc "Đúc kết tuần" qua email. */
+  @IsOptional()
+  @IsBoolean()
+  emailWeekly?: boolean;
 }

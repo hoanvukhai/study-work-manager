@@ -6,6 +6,7 @@ import { KnowledgeService } from '../knowledge/knowledge.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RecurrenceService } from '../recurrence/recurrence.service';
 import { ReflectionContextService } from '../loop/reflection-context.service';
+import { AttachmentsService } from '../attachments/attachments.service';
 import { ObjectType, TaskStatus, Priority, ObjectLifecycle } from '@prisma/client';
 
 describe('ObjectsService (Unit Tests)', () => {
@@ -41,6 +42,7 @@ describe('ObjectsService (Unit Tests)', () => {
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: KnowledgeService, useValue: { syncMentions: jest.fn() } },
         { provide: RecurrenceService, useValue: { spawnNext: jest.fn() } },
+        { provide: AttachmentsService, useValue: { keysOfObjects: jest.fn().mockResolvedValue([]), removeFiles: jest.fn() } },
         { provide: ReflectionContextService, useValue: { promptFor: jest.fn().mockResolvedValue(null) } },
         { provide: NotificationsService, useValue: { onTaskFinished: jest.fn(), clearPendingReminders: jest.fn() } },
       ],

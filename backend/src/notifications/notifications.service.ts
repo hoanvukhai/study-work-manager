@@ -6,6 +6,8 @@ import { startOfLocalDay, toLocalDateKey } from '../common/timezone';
 import { classifyDue, describeDistance, eventEndedAt, formatVn, isInQuietHours, isWeeklyReflectTime } from './rules';
 import { startOfLocalWeek } from '../common/timezone';
 import { ReflectionContextService } from '../loop/reflection-context.service';
+import { MailService } from '../mail/mail.service';
+import { PushService, urlForNotification } from '../push/push.service';
 import { EVENT_DEFAULT_MINUTES, EVENT_REMINDER_WINDOW_HOURS, PENDING_CANDIDATE_CAP, PENDING_WINDOW_DAYS } from '../loop/constants';
 import { UpdateNotificationSettingsDto } from './dto/notifications.dto';
 
@@ -33,6 +35,8 @@ const DEFAULT_SETTINGS = {
   enableStudy: true,
   enableUnblocked: true,
   enableReflect: true,
+  emailDigest: false,
+  emailWeekly: false,
 };
 
 /** Từ ngần này thẻ đến hạn trở lên mới nhắc "đến lúc ôn" (tránh làm phiền vì 1–2 thẻ). */
@@ -57,6 +61,8 @@ export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reflectCtx: ReflectionContextService,
+    private readonly mail: MailService,
+    private readonly push: PushService,
   ) {}
 
   // ---------- API người dùng ----------
@@ -139,6 +145,10 @@ export class NotificationsService {
           data: n.data ?? {},
         },
       });
+      // B2: đẩy tới thiết bị đã đăng ký (lỗi đẩy không được làm hỏng việc tạo thông báo)
+      this.push
+        .send(n.userId, { title: n.title, body: n.message, url: urlForNotification({ objectId: n.objectId, data: n.data }), tag: n.dedupeKey })
+        .catch(() => undefined);
       return true;
     } catch (e) {
       if ((e as { code?: string }).code === 'P2002') return false;
@@ -350,16 +360,21 @@ export class NotificationsService {
         now,
       });
       if (total >= 1) {
-        created += Number(
-          await this.createOnce({
-            userId,
-            type: NOTIFICATION_TYPES.REFLECT_WEEKLY,
-            title: 'Đúc kết tuần',
-            message: `Tuần này còn ${total} mục chờ đúc kết. Dành 10 phút nhìn lại nhé.`,
-            dedupeKey: `reflect-weekly:${toLocalDateKey(startOfLocalWeek(now))}`,
-            data: { action: 'open', href: '/reports#duc-ket' },
-          }),
-        );
+        const message = `Tuần này còn ${total} mục chờ đúc kết. Dành 10 phút nhìn lại nhé.`;
+        const isNew = await this.createOnce({
+          userId,
+          type: NOTIFICATION_TYPES.REFLECT_WEEKLY,
+          title: 'Đúc kết tuần',
+          message,
+          dedupeKey: `reflect-weekly:${toLocalDateKey(startOfLocalWeek(now))}`,
+          data: { action: 'open', href: '/reports#duc-ket' },
+        });
+        created += Number(isNew);
+        if (isNew) {
+          const st = await this.prisma.notificationSettings.findUnique({ where: { userId }, select: { emailWeekly: true } });
+          const u = st?.emailWeekly ? await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } }) : null;
+          if (u) await this.sendEmail(u.email, 'Đúc kết tuần', message);
+        }
       }
     }
     return created;
@@ -373,7 +388,7 @@ export class NotificationsService {
 
     const users = await this.prisma.user.findMany({
       where: { lockedAt: null },
-      select: { id: true, notificationSettings: true },
+      select: { id: true, email: true, notificationSettings: true },
     });
 
     let created = 0;
@@ -406,16 +421,17 @@ export class NotificationsService {
         cards ? `${cards} thẻ cần ôn` : null,
       ].filter(Boolean);
 
-      created += Number(
-        await this.createOnce({
-          userId: u.id,
-          type: NOTIFICATION_TYPES.DAILY_DIGEST,
-          title: 'Bản tin buổi sáng',
-          message: `Hôm nay: ${parts.join(', ')}.`,
-          dedupeKey: `DAILY_DIGEST:${dayKey}`,
-          data: { dueToday, overdue, events, cards },
-        }),
-      );
+      const isNew = await this.createOnce({
+        userId: u.id,
+        type: NOTIFICATION_TYPES.DAILY_DIGEST,
+        title: 'Bản tin buổi sáng',
+        message: `Hôm nay: ${parts.join(', ')}.`,
+        dedupeKey: `DAILY_DIGEST:${dayKey}`,
+        data: { dueToday, overdue, events, cards },
+      });
+      created += Number(isNew);
+      // B5: email (chỉ khi người dùng bật; chưa cấu hình SMTP thì MailService chỉ ghi log). Chỉ gửi khi vừa tạo mới → không gửi trùng.
+      if (isNew && s.emailDigest) await this.sendEmail(u.email, 'Bản tin buổi sáng', `Hôm nay: ${parts.join(', ')}.`);
     }
     return created;
   }
@@ -467,6 +483,20 @@ export class NotificationsService {
         message: `Bạn có thể bắt đầu "${d.fromObject.title}" — các việc phải làm trước đã xong.`,
         dedupeKey: `UNBLOCKED:${d.fromObject.id}:${taskId}`,
       });
+    }
+  }
+
+  /** Gửi email thông báo; lỗi gửi không được làm hỏng cả đợt quét. */
+  private async sendEmail(to: string, title: string, message: string) {
+    const base = (process.env.APP_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+    try {
+      await this.mail.send({
+        to,
+        subject: `Tri Hành — ${title}`,
+        text: `${message}\n\nMở ứng dụng: ${base}\n\nMuốn tắt email này: ${base}/profile`,
+      });
+    } catch (e) {
+      this.logger.error(`Gửi email tới ${to} thất bại`, e instanceof Error ? e.stack : String(e));
     }
   }
 }
