@@ -1,6 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ObjectType, TaskStatus, ObjectLifecycle, Prisma } from '@prisma/client';
+import { ObjectsService } from '../object/objects.service';
+import { MoveCardDto } from './dto/move-card.dto';
+import { computeRank, renumber } from './rank';
 
 const spaceSelect = {
   id: true,
@@ -11,7 +14,10 @@ const spaceSelect = {
 
 @Injectable()
 export class ViewsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly objects: ObjectsService,
+  ) {}
 
   async getKanban(userId: string, spaceId?: string) {
     const where: Prisma.ObjectWhereInput = {
@@ -28,7 +34,8 @@ export class ViewsService {
 
     const tasks = await this.prisma.object.findMany({
       where,
-      orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }],
+      // Thẻ đã được kéo thả có thứ hạng riêng (tăng dần); thẻ chưa sắp xếp theo ưu tiên rồi ngày tạo, nằm sau
+      orderBy: [{ boardRank: { sort: 'asc', nulls: 'last' } }, { priority: 'desc' }, { createdAt: 'desc' }],
       include: {
         spaceObjects: {
           include: { space: { select: spaceSelect } },
@@ -239,5 +246,60 @@ export class ViewsService {
       recentSpaces,
       recentTasks,
     };
+  }
+
+  /**
+   * Kéo thả thẻ Kanban (spec/06 A7): đổi cột (qua ObjectsService.update để giữ trọn hiệu ứng khi xong việc:
+   * completedAt, việc lặp, thông báo, khung hỏi đúc kết) và đặt thứ hạng giữa hai thẻ lân cận.
+   * Phản hồi có cùng hình dạng với PATCH /objects/:id.
+   */
+  async moveCard(userId: string, dto: MoveCardDto) {
+    const card = await this.prisma.object.findFirst({
+      where: { id: dto.objectId, userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
+      select: { id: true, status: true },
+    });
+    if (!card) throw new NotFoundException('Không tìm thấy công việc');
+    if (dto.beforeId === dto.objectId || dto.afterId === dto.objectId) {
+      throw new BadRequestException('Thẻ lân cận không được là chính thẻ đang kéo');
+    }
+
+    // Đổi trạng thái trước (nếu đổi cột) — có thể kèm khung hỏi đúc kết, nhắc việc, sinh lần lặp...
+    let result: Record<string, unknown>;
+    if (card.status !== dto.status) {
+      result = (await this.objects.update(userId, card.id, { status: dto.status })) as unknown as Record<string, unknown>;
+    } else {
+      result = (await this.objects.findOne(userId, card.id)) as unknown as Record<string, unknown>;
+    }
+
+    const neighborIds = [dto.beforeId, dto.afterId].filter((x): x is string => !!x);
+    const neighbors = neighborIds.length
+      ? await this.prisma.object.findMany({
+          where: { id: { in: neighborIds }, userId, type: ObjectType.TASK, status: dto.status, deletedAt: null },
+          select: { id: true, boardRank: true },
+        })
+      : [];
+    if (neighbors.length !== neighborIds.length) {
+      throw new BadRequestException('Thẻ lân cận không nằm trong cột này');
+    }
+    const rankOf = (id?: string) => neighbors.find((n) => n.id === id)?.boardRank ?? null;
+    const unranked = neighbors.some((n) => n.boardRank === null);
+
+    let calc = computeRank(rankOf(dto.beforeId), rankOf(dto.afterId), unranked);
+    if (calc.needsRenumber) {
+      // Đánh số lại cả cột theo thứ tự hiển thị hiện tại (không tính thẻ đang kéo), rồi tính lại
+      const column = await this.prisma.object.findMany({
+        where: { userId, type: ObjectType.TASK, status: dto.status, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, id: { not: card.id } },
+        orderBy: [{ boardRank: { sort: 'asc', nulls: 'last' } }, { priority: 'desc' }, { createdAt: 'desc' }],
+        select: { id: true },
+      });
+      const ranks = renumber(column.map((c) => c.id));
+      await this.prisma.$transaction(
+        [...ranks].map(([id, boardRank]) => this.prisma.object.update({ where: { id }, data: { boardRank } })),
+      );
+      calc = computeRank(ranks.get(dto.beforeId ?? '') ?? null, ranks.get(dto.afterId ?? '') ?? null);
+    }
+
+    const updated = await this.prisma.object.update({ where: { id: card.id }, data: { boardRank: calc.rank }, select: { boardRank: true } });
+    return { ...result, boardRank: updated.boardRank };
   }
 }

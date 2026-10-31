@@ -313,4 +313,35 @@ export class ReflectionsService {
       data: { isRead: true, readAt: new Date() },
     });
   }
+
+  /** A3: nhật ký bài học dạng Markdown (theo ngày giờ VN, cũ → mới) để lưu trữ hoặc đưa vào báo cáo. */
+  async exportMarkdown(userId: string, from?: string, to?: string, now: Date = new Date()) {
+    const toKey = to ?? toLocalDateKey(now);
+    const fromKey = from ?? toLocalDateKey(new Date(now.getTime() - 30 * DAY));
+    const rows = await this.prisma.reflection.findMany({
+      where: {
+        userId,
+        kind: { not: ReflectionKind.SKIPPED },
+        createdAt: { gte: vnDayStart(fromKey), lt: new Date(vnDayStart(toKey).getTime() + DAY) },
+      },
+      orderBy: { createdAt: 'asc' },
+      take: 2000,
+      include: { object: { select: { type: true, title: true } }, note: { select: { title: true } } },
+    });
+    const dmy = (key: string) => key.split('-').reverse().join('/');
+    const NOUN: Record<string, string> = { TASK: 'việc', EVENT: 'sự kiện', REFERENCE: 'tài liệu' };
+
+    const out: string[] = [`# Nhật ký bài học (${dmy(fromKey)} – ${dmy(toKey)})`, ''];
+    let day = '';
+    for (const r of rows) {
+      const key = toLocalDateKey(r.createdAt);
+      if (key !== day) {
+        day = key;
+        out.push(`## ${dmy(key)}`, '');
+      }
+      out.push(`### Từ ${NOUN[r.object.type] ?? 'mục'}: ${r.object.title}${r.note ? ` → Ghi chú: ${r.note.title}` : ''}`, '', r.content ?? '', '');
+    }
+    if (rows.length === 0) out.push('_Không có bài học nào trong khoảng này._', '');
+    return { filename: `bai-hoc_${fromKey}_${toKey}.md`, text: out.join('\n') };
+  }
 }

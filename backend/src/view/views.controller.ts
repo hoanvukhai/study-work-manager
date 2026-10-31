@@ -1,7 +1,8 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Query, UseGuards } from '@nestjs/common';
 import { ViewsService } from './views.service';
 import { KanbanQueryDto } from './dto/kanban-query.dto';
 import { CalendarQueryDto } from './dto/calendar-query.dto';
+import { MoveCardDto } from './dto/move-card.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
@@ -16,6 +17,12 @@ export class ViewsController {
     @Query() query: KanbanQueryDto,
   ) {
     return this.viewsService.getKanban(userId, query.spaceId);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Patch('views/kanban/move')
+  moveCard(@CurrentUser('id') userId: string, @Body() dto: MoveCardDto) {
+    return this.viewsService.moveCard(userId, dto);
   }
 
   @Get('views/calendar')

@@ -1,11 +1,39 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { ObjectLifecycle, ObjectType, RelationType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildOverview, PlanOverview, PlanTask } from './scoring';
+import { ObjectsService } from '../object/objects.service';
+import { CreateObjectDto } from '../object/dto/create-object.dto';
+import { parseQuickAdd } from './quick-add';
 
 @Injectable()
 export class PlanningService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly objects: ObjectsService,
+  ) {}
+
+  /** A8: phân tích câu thường thành việc (xem trước, không lưu). */
+  async quickAddPreview(userId: string, text: string, now: Date = new Date()) {
+    const spaces = await this.prisma.space.findMany({ where: { userId, archivedAt: null }, select: { id: true, name: true }, orderBy: { createdAt: 'asc' } });
+    return parseQuickAdd(text, now, spaces);
+  }
+
+  /** A8: phân tích rồi tạo việc luôn. */
+  async quickAdd(userId: string, text: string, now: Date = new Date()) {
+    const parsed = await this.quickAddPreview(userId, text, now);
+    if (!parsed.title) throw new BadRequestException('Hãy nhập tên việc (ngoài ngày, giờ, ưu tiên…)');
+    const dto = {
+      type: ObjectType.TASK,
+      title: parsed.title,
+      ...(parsed.dueDate && { dueDate: parsed.dueDate }),
+      ...(parsed.priority && { priority: parsed.priority }),
+      ...(parsed.estimatedMinutes && { estimatedMinutes: parsed.estimatedMinutes }),
+      ...(parsed.spaceId && { spaceId: parsed.spaceId }),
+    } as CreateObjectDto;
+    const created = await this.objects.create(userId, dto);
+    return { ...created, parsed };
+  }
 
   /** Gợi ý "Hôm nay làm gì?", việc đang bị chặn và mức tải 7 ngày tới của người dùng. */
   async getOverview(userId: string, now: Date = new Date()): Promise<PlanOverview> {

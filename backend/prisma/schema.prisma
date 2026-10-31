@@ -146,6 +146,8 @@ model Object {
   completedAt       DateTime?       @map("completed_at") @db.Timestamptz
   estimatedMinutes  Int?            @map("estimated_minutes")
   reflectPref       ReflectPref     @default(AUTO) @map("reflect_pref")
+  // Thứ tự trong cột Kanban (số thực để chèn giữa hai thẻ); null = chưa sắp
+  boardRank         Float?          @map("board_rank")
   metadata          Json            @default("{}")
   archivedAt        DateTime?       @map("archived_at") @db.Timestamptz
   deletedAt         DateTime?       @map("deleted_at") @db.Timestamptz
@@ -166,6 +168,7 @@ model Object {
   @@index([userId, type])
   @@index([userId, dueDate])
   @@index([userId, startAt])
+  @@index([userId, status, boardRank])
   @@map("objects")
 }
 

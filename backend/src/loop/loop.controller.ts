@@ -1,11 +1,21 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ReflectionsService } from './reflections.service';
 import { SpawnService } from './spawn.service';
 import { LoopQueryService } from './loop-query.service';
-import { BadgesQueryDto, CreateReflectionDto, PaginationDto, ReflectionHistoryQueryDto, SpawnDto } from './dto/loop.dto';
+import {
+  BadgesQueryDto,
+  CreateReflectionDto,
+  ExportQueryDto,
+  LibraryQueryDto,
+  PaginationDto,
+  ReflectionHistoryQueryDto,
+  SpawnBatchDto,
+  SpawnDto,
+} from './dto/loop.dto';
 
 @ApiTags('Vòng Tri–Hành')
 @Controller('loop')
@@ -39,6 +49,13 @@ export class LoopController {
     return this.reflections.pending(userId, q.limit ?? 20, q.offset ?? 0);
   }
 
+  @Get('reflections/export')
+  async exportMarkdown(@CurrentUser('id') userId: string, @Query() q: ExportQueryDto, @Res({ passthrough: true }) res: Response) {
+    const { filename, text } = await this.reflections.exportMarkdown(userId, q.from, q.to);
+    res.set({ 'Content-Type': 'text/markdown; charset=utf-8', 'Content-Disposition': `attachment; filename="${filename}"` });
+    return text;
+  }
+
   @Get('reflections')
   history(@CurrentUser('id') userId: string, @Query() q: ReflectionHistoryQueryDto) {
     return this.reflections.list(userId, q);
@@ -47,6 +64,17 @@ export class LoopController {
   @Post('spawn')
   spawn(@CurrentUser('id') userId: string, @Body() dto: SpawnDto) {
     return this.spawnService.spawn(userId, dto);
+  }
+
+  // Khai báo trước/độc lập với 'spawn' để không bị nhầm đường dẫn
+  @Post('spawn/batch')
+  spawnBatch(@CurrentUser('id') userId: string, @Body() dto: SpawnBatchDto) {
+    return this.spawnService.spawnBatch(userId, dto);
+  }
+
+  @Get('library')
+  library(@CurrentUser('id') userId: string, @Query() q: LibraryQueryDto) {
+    return this.query.library(userId, q);
   }
 
   @Get('badges')

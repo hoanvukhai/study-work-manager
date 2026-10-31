@@ -153,4 +153,15 @@ export class RelationsService {
     await this.prisma.objectRelation.delete({ where: { id } });
     return { message: 'Đã xoá liên kết thành công' };
   }
+
+  /** A4: sửa nhãn "vì sao nối" của một liên kết (chỉ chủ của mục nguồn). */
+  async updateLabel(userId: string, id: string, label: string | null | undefined) {
+    const rel = await this.prisma.objectRelation.findFirst({ where: { id, fromObject: { userId } }, select: { id: true } });
+    if (!rel) throw new NotFoundException('Không tìm thấy liên kết');
+    return this.prisma.objectRelation.update({
+      where: { id },
+      data: { label: label?.trim() || null },
+      include: { fromObject: { select: objectSelect }, toObject: { select: objectSelect } },
+    });
+  }
 }

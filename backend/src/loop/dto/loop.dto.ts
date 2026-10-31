@@ -2,6 +2,8 @@ import { ReflectionKind, ReflectionSource, ReflectPref, Priority } from '@prisma
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
+  ValidateNested,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -152,6 +154,90 @@ export class SpawnDto {
   @ArrayMaxSize(20)
   @IsUUID('4', { each: true, message: 'Mã Không gian không hợp lệ' })
   spaceIds?: string[] | null;
+}
+
+export class SpawnBatchItemDto {
+  @IsString()
+  @MaxLength(5000, { message: 'Đoạn trích quá dài' })
+  excerpt: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255, { message: 'Tiêu đề tối đa 255 ký tự' })
+  title?: string;
+}
+
+export class SpawnBatchDto {
+  @IsUUID('4', { message: 'Mã mục nguồn không hợp lệ' })
+  sourceId: string;
+
+  @IsArray()
+  @ArrayMinSize(1, { message: 'Chọn ít nhất một dòng' })
+  @ArrayMaxSize(20, { message: 'Tối đa 20 dòng một lần' })
+  @ValidateNested({ each: true })
+  @Type(() => SpawnBatchItemDto)
+  items: SpawnBatchItemDto[];
+
+  @IsOptional()
+  @IsDateString({}, { message: 'Hạn chót không hợp lệ' })
+  dueDate?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsUUID('4', { each: true, message: 'Mã Không gian không hợp lệ' })
+  spaceIds?: string[] | null;
+
+  /** Dòng sau phụ thuộc dòng trước (DEPENDS_ON). */
+  @IsOptional()
+  @IsBoolean()
+  chain?: boolean;
+}
+
+export class ExportQueryDto {
+  @IsOptional()
+  @Matches(DAY_KEY, { message: 'Ngày bắt đầu phải có dạng YYYY-MM-DD' })
+  from?: string;
+
+  @IsOptional()
+  @Matches(DAY_KEY, { message: 'Ngày kết thúc phải có dạng YYYY-MM-DD' })
+  to?: string;
+}
+
+export class LibraryQueryDto {
+  @IsOptional()
+  @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
+  spaceId?: string;
+
+  @IsOptional()
+  @IsIn(['NOTE', 'REFERENCE'], { message: 'Loại phải là NOTE hoặc REFERENCE' })
+  type?: 'NOTE' | 'REFERENCE';
+
+  @IsOptional()
+  @IsIn(['lessons', 'applied', 'cards'], { message: 'Bộ lọc không hợp lệ' })
+  has?: 'lessons' | 'applied' | 'cards';
+
+  @IsOptional()
+  @IsIn(['updated', 'lessons', 'recentLesson', 'title'], { message: 'Cách sắp xếp không hợp lệ' })
+  sort?: 'updated' | 'lessons' | 'recentLesson' | 'title';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  search?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  offset?: number;
 }
 
 export class BadgesQueryDto {

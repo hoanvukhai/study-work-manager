@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ObjectLifecycle, ObjectType, Prisma, ReflectionKind, RelationType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { QUICK_REVIEW_WINDOW_DAYS, UNDO_WINDOW_MINUTES } from './constants';
+import { plainExcerpt } from './excerpt';
+import { LibraryQueryDto } from './dto/loop.dto';
 import { eventEndedAt, ReflectionContextService } from './reflection-context.service';
 
 const MIN = 60 * 1000;
@@ -215,5 +217,99 @@ export class LoopQueryService {
       if (applied.total > 0) items[noteId] = { ...items[noteId], applied };
     }
     return { items };
+  }
+
+  /**
+   * A2: Kho tri thức — Ghi chú và Tài liệu đang hoạt động kèm số liệu vòng lặp
+   * (bài học, tiến độ áp dụng, thẻ ôn). Nạp theo lô, lọc/sắp xếp/phân trang trong bộ nhớ (tối đa 1.000 mục).
+   */
+  async library(userId: string, q: LibraryQueryDto, now: Date = new Date()) {
+    const where: Prisma.ObjectWhereInput = {
+      userId,
+      lifecycle: ObjectLifecycle.ACTIVE,
+      deletedAt: null,
+      type: q.type ?? { in: [ObjectType.NOTE, ObjectType.REFERENCE] },
+      ...(q.spaceId && { spaceObjects: { some: { spaceId: q.spaceId } } }),
+      ...(q.search?.trim() && {
+        OR: [
+          { title: { contains: q.search.trim(), mode: 'insensitive' as Prisma.QueryMode } },
+          { description: { contains: q.search.trim(), mode: 'insensitive' as Prisma.QueryMode } },
+        ],
+      }),
+    };
+    const base = await this.prisma.object.findMany({
+      where,
+      orderBy: { updatedAt: 'desc' },
+      take: 1000,
+      select: {
+        id: true,
+        type: true,
+        title: true,
+        description: true,
+        updatedAt: true,
+        spaceObjects: { select: { space: { select: { id: true, name: true, icon: true } } } },
+      },
+    });
+    const ids = base.map((o) => o.id);
+
+    const [lessonGroups, spawnRows, cardTotals, cardDue] = ids.length
+      ? await Promise.all([
+          this.prisma.reflection.groupBy({
+            by: ['noteId'],
+            where: { userId, noteId: { in: ids }, kind: { not: ReflectionKind.SKIPPED } },
+            _count: { _all: true },
+            _max: { createdAt: true },
+          }),
+          this.prisma.objectRelation.findMany({
+            where: { toObjectId: { in: ids }, relationType: RelationType.SPAWNED_FROM, fromObject: { userId, ...alive } },
+            select: { toObjectId: true, fromObject: { select: { type: true, status: true, startAt: true, endAt: true } } },
+          }),
+          this.prisma.flashcard.groupBy({ by: ['objectId'], where: { userId, objectId: { in: ids } }, _count: { _all: true } }),
+          this.prisma.flashcard.groupBy({ by: ['objectId'], where: { userId, objectId: { in: ids }, dueAt: { lte: now } }, _count: { _all: true } }),
+        ])
+      : [[], [], [], []];
+
+    const lessons = new Map(lessonGroups.map((g) => [g.noteId as string, { count: g._count._all, last: g._max.createdAt }]));
+    const spawnedBy = new Map<string, SpawnedLite[]>();
+    for (const r of spawnRows) {
+      const list = spawnedBy.get(r.toObjectId) ?? [];
+      list.push(r.fromObject);
+      spawnedBy.set(r.toObjectId, list);
+    }
+    const totals = new Map(cardTotals.map((c) => [c.objectId, c._count._all]));
+    const dues = new Map(cardDue.map((c) => [c.objectId, c._count._all]));
+
+    let items = base.map((o) => {
+      const l = lessons.get(o.id);
+      const applied = appliedProgress(spawnedBy.get(o.id) ?? [], now);
+      return {
+        id: o.id,
+        type: o.type,
+        title: o.title,
+        excerpt: plainExcerpt(o.description, 200),
+        updatedAt: o.updatedAt,
+        spaces: o.spaceObjects.map((s) => s.space),
+        lessons: l?.count ?? 0,
+        lastLessonAt: l?.last ?? null,
+        applied,
+        cards: { total: totals.get(o.id) ?? 0, due: dues.get(o.id) ?? 0 },
+      };
+    });
+
+    if (q.has === 'lessons') items = items.filter((i) => i.lessons > 0);
+    if (q.has === 'applied') items = items.filter((i) => i.applied.total > 0 && i.applied.done < i.applied.total);
+    if (q.has === 'cards') items = items.filter((i) => i.cards.due > 0);
+
+    const sort = q.sort ?? 'updated';
+    items.sort((a, b) => {
+      if (sort === 'lessons') return b.lessons - a.lessons || b.updatedAt.getTime() - a.updatedAt.getTime();
+      if (sort === 'recentLesson') return (b.lastLessonAt?.getTime() ?? -1) - (a.lastLessonAt?.getTime() ?? -1);
+      if (sort === 'title') return a.title.localeCompare(b.title, 'vi');
+      return b.updatedAt.getTime() - a.updatedAt.getTime();
+    });
+
+    const offset = q.offset ?? 0;
+    const limit = q.limit ?? 30;
+    return { total: items.length, items: items.slice(offset, offset + limit) };
   }
 }
