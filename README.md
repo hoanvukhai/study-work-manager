@@ -49,6 +49,8 @@ study-work-manager/
 ├── frontend/                 # Next.js
 ├── docs/                     # 13 tài liệu phân tích & thiết kế (01–13)
 ├── plan/                     # Sổ tay làm việc: hiện trạng, quyết định, lộ trình, nhật ký
+├── spec/                     # Đặc tả hướng mới "Tri Hành" (vòng Học ⇄ Làm) — ưu tiên khi code
+├── tools/                    # gen_docs.py: sinh docs 06/07/10 từ mã nguồn và kết quả test
 ├── progress/                 # Tóm tắt tiến độ theo giai đoạn
 ├── design/  diagrams/        # Wireframe, sơ đồ draw.io
 ├── meeting/                  # Biên bản họp GVHD
@@ -61,6 +63,7 @@ study-work-manager/
 
 | Cần xem | Ở đâu |
 |---|---|
+| **Đặc tả hướng mới (vòng Tri–Hành) — ưu tiên khi code** | [spec/README.md](spec/README.md) |
 | Mục lục và liên kết 13 tài liệu | [docs/README.md](docs/README.md) |
 | Kiến trúc và lý do chọn công nghệ | [docs/04_System_Architecture.md](docs/04_System_Architecture.md) |
 | CSDL (sinh tự động từ schema) | [docs/06_Database_Design.md](docs/06_Database_Design.md) |

@@ -1,0 +1,2 @@
+# Kết quả chạy Jest dạng JSON (đầu vào của gen_docs.py), sinh lại mỗi lần
+.test-results/

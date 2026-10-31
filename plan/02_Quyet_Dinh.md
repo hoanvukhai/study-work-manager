@@ -23,10 +23,19 @@
 | QD-11 | Có Admin, nhưng Admin không xem được nội dung cá nhân | ✅ |
 | QD-12 | Thông báo: một bộ máy chung, nhiều loại, nhiều kênh | ✅ (hướng) |
 | QD-13 | AI: có, làm sau cùng, chỉ gợi ý, người dùng duyệt | ✅ (hướng) |
-| QD-14 | Cộng tác nhóm | ⬜ chưa quyết |
+| QD-14 | Cộng tác nhóm | ➡️ thay bằng QD-23 (31/10) |
 | QD-15 | Xác thực: giữ Access Token, sửa tài liệu; mật khẩu tối thiểu 8 | ✅ |
 | QD-16 | Giao diện: bộ component dùng chung + CSS Modules + TanStack Query | ✅ |
 | QD-17 | CSDL: chuyển sang migration, seed viết bằng TypeScript | ✅ |
+| QD-18 | Trục kể chính là **vòng Tri–Hành** (Làm → Đúc kết → Ôn → Làm); QD-10 giữ làm nền kỹ thuật | ✅ (31/10) — [spec/01 §7](../spec/01_Tam_Nhin_Va_Nguyen_Tac.md#7-quyết-định-thiết-kế-mới-nối-tiếp-plan02) |
+| QD-19 | Không gộp Việc và Ghi chú thành "thẻ hai mặt" | ✅ (31/10) |
+| QD-20 | Bài học ghi vào Ghi chú (mặc định ghi chú gốc); bảng `reflections` + liên kết `LEARNED_FROM` | ✅ (31/10) |
+| QD-21 | Trạng thái đúc kết lấy từ bảng `reflections`, không dùng cột cờ hay `metadata` | ✅ (31/10) |
+| QD-22 | Tên sản phẩm **Tri Hành**, giữ nguyên tên đề tài | ✅ (31/10) |
+| QD-23 | Cộng tác nhóm: có làm, xếp cuối (bậc C), không phá mô hình cá nhân | ✅ (31/10) |
+| QD-24 | Chỉ số vòng lặp chỉ đo theo hướng tích cực | ✅ (31/10) |
+
+> Từ 31/10/2026, chi tiết các quyết định QD-18…24 và toàn bộ đặc tả hướng mới nằm ở [`spec/`](../spec/README.md). Khi code, **spec/ được ưu tiên** hơn docs/.
 
 ---
 

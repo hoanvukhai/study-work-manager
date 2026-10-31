@@ -31,6 +31,8 @@ Một phần của `plan/` sẽ được dùng lại cho báo cáo:
 | [04_Kho_Y_Tuong.md](04_Kho_Y_Tuong.md) | Kho ý tưởng mở rộng (giải thích đơn giản, độ khó, ô để tự đánh giá) |
 | [05_Nhat_Ky.md](05_Nhat_Ky.md) | Nhật ký làm việc: hôm nay làm gì, gặp vấn đề gì, xử lý thế nào |
 
+> **Từ 31/10/2026:** hướng đi mới (vòng Tri–Hành) được đặc tả đầy đủ ở [`../spec/`](../spec/README.md). Khi code thì làm theo `spec/` (ưu tiên hơn `docs/`); `plan/` vẫn dùng để ghi nhật ký, quyết định, lỗi.
+
 ---
 
 ## 3. Ký hiệu dùng chung

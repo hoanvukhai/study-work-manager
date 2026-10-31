@@ -148,3 +148,11 @@
 - **Vấn đề & cách xử lý:** test sắp xếp ban đầu fail do hàm trợ giúp trong test để `...spaceObjects` ghi đè `id` của mục (bản ghi gán cũng có `id`) — sửa test, code đúng. Header đã mất mục Admin từ trước (đang tắt bằng `false &&`) → bật lại sau khi có trang.
 - **Kiểm chứng:** 22 test API Admin (gồm test **không lộ tiêu đề/nội dung/URL/tên Space** qua mọi API admin, và Admin không đọc được dữ liệu người khác qua API thường) + 10 test API Space; tổng **94 test API + 56 unit test** xanh. Chạy thật: ghim và đổi thứ tự đúng; tắt Kanban ẩn tab; trang Admin hiện danh sách + thống kê.
 - **Chưa tự kiểm bằng mắt:** nút Khoá/Mở khoá và hộp xác nhận trong `/admin`, form gửi thông báo hệ thống, hiển thị `/admin` trên điện thoại. **Chưa làm:** kéo thả để sắp xếp (đang dùng nút ↑↓), mẫu Space dùng chung, công cụ Ôn tập/Bản đồ theo Space.
+
+---
+
+### 31/10/2026 — Đổi hướng: vòng Tri–Hành + viết bộ đặc tả `spec/`
+- **Bối cảnh:** sau khi đối chiếu các đoạn chat với Gemini/Claude khác, chốt hướng mới: ba trụ không đứng riêng mà nối thành vòng **Làm → Đúc kết → Ôn → Làm** (Kolb). Tên sản phẩm **Tri Hành**, giữ nguyên tên đề tài. Cộng tác nhóm có làm nhưng xếp cuối (bậc C).
+- **Đã làm:** viết `spec/` gồm 9 tệp (tầm nhìn, dữ liệu, 8 chức năng lõi L1–L8, API, giao diện, mở rộng A/B/C, kiểm thử + khảo sát SUS, lộ trình). Ghi quyết định QD-18…24 vào `02_Quyet_Dinh.md`. Đưa bộ sinh tài liệu từ thư mục tạm vào repo (`tools/gen_docs.py`, đường dẫn tương đối) và chạy thử: docs 06/07/10 sinh ra **giống hệt** bản đã commit; 82 unit + 153 e2e vẫn xanh.
+- **Vấn đề & cách xử lý:** Jest `--outputFile` không tự tạo thư mục → ghi chú trong DoD (spec/08 §2). `print` tiếng Việt của Python lỗi trên console Windows → chạy `python -X utf8`. CSDL dev đang tắt → bật tạm để chạy e2e rồi tắt lại.
+- **Tiếp theo:** Đợt 1 (01–08/11) làm lõi L1–L8 theo `spec/08 §1`.
