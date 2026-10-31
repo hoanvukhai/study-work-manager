@@ -10,6 +10,8 @@ import NotificationSettingsCard from '@/components/notifications/NotificationSet
 import CalendarFeedCard from '@/components/notifications/CalendarFeedCard';
 import DataExportCard from '@/components/notifications/DataExportCard';
 import { resetOnboarding } from '@/components/loop/OnboardingCard';
+import PushCard from '@/components/notifications/PushCard';
+import ImportCard from '@/components/notifications/ImportCard';
 
 export default function ProfilePage() {
   const { user, updateProfile, changePassword } = useAuth();
@@ -197,6 +199,10 @@ export default function ProfilePage() {
       <CalendarFeedCard />
 
       <DataExportCard />
+
+      <PushCard />
+
+      <ImportCard />
 
       <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', background: 'var(--surface)', padding: 16 }}>
         <h3 style={{ margin: '0 0 6px', fontSize: 15 }}>Hướng dẫn làm quen</h3>

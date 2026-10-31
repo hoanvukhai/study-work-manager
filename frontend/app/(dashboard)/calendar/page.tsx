@@ -6,6 +6,7 @@ import { useObjects, useUpdateObject } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
 import { AppObject } from '@/lib/objects-api';
 import WeeklyCalendar from '@/components/views/WeeklyCalendar';
+import ScheduleSuggestions from '@/components/planning/ScheduleSuggestions';
 import CreateObjectModal from '@/components/objects/CreateObjectModal';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { Button } from '@/components/ui/Button';
@@ -98,6 +99,8 @@ export default function GlobalCalendarPage() {
           </Button>
         </div>
       </div>
+
+      <ScheduleSuggestions />
 
       {/* Calendar view */}
       {isLoading ? (

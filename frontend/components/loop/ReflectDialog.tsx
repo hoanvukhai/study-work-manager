@@ -9,6 +9,7 @@ import { useCreateReflection, useLoopInfo, useUndoReflection } from '@/hooks/use
 import { useObject, useObjects } from '@/hooks/useObjects';
 import { getObjects } from '@/lib/objects-api';
 import type { ReflectDialogState } from './ReflectionProvider';
+import { AiLessonButton } from './AiAssist';
 import styles from './Loop.module.css';
 
 const LESSON_MAX = 5000;
@@ -200,9 +201,12 @@ export default function ReflectDialog({ state, onClose }: { state: ReflectDialog
           </p>
         )}
 
-        <label className={styles.question} htmlFor="reflect-text">
-          Bạn rút ra được gì?
-        </label>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <label className={styles.question} htmlFor="reflect-text">
+            Bạn rút ra được gì?
+          </label>
+          <AiLessonButton objectId={state.objectId} current={text} onDraft={setText} />
+        </div>
         <LinkTextarea
           value={text}
           onChange={setText}

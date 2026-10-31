@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsDateString, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -43,5 +44,7 @@ export class AcceptBlocksDto {
   @ArrayMaxSize(50, { message: 'Tối đa 50 khối một lần' })
   @ValidateNested({ each: true })
   @Type(() => AcceptBlockDto)
+  // Khai báo rõ kiểu: plugin Swagger sinh đường dẫn tuyệt đối sai cho lớp lồng nhau khi build
+  @ApiProperty({ type: () => [AcceptBlockDto] })
   blocks: AcceptBlockDto[];
 }

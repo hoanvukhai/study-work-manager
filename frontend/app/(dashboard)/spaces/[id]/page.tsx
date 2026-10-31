@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSpace, useUpdateSpace, useDeleteSpace, useUpdatePlacement, useReorderSpace } from '@/hooks/useSpaces';
 import SpaceSettingsDialog, { toolEnabled } from '@/components/spaces/SpaceSettingsDialog';
+import ShareSpaceDialog from '@/components/spaces/ShareSpaceDialog';
 import {
   useObjects,
   useUpdateObject,
@@ -77,6 +78,7 @@ export default function SpaceDetailPage() {
   const [nameInput, setNameInput] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'kanban' | 'calendar'>('list');
   const [selectedDrawerObjectId, setSelectedDrawerObjectId] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
 
   // Modals state
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -415,6 +417,11 @@ export default function SpaceDetailPage() {
                 label: 'Mục tiêu, hạn chót & công cụ',
                 icon: <Settings size={14} />,
                 onClick: () => setSettingsOpen(true),
+              },
+              {
+                label: 'Chia sẻ (chỉ xem)',
+                icon: <LinkIcon size={14} />,
+                onClick: () => setShareOpen(true),
               },
               {
                 label: 'Lưu trữ Không gian',
@@ -964,6 +971,7 @@ export default function SpaceDetailPage() {
         />
       )}
 
+      {shareOpen && space && <ShareSpaceDialog spaceId={space.id} spaceName={space.name} onClose={() => setShareOpen(false)} />}
       <SpaceSettingsDialog
         space={space}
         open={settingsOpen}

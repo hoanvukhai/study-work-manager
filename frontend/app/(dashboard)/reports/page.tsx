@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, BarChart3 } from 'lucide-react';
 import { getWeeklyReport } from '@/lib/reports-api';
 import { useReflectionHistory } from '@/hooks/useLoop';
 import LoopReportCard from '@/components/loop/LoopReportCard';
+import { AiWeeklySummary } from '@/components/loop/AiAssist';
 import PendingReflectionList from '@/components/loop/PendingReflectionList';
 import MarkdownView from '@/components/knowledge/MarkdownView';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
@@ -121,6 +122,8 @@ export default function ReportsPage() {
           </div>
 
           <LoopReportCard report={data} />
+
+          <AiWeeklySummary offset={offset} />
 
           <div className={styles.panel} id="duc-ket">
             <div className={styles.panelTitle}>Đúc kết tuần</div>

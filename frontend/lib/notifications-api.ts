@@ -41,6 +41,8 @@ export interface NotificationSettings {
   enableStudy: boolean;
   enableUnblocked: boolean;
   enableReflect: boolean;
+  emailDigest: boolean;
+  emailWeekly: boolean;
 }
 
 export const getNotifications = (unreadOnly = false, limit = 50) =>

@@ -4,6 +4,7 @@ import React from 'react';
 import { useNoteCards, useSyncCards } from '@/hooks/useStudy';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
+import { AiCardsSuggest } from '@/components/loop/AiAssist';
 import styles from './Study.module.css';
 
 interface Props {
@@ -48,6 +49,7 @@ export default function NoteCards({ noteId, dirty }: Props) {
           {cards.length ? 'Đồng bộ thẻ ôn tập' : 'Tạo thẻ ôn tập'}
         </Button>
         {dirty && <span className={styles.noteCardsHint}> Hãy lưu thay đổi trước.</span>}
+        <AiCardsSuggest noteId={noteId} dirty={dirty} />
       </div>
       {cards.map((c) => (
         <div key={c.id} className={styles.noteCardItem}>

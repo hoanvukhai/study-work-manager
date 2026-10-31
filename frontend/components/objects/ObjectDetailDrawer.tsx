@@ -51,6 +51,7 @@ import MarkdownView from '@/components/knowledge/MarkdownView';
 import RecurrenceField, { RecurrenceValue } from '@/components/objects/RecurrenceField';
 import LoopSection from '@/components/loop/LoopSection';
 import SpawnDialog from '@/components/loop/SpawnDialog';
+import AttachmentsSection from '@/components/objects/AttachmentsSection';
 import mdStyles from '@/components/knowledge/Markdown.module.css';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/ui/Toast';
@@ -943,6 +944,8 @@ export default function ObjectDetailDrawer({
                 onSpawn={object.lifecycle === 'ACTIVE' ? () => setSpawnDraft({ excerpt: '' }) : undefined}
               />
             )}
+
+            <AttachmentsSection objectId={object.id} readOnly={object.lifecycle === 'TRASH'} />
 
             {/* 2-Way Cross-Linking Section (BUG-11, BUG-15) */}
             <div className={styles.section}>
