@@ -75,3 +75,7 @@ backend/prisma/migrations/*.sql.bak
 *.tsbuildinfo
 
 uploads/
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/

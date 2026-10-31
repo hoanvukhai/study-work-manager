@@ -281,3 +281,32 @@
   justify-content: space-between;
   margin-bottom: 8px;
 }
+
+/* Điện thoại: tên Không gian không bị nút chế độ xem đè; dòng mục xuống hàng để tiêu đề đọc được */
+@media (max-width: 640px) {
+  .headerBanner {
+    padding: 14px 16px 16px;
+  }
+  .topActions {
+    position: static;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+  }
+  .identityArea {
+    gap: 12px;
+  }
+  .listItem {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .listItem > div:not(.badgeGroup) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .badgeGroup {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    padding-left: 34px;
+    row-gap: 6px;
+  }
+}
