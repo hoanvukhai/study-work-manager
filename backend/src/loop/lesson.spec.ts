@@ -1,4 +1,4 @@
-import { appendLesson, buildLessonBody, buildLessonEntry, demoteHeadings, removeLessonBlock } from './lesson';
+import { stripLessonSection, appendLesson, buildLessonBody, buildLessonEntry, demoteHeadings, removeLessonBlock } from './lesson';
 
 const entry = (title = 'Việc A', body = 'Bài học 1') => buildLessonEntry({ dateText: '31/10/2026', type: 'TASK', title, body });
 
@@ -39,6 +39,17 @@ describe('appendLesson', () => {
     const out = appendLesson('a\r\nb\r\n\r\n', entry());
     expect(out).not.toContain('\r');
     expect(out.endsWith('\n')).toBe(false);
+  });
+});
+
+describe('stripLessonSection (chia sẻ công khai)', () => {
+  it('U-LS-11 bỏ cả mục bài học, giữ phần trước và sau', () => {
+    const d = `Đầu\n\n## Bài học thực hành\n\n${entry('A', 'bí mật')}\n\n## Ghi nhớ\nQ :: A`;
+    expect(stripLessonSection(d)).toBe('Đầu\n\n## Ghi nhớ\nQ :: A');
+    expect(stripLessonSection(`Đầu\n\n## Bài học thực hành\n\n${entry()}`)).toBe('Đầu');
+    expect(stripLessonSection('Không có mục')).toBe('Không có mục');
+    expect(stripLessonSection(null)).toBeNull();
+    expect(stripLessonSection(`## Bài học thực hành\n\n${entry()}`)).toBeNull();
   });
 });
 

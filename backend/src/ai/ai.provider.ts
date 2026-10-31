@@ -70,6 +70,6 @@ export function createProviderFromEnv(): AiProvider | null {
   const key = process.env.AI_API_KEY;
   if (!key || kind === 'none') return null;
   if (kind === 'anthropic') return new AnthropicProvider(key, process.env.AI_MODEL ?? 'claude-haiku-5-5');
-  if (kind === 'gemini') return new GeminiProvider(key, process.env.AI_MODEL ?? 'gemini-2.0-flash');
+  if (kind === 'gemini') return new GeminiProvider(key, process.env.AI_MODEL ?? 'gemini-3.5-flash-lite');
   return null;
 }

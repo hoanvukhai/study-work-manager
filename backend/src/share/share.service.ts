@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ObjectLifecycle } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { stripLessonSection } from '../loop/lesson';
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -53,10 +54,12 @@ export class ShareService {
       orderBy: { createdAt: 'asc' },
       select: { id: true, type: true, title: true, description: true, status: true, priority: true, dueDate: true, startAt: true, endAt: true, url: true },
     });
+    // Bài học đúc kết là riêng tư: bỏ mục "Bài học thực hành" khỏi nội dung ghi chú
+    const safe = objects.map((o) => ({ ...o, description: stripLessonSection(o.description) }));
     return {
       space: { name: link.space.name, icon: link.space.icon, color: link.space.color, goal: link.space.goal, dueDate: link.space.dueDate },
       sharedBy: link.space.user.fullName,
-      objects,
+      objects: safe,
     };
   }
 }

@@ -339,6 +339,9 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       const text = JSON.stringify(view);
       expect(text).not.toContain('Trong rác');
       expect(text).not.toContain(u.email);
+      expect(text).not.toContain('Bài học riêng tư');
+      expect(text).not.toContain('Bài học thực hành');
+      expect(text).toContain('Nội dung chung');
       expect(view.objects.every((o: Record<string, unknown>) => !('userId' in o))).toBe(true);
 
       const link2 = (await api.post(u.token, `/spaces/${s.id}/share-link`).expect(201)).body;

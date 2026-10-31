@@ -55,6 +55,23 @@ export function appendLesson(description: string | null, entry: string): string 
   return after ? `${before}\n\n${entry}\n\n${after}` : `${before}\n\n${entry}`;
 }
 
+/** Bỏ nguyên mục "Bài học thực hành" (dùng khi chia sẻ công khai: bài học là riêng tư). */
+export function stripLessonSection(description: string | null | undefined): string | null {
+  if (!description) return description ?? null;
+  const lines = normalizeNewlines(description).split('\n');
+  const h = lines.findIndex((l) => l.trim() === SECTION_HEADING);
+  if (h === -1) return description;
+  let end = lines.length;
+  for (let j = h + 1; j < lines.length; j++) {
+    if (/^#{1,2}\s/.test(lines[j])) {
+      end = j;
+      break;
+    }
+  }
+  lines.splice(h, end - h);
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() || null;
+}
+
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
