@@ -25,6 +25,8 @@ import { AiModule } from './ai/ai.module';
 import { PushModule } from './push/push.module';
 import { ShareModule } from './share/share.module';
 
+import { CollabModule } from './collab/collab.module';
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -52,6 +54,7 @@ import { ShareModule } from './share/share.module';
     AiModule,
     PushModule,
     ShareModule,
+    CollabModule,
   ],
   controllers: [],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

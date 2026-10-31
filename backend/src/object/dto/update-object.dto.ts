@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { ValidateNested, IsInt, Min, Max, IsString, IsOptional, IsEnum, MaxLength, IsDateString } from 'class-validator';
+import { ValidateNested, IsInt, Min, Max, IsString, IsOptional, IsEnum, MaxLength, IsDateString, IsUUID, ValidateIf } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecurrenceDto } from './recurrence.dto';
 import { ObjectType, TaskStatus, Priority, ObjectLifecycle, ReflectPref } from '@prisma/client';
@@ -56,6 +56,12 @@ export class UpdateObjectDto {
   @Type(() => RecurrenceDto)
   @ApiPropertyOptional({ type: () => RecurrenceDto, nullable: true })
   recurrence?: RecurrenceDto | null;
+
+  /** C1: người được giao (chỉ Việc; phải là thành viên Không gian chung chứa việc). null = bỏ giao. */
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsUUID(undefined, { message: 'Mã người được giao không hợp lệ' })
+  assigneeId?: string | null;
 
   @IsOptional()
   metadata?: any;

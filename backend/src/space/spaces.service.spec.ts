@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { SpacesService } from './spaces.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AccessService } from '../collab/access.service';
 
 describe('SpacesService (Unit Tests)', () => {
   let service: SpacesService;
@@ -22,6 +23,7 @@ describe('SpacesService (Unit Tests)', () => {
       providers: [
         SpacesService,
         { provide: PrismaService, useValue: mockPrismaService },
+        { provide: AccessService, useValue: { spaceRole: jest.fn().mockResolvedValue('OWNER') } },
       ],
     }).compile();
 
@@ -72,13 +74,11 @@ describe('SpacesService (Unit Tests)', () => {
 
       expect(mockPrismaService.space.findMany).toHaveBeenCalledWith({
         where: {
-          userId,
+          OR: [{ userId }, { members: { some: { userId } } }],
           archivedAt: null,
         },
         orderBy: { createdAt: 'asc' },
-        include: {
-          _count: { select: { spaceObjects: true } },
-        },
+        include: expect.objectContaining({ _count: { select: { spaceObjects: true } } }),
       });
     });
   });

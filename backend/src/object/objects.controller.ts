@@ -44,7 +44,7 @@ export class ObjectsController {
 
   @Get(':id')
   findOne(@CurrentUser('id') userId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.objectsService.findOne(userId, id);
+    return this.objectsService.findAccessible(userId, id);
   }
 
   @Patch(':id')

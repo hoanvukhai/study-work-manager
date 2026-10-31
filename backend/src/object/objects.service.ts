@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateObjectDto } from './dto/create-object.dto';
@@ -9,6 +9,9 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { RecurrenceService } from '../recurrence/recurrence.service';
 import { ReflectionContextService } from '../loop/reflection-context.service';
 import { AttachmentsService } from '../attachments/attachments.service';
+import { AccessService } from '../collab/access.service';
+import { ActivityService } from '../collab/activity.service';
+import { NOTIFICATION_TYPES } from '../notifications/notifications.service';
 import { ObjectLifecycle, ObjectType, TaskStatus, Priority, RelationType, ReflectPref } from '@prisma/client';
 
 /** Giới hạn cứng số mục trả về một lần (chống truy vấn quá nặng). */
@@ -34,6 +37,8 @@ export class ObjectsService {
     private readonly recurrence: RecurrenceService,
     private readonly reflectionCtx: ReflectionContextService,
     private readonly attachments: AttachmentsService,
+    private readonly access: AccessService,
+    private readonly activity: ActivityService,
   ) {}
 
   /**
@@ -47,8 +52,10 @@ export class ObjectsService {
   ) {
     const spaceIds = [...new Set([...(dto.spaceId ? [dto.spaceId] : []), ...(opts?.spaceIds ?? [])])];
     if (spaceIds.length > 0) {
-      const found = await this.prisma.space.count({ where: { id: { in: spaceIds }, userId } });
-      if (found !== spaceIds.length) {
+      // Chủ Không gian hoặc EDITOR của Không gian chung mới được tạo mục vào đó (VR5)
+      const roles = await this.access.rolesIn(userId, spaceIds);
+      const allowed = spaceIds.every((sid) => roles.get(sid) === 'OWNER' || roles.get(sid) === 'EDITOR');
+      if (!allowed) {
         throw new NotFoundException('Không tìm thấy Không gian được chọn');
       }
     }
@@ -127,6 +134,7 @@ export class ObjectsService {
     });
 
     if (created.description) await this.knowledge.syncMentions(userId, created.id, created.description);
+    if (spaceIds.length > 0) await this.activity.logForObject(userId, created.id, 'OBJECT_CREATED', { title: created.title, type: created.type });
 
     return this.findOne(userId, created.id);
   }
@@ -138,9 +146,11 @@ export class ObjectsService {
     }
   }
 
-  private buildWhere(userId: string, query: QueryObjectsDto): Prisma.ObjectWhereInput {
+  /** `sharedSpace`: đang xem một Không gian mà người dùng là thành viên → thấy cả mục của người khác trong đó (VR1). */
+  private buildWhere(userId: string, query: QueryObjectsDto, sharedSpace = false): Prisma.ObjectWhereInput {
+    const assignedToMe = query.assignedToMe === true || query.assignedToMe === 'true';
     return {
-      userId,
+      ...(assignedToMe ? { assigneeId: userId } : sharedSpace ? {} : { userId }),
       deletedAt: query.lifecycle === ObjectLifecycle.TRASH ? { not: null } : null,
       ...(query.lifecycle ? { lifecycle: query.lifecycle } : { lifecycle: ObjectLifecycle.ACTIVE }),
       ...(query.type && { type: query.type }),
@@ -168,13 +178,24 @@ export class ObjectsService {
   }
 
   /** Tổng số mục khớp bộ lọc (không tính giới hạn) — trả qua header X-Total-Count. */
-  countAll(userId: string, query: QueryObjectsDto) {
-    return this.prisma.object.count({ where: this.buildWhere(userId, query) });
+  /** Có đang xem một Không gian mình có vai trò (chủ hoặc thành viên) — chỉ với mục đang hoạt động. */
+  private async isSharedView(userId: string, query: QueryObjectsDto): Promise<boolean> {
+    if (!query.spaceId || (query.lifecycle && query.lifecycle !== ObjectLifecycle.ACTIVE)) return false;
+    return (await this.access.spaceRole(userId, query.spaceId)) !== null;
+  }
+
+  async countAll(userId: string, query: QueryObjectsDto) {
+    return this.prisma.object.count({ where: this.buildWhere(userId, query, await this.isSharedView(userId, query)) });
   }
 
   async findAll(userId: string, query: QueryObjectsDto) {
+    const rows = await this.findAllRaw(userId, query);
+    return this.redactSpaces(userId, rows);
+  }
+
+  private async findAllRaw(userId: string, query: QueryObjectsDto) {
     return this.prisma.object.findMany({
-      where: this.buildWhere(userId, query),
+      where: this.buildWhere(userId, query, await this.isSharedView(userId, query)),
       orderBy: [{ createdAt: 'desc' }],
       take: Math.min(query.limit ?? MAX_PAGE_SIZE, MAX_PAGE_SIZE),
       skip: query.offset ?? 0,
@@ -186,8 +207,34 @@ export class ObjectsService {
             },
           },
         },
+        user: { select: { id: true, fullName: true } },
+        assignee: { select: { id: true, fullName: true } },
       },
     });
+  }
+
+  /** VR2: với mục của người khác, chỉ hiện các Không gian mà mình có vai trò (Không gian riêng của họ bị ẩn). */
+  private async redactSpaces<T extends { userId: string; spaceObjects: { spaceId: string }[] }>(viewerId: string, rows: T[]): Promise<T[]> {
+    const foreign = rows.filter((o) => o.userId !== viewerId);
+    if (foreign.length === 0) return rows;
+    const roles = await this.access.rolesIn(viewerId, [...new Set(foreign.flatMap((o) => o.spaceObjects.map((x) => x.spaceId)))]);
+    return rows.map((o) => (o.userId === viewerId ? o : { ...o, spaceObjects: o.spaceObjects.filter((x) => roles.has(x.spaceId)) }));
+  }
+
+  /** Chi tiết một mục cho người có quyền xem (chủ, hoặc thành viên Không gian chung chứa mục). */
+  async findAccessible(userId: string, id: string) {
+    const acc = await this.access.objectAccess(userId, id);
+    if (!acc) throw new NotFoundException('Không tìm thấy mục được yêu cầu');
+    const object = await this.prisma.object.findUniqueOrThrow({
+      where: { id },
+      include: {
+        spaceObjects: { include: { space: { select: { id: true, name: true, icon: true, color: true } } } },
+        user: { select: { id: true, fullName: true } },
+        assignee: { select: { id: true, fullName: true } },
+      },
+    });
+    const [safe] = await this.redactSpaces(userId, [object]);
+    return { ...safe, isOwner: acc.isOwner, canEdit: acc.canEdit };
   }
 
   async findOne(userId: string, id: string) {
@@ -212,7 +259,23 @@ export class ObjectsService {
   }
 
   async update(userId: string, id: string, dto: UpdateObjectDto) {
-    const existing = await this.findOne(userId, id);
+    // C1: chủ mục, hoặc OWNER/EDITOR của Không gian chung chứa mục, được sửa (VR3)
+    const acc = await this.access.objectAccess(userId, id);
+    if (!acc) throw new NotFoundException('Không tìm thấy mục được yêu cầu');
+    if (!acc.canEdit) throw new ForbiddenException('Bạn chỉ có quyền xem mục này');
+    const isOwner = acc.isOwner;
+    const ownerId = acc.object.userId;
+    // Luật lặp và nhắc đúc kết là phần riêng của chủ mục (VR7)
+    if (!isOwner) dto = { ...dto, recurrence: undefined, reflectPref: undefined };
+    const existing = await this.findOne(ownerId, id);
+
+    if (dto.assigneeId !== undefined && existing.type !== ObjectType.TASK) {
+      throw new BadRequestException('Chỉ Việc mới giao được cho người khác');
+    }
+    if (dto.assigneeId) {
+      const ok = await this.access.isMemberOfAnyOf(dto.assigneeId, existing.spaceObjects.map((s) => s.spaceId));
+      if (!ok) throw new BadRequestException('Người được giao phải là thành viên của Không gian chứa việc này');
+    }
 
     // Kiểm tra ràng buộc thời gian sự kiện (SEC-06)
     const newStart = dto.startAt !== undefined ? (dto.startAt ? new Date(dto.startAt) : null) : existing.startAt;
@@ -266,6 +329,7 @@ export class ObjectsService {
         ...(dto.url !== undefined && { url: dto.url?.trim() || null }),
         ...(dto.estimatedMinutes !== undefined && existing.type === ObjectType.TASK && { estimatedMinutes: dto.estimatedMinutes }),
         ...(dto.metadata !== undefined && { metadata: dto.metadata }),
+        ...(dto.assigneeId !== undefined && { assigneeId: dto.assigneeId }),
         ...(dto.reflectPref !== undefined && (existing.type === ObjectType.TASK || existing.type === ObjectType.EVENT) && { reflectPref: dto.reflectPref }),
         // Chỉ ghi khi luật thật sự đổi — Drawer gửi lại nguyên luật mỗi lần lưu, không được làm "quên" việc đã sinh lần kế tiếp
         ...(ruleChanged && {
@@ -281,7 +345,26 @@ export class ObjectsService {
       (dto.status === TaskStatus.DONE || dto.status === TaskStatus.CANCELLED) &&
       existing.status !== dto.status
     ) {
-      await this.notifications.onTaskFinished(userId, id);
+      await this.notifications.onTaskFinished(ownerId, id);
+    }
+
+    // C1: nhật ký hoạt động + báo người được giao (chỉ có tác dụng ở Không gian chung)
+    if (dto.status !== undefined && existing.type === ObjectType.TASK && dto.status !== existing.status) {
+      await this.activity.logForObject(userId, id, 'STATUS_CHANGED', { title: existing.title, from: existing.status, to: dto.status });
+    }
+    if (dto.assigneeId !== undefined && dto.assigneeId !== existing.assigneeId) {
+      await this.activity.logForObject(userId, id, 'ASSIGNED', { title: existing.title, assigneeId: dto.assigneeId });
+      if (dto.assigneeId && dto.assigneeId !== userId) {
+        const me = await this.prisma.user.findUnique({ where: { id: userId }, select: { fullName: true } });
+        await this.notifications.createOnce({
+          userId: dto.assigneeId,
+          objectId: id,
+          type: NOTIFICATION_TYPES.ASSIGNED,
+          title: 'Bạn được giao một việc',
+          message: `${me?.fullName ?? 'Một thành viên'} giao cho bạn «${existing.title}».`,
+          dedupeKey: `ASSIGNED:${id}:${dto.assigneeId}:${Date.now()}`,
+        });
+      }
     }
 
     // Task lặp lại vừa xong → sinh lần kế tiếp
@@ -292,7 +375,7 @@ export class ObjectsService {
 
     // Nội dung đổi → đồng bộ liên kết tự động từ [[Tiêu đề]]
     if (dto.description !== undefined) {
-      await this.knowledge.syncMentions(userId, id, dto.description?.trim() || null);
+      await this.knowledge.syncMentions(ownerId, id, dto.description?.trim() || null);
     }
 
     // Dời hạn muộn hơn: cảnh báo các việc đang chờ việc này mà hạn của chúng sẽ bị vượt qua
@@ -300,17 +383,18 @@ export class ObjectsService {
     if (existing.type === ObjectType.TASK && dto.dueDate) {
       const newDue = new Date(dto.dueDate);
       if (!existing.dueDate || newDue.getTime() > existing.dueDate.getTime()) {
-        planningWarnings = await this.findDelayConflicts(userId, id, newDue);
+        planningWarnings = await this.findDelayConflicts(ownerId, id, newDue);
       }
     }
 
     // Vòng Tri–Hành: Việc vừa chuyển sang Xong và đáng đúc kết → trả kèm khung hỏi
     let reflection: Awaited<ReturnType<ReflectionContextService['promptFor']>> = null;
-    if (existing.type === ObjectType.TASK && dto.status === TaskStatus.DONE && existing.status !== TaskStatus.DONE) {
+    // (chỉ chủ mục mới được hỏi: bài học là phần cá nhân — VR7)
+    if (isOwner && existing.type === ObjectType.TASK && dto.status === TaskStatus.DONE && existing.status !== TaskStatus.DONE) {
       reflection = await this.reflectionCtx.promptFor(userId, id);
     }
 
-    const result = await this.findOne(userId, id);
+    const result = await this.findAccessible(userId, id);
     return {
       ...result,
       ...(spawnedId && { nextOccurrenceId: spawnedId }),
