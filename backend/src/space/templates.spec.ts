@@ -31,3 +31,24 @@ describe('Mẫu Không gian (dữ liệu dựng sẵn)', () => {
     expect(findTemplate('khong-co')).toBeUndefined();
   });
 });
+
+describe('Mẫu "Học một kỹ năng mới" (vòng Tri–Hành)', () => {
+  const skill = findTemplate('skill')!;
+  it('U-TP-01 tồn tại, bật nhắc đúc kết, việc sinh từ ghi chú có trong mẫu và khớp đoạn trích', () => {
+    expect(skill).toBeDefined();
+    expect(skill.settings?.enableReflect).toBe(true);
+    const keys = new Set(skill.items.map((i) => i.key));
+    const spawned = skill.items.filter((i) => i.spawnedFrom);
+    expect(spawned).toHaveLength(3);
+    const roadmap = skill.items.find((i) => i.key === 'roadmap')!;
+    for (const item of spawned) {
+      expect(keys.has(item.spawnedFrom!)).toBe(true);
+      expect(item.excerpt).toBe(`- [ ] ${item.title}`);
+      // đoạn trích phải xuất hiện thật trong ghi chú lộ trình (để A1 khớp được từng dòng)
+      expect(roadmap.description).toContain(item.excerpt!);
+    }
+  });
+  it('các mẫu cũ cũng bật nhắc đúc kết', () => {
+    for (const id of ['course', 'project', 'freelance']) expect(findTemplate(id)?.settings?.enableReflect).toBe(true);
+  });
+});

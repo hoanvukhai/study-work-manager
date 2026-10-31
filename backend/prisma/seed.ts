@@ -7,6 +7,8 @@ import {
   Priority,
   ObjectLifecycle,
   RelationType,
+  ReflectionKind,
+  ReflectionSource,
 } from '@prisma/client';
 
 const prisma = new PrismaClient();
@@ -69,6 +71,7 @@ async function main() {
         enableKanban: true,
         enableCalendar: true,
         enableProgress: true,
+        enableReflect: true,
       },
     },
   });
@@ -268,6 +271,156 @@ async function main() {
     ],
   });
   console.log('[Seed] Đã tạo Note JWT với 3 thẻ ôn tập');
+
+  // 6c. Demo vòng Tri–Hành (spec/02 §9): dùng giờ tương đối nên luôn có dữ liệu "tuần này"
+  const DAYMS = 86400000;
+  const vnMidnightToday = Math.floor((now + 7 * 3600000) / DAYMS) * DAYMS - 7 * 3600000;
+  const vnDate = (ms: number) => {
+    const d = new Date(ms + 7 * 3600000);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
+  };
+
+  const dockerSpace = await prisma.space.create({
+    data: {
+      userId: demoUser.id,
+      name: 'Học Docker',
+      icon: '🐳',
+      color: '#0ea5e9',
+      description: 'Học Docker bằng cách làm: ghi chú → việc → đúc kết',
+      goal: 'Chạy được cả hệ thống đồ án bằng docker compose',
+      settings: { enableKanban: true, enableCalendar: false, enableProgress: true, enableReflect: true },
+    },
+  });
+  const lessonDay = now - 2 * DAYMS;
+  const lessonBody =
+    'Trên Windows phải bật WSL 2 trước, nếu không Docker Desktop không khởi động.\n' +
+    'Docker Desktop trên Windows cần bật gì trước? :: WSL 2.';
+  const noteDocker = await prisma.object.create({
+    data: {
+      userId: demoUser.id,
+      type: ObjectType.NOTE,
+      title: 'Docker cơ bản',
+      description: [
+        'Docker đóng gói ứng dụng cùng môi trường chạy để chạy giống nhau ở mọi máy.',
+        '',
+        '## Lộ trình',
+        '- [ ] Cài Docker Desktop',
+        '- [ ] Viết Dockerfile cho backend',
+        '- [ ] Chạy cả hệ thống bằng docker compose',
+        '',
+        '## Ghi nhớ',
+        'Image khác container thế nào? :: Image là khuôn chỉ đọc; container là bản đang chạy của image.',
+        '',
+        '## Bài học thực hành',
+        '',
+        `### ${vnDate(lessonDay)} · Từ việc: Cài Docker Desktop`,
+        lessonBody,
+      ].join('\n'),
+      lifecycle: ObjectLifecycle.ACTIVE,
+    },
+  });
+  const dockerTask = (title: string, extra: Record<string, unknown>) =>
+    prisma.object.create({
+      data: { userId: demoUser.id, type: ObjectType.TASK, title, priority: Priority.MEDIUM, lifecycle: ObjectLifecycle.ACTIVE, ...extra },
+    });
+  const tInstall = await dockerTask('Cài Docker Desktop', { status: TaskStatus.DONE, completedAt: new Date(lessonDay), estimatedMinutes: 30 });
+  const tDockerfile = await dockerTask('Viết Dockerfile cho backend', {
+    status: TaskStatus.DONE,
+    completedAt: new Date(now - 1 * DAYMS),
+    estimatedMinutes: 120,
+    priority: Priority.HIGH,
+  });
+  const tCompose = await dockerTask('Chạy cả hệ thống bằng docker compose', {
+    status: TaskStatus.TODO,
+    dueDate: new Date(now + 2 * DAYMS),
+    estimatedMinutes: 90,
+    priority: Priority.HIGH,
+  });
+  await prisma.spaceObject.createMany({
+    data: [noteDocker, tInstall, tDockerfile, tCompose].map((o, position) => ({ spaceId: dockerSpace.id, objectId: o.id, position })),
+  });
+  await prisma.objectRelation.createMany({
+    data: [
+      { fromObjectId: tInstall.id, toObjectId: noteDocker.id, relationType: RelationType.SPAWNED_FROM, label: '- [ ] Cài Docker Desktop' },
+      { fromObjectId: tDockerfile.id, toObjectId: noteDocker.id, relationType: RelationType.SPAWNED_FROM, label: '- [ ] Viết Dockerfile cho backend' },
+      { fromObjectId: tCompose.id, toObjectId: noteDocker.id, relationType: RelationType.SPAWNED_FROM, label: '- [ ] Chạy cả hệ thống bằng docker compose' },
+      { fromObjectId: tCompose.id, toObjectId: tDockerfile.id, relationType: RelationType.DEPENDS_ON },
+      { fromObjectId: noteDocker.id, toObjectId: tInstall.id, relationType: RelationType.LEARNED_FROM },
+    ],
+  });
+  await prisma.reflection.create({
+    data: {
+      userId: demoUser.id,
+      objectId: tInstall.id,
+      noteId: noteDocker.id,
+      kind: ReflectionKind.APPEND_SOURCE,
+      source: ReflectionSource.PROMPT,
+      content: lessonBody,
+      createdAt: new Date(lessonDay),
+    },
+  });
+  await prisma.flashcard.createMany({
+    data: [
+      { front: 'Image khác container thế nào?', back: 'Image là khuôn chỉ đọc; container là bản đang chạy của image.' },
+      { front: 'Docker Desktop trên Windows cần bật gì trước?', back: 'WSL 2.' },
+    ].map((c) => ({ ...c, userId: demoUser.id, objectId: noteDocker.id })),
+  });
+
+  // Họp GVHD hôm qua → bài học ghi vào ghi chú mới → sinh việc "Vẽ lại ERD"
+  const meetStart = vnMidnightToday - DAYMS + 14 * 3600000;
+  const eventMeet = await prisma.object.create({
+    data: {
+      userId: demoUser.id,
+      type: ObjectType.EVENT,
+      title: 'Họp GVHD',
+      priority: Priority.HIGH,
+      startAt: new Date(meetStart),
+      endAt: new Date(meetStart + 3600000),
+      lifecycle: ObjectLifecycle.ACTIVE,
+    },
+  });
+  const meetLesson = 'Thầy muốn thấy số liệu thật thay vì lời hứa: nên có khảo sát người dùng.';
+  const noteAdvice = await prisma.object.create({
+    data: {
+      userId: demoUser.id,
+      type: ObjectType.NOTE,
+      title: `Góp ý của thầy (${vnDate(meetStart)})`,
+      description: [
+        'Thầy góp ý trong buổi họp:',
+        '- Vẽ lại ERD cho đúng 13 bảng',
+        '- Nhấn mạnh vòng lặp Học ⇄ Làm khi bảo vệ',
+        '',
+        '## Bài học thực hành',
+        '',
+        `### ${vnDate(meetStart)} · Từ sự kiện: Họp GVHD`,
+        meetLesson,
+      ].join('\n'),
+      lifecycle: ObjectLifecycle.ACTIVE,
+    },
+  });
+  const tErd = await dockerTask('Vẽ lại ERD', { status: TaskStatus.TODO, dueDate: new Date(now + 5 * DAYMS), estimatedMinutes: 90 });
+  await prisma.spaceObject.createMany({
+    data: [eventMeet, noteAdvice, tErd].map((o, i) => ({ spaceId: thesisSpace.id, objectId: o.id, position: 20 + i })),
+  });
+  await prisma.objectRelation.createMany({
+    data: [
+      { fromObjectId: noteAdvice.id, toObjectId: eventMeet.id, relationType: RelationType.LEARNED_FROM },
+      { fromObjectId: tErd.id, toObjectId: noteAdvice.id, relationType: RelationType.SPAWNED_FROM, label: '- Vẽ lại ERD cho đúng 13 bảng' },
+    ],
+  });
+  await prisma.reflection.create({
+    data: {
+      userId: demoUser.id,
+      objectId: eventMeet.id,
+      noteId: noteAdvice.id,
+      kind: ReflectionKind.NEW_NOTE,
+      source: ReflectionSource.REMINDER,
+      content: meetLesson,
+      createdAt: new Date(meetStart + 2 * 3600000),
+    },
+  });
+  console.log('[Seed] Đã tạo Không gian "Học Docker" và buổi "Họp GVHD" minh hoạ vòng Tri–Hành');
 
   // 7. Tạo Thông báo mẫu
   await prisma.notification.create({
