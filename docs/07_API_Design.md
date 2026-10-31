@@ -3,7 +3,7 @@
 > Tài liệu trước: [06_Database_Design.md](06_Database_Design.md)
 > Tài liệu sau: [08_UI_UX_Design.md](08_UI_UX_Design.md) và [09_Implementation.md](09_Implementation.md)
 >
-> **Danh sách endpoint được SINH TỰ ĐỘNG từ các controller** (`backend/src/**/*.controller.ts`) nên luôn khớp mã nguồn (tổng **73 endpoint**). Mô tả chi tiết từng trường dữ liệu: Swagger tại `/api/docs` khi chạy backend.
+> **Danh sách endpoint được SINH TỰ ĐỘNG từ các controller** (`backend/src/**/*.controller.ts`) nên luôn khớp mã nguồn (tổng **94 endpoint**). Mô tả chi tiết từng trường dữ liệu: Swagger tại `/api/docs` khi chạy backend.
 
 ---
 
@@ -51,6 +51,25 @@
 | `POST` | `/api/v1/admin/broadcast` | Admin | `broadcast` |  |
 | `GET` | `/api/v1/admin/audit-logs` | Admin | `auditLogs` |  |
 
+### Trợ lý AI (có duyệt, mặc định tắt)
+
+| Phương thức | Đường dẫn | Quyền | Hàm xử lý | Ghi chú |
+|---|---|---|---|---|
+| `GET` | `/api/v1/ai/status` | Đăng nhập | `status` |  |
+| `POST` | `/api/v1/ai/lesson-draft` | Đăng nhập | `lessonDraft` |  |
+| `POST` | `/api/v1/ai/cards` | Đăng nhập | `cards` |  |
+| `POST` | `/api/v1/ai/weekly-summary` | Đăng nhập | `weekly` |  |
+
+### Tệp đính kèm
+
+| Phương thức | Đường dẫn | Quyền | Hàm xử lý | Ghi chú |
+|---|---|---|---|---|
+| `POST` | `/api/v1/objects/:id/attachments` | Đăng nhập | `upload` | giới hạn riêng |
+| `GET` | `/api/v1/objects/:id/attachments` | Đăng nhập | `list` |  |
+| `GET` | `/api/v1/attachments/:id/download` | Đăng nhập | `download` |  |
+| `GET` | `/api/v1/attachments/:id/view` | Đăng nhập | `view` |  |
+| `DELETE` | `/api/v1/attachments/:id` | Đăng nhập | `remove` |  |
+
 ### Xác thực & Tài khoản
 
 | Phương thức | Đường dẫn | Quyền | Hàm xử lý | Ghi chú |
@@ -70,6 +89,12 @@
 | `GET` | `/api/v1/calendar/feed-token` | Đăng nhập | `getFeedToken` |  |
 | `POST` | `/api/v1/calendar/feed-token/rotate` | Đăng nhập | `rotate` |  |
 | `GET` | `/api/v1/calendar/feed/:file` | Công khai | `feed` |  |
+
+### Nhập dữ liệu (Markdown / Obsidian)
+
+| Phương thức | Đường dẫn | Quyền | Hàm xử lý | Ghi chú |
+|---|---|---|---|---|
+| `POST` | `/api/v1/import/markdown` | Đăng nhập | `importMarkdown` |  |
 
 ### Trụ Tri thức
 
@@ -125,7 +150,19 @@
 |---|---|---|---|---|
 | `POST` | `/api/v1/planning/quick-add/preview` | Đăng nhập | `quickAddPreview` |  |
 | `POST` | `/api/v1/planning/quick-add` | Đăng nhập | `quickAdd` |  |
+| `GET` | `/api/v1/planning/schedule-suggestions` | Đăng nhập | `scheduleSuggestions` |  |
+| `POST` | `/api/v1/planning/schedule-suggestions/accept` | Đăng nhập | `acceptBlocks` |  |
 | `GET` | `/api/v1/planning/overview` | Đăng nhập | `getOverview` |  |
+
+### Thông báo đẩy (PWA)
+
+| Phương thức | Đường dẫn | Quyền | Hàm xử lý | Ghi chú |
+|---|---|---|---|---|
+| `GET` | `/api/v1/push/public-key` | Đăng nhập | `publicKey` |  |
+| `GET` | `/api/v1/push/subscriptions/count` | Đăng nhập | `count` |  |
+| `POST` | `/api/v1/push/subscriptions` | Đăng nhập | `subscribe` |  |
+| `DELETE` | `/api/v1/push/subscriptions` | Đăng nhập | `unsubscribe` |  |
+| `POST` | `/api/v1/push/test` | Đăng nhập | `test` |  |
 
 ### Liên kết giữa các Object
 
@@ -141,6 +178,15 @@
 | Phương thức | Đường dẫn | Quyền | Hàm xử lý | Ghi chú |
 |---|---|---|---|---|
 | `GET` | `/api/v1/reports/weekly` | Đăng nhập | `weekly` |  |
+
+### Chia sẻ Không gian (chỉ xem)
+
+| Phương thức | Đường dẫn | Quyền | Hàm xử lý | Ghi chú |
+|---|---|---|---|---|
+| `POST` | `/api/v1/spaces/:id/share-link` | Đăng nhập | `create` |  |
+| `GET` | `/api/v1/spaces/:id/share-link` | Đăng nhập | `status` |  |
+| `DELETE` | `/api/v1/spaces/:id/share-link` | Đăng nhập | `revoke` |  |
+| `GET` | `/api/v1/shared/:token` | Công khai | `view` | giới hạn riêng |
 
 ### Không gian (Space)
 

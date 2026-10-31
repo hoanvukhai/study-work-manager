@@ -87,7 +87,7 @@ spec/  >  mã nguồn hiện có  >  docs/ (01–13)  >  report/
 
 **Mở rộng bậc A (nên làm)** — ✅ xong 01/11/2026: A1 checklist → việc (chưa có A1b: tự tick `- [x]`, và chip trong chế độ Xem) · A2 Kho tri thức · A3 Nhật ký bài học · A4 Nhãn liên kết · A5 Thống kê Admin · A6 Hướng dẫn lần đầu · A7 Kanban giữ thứ tự · A8 Thêm nhanh bằng câu thường (phân tích ở máy chủ, không có bản sao ở frontend)
 
-**Mở rộng bậc B (làm dần)** — B1 Trợ lý AI có duyệt · B2 PWA + thông báo đẩy · B3 Tệp đính kèm · B4 Gợi ý xếp lịch · B5 Email · B6 Test giao diện Playwright · B7 Nhập Markdown/Obsidian
+**Mở rộng bậc B (làm dần)** — ✅ xong 01/11/2026 trừ B6 (cần tải Chromium): B1, B2, B3, B4, B5, B7; kèm C1-lite chia sẻ chỉ xem (xem [progress/GD9_Dot_2_Bac_B.md](../progress/GD9_Dot_2_Bac_B.md)) — B1 Trợ lý AI có duyệt · B2 PWA + thông báo đẩy · B3 Tệp đính kèm · B4 Gợi ý xếp lịch · B5 Email · B6 Test giao diện Playwright · B7 Nhập Markdown/Obsidian
 
 **Mở rộng bậc C (lớn — làm sau cùng nếu còn thời gian)** — C1 Cộng tác nhóm · C2 Thuộc tính tuỳ biến · C3 Bảo mật nâng cao · C4 FSRS · C5 Hỏi đáp trên dữ liệu của mình (AI) · C6 Dùng ngoại tuyến. Phần nào không kịp làm thì đưa vào Chương 5 (Hướng phát triển) — đặc tả đã đủ để viết.
 

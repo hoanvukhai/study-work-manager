@@ -215,7 +215,7 @@ GROUP_TITLE = {
     'auth': 'Xác thực & Tài khoản', 'spaces': 'Không gian (Space)', 'objects': 'Mục (Object) & Vòng đời & Gán Space',
     'relations': 'Liên kết giữa các Object', 'views': 'Góc nhìn & Tổng quan', 'dashboard': 'Góc nhìn & Tổng quan', '': 'Góc nhìn & Tổng quan',
     'planning': 'Trụ Kế hoạch', 'study': 'Trụ Học tập', 'knowledge': 'Trụ Tri thức', 'notifications': 'Thông báo',
-    'loop': 'Vòng Tri–Hành (Đúc kết · Áp dụng · Kho tri thức)', 'admin': 'Quản trị (chỉ ADMIN)', 'calendar': 'Xuất lịch (.ics)', 'reports': 'Báo cáo tuần', 'account': 'Tài khoản — xuất dữ liệu',
+    'ai': 'Trợ lý AI (có duyệt, mặc định tắt)', 'push': 'Thông báo đẩy (PWA)', 'import': 'Nhập dữ liệu (Markdown / Obsidian)', 'loop': 'Vòng Tri–Hành (Đúc kết · Áp dụng · Kho tri thức)', 'admin': 'Quản trị (chỉ ADMIN)', 'calendar': 'Xuất lịch (.ics)', 'reports': 'Báo cáo tuần', 'account': 'Tài khoản — xuất dữ liệu',
 }
 
 endpoints = []
@@ -242,7 +242,10 @@ for path in sorted(glob.glob('backend/src/**/*.controller.ts', recursive=True)):
         throttled = '@Throttle' in decos
         for p in paths:
             full = '/' + '/'.join(x for x in [prefix, p] if x)
-            endpoints.append({'group': GROUP_TITLE.get(prefix, prefix), 'verb': verb.upper(), 'path': full, 'auth': auth, 'fn': fn, 'throttle': throttled, 'file': os.path.basename(path)})
+            # Controller không có tiền tố (@Controller()) thì nhóm theo tên tệp
+            by_file = {'attachments.controller.ts': 'Tệp đính kèm', 'share.controller.ts': 'Chia sẻ Không gian (chỉ xem)'}
+            group = by_file.get(os.path.basename(path)) if prefix == '' and os.path.basename(path) in by_file else GROUP_TITLE.get(prefix, prefix)
+            endpoints.append({'group': group, 'verb': verb.upper(), 'path': full, 'auth': auth, 'fn': fn, 'throttle': throttled, 'file': os.path.basename(path)})
 
 groups = {}
 for e in endpoints:
@@ -385,6 +388,11 @@ AREA = {
     'loop-reflect.e2e-spec.ts': 'Đúc kết: khung hỏi, ghi vào ghi chú, bỏ qua, hoàn tác, hàng chờ, các lỗi, cách ly',
     'loop-spawn.e2e-spec.ts': 'Tạo việc từ ghi chú, ma trận liên kết, tiến độ áp dụng, huy hiệu, ôn nhanh, mẫu "Học một kỹ năng mới"',
     'loop-report-notify.e2e-spec.ts': 'Báo cáo vòng lặp (ranh giới tuần giờ VN), nhắc đúc kết, Admin không lộ nội dung, xuất dữ liệu',
+    'extras-b.e2e-spec.ts': 'Bậc B: xếp lịch, email, nhập Markdown, tệp đính kèm, AI có duyệt (AI giả), thông báo đẩy (web-push giả), chia sẻ chỉ xem',
+    'schedule.spec.ts': 'Gợi ý xếp lịch (khoảng trống, khối 25–120 phút, trước hạn chót)',
+    'markdown-import.spec.ts': 'Nhập Markdown: front-matter, tiêu đề, chống zip slip',
+    'file-types.spec.ts': 'Tệp đính kèm: loại tệp, chữ ký đầu tệp, tên tệp, header tải về',
+    'ai-validate.spec.ts': 'Kiểm tra kết quả AI (JSON thẻ, độ dài, "::")',
     'loop-extras.e2e-spec.ts': 'Bậc A: tạo hàng loạt, Kho tri thức, xuất Markdown, nhãn liên kết, Kanban giữ thứ tự, thêm nhanh',
 }
 

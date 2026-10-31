@@ -15,7 +15,7 @@ Quy định về quy tắc commit, đặt tên file và quy trình làm việc c
 | [03_Functional_Analysis.md](03_Functional_Analysis.md) | User Stories, chi tiết Use Case, Feature Matrix | Hoàn thành |
 | [04_System_Architecture.md](04_System_Architecture.md) | Kiến trúc hệ thống, sơ đồ phân tầng, Decision Log | Hoàn thành |
 | [05_Domain_Model.md](05_Domain_Model.md) | Các thực thể nghiệp vụ (Entities) và Domain Glossary | Hoàn thành |
-| [06_Database_Design.md](06_Database_Design.md) | ERD 13 bảng, Từ điển dữ liệu, ràng buộc CHECK (sinh tự động từ schema) | Hoàn thành |
+| [06_Database_Design.md](06_Database_Design.md) | ERD 17 bảng, Từ điển dữ liệu, ràng buộc CHECK (sinh tự động từ schema) | Hoàn thành |
 | [07_API_Design.md](07_API_Design.md) | Danh sách 73 endpoint (sinh tự động từ controller) và quy tắc nghiệp vụ | Hoàn thành |
 | [08_UI_UX_Design.md](08_UI_UX_Design.md) | Sitemap, User Flow, Link Figma & Design System | Hoàn thành |
 | [09_Implementation.md](09_Implementation.md) | Ghi chú kỹ thuật triển khai mã nguồn | Hoàn thành |

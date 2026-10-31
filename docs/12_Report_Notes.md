@@ -12,9 +12,9 @@
 
 | Chỉ số | Giá trị | Nguồn |
 |---|---|---|
-| Bảng cơ sở dữ liệu | **13** (10 enum), 14 migration, 16 ràng buộc `CHECK` | doc 06 |
-| API endpoint | **73** (Swagger tại `/api/docs`) | doc 07 |
-| Test tự động | **395** (183 unit + 212 API tích hợp), tất cả đạt | doc 10 |
+| Bảng cơ sở dữ liệu | **17** (10 enum), 16 migration, 17 ràng buộc `CHECK` | doc 06 |
+| API endpoint | **94** (Swagger tại `/api/docs`) | doc 07 |
+| Test tự động | **431** (202 unit + 229 API tích hợp), tất cả đạt | doc 10 |
 | Thuật toán tự cài đặt | 11: phát hiện vòng (đồ thị), chấm điểm gợi ý, SM-2, lặp lại, bố cục đồ thị lực đẩy–kéo, sinh iCalendar, **luật "đáng đúc kết" có lý do**, **chèn/gỡ bài học trong ghi chú**, **thứ hạng Kanban bằng số thực**, **phân tích câu tiếng Việt (thêm nhanh)**, **chỉ số vòng lặp** | doc 09 |
 | Thành phần giao diện dùng chung | 13 component + khung chi tiết duy nhất | doc 09 |
 | Màn hình chính | Tổng quan, Không gian (lăng kính Làm/Học), Kanban, Lịch (tuần/tháng), Hộp nhận, Lưu trữ, Thùng rác, Học tập, Bản đồ tri thức, **Kho tri thức**, Báo cáo tuần, **Nhật ký bài học**, Thông báo, Hồ sơ, Quản trị | doc 08, 14 |

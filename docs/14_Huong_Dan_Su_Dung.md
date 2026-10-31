@@ -136,6 +136,18 @@ Mỗi liên kết tạo tay có thể ghi **nhãn "vì sao nối"**: ở mục *
 
 ---
 
+## 9b. Tính năng mở rộng (bậc B)
+
+| Tính năng | Ở đâu | Cách dùng |
+|---|---|---|
+| **Tệp đính kèm** | Khung chi tiết của mọi mục → *Tệp đính kèm* | Kéo tệp vào vùng nét đứt hoặc **Thêm tệp**. Nhận pdf, ảnh, docx, xlsx, pptx, txt, md, csv, zip; tối đa 10 MB/tệp, 20 tệp/mục, 200 MB/người. Ảnh và pdf có nút 👁 xem ngay; tất cả có nút tải. Hệ thống kiểm tra nội dung thật của tệp (không tin đuôi tên). Xoá vĩnh viễn mục thì tệp cũng bị xoá |
+| **Gợi ý xếp lịch** | **Lịch trình** → *Gợi ý xếp lịch* | Bấm **Gợi ý cho 7 ngày tới**: hệ thống đặt các việc có *ước lượng thời gian* vào chỗ trống 08:00–22:00, trước hạn chót, bỏ qua việc đang bị chặn; chia khối 25–120 phút, nghỉ 10 phút. Tick khối nào muốn → **Nhận** để tạo sự kiện "⏱ tên việc" |
+| **Trợ lý AI có duyệt** | Khung *Đúc kết* (✨ Gợi ý), thẻ ôn của ghi chú (✨ Đề xuất thẻ ôn), Báo cáo tuần (✨ Tóm tắt) | **Mặc định tắt** — chỉ hiện khi quản trị cấu hình AI. AI chỉ soạn **bản nháp**; bạn đọc, sửa rồi mới lưu, không có gì tự lưu. Có giới hạn lượt mỗi ngày. Báo cáo tuần chỉ gửi *số liệu*, không gửi nội dung bài học hay tiêu đề |
+| **Thông báo đẩy + cài ứng dụng** | **Hồ sơ → Thông báo đẩy trên thiết bị này** | Bấm **Bật thông báo đẩy** để nhận nhắc hạn, nhắc đúc kết khi không mở web. Cài như ứng dụng: menu trình duyệt → *Cài đặt Tri Hành* (iPhone: Safari → Chia sẻ → Thêm vào Màn hình chính) |
+| **Email** | **Hồ sơ → Cài đặt thông báo** | Bật *Gửi bản tin buổi sáng qua email* / *Nhắc Đúc kết tuần*. Cần máy chủ đã cấu hình SMTP; chưa cấu hình thì chỉ ghi log |
+| **Nhập Markdown / Obsidian** | **Hồ sơ → Nhập ghi chú từ Markdown** | Chọn nhiều tệp `.md` hoặc một `.zip` (ví dụ nén thư mục Obsidian). Tiêu đề lấy từ `#` đầu tiên hoặc tên tệp; `[[liên kết]]` giữa các tệp tự nối; `Hỏi :: Đáp` thành thẻ ôn; bỏ qua tệp ẩn (`.obsidian/`) |
+| **Chia sẻ chỉ xem** | Trang Không gian → menu **⋯ → Chia sẻ (chỉ xem)** | Tạo liên kết bí mật; ai có liên kết xem được các mục đang hoạt động của Không gian (không cần đăng nhập, không sửa được). **Không** chia sẻ bài học đúc kết, thẻ ôn, tài khoản. Tạo liên kết mới sẽ thu hồi liên kết cũ; có nút **Thu hồi** |
+
 ## 10. Phím tắt
 | Phím | Việc |
 |---|---|

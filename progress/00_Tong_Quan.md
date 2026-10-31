@@ -18,7 +18,8 @@
 | **GĐ6** | Trụ Tri thức (Liên kết nhanh `[[ ]]`, Backlink, Bản đồ tri thức) | 🟢 **Xong (25/10)** | [plan/05_Nhat_Ky.md](../plan/05_Nhat_Ky.md) |
 | **GĐ7** | Mở rộng (iCal, PWA, Email, AI) | 🟨 iCal, báo cáo tuần, quên mật khẩu, xuất dữ liệu đã xong; PWA, AI chuyển sang bậc B ([spec/06](../spec/06_Mo_Rong.md)) | [plan/05_Nhat_Ky.md](../plan/05_Nhat_Ky.md) |
 | **GĐ8** | Hoàn thiện & Bảo vệ tốt nghiệp (Test tổng, Triển khai, Đồng bộ tài liệu, Slide) | 🟨 Docker đã chạy thử; còn kiểm thử thủ công, báo cáo, slide | [spec/08](../spec/08_Lo_Trinh_Va_Tai_Lieu.md) |
-| **GĐ9** | **Vòng Tri–Hành** (lõi L1–L8 + bậc A) — hướng đi mới 31/10 | 🟢 **Đợt 1 xong (395 test xanh)** | [GD9_Vong_Tri_Hanh_Dot_1.md](GD9_Vong_Tri_Hanh_Dot_1.md) |
+| **GĐ9** | **Vòng Tri–Hành** (lõi L1–L8 + bậc A) — hướng đi mới 31/10 | 🟢 **Đợt 1 xong** | [GD9_Vong_Tri_Hanh_Dot_1.md](GD9_Vong_Tri_Hanh_Dot_1.md) |
+| **GĐ9b** | Mở rộng bậc B (xếp lịch, email, nhập Markdown, tệp đính kèm, AI có duyệt, PWA/đẩy) + chia sẻ chỉ xem | 🟢 **Đợt 2 xong (431 test xanh)**; còn B6, C1 đầy đủ, C2–C6 | [GD9_Dot_2_Bac_B.md](GD9_Dot_2_Bac_B.md) |
 
 ---
 

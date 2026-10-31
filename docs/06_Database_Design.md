@@ -10,7 +10,7 @@
 ## 1. Tổng quan
 
 - Hệ quản trị: **PostgreSQL 16**, truy cập qua **Prisma ORM 5**; lược đồ thay đổi bằng **migration** có đánh số (`prisma/migrations/`), không dùng `db push`.
-- **13 bảng**, **10 kiểu liệt kê (enum)**. Quy ước: tên bảng/cột `snake_case`, khoá chính UUID, thời gian `TIMESTAMPTZ`.
+- **17 bảng**, **10 kiểu liệt kê (enum)**. Quy ước: tên bảng/cột `snake_case`, khoá chính UUID, thời gian `TIMESTAMPTZ`.
 - Nguyên tắc cốt lõi: **Object** là bảng dùng chung cho 4 loại nội dung (Task, Note, Event, Reference) — xem Decision Log trong doc 04. **Space** không sở hữu Object; quan hệ nhiều–nhiều qua `space_objects`.
 - Dữ liệu của mỗi người dùng luôn gắn với `user_id`; mọi truy vấn ở backend đều lọc theo người dùng hiện tại (kiểm thử bằng test cách ly dữ liệu, xem doc 10).
 
@@ -40,6 +40,11 @@ erDiagram
     users ||--o{ reflections : "user"
     objects ||--o{ reflections : "object"
     objects |o--o{ reflections : "note"
+    users ||--o{ attachments : "user"
+    objects ||--o{ attachments : "object"
+    users ||--o{ push_subscriptions : "user"
+    users ||--o{ ai_usage : "user"
+    spaces ||--o{ space_share_links : "space"
 ```
 
 > Sơ đồ vẽ tay (draw.io) ở `diagrams/06_ERD.drawio` là bản cũ (8 bảng, còn Tag) — cần xuất lại khi chốt báo cáo; sơ đồ Mermaid ở trên là bản đúng với mã nguồn.
@@ -237,6 +242,8 @@ Cài đặt thông báo của mỗi người dùng (1 dòng / người).
 | `enable_study` | BOOLEAN |  | `true` |  |
 | `enable_unblocked` | BOOLEAN |  | `true` |  |
 | `enable_reflect` | BOOLEAN |  | `true` |  |
+| `email_digest` | BOOLEAN |  | `false` |  |
+| `email_weekly` | BOOLEAN |  | `false` |  |
 
 ### 3.11. Bảng `admin_audit_logs`
 
@@ -287,6 +294,69 @@ Chỉ lưu BĂM của token (không lưu token gốc) → lộ CSDL cũng không
 - Chỉ mục: (object_id)
 - Chỉ mục: (note_id)
 
+### 3.14. Bảng `attachments`
+
+/ B3: tệp đính kèm (lưu trên đĩa, đường dẫn là khoá ngẫu nhiên — không dùng tên gốc)
+
+| Cột | Kiểu | Null | Mặc định | Ghi chú |
+|---|---|:-:|---|---|
+| `id` | UUID |  | gen_random_uuid() | Khoá chính |
+| `user_id` | UUID |  | — | FK → `users.id` (xoá theo) |
+| `object_id` | UUID |  | — | FK → `objects.id` (xoá theo) |
+| `file_name` | VARCHAR(255) |  | — |  |
+| `mime` | VARCHAR(100) |  | — |  |
+| `size_bytes` | INTEGER |  | — |  |
+| `storage_key` | VARCHAR(100) |  | — | Duy nhất |
+| `sha256` | TEXT |  | — |  |
+| `created_at` | TIMESTAMPTZ |  | NOW() |  |
+
+- Chỉ mục: (object_id)
+- Chỉ mục: (user_id)
+
+### 3.15. Bảng `push_subscriptions`
+
+/ B2: đăng ký nhận thông báo đẩy (Web Push)
+
+| Cột | Kiểu | Null | Mặc định | Ghi chú |
+|---|---|:-:|---|---|
+| `id` | UUID |  | gen_random_uuid() | Khoá chính |
+| `user_id` | UUID |  | — | FK → `users.id` (xoá theo) |
+| `endpoint` | TEXT |  | — | Duy nhất |
+| `p256dh` | TEXT |  | — |  |
+| `auth` | TEXT |  | — |  |
+| `user_agent` | VARCHAR(200) | ✓ | — |  |
+| `fail_count` | INTEGER |  | `0` |  |
+| `last_success_at` | TIMESTAMPTZ | ✓ | — |  |
+| `created_at` | TIMESTAMPTZ |  | NOW() |  |
+
+- Chỉ mục: (user_id)
+
+### 3.16. Bảng `ai_usage`
+
+/ B1: số lượt dùng AI mỗi ngày (giờ VN) của mỗi người
+
+| Cột | Kiểu | Null | Mặc định | Ghi chú |
+|---|---|:-:|---|---|
+| `user_id` | UUID |  | — | FK → `users.id` (xoá theo) |
+| `day_key` | TEXT |  | — |  |
+| `count` | INTEGER |  | `0` |  |
+
+- Khoá chính tổng hợp: (user_id, day_key)
+
+### 3.17. Bảng `space_share_links`
+
+/ C1-lite: liên kết chia sẻ chỉ xem một Không gian (chỉ lưu băm của token)
+
+| Cột | Kiểu | Null | Mặc định | Ghi chú |
+|---|---|:-:|---|---|
+| `id` | UUID |  | gen_random_uuid() | Khoá chính |
+| `space_id` | UUID |  | — | FK → `spaces.id` (xoá theo) |
+| `token_hash` | TEXT |  | — | Duy nhất |
+| `created_at` | TIMESTAMPTZ |  | NOW() |  |
+| `revoked_at` | TIMESTAMPTZ | ✓ | — |  |
+
+- Chỉ mục: (space_id)
+
 ---
 
 ## 4. Kiểu liệt kê (enum)
@@ -328,6 +398,7 @@ Prisma không tự sinh `CHECK`, nên các ràng buộc này được viết tay
 | `objects` | `objects_reflect_pref_type` | `"reflect_pref" = 'AUTO' OR "type" IN ('TASK', 'EVENT')` |
 | `reflections` | `reflections_content_kind` | `("kind" = 'SKIPPED' AND "content" IS NULL) OR ("kind" <> 'SKIPPED' AND "content" IS NOT NULL AND length(btrim("content")) > 0)` |
 | `reflections` | `reflections_content_len` | `"content" IS NULL OR length("content") <= 10000` |
+| `attachments` | `attachments_size_range` | `"size_bytes" > 0 AND "size_bytes" <= 10485760` |
 
 ## 6. Lịch sử migration
 
@@ -347,6 +418,8 @@ Prisma không tự sinh `CHECK`, nên các ràng buộc này được viết tay
 | 12 | `20261025080000_calendar_token` |
 | 13 | `20261101000000_loop_core` |
 | 14 | `20261102000000_kanban_rank` |
+| 15 | `20261103000000_email_prefs` |
+| 16 | `20261104000000_attachments_ai_push_share` |
 
 ---
 

@@ -164,3 +164,11 @@
 - **Vấn đề & cách xử lý:** (1) plugin Swagger lại sinh `require` tuyệt đối với DTO lồng nhau → khai báo `@ApiProperty({type})`; test xanh không bắt được nên luôn chạy `node dist/main.js`. (2) `KanbanBoard` gọi API thô nên toast đúc kết không bao giờ hiện → chuyển sang endpoint `views/kanban/move` (kết hợp A7). (3) bố cục bản đồ đẩy cụm rời ra biên → trọng lực + giới hạn tầm lực đẩy. (4) hộp thoại bị khung chi tiết che, Esc đóng cả hai → `zIndex` + bỏ qua Esc khi có hộp thoại. (5) `next build` rồi `next dev` làm hỏng `.next` → xoá `.next`.
 - **Kiểm chứng:** 183 unit + 212 e2e đều đạt; `next build` đạt; chạy thật trên trình duyệt các luồng chính. **Chưa kiểm bằng mắt:** điện thoại, chế độ sáng, bôi đen trong ô soạn, vài nút (xem `docs/15 §3`).
 - **Tiếp theo:** bạn đọc `docs/14`, chạy checklist `docs/15`, gửi danh sách lỗi/ý muốn đổi → sửa → bậc B (B6 → B1 → B2 → B3 → B4 → B7 → B5).
+
+---
+
+### 01/11/2026 — Đợt 2: mở rộng bậc B + chia sẻ chỉ xem
+- **Đã làm:** B4 xếp lịch, B5 email, B7 nhập Markdown, B3 tệp đính kèm, B1 AI có duyệt (mặc định tắt), B2 PWA + thông báo đẩy, C1-lite chia sẻ chỉ xem; migration 15–16. Chi tiết: `progress/GD9_Dot_2_Bac_B.md`.
+- **Vấn đề & cách xử lý:** tên tệp tiếng Việt vỡ do multer đọc latin1 → giải mã lại UTF-8; plugin Swagger sập backend với mảng DTO lồng nhau (lần 3) → khai báo `@ApiProperty` + thêm `npm run check:build` dựng thật Swagger từ dist; `prisma generate` bị khoá file bởi backend treo → tắt tiến trình.
+- **Kiểm chứng:** 202 unit + 229 e2e đạt; `next build` đạt; đã xem trên trình duyệt phần gợi ý xếp lịch. Chưa thử: tải tệp bằng kéo thả, AI/SMTP/VAPID thật.
+- **Chưa làm:** B6 (cần tải Chromium), C1 đầy đủ, C2–C6.

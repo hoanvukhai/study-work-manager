@@ -29,7 +29,7 @@
 - **Học tập:** thẻ hỏi–đáp viết ngay trong ghi chú (`Câu hỏi :: Trả lời`), ôn tập ngắt quãng **SM-2**, ưu tiên ôn ghi chú liên quan việc sắp đến hạn, Pomodoro, thống kê và chuỗi ngày học.
 - **Tri thức:** gõ `[[Tiêu đề]]` để tự liên kết, backlink, **bản đồ tri thức** (đồ thị tương tác).
 
-**Tiện ích:** thông báo (sắp hạn, quá hạn, sự kiện, bản tin sáng, mở khoá, ôn tập) có giờ yên lặng; lịch `.ics` cho Google Calendar; báo cáo tuần; thêm nhanh việc bằng câu tiếng Việt thường ("Nộp chương 2 thứ 6 17h !cao @Đồ_án ~2h"); Kanban nhớ thứ tự kéo thả; quên mật khẩu qua email; xuất dữ liệu cá nhân; chế độ sáng/tối; dùng được trên điện thoại.
+**Tiện ích:** thông báo (sắp hạn, quá hạn, sự kiện, bản tin sáng, mở khoá, ôn tập) có giờ yên lặng; lịch `.ics` cho Google Calendar; báo cáo tuần; thêm nhanh việc bằng câu tiếng Việt thường ("Nộp chương 2 thứ 6 17h !cao @Đồ_án ~2h"); Kanban nhớ thứ tự kéo thả; tệp đính kèm; gợi ý xếp lịch; thông báo đẩy + cài như ứng dụng (PWA); email; nhập Markdown/Obsidian; chia sẻ chỉ xem; trợ lý AI có duyệt (mặc định tắt); quên mật khẩu qua email; xuất dữ liệu cá nhân; chế độ sáng/tối; dùng được trên điện thoại.
 
 **Quản trị:** khu vực Admin quản lý tài khoản và xem thống kê tổng hợp — **không đọc được nội dung cá nhân** của người dùng (có test chứng minh).
 
@@ -40,7 +40,7 @@
 - **Frontend:** Next.js 14 (App Router), TypeScript, TanStack Query, CSS Modules, react-markdown
 - **Backend:** NestJS 10, TypeScript, Passport JWT, Bcrypt, `@nestjs/schedule`, `@nestjs/throttler`, helmet, Swagger
 - **CSDL:** PostgreSQL 16 (Docker), Prisma ORM 5 với **migration**
-- **Kiểm thử:** Jest + Supertest — 395 test tự động (183 unit + 212 API) chạy trên PostgreSQL thật
+- **Kiểm thử:** Jest + Supertest — 431 test tự động (202 unit + 229 API) chạy trên PostgreSQL thật
 - **Đóng gói:** Docker / Docker Compose
 - **Thiết kế & sơ đồ:** Figma, draw.io
 
@@ -110,8 +110,8 @@ Tài khoản mẫu (chỉ môi trường phát triển): `demo@example.com / Pas
 
 ```bash
 cd backend
-npm test            # unit test (183)
-npm run test:e2e    # test API trên PostgreSQL thật (212) — cần: docker compose up -d
+npm test            # unit test (202)
+npm run test:e2e    # test API trên PostgreSQL thật (229) — cần: docker compose up -d
 npx tsc --noEmit    # kiểm tra kiểu (cả backend và frontend)
 ```
 

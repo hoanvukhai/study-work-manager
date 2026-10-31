@@ -13,7 +13,7 @@ docker compose up -d
 
 # 2) Backend  → http://localhost:3001   (Swagger: /api/docs)
 cd backend
-npx prisma migrate reset --force      # xoá sạch CSDL dev, áp 14 migration, nạp dữ liệu mẫu
+npx prisma migrate reset --force      # xoá sạch CSDL dev, áp 16 migration, nạp dữ liệu mẫu
 npm run start:dev                     # hoặc: npx nest build && node dist/main.js  (bản build thật)
 
 # 3) Frontend → http://localhost:3000
@@ -35,8 +35,9 @@ npm run dev
 
 ```bash
 cd backend
-npm test                 # unit test: 183 — hàm thuần, không cần CSDL
-npm run test:e2e         # API trên PostgreSQL thật: 212 — cần `docker compose up -d`
+npm test                 # unit test: 202 — hàm thuần, không cần CSDL
+npm run test:e2e         # API trên PostgreSQL thật: 229 — cần `docker compose up -d`
+npm run build && npm run check:build   # build thật + dựng Swagger từ dist/ (bắt lỗi plugin mà test không thấy)
 npx tsc --noEmit         # kiểm tra kiểu (cả backend và frontend)
 cd ../frontend && npx next build    # bản production: bắt lỗi kiểu + lint
 ```
@@ -94,6 +95,22 @@ Ký hiệu cột **Đã xem?**: ✅ = người viết đã tự xem trên trình
 | M-34 | Liên kết liên quan → **＋ nhãn** → gõ "dùng công thức ở đây" → Enter | Nhãn hiện dưới liên kết, tải lại vẫn còn | ⬜ |
 | M-35 | Tổng quan lần đầu (xoá `localStorage` mục `onboarding:v1`) | Thẻ *Làm quen* hiện; **Tạo Không gian mẫu** hoạt động; *Không hiện lại* ghi nhớ | ✅ (hiển thị) / ⬜ (nút) |
 | M-36 | Admin → Thống kê | Biểu đồ *Bài học đã ghi*, *Lượt bỏ qua* | ⬜ |
+
+### 3.2b Mở rộng bậc B và chia sẻ
+
+| Mã | Bước | Kỳ vọng | Đã xem? |
+|---|---|---|---|
+| M-50 | **Lịch trình** → *Gợi ý xếp lịch* → **Gợi ý cho 7 ngày tới** | Danh sách khối có lý do; không có việc bị chặn/không ước lượng; **Nhận** tạo sự kiện "⏱ …" trong lịch | ✅ (gợi ý) / ⬜ (nhận) |
+| M-51 | Khung chi tiết → *Tệp đính kèm*: kéo một ảnh và một pdf vào | Hiện trong danh sách; 👁 mở ảnh/pdf; tải về đúng tệp; tên tiếng Việt không vỡ | ⬜ |
+| M-52 | Thử tải tệp `.exe`, hoặc đổi đuôi `.txt` thành `.png` | Bị từ chối với thông báo rõ | ⬜ |
+| M-53 | Xoá vĩnh viễn một mục có tệp (Thùng rác) | Tệp biến khỏi thư mục `uploads/` | ⬜ (đã có test API) |
+| M-54 | **Hồ sơ → Nhập ghi chú**: chọn vài `.md` có `[[ ]]` | Báo số ghi chú đã nhập; liên kết giữa chúng có trên bản đồ | ⬜ |
+| M-55 | Nhập một `.zip` có thư mục `.obsidian/` | `.obsidian` bị bỏ qua | ⬜ |
+| M-56 | Trang Không gian → **⋯ → Chia sẻ** → tạo liên kết → mở trong cửa sổ ẩn danh | Xem được, chỉ xem, **không** thấy bài học đúc kết; thu hồi thì mở không được | ⬜ |
+| M-57 | **Hồ sơ → Thông báo đẩy**: bật (cần khoá VAPID trong `.env`), bấm *Gửi thử* | Hiện thông báo của hệ điều hành; bấm vào mở đúng trang | ⬜ |
+| M-58 | Chưa cấu hình VAPID/AI | Thẻ đẩy báo "Máy chủ chưa cấu hình"; **không** có nút ✨ nào | ⬜ |
+| M-59 | Cấu hình AI (`AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` trong `.env`) → khung Đúc kết **✨ Gợi ý** | Có bản nháp, hiện lưu ý "bản nháp do AI soạn"; hết lượt thì nút mờ | ⬜ (chỉ test với AI giả, chưa gọi dịch vụ thật) |
+| M-60 | Hồ sơ → bật *email bản tin sáng* (SMTP thật hoặc xem log máy chủ) | Có thư/ghi log đúng một lần mỗi sáng | ⬜ |
 
 ### 3.3 Kiểm tra chung (cả bản cũ lẫn mới)
 

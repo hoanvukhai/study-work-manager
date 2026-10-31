@@ -11,8 +11,8 @@
 
 | Mức | Công cụ | Mục tiêu | Số test | Kết quả |
 |---|---|---|--:|---|
-| **Unit** | Jest + ts-jest | Hàm thuần và logic nghiệp vụ không cần CSDL: thuật toán (đồ thị, chấm điểm, SM-2, lặp lại), tách cú pháp, múi giờ, sinh `.ics` | 183 | 183 đạt, 0 lỗi |
-| **API tích hợp (e2e)** | Jest + Supertest + **PostgreSQL thật** | Gọi API thật qua HTTP trên CSDL test riêng `study_work_test` (áp toàn bộ migration): quyền, cách ly dữ liệu, ràng buộc, luồng nghiệp vụ | 212 | 212 đạt, 0 lỗi |
+| **Unit** | Jest + ts-jest | Hàm thuần và logic nghiệp vụ không cần CSDL: thuật toán (đồ thị, chấm điểm, SM-2, lặp lại), tách cú pháp, múi giờ, sinh `.ics` | 202 | 202 đạt, 0 lỗi |
+| **API tích hợp (e2e)** | Jest + Supertest + **PostgreSQL thật** | Gọi API thật qua HTTP trên CSDL test riêng `study_work_test` (áp toàn bộ migration): quyền, cách ly dữ liệu, ràng buộc, luồng nghiệp vụ | 229 | 229 đạt, 0 lỗi |
 | **Thủ công** | Trình duyệt | Giao diện: 3 cỡ màn hình (375/768/1280), sáng/tối, bàn phím, kịch bản demo | — | Làm chung cuối giai đoạn (xem `plan/`) |
 
 **Nguyên tắc:** cái gì có *luật nghiệp vụ* thì có test tự động; cái gì là *giao diện* thì có checklist thủ công. Lỗi từng bắt được nhờ test (ví dụ SM-2 dùng sai thứ tự công thức, lỗi múi giờ làm lệch lịch) được ghi trong nhật ký `plan/05_Nhat_Ky.md`.
@@ -40,11 +40,24 @@ cd ../frontend && npx tsc --noEmit && npm run build
 
 ### 4.1. Unit test
 
+**`ai-validate.spec.ts`** — Kiểm tra kết quả AI (JSON thẻ, độ dài, "::") (4/4 đạt)
+
+- ✅ U-AI-01 đọc mảng JSON thẻ, kể cả khi có rào ```json và chữ thừa
+- ✅ U-AI-02 loại thẻ chứa "::", thiếu trường, quá dài, trùng; tối đa 10
+- ✅ U-AI-03 không phải JSON hợp lệ / mảng rỗng → null
+- ✅ U-AI-04 bản nháp bài học: bỏ rào, tiêu đề thừa, cắt độ dài
+
 **`excerpt.spec.ts`** — Trích đoạn thuần chữ cho Kho tri thức (3/3 đạt)
 
 - ✅ U-LB-01 bỏ mục "Bài học thực hành" nhưng giữ phần sau nó
 - ✅ U-LB-02 bỏ ký hiệu markdown, [[ ]], liên kết, gạch đầu dòng, ô tick
 - ✅ U-LB-03 cắt ở giới hạn và thêm …; rỗng/null → chuỗi rỗng
+
+**`file-types.spec.ts`** — Tệp đính kèm: loại tệp, chữ ký đầu tệp, tên tệp, header tải về (3/3 đạt)
+
+- ✅ U-AT-01 nhận đúng loại theo phần mở rộng và chữ ký
+- ✅ U-AT-02 từ chối loại lạ và tệp đổi đuôi
+- ✅ U-AT-03 làm sạch tên tệp và tạo header tải về
 
 **`ics.spec.ts`** — Sinh file iCalendar (thoát ký tự, gấp dòng 75 octet) (7/7 đạt)
 
@@ -78,6 +91,13 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - ✅ U-RP-03 notesEnriched đếm ghi chú khác nhau, bỏ noteId null
 - ✅ U-RP-04 topNotes tối đa 3, giảm dần, cùng số thì theo tên
 - ✅ U-RP-05 mục vừa có SKIPPED vừa có bản ghi thật tính là reflected
+
+**`markdown-import.spec.ts`** — Nhập Markdown: front-matter, tiêu đề, chống zip slip (4/4 đạt)
+
+- ✅ U-IM-01 bỏ front-matter YAML
+- ✅ U-IM-02 tiêu đề từ H1 đầu tiên (bỏ dòng đó); không có thì lấy tên tệp
+- ✅ U-IM-03 chống zip slip và tệp ẩn; chỉ nhận .md
+- ✅ U-IM-04 tệp rỗng vẫn có tiêu đề theo tên tệp; tiêu đề dài bị cắt 255
 
 **`mentions.spec.ts`** — Tách `[[Tiêu đề]]` (5/5 đạt)
 
@@ -212,6 +232,17 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - ✅ U-NT-03 ngày khác trong tuần → false
 - ✅ U-NT-04 có endAt thì lấy endAt; không có thì startAt + 60 phút; không có gì thì null
 
+**`schedule.spec.ts`** — Gợi ý xếp lịch (khoảng trống, khối 25–120 phút, trước hạn chót) (8/8 đạt)
+
+- ✅ U-PB-01 subtract cắt khoảng trống đúng ở giữa, đầu, cuối
+- ✅ U-PB-02 dailyWindows: không bắt đầu trước hiện tại; bỏ phần còn quá ngắn
+- ✅ U-PB-03 việc 60 phút đặt ở đầu ngày làm việc
+- ✅ U-PB-04 việc dài được chia khối ≤ 120 phút, có nghỉ 10 phút
+- ✅ U-PB-05 tránh khoảng bận
+- ✅ U-PB-06 phải kết thúc trước hạn chót; không kịp thì vào unplaced
+- ✅ U-PB-07 nhiều việc theo thứ tự đưa vào, không chồng lên nhau
+- ✅ U-PB-08 hết chỗ trong khoảng ngày chọn → unplaced, không ném lỗi
+
 **`spaces.service.spec.ts`** — Space: tạo, lọc lưu trữ, xoá giữ nguyên Object (3/3 đạt)
 
 - ✅ 1. Nên tạo Space độc lập không có parentId (QD-02, triệt tiêu SEC-01)
@@ -339,6 +370,26 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - ✅ việc quá hạn quá 14 ngày hoặc xa hơn 1 năm không vào lịch
 - ✅ tạo lại token: địa chỉ cũ ngừng hoạt động, địa chỉ mới dùng được
 - ✅ token sai, sai định dạng, hoặc thiếu đuôi .ics → 404; tài khoản bị khoá → 404
+
+**`extras-b.e2e-spec.ts`** — Bậc B: xếp lịch, email, nhập Markdown, tệp đính kèm, AI có duyệt (AI giả), thông báo đẩy (web-push giả), chia sẻ chỉ xem (17/17 đạt)
+
+- ✅ E-PB-01 gợi ý khung giờ cho việc có ước lượng, nhận thì tạo sự kiện; gợi ý lại không trùng
+- ✅ E-PB-02 tham số sai → 400; việc của người khác không nhận được
+- ✅ E-ML-01 bật emailDigest thì gửi đúng một thư khi tạo bản tin; tắt hoặc chạy lại thì không gửi
+- ✅ E-IM-01 nhiều tệp .md: tiêu đề từ H1, front-matter bị bỏ, [[ ]] nối với nhau, thẻ ôn tạo ra, tệp lạ bị bỏ qua
+- ✅ E-IM-02 tệp zip: lấy .md, bỏ đường dẫn không an toàn và tệp ẩn; zip hỏng / không chọn tệp → báo lỗi
+- ✅ E-AT-01 tải lên, liệt kê, tải về đúng nội dung, xem ảnh có CSP sandbox, xoá
+- ✅ E-AT-02 từ chối: sai loại, đổi đuôi, rỗng; chỉ ảnh/pdf mới xem inline
+- ✅ E-AT-03 cách ly + giới hạn số tệp mỗi mục; mục trong Thùng rác không nhận tệp
+- ✅ E-AT-04 xoá vĩnh viễn mục thì tệp trên đĩa cũng bị xoá
+- ✅ E-AI-01 trạng thái, bản nháp bài học, thẻ ôn hợp lệ; nội dung gửi đi có tiêu đề việc
+- ✅ E-AI-02 trả lời sai định dạng → 502; vượt lượt mỗi ngày → 429; cách ly → 404
+- ✅ E-AI-03 bản tóm tắt tuần chỉ gửi số liệu, không gửi tiêu đề/nội dung
+- ✅ E-AI-04 chưa cấu hình AI → 503 và status.enabled=false
+- ✅ E-PS-01 đăng ký, gửi thử, huỷ; địa chỉ không https bị từ chối
+- ✅ E-PS-02 thiết bị hết hạn (410) bị xoá; lỗi thường tăng bộ đếm; thông báo mới được đẩy; cách ly
+- ✅ E-SH-01 tạo liên kết, xem công khai (không có bài học/thẻ ôn/mục trong rác), thay liên kết thu hồi cái cũ, thu hồi
+- ✅ E-SH-02 người khác không tạo/xem trạng thái/thu hồi liên kết của mình
 
 **`knowledge.e2e-spec.ts`** — `[[ ]]` tự nối/xoá liên kết, backlink, bản đồ tri thức (9/9 đạt)
 
