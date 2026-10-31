@@ -52,6 +52,8 @@ import RecurrenceField, { RecurrenceValue } from '@/components/objects/Recurrenc
 import LoopSection from '@/components/loop/LoopSection';
 import SpawnDialog from '@/components/loop/SpawnDialog';
 import AttachmentsSection from '@/components/objects/AttachmentsSection';
+import { AssigneePicker, CommentsSection } from '@/components/objects/CollabSection';
+import { useAuth } from '@/lib/auth-context';
 import mdStyles from '@/components/knowledge/Markdown.module.css';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/ui/Toast';
@@ -115,6 +117,7 @@ export default function ObjectDetailDrawer({
 }: Props) {
   const { data: object, isLoading } = useObject(objectId || '');
   const { data: spaces = [] } = useSpaces();
+  const { user: authUser } = useAuth();
   const { data: relations } = useObjectRelations(objectId || '');
   const { data: allObjects = [] } = useObjects({ lifecycle: 'ACTIVE' });
 
@@ -448,6 +451,9 @@ export default function ObjectDetailDrawer({
     object?.spaceObjects?.map((so) => so.spaceId) || [],
   );
   const availableSpaces = spaces.filter((s) => !assignedSpaceIds.has(s.id));
+  // C1: Không gian chung chứa mục (nếu có) — bật phần giao việc và bình luận
+  const sharedSpaceId = object?.spaceObjects?.find((so) => spaces.find((s) => s.id === so.spaceId)?.isShared)?.spaceId ?? null;
+  const viewOnly = object?.canEdit === false;
 
   // Eligible targets for relations (active, not self)
   const candidateObjects = allObjects.filter(
@@ -468,6 +474,11 @@ export default function ObjectDetailDrawer({
             <Button size="sm" variant="outline" onClick={handleRestore}>
               Khôi phục
             </Button>
+          </div>
+        )}
+        {viewOnly && (
+          <div className={`${styles.lifecycleBanner} ${styles.bannerArchive}`}>
+            <span>Bạn chỉ có quyền xem mục này. Thay đổi sẽ không được lưu, nhưng bạn vẫn bình luận được.</span>
           </div>
         )}
         {object?.lifecycle === 'ARCHIVED' && (
@@ -945,7 +956,14 @@ export default function ObjectDetailDrawer({
               />
             )}
 
-            <AttachmentsSection objectId={object.id} readOnly={object.lifecycle === 'TRASH'} />
+            <AttachmentsSection objectId={object.id} readOnly={object.lifecycle === 'TRASH' || viewOnly} />
+
+            {sharedSpaceId && object.lifecycle === 'ACTIVE' && (
+              <>
+                <AssigneePicker object={object} spaceId={sharedSpaceId} readOnly={viewOnly} />
+                <CommentsSection objectId={object.id} myId={authUser?.id} />
+              </>
+            )}
 
             {/* 2-Way Cross-Linking Section (BUG-11, BUG-15) */}
             <div className={styles.section}>

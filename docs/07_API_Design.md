@@ -3,7 +3,7 @@
 > Tài liệu trước: [06_Database_Design.md](06_Database_Design.md)
 > Tài liệu sau: [08_UI_UX_Design.md](08_UI_UX_Design.md) và [09_Implementation.md](09_Implementation.md)
 >
-> **Danh sách endpoint được SINH TỰ ĐỘNG từ các controller** (`backend/src/**/*.controller.ts`) nên luôn khớp mã nguồn (tổng **94 endpoint**). Mô tả chi tiết từng trường dữ liệu: Swagger tại `/api/docs` khi chạy backend.
+> **Danh sách endpoint được SINH TỰ ĐỘNG từ các controller** (`backend/src/**/*.controller.ts`) nên luôn khớp mã nguồn (tổng **107 endpoint**). Mô tả chi tiết từng trường dữ liệu: Swagger tại `/api/docs` khi chạy backend.
 
 ---
 
@@ -89,6 +89,29 @@
 | `GET` | `/api/v1/calendar/feed-token` | Đăng nhập | `getFeedToken` |  |
 | `POST` | `/api/v1/calendar/feed-token/rotate` | Đăng nhập | `rotate` |  |
 | `GET` | `/api/v1/calendar/feed/:file` | Công khai | `feed` |  |
+
+### Góc nhìn & Tổng quan
+
+| Phương thức | Đường dẫn | Quyền | Hàm xử lý | Ghi chú |
+|---|---|---|---|---|
+| `GET` | `/api/v1/spaces/:id/members` | Đăng nhập | `members` |  |
+| `PATCH` | `/api/v1/spaces/:id/members/:userId` | Đăng nhập | `setRole` |  |
+| `DELETE` | `/api/v1/spaces/:id/members/:userId` | Đăng nhập | `removeMember` |  |
+| `POST` | `/api/v1/spaces/:id/invites` | Đăng nhập | `invite` |  |
+| `GET` | `/api/v1/spaces/:id/invites` | Đăng nhập | `listInvites` |  |
+| `DELETE` | `/api/v1/spaces/:id/invites/:inviteId` | Đăng nhập | `revokeInvite` |  |
+| `GET` | `/api/v1/spaces/:id/activity` | Đăng nhập | `activity` |  |
+| `GET` | `/api/v1/invites/mine` | Đăng nhập | `myInvites` |  |
+| `POST` | `/api/v1/invites/accept` | Đăng nhập | `accept` |  |
+| `GET` | `/api/v1/objects/:id/comments` | Đăng nhập | `listComments` |  |
+| `POST` | `/api/v1/objects/:id/comments` | Đăng nhập | `addComment` |  |
+| `PATCH` | `/api/v1/comments/:id` | Đăng nhập | `editComment` |  |
+| `DELETE` | `/api/v1/comments/:id` | Đăng nhập | `deleteComment` |  |
+| `GET` | `/api/v1/views/kanban` | Đăng nhập | `getKanban` |  |
+| `PATCH` | `/api/v1/views/kanban/move` | Đăng nhập | `moveCard` |  |
+| `GET` | `/api/v1/views/calendar` | Đăng nhập | `getCalendar` |  |
+| `GET` | `/api/v1/views/summary` | Đăng nhập | `getSummary` |  |
+| `GET` | `/api/v1/dashboard/summary` | Đăng nhập | `getSummary` |  |
 
 ### Nhập dữ liệu (Markdown / Obsidian)
 
@@ -212,16 +235,6 @@
 | `POST` | `/api/v1/study/cards/:id/review` | Đăng nhập | `review` |  |
 | `POST` | `/api/v1/study/sessions` | Đăng nhập | `createSession` |  |
 | `GET` | `/api/v1/study/stats` | Đăng nhập | `getStats` |  |
-
-### Góc nhìn & Tổng quan
-
-| Phương thức | Đường dẫn | Quyền | Hàm xử lý | Ghi chú |
-|---|---|---|---|---|
-| `GET` | `/api/v1/views/kanban` | Đăng nhập | `getKanban` |  |
-| `PATCH` | `/api/v1/views/kanban/move` | Đăng nhập | `moveCard` |  |
-| `GET` | `/api/v1/views/calendar` | Đăng nhập | `getCalendar` |  |
-| `GET` | `/api/v1/views/summary` | Đăng nhập | `getSummary` |  |
-| `GET` | `/api/v1/dashboard/summary` | Đăng nhập | `getSummary` |  |
 
 ---
 

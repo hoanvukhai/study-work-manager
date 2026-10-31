@@ -11,8 +11,8 @@
 
 | Mức | Công cụ | Mục tiêu | Số test | Kết quả |
 |---|---|---|--:|---|
-| **Unit** | Jest + ts-jest | Hàm thuần và logic nghiệp vụ không cần CSDL: thuật toán (đồ thị, chấm điểm, SM-2, lặp lại), tách cú pháp, múi giờ, sinh `.ics` | 202 | 202 đạt, 0 lỗi |
-| **API tích hợp (e2e)** | Jest + Supertest + **PostgreSQL thật** | Gọi API thật qua HTTP trên CSDL test riêng `study_work_test` (áp toàn bộ migration): quyền, cách ly dữ liệu, ràng buộc, luồng nghiệp vụ | 229 | 229 đạt, 0 lỗi |
+| **Unit** | Jest + ts-jest | Hàm thuần và logic nghiệp vụ không cần CSDL: thuật toán (đồ thị, chấm điểm, SM-2, lặp lại), tách cú pháp, múi giờ, sinh `.ics` | 203 | 203 đạt, 0 lỗi |
+| **API tích hợp (e2e)** | Jest + Supertest + **PostgreSQL thật** | Gọi API thật qua HTTP trên CSDL test riêng `study_work_test` (áp toàn bộ migration): quyền, cách ly dữ liệu, ràng buộc, luồng nghiệp vụ | 245 | 245 đạt, 0 lỗi |
 | **Thủ công** | Trình duyệt | Giao diện: 3 cỡ màn hình (375/768/1280), sáng/tối, bàn phím, kịch bản demo | — | Làm chung cuối giai đoạn (xem `plan/`) |
 
 **Nguyên tắc:** cái gì có *luật nghiệp vụ* thì có test tự động; cái gì là *giao diện* thì có checklist thủ công. Lỗi từng bắt được nhờ test (ví dụ SM-2 dùng sai thứ tự công thức, lỗi múi giờ làm lệch lịch) được ghi trong nhật ký `plan/05_Nhat_Ky.md`.
@@ -69,7 +69,7 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - ✅ sự kiện có giờ kết thúc hợp lệ thì dùng giờ đó; kết thúc không sau bắt đầu thì dùng +30 phút
 - ✅ không có sự kiện vẫn là lịch hợp lệ
 
-**`lesson.spec.ts`** — Chèn/gỡ bài học trong ghi chú (định dạng, vị trí mục, hoàn tác) (12/12 đạt)
+**`lesson.spec.ts`** — Chèn/gỡ bài học trong ghi chú (định dạng, vị trí mục, hoàn tác) (13/13 đạt)
 
 - ✅ U-LS-01 định dạng tiêu đề, nhãn theo loại, bỏ [[ ]]
 - ✅ U-LS-10 hạ tiêu đề và thêm ghi chép kèm theo đúng nhãn
@@ -78,6 +78,7 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - ✅ U-LS-04 mục ở cuối → thêm vào cuối
 - ✅ U-LS-05 mục ở giữa → chèn trước tiêu đề kế tiếp
 - ✅ U-LS-09 chuẩn hoá \r\n, không xuống dòng cuối
+- ✅ U-LS-11 bỏ cả mục bài học, giữ phần trước và sau
 - ✅ U-LS-06 gỡ đúng khối, giữ khối khác
 - ✅ U-LS-07 gỡ khối cuối cùng → xoá luôn tiêu đề mục
 - ✅ U-LS-07b gỡ khối cuối cùng khi sau đó còn mục khác
@@ -370,6 +371,25 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - ✅ việc quá hạn quá 14 ngày hoặc xa hơn 1 năm không vào lịch
 - ✅ tạo lại token: địa chỉ cũ ngừng hoạt động, địa chỉ mới dùng được
 - ✅ token sai, sai định dạng, hoặc thiếu đuôi .ics → 404; tài khoản bị khoá → 404
+
+**`collab.e2e-spec.ts`** —  (16/16 đạt)
+
+- ✅ E-C1-01 mời → chấp nhận bằng liên kết; chỉ đúng email mới dùng được; chủ thấy danh sách
+- ✅ E-C1-02 chỉ chủ mời / đổi vai trò / mời ra; mời trùng thì thay; mời người đã là thành viên → 409
+- ✅ E-C1-03 Không gian chung hiện ở danh sách của thành viên, kèm vai trò; chỉ chủ sửa/xoá Không gian
+- ✅ E-C1-04 VR1: thành viên thấy mục trong Không gian chung; người ngoài nhận 404
+- ✅ E-C1-05 VR2: chỉ thấy các Không gian chung; Không gian riêng của chủ mục bị ẩn
+- ✅ E-C1-06 VR3/VR5: VIEWER không sửa/không tạo; EDITOR sửa được và tạo mục thuộc về mình
+- ✅ E-C1-07 VR4: lưu trữ / Thùng rác / chuyển loại / xoá chỉ chủ mục; mục vào Thùng rác thì thành viên không thấy
+- ✅ E-C1-08 VR7: người khác hoàn thành việc của chủ thì KHÔNG hiện khung đúc kết; luật lặp không đổi được
+- ✅ E-C1-09 rời nhóm: mất quyền ngay; mục tạo ra vẫn của mình; việc được giao được bỏ giao
+- ✅ E-C1-10 chủ mời thành viên ra → mất quyền ngay; thành viên không mời được người khác ra
+- ✅ E-C1-11 giao việc: chỉ cho thành viên; có thông báo ASSIGNED; lọc "được giao cho tôi"
+- ✅ E-C1-12 bình luận: mọi thành viên bình luận; chỉ tác giả sửa/xoá; thông báo COMMENTED và MENTIONED
+- ✅ E-C1-13 bình luận chỉ ở mục thuộc Không gian chung
+- ✅ E-C1-14 nhật ký hoạt động ghi đủ, chỉ thành viên xem; Không gian riêng không ghi
+- ✅ E-C1-15 tiến độ Không gian chung tính cả việc của mọi thành viên
+- ✅ E-C1-16 báo cáo tuần của thành viên không lẫn việc của người khác
 
 **`extras-b.e2e-spec.ts`** — Bậc B: xếp lịch, email, nhập Markdown, tệp đính kèm, AI có duyệt (AI giả), thông báo đẩy (web-push giả), chia sẻ chỉ xem (17/17 đạt)
 

@@ -84,3 +84,59 @@ test('P6 Báo cáo tuần có thẻ Vòng Tri–Hành', async ({ page, request }
   await page.goto('/reports');
   await expect(page.getByRole('region', { name: 'Vòng Tri–Hành tuần này' })).toBeVisible();
 });
+
+test('P7 lời mời hiện ở Tổng quan → chấp nhận → vào Không gian chung, thấy mục của chủ', async ({ page, request }) => {
+  const owner = await newUser(request);
+  const guest = await newUser(request);
+  const a = client(request, owner);
+  const space = await a.post('/spaces', { name: 'Đồ án nhóm' });
+  await a.post('/objects', { type: 'TASK', title: 'Viết chương 3', spaceId: space.id });
+  await a.post(`/spaces/${space.id}/invites`, { email: guest.email, role: 'EDITOR' });
+
+  await signIn(page, guest);
+  await page.goto('/');
+  const card = page.getByRole('region', { name: 'Lời mời tham gia' });
+  await expect(card).toContainText('Đồ án nhóm');
+  await card.getByRole('button', { name: 'Chấp nhận' }).click();
+  await expect(page).toHaveURL(new RegExp(`/spaces/${space.id}`));
+  await expect(page.getByText('Viết chương 3').first()).toBeVisible();
+  await expect(page.getByText(/👥 Chung/)).toBeVisible();
+});
+
+test('P8 bình luận trong mục của Không gian chung; chủ thấy bình luận', async ({ page, request }) => {
+  const owner = await newUser(request);
+  const guest = await newUser(request);
+  const a = client(request, owner);
+  const space = await a.post('/spaces', { name: 'Nhóm' });
+  const task = await a.post('/objects', { type: 'TASK', title: 'Làm slide', spaceId: space.id });
+  const inv = await a.post(`/spaces/${space.id}/invites`, { email: guest.email, role: 'EDITOR' });
+  const g = client(request, guest);
+  await g.post('/invites/accept', { token: inv.url.split('/invites/')[1] });
+
+  await signIn(page, guest);
+  await page.goto(`/?open=${task.id}`);
+  const box = page.getByRole('region', { name: 'Bình luận' });
+  await box.getByLabel('Viết bình luận').fill('Mình lo phần mở đầu');
+  await box.getByRole('button', { name: 'Gửi' }).click();
+  await expect(box).toContainText('Mình lo phần mở đầu');
+
+  const comments = await a.get(`/objects/${task.id}/comments`);
+  expect(comments).toHaveLength(1);
+});
+
+test('P9 người chỉ xem: không có nút Thêm mục, có biểu ngữ chỉ xem ở khung chi tiết', async ({ page, request }) => {
+  const owner = await newUser(request);
+  const viewer = await newUser(request);
+  const a = client(request, owner);
+  const space = await a.post('/spaces', { name: 'Chỉ xem' });
+  const task = await a.post('/objects', { type: 'TASK', title: 'Việc của chủ', spaceId: space.id });
+  const inv = await a.post(`/spaces/${space.id}/invites`, { email: viewer.email, role: 'VIEWER' });
+  await client(request, viewer).post('/invites/accept', { token: inv.url.split('/invites/')[1] });
+
+  await signIn(page, viewer);
+  await page.goto(`/spaces/${space.id}`);
+  await expect(page.getByText('Việc của chủ').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Thêm mục mới/ })).toHaveCount(0);
+  await page.goto(`/?open=${task.id}`);
+  await expect(page.getByText(/Bạn chỉ có quyền xem mục này/)).toBeVisible();
+});

@@ -13,6 +13,10 @@ export interface Space {
   createdAt: string;
   updatedAt: string;
   _count?: { spaceObjects: number };
+  /** C1: vai trò của người đang xem; chủ = OWNER */
+  role?: 'OWNER' | 'EDITOR' | 'VIEWER';
+  ownerName?: string;
+  isShared?: boolean;
   /** Chỉ có ở GET /spaces/:id */
   progress?: { done: number; total: number };
 }

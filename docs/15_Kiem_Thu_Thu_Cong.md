@@ -111,6 +111,15 @@ Ký hiệu cột **Đã xem?**: ✅ = người viết đã tự xem trên trình
 | M-58 | Chưa cấu hình VAPID/AI | Thẻ đẩy báo "Máy chủ chưa cấu hình"; **không** có nút ✨ nào | ⬜ |
 | M-59 | Cấu hình AI (`AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` trong `.env`) → khung Đúc kết **✨ Gợi ý** | Có bản nháp, hiện lưu ý "bản nháp do AI soạn"; hết lượt thì nút mờ | ⬜ (chỉ test với AI giả, chưa gọi dịch vụ thật) |
 | M-60 | Hồ sơ → bật *email bản tin sáng* (SMTP thật hoặc xem log máy chủ) | Có thư/ghi log đúng một lần mỗi sáng | ⬜ |
+| M-61 | Tài khoản A mời email của B (Biên tập viên) → B đăng nhập | B thấy thẻ *Lời mời cùng làm* ở Tổng quan; **Chấp nhận** → vào Không gian, thấy mục của A, có nhãn *👥 Chung* | ⬜ (Playwright P7 đã kiểm bằng máy) |
+| M-62 | B mở một việc của A → viết bình luận có `@Tên của A` | A nhận thông báo 💬/@; bình luận hiện ở cả hai bên; B sửa/xoá được bình luận của mình, không xoá được của A | ⬜ (P8 + E-C1-12) |
+| M-63 | A giao việc cho B | B nhận thông báo 📌; thẻ *Việc được giao cho tôi* hiện ở Tổng quan của B | ⬜ |
+| M-64 | Mời một người *Chỉ xem* | Họ không có nút *Thêm mục mới*; mở mục thấy biểu ngữ chỉ xem; lưu thì bị từ chối | ⬜ (P9) |
+| M-65 | B bấm xong một việc của A | B **không** thấy khung đúc kết; A vẫn thấy việc đó ở *Chờ đúc kết* | ⬜ |
+| M-66 | A có mục nằm ở cả Không gian chung và Không gian riêng | B chỉ thấy Không gian chung trong phần "Không gian" của mục | ⬜ |
+| M-67 | A bấm **Mời ra** (hoặc B bấm **Rời nhóm**) | B mất quyền ngay: tải lại thì Không gian biến mất, mở lại mục báo không tìm thấy | ⬜ |
+| M-68 | **⋯ → Hoạt động gần đây** | Thấy ai thêm/xong/giao/bình luận/tham gia, mới nhất trên cùng | ⬜ |
+| M-69 | Trang Không gian chung mở ở hai trình duyệt | Thay đổi của bên này hiện bên kia trong ≤ 30 giây (không cần F5) | ⬜ |
 
 ### 3.3 Kiểm tra chung (cả bản cũ lẫn mới)
 

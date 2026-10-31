@@ -55,6 +55,13 @@ export interface AppObject {
   createdAt: string;
   updatedAt: string;
   spaceObjects?: SpaceObjectRelation[];
+  /** C1: người được giao và chủ mục; chỉ có khi lấy chi tiết / danh sách. */
+  assigneeId?: string | null;
+  assignee?: { id: string; fullName: string } | null;
+  user?: { id: string; fullName: string };
+  /** C1: chỉ có ở GET /objects/:id — quyền của người đang xem. */
+  isOwner?: boolean;
+  canEdit?: boolean;
 }
 
 export interface CreateObjectPayload {
@@ -86,6 +93,8 @@ export interface UpdateObjectPayload {
   reflectPref?: ReflectPref;
   recurrence?: { freq: 'DAILY' | 'WEEKLY' | 'MONTHLY'; interval: number; until?: string | null } | null;
   metadata?: any;
+  /** C1: người được giao (null = bỏ giao). */
+  assigneeId?: string | null;
 }
 
 export interface QueryObjectsParams {
@@ -96,6 +105,8 @@ export interface QueryObjectsParams {
   lifecycle?: ObjectLifecycle;
   search?: string;
   unassigned?: boolean;
+  /** C1: chỉ các việc được giao cho tôi. */
+  assignedToMe?: boolean;
 }
 
 export async function getObjects(params?: QueryObjectsParams): Promise<AppObject[]> {
@@ -107,6 +118,7 @@ export async function getObjects(params?: QueryObjectsParams): Promise<AppObject
   if (params?.lifecycle) query.set('lifecycle', params.lifecycle);
   if (params?.search) query.set('search', params.search);
   if (params?.unassigned) query.set('unassigned', 'true');
+  if (params?.assignedToMe) query.set('assignedToMe', 'true');
 
   const qs = query.toString();
   return apiRequest<AppObject[]>(`/objects${qs ? `?${qs}` : ''}`);

@@ -22,6 +22,7 @@ import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import TodayPlan from '@/components/planning/TodayPlan';
 import StudyDashCard from '@/components/study/StudyDashCard';
 import PendingCard from '@/components/loop/PendingCard';
+import InvitesCard, { AssignedToMeCard } from '@/components/spaces/InvitesCard';
 import QuickAddBar from '@/components/planning/QuickAddBar';
 import OnboardingCard from '@/components/loop/OnboardingCard';
 import OpenFromUrl from '@/components/loop/OpenFromUrl';
@@ -154,6 +155,8 @@ export default function Dashboard() {
       <TodayPlan onSelect={setSelectedObjectId} />
 
       {/* Chờ đúc kết (vòng Tri–Hành) */}
+      <InvitesCard />
+      <AssignedToMeCard onOpen={setSelectedObjectId} />
       <PendingCard onOpenObject={setSelectedObjectId} />
       <OpenFromUrl onOpen={setSelectedObjectId} onReflect={(id) => void reflection.openFor(id, 'REMINDER')} />
 

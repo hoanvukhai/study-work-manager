@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Chạy khi dev server (3000), backend (3001) và CSDL đang chạy:  npx playwright test
+// Chạy khi frontend (3000), backend (3001) và CSDL đang chạy:  npx playwright test
+// Mỗi test tự đăng ký người dùng nên backend cần nới giới hạn đăng ký:  THROTTLE_AUTH_LIMIT=1000 node dist/main.js
 export default defineConfig({
   testDir: './e2e',
   timeout: 45_000,

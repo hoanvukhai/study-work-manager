@@ -14,6 +14,10 @@ const ICON: Record<string, string> = {
   UNBLOCKED: '🔓',
   REFLECT_EVENT: '💡',
   REFLECT_WEEKLY: '🎓',
+  INVITED: '👥',
+  ASSIGNED: '📌',
+  COMMENTED: '💬',
+  MENTIONED: '@',
   SYSTEM: '📢',
 };
 

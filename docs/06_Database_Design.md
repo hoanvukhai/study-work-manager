@@ -10,7 +10,7 @@
 ## 1. Tổng quan
 
 - Hệ quản trị: **PostgreSQL 16**, truy cập qua **Prisma ORM 5**; lược đồ thay đổi bằng **migration** có đánh số (`prisma/migrations/`), không dùng `db push`.
-- **17 bảng**, **10 kiểu liệt kê (enum)**. Quy ước: tên bảng/cột `snake_case`, khoá chính UUID, thời gian `TIMESTAMPTZ`.
+- **21 bảng**, **11 kiểu liệt kê (enum)**. Quy ước: tên bảng/cột `snake_case`, khoá chính UUID, thời gian `TIMESTAMPTZ`.
 - Nguyên tắc cốt lõi: **Object** là bảng dùng chung cho 4 loại nội dung (Task, Note, Event, Reference) — xem Decision Log trong doc 04. **Space** không sở hữu Object; quan hệ nhiều–nhiều qua `space_objects`.
 - Dữ liệu của mỗi người dùng luôn gắn với `user_id`; mọi truy vấn ở backend đều lọc theo người dùng hiện tại (kiểm thử bằng test cách ly dữ liệu, xem doc 10).
 
@@ -21,6 +21,7 @@ erDiagram
 
     users ||--o{ spaces : "user"
     users ||--o{ objects : "user"
+    users |o--o{ objects : "assignee"
     spaces ||--o{ space_objects : "space"
     objects ||--o{ space_objects : "object"
     objects ||--o{ object_relations : "fromObject"
@@ -45,6 +46,15 @@ erDiagram
     users ||--o{ push_subscriptions : "user"
     users ||--o{ ai_usage : "user"
     spaces ||--o{ space_share_links : "space"
+    spaces ||--o{ space_members : "space"
+    users ||--o{ space_members : "user"
+    spaces ||--o{ space_invites : "space"
+    users ||--o{ space_invites : "inviter"
+    objects ||--o{ comments : "object"
+    users ||--o{ comments : "user"
+    spaces ||--o{ activities : "space"
+    users ||--o{ activities : "actor"
+    objects |o--o{ activities : "object"
 ```
 
 > Sơ đồ vẽ tay (draw.io) ở `diagrams/06_ERD.drawio` là bản cũ (8 bảng, còn Tag) — cần xuất lại khi chốt báo cáo; sơ đồ Mermaid ở trên là bản đúng với mã nguồn.
@@ -87,6 +97,7 @@ erDiagram
 | `archived_at` | TIMESTAMPTZ | ✓ | — |  |
 | `created_at` | TIMESTAMPTZ |  | NOW() |  |
 | `updated_at` | TIMESTAMPTZ |  | — |  |
+| `is_shared` | BOOLEAN |  | `false` |  |
 
 - Chỉ mục: (user_id, archived_at)
 
@@ -112,6 +123,7 @@ erDiagram
 | `estimated_minutes` | INTEGER | ✓ | — |  |
 | `reflect_pref` | ENUM `ReflectPref` |  | `AUTO` |  |
 | `board_rank` | DOUBLE PRECISION | ✓ | — |  |
+| `assignee_id` | UUID | ✓ | — | FK → `users.id` (đặt NULL) |
 | `metadata` | JSONB |  | `{}` |  |
 | `archived_at` | TIMESTAMPTZ | ✓ | — |  |
 | `deleted_at` | TIMESTAMPTZ | ✓ | — |  |
@@ -123,6 +135,7 @@ erDiagram
 - Chỉ mục: (user_id, due_date)
 - Chỉ mục: (user_id, start_at)
 - Chỉ mục: (user_id, status, board_rank)
+- Chỉ mục: (assignee_id)
 
 ### 3.4. Bảng `space_objects`
 
@@ -357,6 +370,62 @@ Chỉ lưu BĂM của token (không lưu token gốc) → lộ CSDL cũng không
 
 - Chỉ mục: (space_id)
 
+### 3.18. Bảng `space_members`
+
+| Cột | Kiểu | Null | Mặc định | Ghi chú |
+|---|---|:-:|---|---|
+| `space_id` | UUID |  | — | FK → `spaces.id` (xoá theo) |
+| `user_id` | UUID |  | — | FK → `users.id` (xoá theo) |
+| `role` | ENUM `SpaceRole` |  | `EDITOR` |  |
+| `joined_at` | TIMESTAMPTZ |  | NOW() |  |
+
+- Khoá chính tổng hợp: (space_id, user_id)
+- Chỉ mục: (user_id)
+
+### 3.19. Bảng `space_invites`
+
+| Cột | Kiểu | Null | Mặc định | Ghi chú |
+|---|---|:-:|---|---|
+| `id` | UUID |  | gen_random_uuid() | Khoá chính |
+| `space_id` | UUID |  | — | FK → `spaces.id` (xoá theo) |
+| `email` | VARCHAR(255) |  | — |  |
+| `role` | ENUM `SpaceRole` |  | `EDITOR` |  |
+| `token_hash` | TEXT |  | — | Duy nhất |
+| `invited_by` | UUID |  | — | FK → `users.id` (xoá theo) |
+| `expires_at` | TIMESTAMPTZ |  | — |  |
+| `accepted_at` | TIMESTAMPTZ | ✓ | — |  |
+| `created_at` | TIMESTAMPTZ |  | NOW() |  |
+
+- Chỉ mục: (space_id, email)
+
+### 3.20. Bảng `comments`
+
+| Cột | Kiểu | Null | Mặc định | Ghi chú |
+|---|---|:-:|---|---|
+| `id` | UUID |  | gen_random_uuid() | Khoá chính |
+| `object_id` | UUID |  | — | FK → `objects.id` (xoá theo) |
+| `user_id` | UUID |  | — | FK → `users.id` (xoá theo) |
+| `content` | TEXT |  | — |  |
+| `created_at` | TIMESTAMPTZ |  | NOW() |  |
+| `edited_at` | TIMESTAMPTZ | ✓ | — |  |
+| `deleted_at` | TIMESTAMPTZ | ✓ | — |  |
+
+- Chỉ mục: (object_id, created_at)
+
+### 3.21. Bảng `activities`
+
+| Cột | Kiểu | Null | Mặc định | Ghi chú |
+|---|---|:-:|---|---|
+| `id` | UUID |  | gen_random_uuid() | Khoá chính |
+| `space_id` | UUID |  | — | FK → `spaces.id` (xoá theo) |
+| `actor_id` | UUID |  | — | FK → `users.id` (xoá theo) |
+| `object_id` | UUID | ✓ | — | FK → `objects.id` (đặt NULL) |
+| `action` | VARCHAR(40) |  | — |  |
+| `data` | JSONB |  | `{}` |  |
+| `created_at` | TIMESTAMPTZ |  | NOW() |  |
+
+- Chỉ mục: (space_id, created_at)
+
 ---
 
 ## 4. Kiểu liệt kê (enum)
@@ -373,6 +442,7 @@ Chỉ lưu BĂM của token (không lưu token gốc) → lộ CSDL cũng không
 | `ReflectPref` | `AUTO`, `ALWAYS`, `NEVER` |
 | `ReflectionKind` | `APPEND_SOURCE`, `APPEND_OTHER`, `NEW_NOTE`, `SKIPPED` |
 | `ReflectionSource` | `PROMPT`, `QUEUE`, `MANUAL`, `REMINDER` |
+| `SpaceRole` | `OWNER`, `EDITOR`, `VIEWER` |
 
 ---
 
@@ -399,6 +469,9 @@ Prisma không tự sinh `CHECK`, nên các ràng buộc này được viết tay
 | `reflections` | `reflections_content_kind` | `("kind" = 'SKIPPED' AND "content" IS NULL) OR ("kind" <> 'SKIPPED' AND "content" IS NOT NULL AND length(btrim("content")) > 0)` |
 | `reflections` | `reflections_content_len` | `"content" IS NULL OR length("content") <= 10000` |
 | `attachments` | `attachments_size_range` | `"size_bytes" > 0 AND "size_bytes" <= 10485760` |
+| `objects` | `objects_assignee_task_only` | `"assignee_id" IS NULL OR "type" = 'TASK'` |
+| `comments` | `comments_content_len` | `char_length("content") BETWEEN 1 AND 5000` |
+| `space_invites` | `space_invites_role_not_owner` | `"role" <> 'OWNER'` |
 
 ## 6. Lịch sử migration
 
@@ -420,6 +493,7 @@ Prisma không tự sinh `CHECK`, nên các ràng buộc này được viết tay
 | 14 | `20261102000000_kanban_rank` |
 | 15 | `20261103000000_email_prefs` |
 | 16 | `20261104000000_attachments_ai_push_share` |
+| 17 | `20261105000000_collaboration` |
 
 ---
 

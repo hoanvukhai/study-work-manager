@@ -89,6 +89,6 @@ spec/  >  mã nguồn hiện có  >  docs/ (01–13)  >  report/
 
 **Mở rộng bậc B (làm dần)** — ✅ xong 01/11/2026 trừ B6 (cần tải Chromium): B1, B2, B3, B4, B5, B7; kèm C1-lite chia sẻ chỉ xem (xem [progress/GD9_Dot_2_Bac_B.md](../progress/GD9_Dot_2_Bac_B.md)) — B1 Trợ lý AI có duyệt · B2 PWA + thông báo đẩy · B3 Tệp đính kèm · B4 Gợi ý xếp lịch · B5 Email · B6 Test giao diện Playwright (✅ 31/10: `frontend/e2e`, 6 luồng P1–P6, chạy `npm run test:e2e`) · B7 Nhập Markdown/Obsidian
 
-**Mở rộng bậc C (lớn — làm sau cùng nếu còn thời gian)** — C1 Cộng tác nhóm · C2 Thuộc tính tuỳ biến · C3 Bảo mật nâng cao · C4 FSRS · C5 Hỏi đáp trên dữ liệu của mình (AI) · C6 Dùng ngoại tuyến. Phần nào không kịp làm thì đưa vào Chương 5 (Hướng phát triển) — đặc tả đã đủ để viết.
+**Mở rộng bậc C (lớn — làm sau cùng nếu còn thời gian)** — C1 Cộng tác nhóm (✅ 31/10/2026, bản 1: thành viên + lời mời, 3 vai trò, giao việc, bình luận `@Tên`, nhật ký hoạt động, thông báo, tự tải lại 30 giây; chưa có SSE, thẻ ôn riêng từng người, VR6 — xem [progress/GD9_Dot_3_C1.md](../progress/GD9_Dot_3_C1.md)) · C2 Thuộc tính tuỳ biến · C3 Bảo mật nâng cao · C4 FSRS · C5 Hỏi đáp trên dữ liệu của mình (AI) · C6 Dùng ngoại tuyến. Phần nào không kịp làm thì đưa vào Chương 5 (Hướng phát triển) — đặc tả đã đủ để viết.
 
 > Quyết định ngày 31/10/2026 (bạn trả lời): theo hướng vòng lặp; dùng tên sản phẩm **Tri Hành**, giữ tên đề tài; ngày nộp chính xác chưa có (lịch ở 08 tạm giả định); **làm cả các phần mở rộng, kể cả cộng tác nhóm, làm dần theo thứ tự A → B → C**.

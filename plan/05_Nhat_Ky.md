@@ -172,3 +172,10 @@
 - **Vấn đề & cách xử lý:** tên tệp tiếng Việt vỡ do multer đọc latin1 → giải mã lại UTF-8; plugin Swagger sập backend với mảng DTO lồng nhau (lần 3) → khai báo `@ApiProperty` + thêm `npm run check:build` dựng thật Swagger từ dist; `prisma generate` bị khoá file bởi backend treo → tắt tiến trình.
 - **Kiểm chứng:** 202 unit + 229 e2e đạt; `next build` đạt; đã xem trên trình duyệt phần gợi ý xếp lịch. Chưa thử: tải tệp bằng kéo thả, AI/SMTP/VAPID thật.
 - **Chưa làm:** B6 (cần tải Chromium), C1 đầy đủ, C2–C6.
+
+## 31/10/2026 (tối) — B6 + C1 bản 1
+
+- **B6** xong: Playwright (`frontend/e2e`, 9 luồng P1–P9), Chromium đã cài (được duyệt).
+- **Gemini**: model mặc định `gemini-2.0-flash` đã bị Google ngừng → đổi `gemini-3.5-flash-lite`; thử thật 3 chức năng AI đều chạy (khoá chỉ dùng qua biến môi trường, không lưu file).
+- Sửa giao diện điện thoại trang Không gian; ẩn mục *Bài học thực hành* khỏi trang chia sẻ công khai.
+- **C1 bản 1** xong (xem `progress/GD9_Dot_3_C1.md`): 16 e2e cách ly; tổng 245 e2e + 203 unit + 9 Playwright qua.

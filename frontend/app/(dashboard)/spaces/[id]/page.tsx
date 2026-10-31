@@ -7,6 +7,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useSpace, useUpdateSpace, useDeleteSpace, useUpdatePlacement, useReorderSpace } from '@/hooks/useSpaces';
 import SpaceSettingsDialog, { toolEnabled } from '@/components/spaces/SpaceSettingsDialog';
 import ShareSpaceDialog from '@/components/spaces/ShareSpaceDialog';
+import ActivityDialog from '@/components/spaces/ActivityDialog';
+import { ROLE_LABEL } from '@/lib/collab-api';
 import {
   useObjects,
   useUpdateObject,
@@ -31,7 +33,7 @@ import { DropdownMenu } from '@/components/ui/DropdownMenu';
 import {
   MoreHorizontal, Edit3, Pin, ArrowUp, ArrowDown, Settings, Archive, Trash2, Plus, LayoutGrid, List,
   Clock, ArrowLeft, Check, Search, KanbanSquare, Link as LinkIcon,
-  Calendar,
+  Calendar, Users, History,
 } from 'lucide-react';
 import styles from './SpaceDetail.module.css';
 
@@ -62,7 +64,7 @@ export default function SpaceDetailPage() {
   const deleteSpaceMutation = useDeleteSpace();
 
   // Objects queries & mutations
-  const { data: objects = [], isLoading: loadingObjects } = useObjects({ spaceId });
+  const { data: objects = [], isLoading: loadingObjects } = useObjects({ spaceId }, { refetchInterval: space?.isShared || (space?.role && space.role !== 'OWNER') ? 30_000 : false });
   const blockedIds = useBlockedIds();
   const updateObjectMutation = useUpdateObject();
   const moveMutation = useMoveKanbanCard({ reflectionMode: 'toast' });
@@ -79,6 +81,11 @@ export default function SpaceDetailPage() {
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'kanban' | 'calendar'>('list');
   const [selectedDrawerObjectId, setSelectedDrawerObjectId] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
+  // C1: vai trò của mình trong Không gian này (chưa có = chủ). VIEWER không thêm/sửa được.
+  const isOwner = !space?.role || space.role === 'OWNER';
+  const canAdd = space?.role !== 'VIEWER';
+  const menuItems = <T extends { label: string }>(items: T[]) => (isOwner ? items : items.filter((i) => i.label.startsWith('Chia sẻ') || i.label.startsWith('Hoạt động')));
 
   // Modals state
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -404,7 +411,7 @@ export default function SpaceDetailPage() {
                 <MoreHorizontal size={16} />
               </button>
             }
-            items={[
+            items={menuItems([
               {
                 label: 'Đổi tên',
                 icon: <Edit3 size={14} />,
@@ -419,9 +426,14 @@ export default function SpaceDetailPage() {
                 onClick: () => setSettingsOpen(true),
               },
               {
-                label: 'Chia sẻ (chỉ xem)',
-                icon: <LinkIcon size={14} />,
+                label: isOwner ? 'Chia sẻ & thành viên' : 'Chia sẻ · thành viên',
+                icon: <Users size={14} />,
                 onClick: () => setShareOpen(true),
+              },
+              {
+                label: 'Hoạt động gần đây',
+                icon: <History size={14} />,
+                onClick: () => setActivityOpen(true),
               },
               {
                 label: 'Lưu trữ Không gian',
@@ -435,7 +447,7 @@ export default function SpaceDetailPage() {
                 dividerAfter: false,
                 onClick: () => setConfirmDeleteSpace(true),
               },
-            ]}
+            ])}
           />
         </div>
 
@@ -557,6 +569,12 @@ export default function SpaceDetailPage() {
                 </span>
               )}
 
+              {(space.isShared || !isOwner) && (
+                <span className={styles.metaBadge} style={{ background: 'rgba(16, 185, 129, 0.14)', color: '#059669' }} title={isOwner ? 'Không gian này đã mời thành viên' : `Không gian chung của ${space.ownerName ?? 'người khác'}`}>
+                  👥 Chung{isOwner ? '' : ` · ${ROLE_LABEL[space.role ?? 'VIEWER']} · của ${space.ownerName ?? '—'}`}
+                </span>
+              )}
+
               <span style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <Clock size={12} /> Tạo ngày {new Date(space.createdAt).toLocaleDateString('vi-VN')}
               </span>
@@ -627,12 +645,14 @@ export default function SpaceDetailPage() {
             </div>
           </div>
 
-          <Button
-            variant="primary"
-            onClick={() => setShowCreateModal(true)}
-          >
-            <Plus size={16} /> Thêm mục mới
-          </Button>
+          {canAdd && (
+            <Button
+              variant="primary"
+              onClick={() => setShowCreateModal(true)}
+            >
+              <Plus size={16} /> Thêm mục mới
+            </Button>
+          )}
         </div>
 
         {/* Views */}
@@ -682,9 +702,11 @@ export default function SpaceDetailPage() {
                 : `Thêm công việc hoặc ghi chú vào ${space.name} để bắt đầu.`
             }
             action={
-              <Button variant="primary" onClick={() => setShowCreateModal(true)}>
-                <Plus size={16} /> Thêm mục mới
-              </Button>
+              canAdd ? (
+                <Button variant="primary" onClick={() => setShowCreateModal(true)}>
+                  <Plus size={16} /> Thêm mục mới
+                </Button>
+              ) : undefined
             }
           />
         ) : activeView === 'list' ? (
@@ -971,7 +993,8 @@ export default function SpaceDetailPage() {
         />
       )}
 
-      {shareOpen && space && <ShareSpaceDialog spaceId={space.id} spaceName={space.name} onClose={() => setShareOpen(false)} />}
+      {shareOpen && space && <ShareSpaceDialog spaceId={space.id} spaceName={space.name} onClose={() => setShareOpen(false)} onLeft={() => router.push('/')} />}
+      {activityOpen && space && <ActivityDialog spaceId={space.id} spaceName={space.name} onClose={() => setActivityOpen(false)} />}
       <SpaceSettingsDialog
         space={space}
         open={settingsOpen}

@@ -146,7 +146,30 @@ Mỗi liên kết tạo tay có thể ghi **nhãn "vì sao nối"**: ở mục *
 | **Thông báo đẩy + cài ứng dụng** | **Hồ sơ → Thông báo đẩy trên thiết bị này** | Bấm **Bật thông báo đẩy** để nhận nhắc hạn, nhắc đúc kết khi không mở web. Cài như ứng dụng: menu trình duyệt → *Cài đặt Tri Hành* (iPhone: Safari → Chia sẻ → Thêm vào Màn hình chính) |
 | **Email** | **Hồ sơ → Cài đặt thông báo** | Bật *Gửi bản tin buổi sáng qua email* / *Nhắc Đúc kết tuần*. Cần máy chủ đã cấu hình SMTP; chưa cấu hình thì chỉ ghi log |
 | **Nhập Markdown / Obsidian** | **Hồ sơ → Nhập ghi chú từ Markdown** | Chọn nhiều tệp `.md` hoặc một `.zip` (ví dụ nén thư mục Obsidian). Tiêu đề lấy từ `#` đầu tiên hoặc tên tệp; `[[liên kết]]` giữa các tệp tự nối; `Hỏi :: Đáp` thành thẻ ôn; bỏ qua tệp ẩn (`.obsidian/`) |
-| **Chia sẻ chỉ xem** | Trang Không gian → menu **⋯ → Chia sẻ (chỉ xem)** | Tạo liên kết bí mật; ai có liên kết xem được các mục đang hoạt động của Không gian (không cần đăng nhập, không sửa được). **Không** chia sẻ bài học đúc kết, thẻ ôn, tài khoản. Tạo liên kết mới sẽ thu hồi liên kết cũ; có nút **Thu hồi** |
+| **Chia sẻ chỉ xem** | Trang Không gian → menu **⋯ → Chia sẻ & thành viên** (mục *Liên kết chỉ xem*) | Tạo liên kết bí mật; ai có liên kết xem được các mục đang hoạt động của Không gian (không cần đăng nhập, không sửa được). **Không** chia sẻ bài học đúc kết, thẻ ôn, tài khoản. Tạo liên kết mới sẽ thu hồi liên kết cũ; có nút **Thu hồi** |
+
+## 9c. Cùng làm trong một Không gian (nhóm đồ án, lớp)
+
+Không gian của bạn vẫn **riêng tư** cho tới khi bạn mời ai đó.
+
+| Việc cần làm | Cách làm |
+|---|---|
+| **Mời bạn cùng nhóm** | Trang Không gian → **⋯ → Chia sẻ & thành viên** → nhập email, chọn vai trò → **Mời**. Hệ thống gửi email (hoặc hiện liên kết để bạn gửi) có hiệu lực 7 ngày |
+| **Nhận lời mời** | Đăng nhập bằng **đúng email được mời** → thẻ *Lời mời cùng làm* ở **Tổng quan** → **Chấp nhận** (hoặc mở liên kết trong email) |
+| **Vai trò** | *Chủ*: mọi quyền. *Biên tập viên*: xem, thêm mục, sửa mọi mục trong Không gian, giao việc, bình luận. *Chỉ xem*: xem và bình luận |
+| **Giao việc** | Mở một việc trong Không gian chung → **Người được giao**. Người đó nhận thông báo và thấy thẻ *Việc được giao cho tôi* ở Tổng quan |
+| **Bình luận** | Khung chi tiết → *Bình luận*. Gõ `@Tên` để nhắc một thành viên. Chỉ tác giả sửa/xoá bình luận của mình |
+| **Xem ai làm gì** | **⋯ → Hoạt động gần đây** |
+| **Rời nhóm / mời ra** | Thành viên: **Chia sẻ · thành viên → Rời nhóm**. Chủ: nút **Mời ra** cạnh tên. Mất quyền ngay lập tức |
+
+**Cái gì là chung, cái gì vẫn riêng?**
+- Chung: các mục nằm trong Không gian chung (cả nhóm thấy, người có quyền sửa được), bình luận, nhật ký hoạt động.
+- Vẫn riêng: Tổng quan "Hôm nay làm gì?", báo cáo tuần, thẻ ôn và lượt ôn, thông báo, nhật ký đúc kết. Việc người khác bấm *Xong* **không** hiện khung đúc kết cho họ — chỉ chủ việc được hỏi.
+- Mục của bạn nằm thêm trong Không gian riêng khác: nhóm chỉ thấy phần nằm trong Không gian chung.
+- **Lưu ý:** bài học bạn ghi vào *ghi chú đang chia sẻ* thì cả nhóm đọc được.
+- Chỉ chủ mục được lưu trữ, bỏ vào Thùng rác, đổi loại hoặc xoá mục. Mục vào Thùng rác thì nhóm không còn thấy.
+- Người chỉ xem vẫn mở được khung chi tiết nhưng bị từ chối khi lưu (có biểu ngữ báo).
+- Các màn hình chung (Kanban, Lịch, Tổng quan) chỉ hiện việc của bạn và việc được giao cho bạn. Muốn xem mục của cả nhóm hãy vào trang Không gian.
 
 ## 10. Phím tắt
 | Phím | Việc |

@@ -21,10 +21,11 @@ import {
 
 export const OBJECTS_QUERY_KEY = ['objects'];
 
-export function useObjects(params?: QueryObjectsParams) {
+export function useObjects(params?: QueryObjectsParams, opts?: { refetchInterval?: number | false }) {
   return useQuery({
     queryKey: [...OBJECTS_QUERY_KEY, params],
     queryFn: () => getObjects(params),
+    refetchInterval: opts?.refetchInterval ?? false,
   });
 }
 

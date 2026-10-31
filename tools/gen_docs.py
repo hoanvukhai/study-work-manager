@@ -160,7 +160,8 @@ for n, name in enumerate(order, 1):
             cols = [col_of[(name, c.strip())] for c in u.split(',')]
             extra.append(f'Duy nhất: ({", ".join(cols)})')
     for i in md['indexes']:
-        cols = [col_of[(name, c.strip())] for c in i.split(',')]
+        # Bỏ phần "(sort: Desc)" của Prisma (vd. createdAt(sort: Desc)) khi tra tên cột
+        cols = [col_of[(name, re.sub(r'\(.*\)$', '', c.strip()))] for c in re.split(r',(?![^()]*\))', i)]
         extra.append(f'Chỉ mục: ({", ".join(cols)})')
     if extra:
         doc06.append('')
