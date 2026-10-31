@@ -6,6 +6,7 @@ import { useDeleteNotification, useMarkAllRead, useMarkRead, useNotifications } 
 import NotificationItem from '@/components/notifications/NotificationItem';
 import { destinationOf } from '@/components/notifications/NotificationBell';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
+import { useReflection } from '@/components/loop/ReflectionProvider';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { AppNotification } from '@/lib/notifications-api';
@@ -20,11 +21,13 @@ export default function NotificationsPage() {
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
   const del = useDeleteNotification();
+  const reflection = useReflection();
 
   const open = (n: AppNotification) => {
     if (!n.isRead) markRead.mutate(n.id);
     const dest = destinationOf(n);
-    if (dest.objectId) setDrawerId(dest.objectId);
+    if (dest.reflectId) void reflection.openFor(dest.reflectId, 'REMINDER');
+    else if (dest.objectId) setDrawerId(dest.objectId);
     else if (dest.href) router.push(dest.href);
   };
 

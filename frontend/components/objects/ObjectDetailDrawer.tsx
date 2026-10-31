@@ -17,6 +17,7 @@ import {
   ArrowRight,
   ArrowLeft,
   Search,
+  ListPlus,
 } from 'lucide-react';
 import styles from './ObjectDetailDrawer.module.css';
 import {
@@ -47,6 +48,8 @@ import NoteCards from '@/components/study/NoteCards';
 import LinkTextarea from '@/components/knowledge/LinkTextarea';
 import MarkdownView from '@/components/knowledge/MarkdownView';
 import RecurrenceField, { RecurrenceValue } from '@/components/objects/RecurrenceField';
+import LoopSection from '@/components/loop/LoopSection';
+import SpawnDialog from '@/components/loop/SpawnDialog';
 import mdStyles from '@/components/knowledge/Markdown.module.css';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/ui/Toast';
@@ -150,6 +153,8 @@ export default function ObjectDetailDrawer({
   const [descMode, setDescMode] = useState<'edit' | 'preview'>('edit');
 
   const drawerRef = useRef<HTMLDivElement>(null);
+  const descRef = useRef<HTMLTextAreaElement>(null);
+  const [spawnDraft, setSpawnDraft] = useState<{ excerpt: string } | null>(null);
 
   // Sync state when object loads or changes
   useEffect(() => {
@@ -220,6 +225,26 @@ export default function ObjectDetailDrawer({
     } catch {
       toast.error('Có lỗi xảy ra khi lưu thay đổi');
     }
+  };
+
+  /** Đoạn đang chọn (hoặc dòng chứa con trỏ khi đang soạn) để tạo việc. */
+  const openSpawnFromSelection = () => {
+    let excerpt = '';
+    if (descMode === 'preview') {
+      excerpt = window.getSelection()?.toString().trim() ?? '';
+    } else {
+      const ta = descRef.current;
+      if (ta) {
+        const { selectionStart: a, selectionEnd: b } = ta;
+        if (a !== b) excerpt = description.slice(a, b);
+        else {
+          const from = description.lastIndexOf('\n', a - 1) + 1;
+          const to = description.indexOf('\n', a);
+          excerpt = description.slice(from, to === -1 ? description.length : to);
+        }
+      }
+    }
+    setSpawnDraft({ excerpt: excerpt.trim() });
   };
 
   const handleConvertType = async (targetType: ObjectType) => {
@@ -428,7 +453,7 @@ export default function ObjectDetailDrawer({
                     textTransform: 'uppercase',
                   }}
                 >
-                  Chuyển thành...
+                  Đổi loại mục này
                 </div>
                 {(['TASK', 'NOTE', 'EVENT', 'REFERENCE'] as ObjectType[]).map(
                   (t) => (
@@ -787,6 +812,8 @@ export default function ObjectDetailDrawer({
               </div>
             )}
 
+            {object.lifecycle !== 'TRASH' && <LoopSection object={object} part="experience" onSelectObject={onSelectObject} />}
+
             <div className={styles.section}>
               <div style={{ display: 'flex', alignItems: 'center' }}>
                 <span className={styles.sectionTitle}>Nội dung / Ghi chú</span>
@@ -810,6 +837,17 @@ export default function ObjectDetailDrawer({
                     Xem
                   </button>
                 </div>
+                {object.type === 'NOTE' && object.lifecycle === 'ACTIVE' && (
+                  <button
+                    type="button"
+                    className={styles.addSpaceBtn}
+                    style={{ marginLeft: 'auto' }}
+                    onClick={openSpawnFromSelection}
+                    title="Tạo việc từ đoạn đang chọn (hoặc dòng hiện tại)"
+                  >
+                    <ListPlus size={14} /> Tạo việc
+                  </button>
+                )}
               </div>
               {descMode === 'preview' ? (
                 <MarkdownView
@@ -819,6 +857,7 @@ export default function ObjectDetailDrawer({
                 />
               ) : (
               <LinkTextarea
+                textareaRef={descRef}
                 className={styles.textarea}
                 placeholder="Nhập ghi chú hoặc mô tả chi tiết... Gõ [[ để liên kết tới mục khác."
                 value={description}
@@ -838,6 +877,15 @@ export default function ObjectDetailDrawer({
                 <span className={styles.sectionTitle}>Thẻ ôn tập</span>
                 <NoteCards noteId={object.id} dirty={isDirty} />
               </div>
+            )}
+
+            {object.lifecycle !== 'TRASH' && (object.type === 'NOTE' || object.type === 'REFERENCE') && (
+              <LoopSection
+                object={object}
+                part="knowledge"
+                onSelectObject={onSelectObject}
+                onSpawn={object.lifecycle === 'ACTIVE' ? () => setSpawnDraft({ excerpt: '' }) : undefined}
+              />
             )}
 
             {/* 2-Way Cross-Linking Section (BUG-11, BUG-15) */}
@@ -875,6 +923,8 @@ export default function ObjectDetailDrawer({
                       <option value="DEPENDS_ON">Phụ thuộc vào</option>
                       <option value="REFERENCES">Tham chiếu tài liệu</option>
                       <option value="PARENT_OF">Mục cha của</option>
+                      <option value="SPAWNED_FROM">Sinh từ (Việc/Sự kiện → Ghi chú/Tài liệu)</option>
+                      <option value="LEARNED_FROM">Rút ra từ (Ghi chú → Việc/Sự kiện/Tài liệu)</option>
                     </select>
                   </div>
 
@@ -958,7 +1008,11 @@ export default function ObjectDetailDrawer({
                     <div className={styles.relationMeta}>
                       <ArrowLeft size={14} style={{ color: 'var(--text-muted)' }} />
                       <span className={styles.relationTypeBadge}>
-                        Backlink{rel.auto ? ' · [[ ]]' : ''}
+                        {rel.relationType === 'SPAWNED_FROM'
+                          ? 'Được tạo từ mục này'
+                          : rel.relationType === 'LEARNED_FROM'
+                          ? 'Bài học ghi ở'
+                          : `Backlink${rel.auto ? ' · [[ ]]' : ''}`}
                       </span>
                       <span
                         className={styles.relationTitle}
@@ -1043,6 +1097,17 @@ export default function ObjectDetailDrawer({
         onConfirm={handleDeletePermanent}
         onCancel={() => setShowDeleteConfirm(false)}
       />
+      {spawnDraft && object && (object.type === 'NOTE' || object.type === 'REFERENCE') && (
+        <SpawnDialog
+          sourceId={object.id}
+          sourceTitle={object.title}
+          sourceType={object.type}
+          defaultSpaceIds={(object.spaceObjects ?? []).map((so) => so.spaceId)}
+          excerpt={spawnDraft.excerpt}
+          onClose={() => setSpawnDraft(null)}
+          onCreated={(id) => onSelectObject?.(id)}
+        />
+      )}
     </>
   );
 }

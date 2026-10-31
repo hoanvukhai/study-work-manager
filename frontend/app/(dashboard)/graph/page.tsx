@@ -27,6 +27,7 @@ function GraphPageInner() {
   const [spaceId, setSpaceId] = useState('');
   const [types, setTypes] = useState<Set<string>>(new Set(TYPES.map((t) => t.value)));
   const [hideIsolated, setHideIsolated] = useState(true);
+  const [loopOnly, setLoopOnly] = useState(false);
   const [depth, setDepth] = useState(2);
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -39,6 +40,25 @@ function GraphPageInner() {
     let nodeList = data.nodes.filter((n) => types.has(n.type));
     let ids = new Set(nodeList.map((n) => n.id));
     let edgeList = data.edges.filter((e) => ids.has(e.from) && ids.has(e.to));
+
+    // Cặp mục đã có cạnh vòng lặp thì ẩn cạnh [[ ]] tự sinh trùng cặp (tránh vẽ chồng)
+    const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+    const loopPairs = new Set(
+      edgeList.filter((e) => e.relationType === 'SPAWNED_FROM' || e.relationType === 'LEARNED_FROM').map((e) => pairKey(e.from, e.to)),
+    );
+    edgeList = edgeList.filter((e) => !(e.auto && loopPairs.has(pairKey(e.from, e.to))));
+
+    // "Chỉ vòng Tri–Hành": giữ hai loại cạnh vòng lặp và các nút có ít nhất một cạnh đó
+    if (loopOnly) {
+      edgeList = edgeList.filter((e) => e.relationType === 'SPAWNED_FROM' || e.relationType === 'LEARNED_FROM');
+      const linked = new Set<string>();
+      edgeList.forEach((e) => {
+        linked.add(e.from);
+        linked.add(e.to);
+      });
+      nodeList = nodeList.filter((n) => linked.has(n.id));
+      ids = new Set(nodeList.map((n) => n.id));
+    }
 
     if (focusId && ids.has(focusId)) {
       const near = neighborhood(focusId, edgeList, depth);
@@ -54,7 +74,7 @@ function GraphPageInner() {
       nodeList = nodeList.filter((n) => linked.has(n.id));
     }
     return { nodes: nodeList, edges: edgeList };
-  }, [data, types, hideIsolated, focusId, depth]);
+  }, [data, types, hideIsolated, focusId, depth, loopOnly]);
 
   const highlightIds = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -110,6 +130,10 @@ function GraphPageInner() {
             {t.label}
           </label>
         ))}
+        <label className={styles.check} title="Chỉ hiện các liên kết Áp dụng và Đúc kết">
+          <input type="checkbox" checked={loopOnly} onChange={(e) => setLoopOnly(e.target.checked)} />
+          Chỉ vòng Tri–Hành
+        </label>
         {!focusId && (
           <label className={styles.check}>
             <input type="checkbox" checked={hideIsolated} onChange={(e) => setHideIsolated(e.target.checked)} />

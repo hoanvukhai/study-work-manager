@@ -79,7 +79,7 @@ export default function ResetPasswordPage() {
     <div className={styles.pageWrapper}>
       <div className={styles.authCard}>
         <div className={styles.brandHeader}>
-          <div className={styles.brandIcon}>S</div>
+          <div className={styles.brandIcon}>TH</div>
           <h1 className={styles.brandTitle}>Đặt lại mật khẩu</h1>
           <p className={styles.brandSubtitle}>Chọn mật khẩu mới cho tài khoản của bạn.</p>
         </div>

@@ -103,7 +103,7 @@ export default function ProfilePage() {
           Hồ sơ & Bảo mật
         </h1>
         <p className={styles.subtitle}>
-          Quản lý thông tin tài khoản cá nhân và cài đặt bảo mật cho hệ thống Study & Work Manager.
+          Quản lý thông tin tài khoản cá nhân và cài đặt bảo mật cho hệ thống Tri Hành.
         </p>
       </div>
 

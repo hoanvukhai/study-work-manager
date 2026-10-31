@@ -47,7 +47,8 @@ export interface SyncResult {
   total: number;
 }
 
-export const getDueCards = (limit = 20) => apiRequest<DueResponse>(`/study/due?limit=${limit}`);
+export const getDueCards = (limit = 20, noteIds?: string[]) =>
+  apiRequest<DueResponse>(`/study/due?limit=${limit}${noteIds?.length ? `&noteIds=${noteIds.join(',')}` : ''}`);
 export const getStudyStats = () => apiRequest<StudyStats>('/study/stats');
 export const getNoteCards = (objectId: string) => apiRequest<NoteCard[]>(`/study/notes/${objectId}/cards`);
 export const syncNoteCards = (objectId: string) =>

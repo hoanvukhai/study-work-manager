@@ -24,8 +24,8 @@ export function formatInterval(minutes: number): string {
   return `${Math.round(days / 30)} tháng`;
 }
 
-export default function ReviewSession() {
-  const { data, isLoading, isError, refetch } = useDueCards(20);
+export default function ReviewSession({ noteIds }: { noteIds?: string[] } = {}) {
+  const { data, isLoading, isError, refetch } = useDueCards(20, noteIds);
   const reviewMutation = useReviewCard();
   const toast = useToast();
 

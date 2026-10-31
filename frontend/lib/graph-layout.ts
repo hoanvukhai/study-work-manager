@@ -47,8 +47,10 @@ export function forceLayout(
     if (a !== undefined && b !== undefined && a !== b) links.push([a, b]);
   }
 
+  const pad = 40;
   const area = width * height;
   const k = Math.sqrt(area / n) * 0.8;
+  const reach = k * 3;
   let temp = width / 8;
   const cool = temp / (iterations + 1);
   const dx = new Float64Array(n);
@@ -70,6 +72,7 @@ export function forceLayout(
           d2 = vx * vx + vy * vy;
         }
         const d = Math.sqrt(d2);
+        if (d > reach) continue; // lực đẩy chỉ có tầm gần: các cụm rời nhau không bị đẩy ra tận biên
         const f = (k * k) / d; // lực đẩy
         const fx = (vx / d) * f;
         const fy = (vy / d) * f;
@@ -94,10 +97,10 @@ export function forceLayout(
       dy[b] += fy;
     }
 
-    // Trọng lực nhẹ về tâm để các cụm rời nhau không trôi xa
+    // Trọng lực về tâm để các cụm không nối với nhau (nhiều thành phần liên thông) không đẩy nhau trôi xa
     for (let i = 0; i < n; i++) {
-      dx[i] += (width / 2 - px[i]) * 0.02;
-      dy[i] += (height / 2 - py[i]) * 0.02;
+      dx[i] += (width / 2 - px[i]) * 0.06;
+      dy[i] += (height / 2 - py[i]) * 0.06;
     }
 
     // Di chuyển, giới hạn bởi nhiệt độ
@@ -106,6 +109,9 @@ export function forceLayout(
       const step = Math.min(d, temp);
       px[i] += (dx[i] / d) * step;
       py[i] += (dy[i] / d) * step;
+      // Giữ nút trong khung (như bản gốc của Fruchterman–Reingold)
+      px[i] = Math.min(width - pad, Math.max(pad, px[i]));
+      py[i] = Math.min(height - pad, Math.max(pad, py[i]));
     }
     temp -= cool;
   }

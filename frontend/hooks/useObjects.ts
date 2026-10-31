@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useReflectionOptional } from '@/components/loop/ReflectionProvider';
 import {
   getObjects,
   getObject,
@@ -51,12 +52,21 @@ export function useCreateObject() {
   });
 }
 
-export function useUpdateObject() {
+/**
+ * `reflectionMode`: khi việc vừa xong và đáng đúc kết thì hiện hộp thoại (mặc định), toast nhỏ (Kanban) hoặc không hiện.
+ */
+export function useUpdateObject(options?: { reflectionMode?: 'dialog' | 'toast' | 'none' }) {
   const queryClient = useQueryClient();
+  const reflection = useReflectionOptional();
+  const mode = options?.reflectionMode ?? 'dialog';
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: UpdateObjectPayload }) =>
       updateObject(id, payload),
-    onSuccess: (_, { id }) => {
+    onSuccess: (data, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ['loop'] });
+      if (data?.reflection?.prompt && mode !== 'none') {
+        reflection?.offer({ id: data.id, title: data.title, type: data.type }, data.reflection, mode);
+      }
       queryClient.invalidateQueries({ queryKey: OBJECTS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...OBJECTS_QUERY_KEY, id] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });

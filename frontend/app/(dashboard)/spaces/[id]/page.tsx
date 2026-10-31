@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
@@ -15,6 +15,8 @@ import { AppObject, Priority, TaskStatus } from '@/lib/objects-api';
 import CreateObjectModal from '@/components/objects/CreateObjectModal';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { useBlockedIds } from '@/hooks/usePlanning';
+import { useLoopBadges } from '@/hooks/useLoop';
+import { LoopBadgeChips } from '@/components/loop/LoopStateChip';
 import KanbanBoard from '@/components/views/KanbanBoard';
 import WeeklyCalendar from '@/components/views/WeeklyCalendar';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -83,7 +85,25 @@ export default function SpaceDetailPage() {
   const [objectToDelete, setObjectToDelete] = useState<AppObject | null>(null);
 
   // Filters & Search
-  const [typeFilter, setTypeFilter] = useState<'ALL' | 'TASK' | 'NOTE'>('ALL');
+  // Lăng kính: Tất cả / Làm (Việc + Sự kiện) / Học (Ghi chú + Tài liệu) — nhớ theo từng Không gian
+  const [lens, setLensState] = useState<'ALL' | 'DO' | 'LEARN'>('ALL');
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(`space-lens:${spaceId}`);
+      if (saved === 'ALL' || saved === 'DO' || saved === 'LEARN') setLensState(saved);
+    } catch {
+      /* localStorage có thể bị chặn */
+    }
+  }, [spaceId]);
+  const setLens = (next: 'ALL' | 'DO' | 'LEARN') => {
+    setLensState(next);
+    try {
+      localStorage.setItem(`space-lens:${spaceId}`, next);
+    } catch {
+      /* bỏ qua */
+    }
+  };
+  const { data: badges } = useLoopBadges(spaceId);
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'TODO' | 'DONE'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -216,7 +236,8 @@ export default function SpaceDetailPage() {
   // Filtered & searched objects (giữ thứ tự đã sắp)
   const filteredObjects = useMemo(() => {
     return sortedAll.filter(item => {
-      if (typeFilter !== 'ALL' && item.type !== typeFilter) return false;
+      if (lens === 'DO' && item.type !== 'TASK' && item.type !== 'EVENT') return false;
+      if (lens === 'LEARN' && item.type !== 'NOTE' && item.type !== 'REFERENCE') return false;
       if (statusFilter !== 'ALL' && item.type === 'TASK') {
         if (statusFilter === 'DONE' && item.status !== 'DONE') return false;
         if (statusFilter === 'TODO' && item.status === 'DONE') return false;
@@ -229,9 +250,9 @@ export default function SpaceDetailPage() {
       }
       return true;
     });
-  }, [sortedAll, typeFilter, statusFilter, searchQuery]);
+  }, [sortedAll, lens, statusFilter, searchQuery]);
 
-  const noFilter = typeFilter === 'ALL' && statusFilter === 'ALL' && !searchQuery.trim();
+  const noFilter = lens === 'ALL' && statusFilter === 'ALL' && !searchQuery.trim();
 
   const togglePin = (item: AppObject) => {
     const pinned = placementOf(item).isPinned;
@@ -281,6 +302,8 @@ export default function SpaceDetailPage() {
   const tasksCount = objects.filter(o => o.type === 'TASK').length;
   const tasksDoneCount = objects.filter(o => o.type === 'TASK' && o.status === 'DONE').length;
   const notesCount = objects.filter(o => o.type === 'NOTE').length;
+  const doCount = objects.filter(o => o.type === 'TASK' || o.type === 'EVENT').length;
+  const learnCount = objects.filter(o => o.type === 'NOTE' || o.type === 'REFERENCE').length;
 
   if (loadingSpace) {
     return (
@@ -309,7 +332,10 @@ export default function SpaceDetailPage() {
   const showKanban = toolEnabled(space.settings, 'enableKanban');
   const showCalendar = toolEnabled(space.settings, 'enableCalendar');
   const showProgress = toolEnabled(space.settings, 'enableProgress');
-  const activeView = (viewMode === 'kanban' && !showKanban) || (viewMode === 'calendar' && !showCalendar) ? 'list' : viewMode;
+  const activeView =
+    (viewMode === 'kanban' && (!showKanban || lens === 'LEARN')) || (viewMode === 'calendar' && (!showCalendar || lens === 'LEARN'))
+      ? lens === 'LEARN' ? 'grid' : 'list'
+      : viewMode;
 
   return (
     <div className={styles.container}>
@@ -342,16 +368,18 @@ export default function SpaceDetailPage() {
             </button>
             {showKanban && <button
               type="button"
+              disabled={lens === 'LEARN'}
               onClick={() => setViewMode('kanban')}
-              title="Bảng Kanban"
+              title={lens === 'LEARN' ? 'Chỉ dùng cho Làm' : 'Bảng Kanban'}
               className={`${styles.viewModeBtn} ${viewMode === 'kanban' ? styles.viewModeBtnActive : ''}`}
             >
               <KanbanSquare size={16} />
             </button>}
             {showCalendar && <button
               type="button"
+              disabled={lens === 'LEARN'}
               onClick={() => setViewMode('calendar')}
-              title="Lịch trình tuần"
+              title={lens === 'LEARN' ? 'Chỉ dùng cho Làm' : 'Lịch trình tuần'}
               className={`${styles.viewModeBtn} ${viewMode === 'calendar' ? styles.viewModeBtnActive : ''}`}
             >
               <Calendar size={16} />
@@ -537,29 +565,31 @@ export default function SpaceDetailPage() {
             <div className={styles.typeTabs}>
               <button
                 type="button"
-                onClick={() => setTypeFilter('ALL')}
-                className={`${styles.typeTabBtn} ${typeFilter === 'ALL' ? styles.typeTabBtnActive : ''}`}
+                onClick={() => setLens('ALL')}
+                className={`${styles.typeTabBtn} ${lens === 'ALL' ? styles.typeTabBtnActive : ''}`}
               >
                 Tất cả ({objects.length})
               </button>
               <button
                 type="button"
-                onClick={() => setTypeFilter('TASK')}
-                className={`${styles.typeTabBtn} ${typeFilter === 'TASK' ? styles.typeTabBtnActive : ''}`}
+                onClick={() => setLens('DO')}
+                title="Việc và Sự kiện"
+                className={`${styles.typeTabBtn} ${lens === 'DO' ? styles.typeTabBtnActive : ''}`}
               >
-                Công việc ({tasksCount})
+                Làm ({doCount})
               </button>
               <button
                 type="button"
-                onClick={() => setTypeFilter('NOTE')}
-                className={`${styles.typeTabBtn} ${typeFilter === 'NOTE' ? styles.typeTabBtnActive : ''}`}
+                onClick={() => setLens('LEARN')}
+                title="Ghi chú và Tài liệu"
+                className={`${styles.typeTabBtn} ${lens === 'LEARN' ? styles.typeTabBtnActive : ''}`}
               >
-                Ghi chú ({notesCount})
+                Học ({learnCount})
               </button>
             </div>
 
             {/* Status filter */}
-            {typeFilter !== 'NOTE' && tasksCount > 0 && (
+            {lens !== 'LEARN' && tasksCount > 0 && (
               <select
                 value={statusFilter}
                 onChange={e => setStatusFilter(e.target.value as any)}
@@ -638,12 +668,12 @@ export default function SpaceDetailPage() {
         ) : filteredObjects.length === 0 ? (
           <EmptyState
             title={
-              searchQuery || typeFilter !== 'ALL' || statusFilter !== 'ALL'
+              searchQuery || lens !== 'ALL' || statusFilter !== 'ALL'
                 ? 'Không tìm thấy mục nào phù hợp'
                 : 'Không gian còn trống'
             }
             description={
-              searchQuery || typeFilter !== 'ALL' || statusFilter !== 'ALL'
+              searchQuery || lens !== 'ALL' || statusFilter !== 'ALL'
                 ? 'Hãy thử thay đổi từ khoá tìm kiếm hoặc bộ lọc.'
                 : `Thêm công việc hoặc ghi chú vào ${space.name} để bắt đầu.`
             }
@@ -698,6 +728,9 @@ export default function SpaceDetailPage() {
                     <div className={`${styles.itemTitle} ${isDone ? styles.itemTitleDone : ''}`}>
                       {placementOf(item).isPinned && <span title="Đã ghim" style={{ marginRight: 4 }}>📌</span>}
                       {item.title}
+                      <span style={{ marginLeft: 8, display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}>
+                        <LoopBadgeChips badge={badges?.[item.id]} />
+                      </span>
                     </div>
                     {item.description && (
                       <div className={styles.itemDesc}>{item.description}</div>
@@ -872,6 +905,9 @@ export default function SpaceDetailPage() {
 
                     <div className={`${styles.itemTitle} ${isDone ? styles.itemTitleDone : ''}`}>
                       {item.title}
+                    </div>
+                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
+                      <LoopBadgeChips badge={badges?.[item.id]} />
                     </div>
 
                     {item.description && (

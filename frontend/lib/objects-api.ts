@@ -1,4 +1,5 @@
 import { apiRequest } from './api';
+import type { ReflectionPrompt, ReflectPref } from './loop-api';
 
 export type ObjectType = 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE';
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
@@ -38,6 +39,12 @@ export interface AppObject {
   recurrence?: { freq: 'DAILY' | 'WEEKLY' | 'MONTHLY'; interval: number; until?: string | null } | null;
   /** Chỉ có trong phản hồi khi sửa: Task lặp lại vừa xong → id lần kế tiếp. */
   nextOccurrenceId?: string;
+  /** Nhắc đúc kết khi xong (chỉ Việc / Sự kiện). */
+  reflectPref?: ReflectPref;
+  /** Chỉ có trong phản hồi khi sửa: Việc vừa xong và đáng đúc kết → khung hỏi "Bạn rút ra gì?". */
+  reflection?: ReflectionPrompt;
+  /** Chỉ có trong phản hồi khi đổi loại: số liên kết vòng Tri–Hành bị gỡ vì không còn hợp lệ. */
+  removedLoopLinks?: number;
   /** Chỉ có trong phản hồi khi sửa: các việc phía sau có thể bị trễ do dời hạn. */
   planningWarnings?: { id: string; title: string; dueDate: string | null }[];
   metadata: any;
@@ -60,6 +67,7 @@ export interface CreateObjectPayload {
   url?: string;
   spaceId?: string;
   estimatedMinutes?: number;
+  reflectPref?: ReflectPref;
   metadata?: any;
 }
 
@@ -73,6 +81,7 @@ export interface UpdateObjectPayload {
   endAt?: string | null;
   url?: string | null;
   estimatedMinutes?: number | null;
+  reflectPref?: ReflectPref;
   recurrence?: { freq: 'DAILY' | 'WEEKLY' | 'MONTHLY'; interval: number; until?: string | null } | null;
   metadata?: any;
 }

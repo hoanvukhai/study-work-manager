@@ -19,12 +19,15 @@ interface Props {
   onOpen?: (id: string) => void;
   className?: string;
   placeholder?: string;
+  /** Cho phép nơi gọi đọc vị trí con trỏ / vùng chọn (nút "Tạo việc"). */
+  textareaRef?: React.RefObject<HTMLTextAreaElement>;
 }
 
 const TYPE_ICON: Record<string, string> = { TASK: '✅', NOTE: '📝', EVENT: '📅', REFERENCE: '🔗' };
 
-export default function LinkTextarea({ value, onChange, candidates, selfId, onOpen, className, placeholder }: Props) {
-  const ref = useRef<HTMLTextAreaElement>(null);
+export default function LinkTextarea({ value, onChange, candidates, selfId, onOpen, className, placeholder, textareaRef }: Props) {
+  const localRef = useRef<HTMLTextAreaElement>(null);
+  const ref = textareaRef ?? localRef;
   const [caret, setCaret] = useState(0);
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState(false);

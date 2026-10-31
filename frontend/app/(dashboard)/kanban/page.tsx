@@ -35,7 +35,8 @@ export default function GlobalKanbanPage() {
     spaceId: selectedSpaceId || undefined,
   });
 
-  const updateObjectMutation = useUpdateObject();
+  // Kéo thẻ sang cột Xong chỉ hiện toast mời đúc kết, không bật hộp thoại chắn màn hình
+  const updateObjectMutation = useUpdateObject({ reflectionMode: 'toast' });
   const updateLifecycleMutation = useUpdateObjectLifecycle();
 
   // Modals state

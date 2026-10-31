@@ -11,6 +11,8 @@ export interface ToastItem {
   message: string;
   onUndo?: () => void;
   undoText?: string;
+  /** Nút phụ (ví dụ "Bỏ qua", "Mở ghi chú"). */
+  secondary?: { label: string; onClick: () => void };
   duration?: number;
 }
 
@@ -28,6 +30,7 @@ export interface AddToastOptions {
 export interface ToastActionOptions {
   onUndo?: () => void;
   undoText?: string;
+  secondary?: { label: string; onClick: () => void };
   action?: {
     label: string;
     onClick: () => void;
@@ -53,9 +56,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const show = useCallback(
-    ({ type, title, message, onUndo, undoText = 'Hoàn tác', duration = 4000 }: Omit<ToastItem, 'id'>) => {
+    ({ type, title, message, onUndo, undoText = 'Hoàn tác', secondary, duration = 4000 }: Omit<ToastItem, 'id'>) => {
       const id = Math.random().toString(36).substring(2, 9);
-      const newToast: ToastItem = { id, type, title, message, onUndo, undoText, duration };
+      const newToast: ToastItem = { id, type, title, message, onUndo, undoText, secondary, duration };
 
       setToasts((prev) => [...prev, newToast]);
 
@@ -96,6 +99,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         message,
         onUndo: options?.onUndo || options?.action?.onClick,
         undoText: options?.undoText || options?.action?.label,
+        secondary: options?.secondary,
         duration: options?.duration ?? 4500,
       });
     },
@@ -151,6 +155,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                     }}
                   >
                     {toast.undoText}
+                  </button>
+                )}
+                {toast.secondary && (
+                  <button
+                    className={styles.undoBtn}
+                    onClick={() => {
+                      toast.secondary?.onClick();
+                      removeToast(toast.id);
+                    }}
+                  >
+                    {toast.secondary.label}
                   </button>
                 )}
                 <button

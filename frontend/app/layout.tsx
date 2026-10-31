@@ -3,10 +3,11 @@ import { AuthProvider } from '@/lib/auth-context';
 import { ThemeProvider } from '@/lib/theme-context';
 import { ReactQueryProvider } from '@/lib/query-provider';
 import { ToastProvider } from '@/components/ui/Toast';
+import { APP_DESCRIPTION, APP_NAME } from '@/lib/brand';
 
 export const metadata = {
-  title: 'Study & Work Manager — Hệ thống Quản lý Học tập & Công việc',
-  description: 'Không gian làm việc và tích lũy tri thức cá nhân theo kiến trúc Hybrid Object',
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
+  description: APP_DESCRIPTION,
 };
 
 export default function RootLayout({

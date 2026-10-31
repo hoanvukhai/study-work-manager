@@ -31,7 +31,7 @@ export default function ForgotPasswordPage() {
     <div className={styles.pageWrapper}>
       <div className={styles.authCard}>
         <div className={styles.brandHeader}>
-          <div className={styles.brandIcon}>S</div>
+          <div className={styles.brandIcon}>TH</div>
           <h1 className={styles.brandTitle}>Quên mật khẩu</h1>
           <p className={styles.brandSubtitle}>Nhập email đã đăng ký, chúng tôi sẽ gửi liên kết đặt lại mật khẩu.</p>
         </div>

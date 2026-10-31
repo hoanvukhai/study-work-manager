@@ -12,6 +12,8 @@ const ICON: Record<string, string> = {
   DAILY_DIGEST: '☀️',
   STUDY_DUE: '📚',
   UNBLOCKED: '🔓',
+  REFLECT_EVENT: '💡',
+  REFLECT_WEEKLY: '🎓',
   SYSTEM: '📢',
 };
 

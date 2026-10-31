@@ -4,9 +4,15 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, BarChart3 } from 'lucide-react';
 import { getWeeklyReport } from '@/lib/reports-api';
+import { useReflectionHistory } from '@/hooks/useLoop';
+import LoopReportCard from '@/components/loop/LoopReportCard';
+import PendingReflectionList from '@/components/loop/PendingReflectionList';
+import MarkdownView from '@/components/knowledge/MarkdownView';
+import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import styles from './Reports.module.css';
+import loopStyles from '@/components/loop/Loop.module.css';
 
 const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const weekdayOf = (key: string) => WEEKDAY[new Date(`${key}T12:00:00.000Z`).getUTCDay()];
@@ -43,7 +49,9 @@ function Bars({ title, values, dates, className }: { title: string; values: numb
 
 export default function ReportsPage() {
   const [offset, setOffset] = useState(0);
+  const [openId, setOpenId] = useState<string | null>(null);
   const { data, isLoading, isError } = useQuery({ queryKey: ['reports', 'weekly', offset], queryFn: () => getWeeklyReport(offset) });
+  const history = useReflectionHistory({ from: data?.weekStart, to: data?.weekEnd, limit: 50 });
 
   return (
     <div className={styles.page}>
@@ -112,6 +120,35 @@ export default function ReportsPage() {
             </div>
           </div>
 
+          <LoopReportCard report={data} />
+
+          <div className={styles.panel} id="duc-ket">
+            <div className={styles.panelTitle}>Đúc kết tuần</div>
+            <p className={styles.empty}>Dành 10 phút nhìn lại: việc nào dạy bạn điều gì?</p>
+            <PendingReflectionList onOpenObject={setOpenId} />
+          </div>
+
+          <div className={styles.panel}>
+            <div className={styles.panelTitle}>Bài học tuần này</div>
+            {history.data && history.data.items.length > 0 ? (
+              <div className={loopStyles.historyList}>
+                {history.data.items.map((h) => (
+                  <div key={h.id} className={loopStyles.historyItem}>
+                    <div className={loopStyles.historyMeta}>
+                      {new Date(h.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })} · Từ «{h.object.title}»
+                      {h.note ? <> → <button type="button" className={loopStyles.linkBtn} onClick={() => setOpenId(h.note!.id)}>{h.note.title}</button></> : null}
+                    </div>
+                    <div className={loopStyles.historyBody}>
+                      <MarkdownView text={h.content ?? ''} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className={styles.empty}>Chưa có bài học nào trong tuần này.</div>
+            )}
+          </div>
+
           <div className={styles.panel}>
             <div className={styles.panelTitle}>Theo từng ngày</div>
             <div className={styles.charts}>
@@ -145,6 +182,8 @@ export default function ReportsPage() {
           </div>
         </>
       )}
+
+      {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={setOpenId} />}
     </div>
   );
 }

@@ -13,6 +13,8 @@ export interface DialogProps {
   footer?: React.ReactNode;
   maxWidth?: string | number;
   className?: string;
+  /** Đặt cao hơn khung chi tiết (1000–1010) khi mở hộp thoại từ trong khung đó. */
+  zIndex?: number;
 }
 
 export const Dialog: React.FC<DialogProps> = ({
@@ -24,6 +26,7 @@ export const Dialog: React.FC<DialogProps> = ({
   footer,
   maxWidth,
   className = '',
+  zIndex,
 }) => {
   useEffect(() => {
     if (!open) return;
@@ -39,7 +42,7 @@ export const Dialog: React.FC<DialogProps> = ({
   if (!open) return null;
 
   return (
-    <div className={styles.overlay} onClick={onClose} role="dialog" aria-modal="true">
+    <div className={styles.overlay} onClick={onClose} role="dialog" aria-modal="true" style={zIndex ? { zIndex } : undefined}>
       <div
         className={`${styles.content} ${className}`}
         style={maxWidth ? { maxWidth: typeof maxWidth === 'number' ? `${maxWidth}px` : maxWidth } : undefined}

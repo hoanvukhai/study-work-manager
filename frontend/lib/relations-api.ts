@@ -1,12 +1,14 @@
 import { apiRequest } from './api';
 
-export type RelationType = 'RELATES_TO' | 'DEPENDS_ON' | 'REFERENCES' | 'PARENT_OF';
+export type RelationType = 'RELATES_TO' | 'DEPENDS_ON' | 'REFERENCES' | 'PARENT_OF' | 'SPAWNED_FROM' | 'LEARNED_FROM';
 
 export const RELATION_LABELS: Record<RelationType, string> = {
   RELATES_TO: 'Liên quan đến',
   DEPENDS_ON: 'Phụ thuộc vào',
   REFERENCES: 'Tham chiếu tài liệu',
   PARENT_OF: 'Mục cha của',
+  SPAWNED_FROM: 'Sinh từ',
+  LEARNED_FROM: 'Rút ra từ',
 };
 
 export interface RelatedObjectSummary {

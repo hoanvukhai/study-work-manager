@@ -21,6 +21,9 @@ import CreateSpaceModal from '@/components/spaces/CreateSpaceModal';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import TodayPlan from '@/components/planning/TodayPlan';
 import StudyDashCard from '@/components/study/StudyDashCard';
+import PendingCard from '@/components/loop/PendingCard';
+import OpenFromUrl from '@/components/loop/OpenFromUrl';
+import { useReflection } from '@/components/loop/ReflectionProvider';
 import { AppObject, Priority } from '@/lib/objects-api';
 import { Space } from '@/lib/spaces-api';
 import styles from './Dashboard.module.css';
@@ -67,6 +70,7 @@ export default function Dashboard() {
   const [showModal, setShowModal] = useState(false);
   const [quickTitle, setQuickTitle] = useState('');
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
+  const reflection = useReflection();
 
   const spaces = spacesData.filter(s => !s.archivedAt);
   const tasks = summary?.recentTasks || [];
@@ -178,6 +182,10 @@ export default function Dashboard() {
 
       {/* Gợi ý hôm nay làm gì (Trụ Kế hoạch) */}
       <TodayPlan onSelect={setSelectedObjectId} />
+
+      {/* Chờ đúc kết (vòng Tri–Hành) */}
+      <PendingCard onOpenObject={setSelectedObjectId} />
+      <OpenFromUrl onOpen={setSelectedObjectId} onReflect={(id) => void reflection.openFor(id, 'REMINDER')} />
 
       {/* Ôn tập hôm nay (Trụ Học tập) */}
       <StudyDashCard />

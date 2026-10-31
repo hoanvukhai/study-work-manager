@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import styles from '../Auth.module.css';
+import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from '@/lib/brand';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -49,10 +50,12 @@ export default function LoginPage() {
       <div className={styles.authCard}>
         {/* Brand Header */}
         <div className={styles.brandHeader}>
-          <div className={styles.brandIcon}>S</div>
-          <h1 className={styles.brandTitle}>Đăng nhập Study & Work</h1>
+          <div className={styles.brandIcon}>TH</div>
+          <h1 className={styles.brandTitle}>{APP_NAME}</h1>
           <p className={styles.brandSubtitle}>
-            Hệ thống Quản lý Học tập & Công việc Cá nhân
+            <strong>{APP_TAGLINE}</strong>
+            <br />
+            {APP_DESCRIPTION}
           </p>
         </div>
 

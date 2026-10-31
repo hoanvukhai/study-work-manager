@@ -20,6 +20,9 @@ import {
 } from 'lucide-react';
 import { useSpaces, useDeleteSpace, useUpdateSpace } from '@/hooks/useSpaces';
 import { useLayout } from '@/lib/layout-context';
+import { APP_NAME, APP_TAGLINE } from '@/lib/brand';
+import { usePendingReflections } from '@/hooks/useLoop';
+import { useNotificationSettings } from '@/hooks/useNotifications';
 import { useToast } from '@/components/ui/Toast';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import CreateSpaceModal from '../spaces/CreateSpaceModal';
@@ -34,6 +37,10 @@ export default function Sidebar() {
   const { data: spaces = [], isLoading } = useSpaces();
   const deleteSpaceMutation = useDeleteSpace();
   const updateSpaceMutation = useUpdateSpace();
+  const { data: notifSettings } = useNotificationSettings();
+  const reflectOn = notifSettings ? notifSettings.enableReflect : true;
+  const { data: pending } = usePendingReflections(1, 0, reflectOn);
+  const pendingCount = reflectOn ? (pending?.total ?? 0) : 0;
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [contextMenu, setContextMenu] = useState<{
@@ -125,8 +132,11 @@ export default function Sidebar() {
         {/* Brand */}
         <div className={styles.brand}>
           <Link href="/" className={styles.brandLink}>
-            <div className={styles.logoIcon}>SW</div>
-            <span className={styles.brandName}>Study & Work</span>
+            <div className={styles.logoIcon}>TH</div>
+            <span className={styles.brandText}>
+              <span className={styles.brandName}>{APP_NAME}</span>
+              <span className={styles.brandTagline}>{APP_TAGLINE}</span>
+            </span>
           </Link>
           <button
             className={styles.closeMobileBtn}
@@ -139,8 +149,11 @@ export default function Sidebar() {
 
         {/* Navigation items */}
         <div className={styles.navContainer}>
-          {/* Main Views */}
+          {/* LÀM */}
           <div className={styles.navSection}>
+            <span className={styles.sectionTitle} style={{ padding: '4px 8px', marginBottom: '4px' }}>
+              Làm
+            </span>
             <Link
               href="/"
               className={`${styles.navLink} ${isActive('/') ? styles.navLinkActive : ''}`}
@@ -166,6 +179,20 @@ export default function Sidebar() {
             </Link>
 
             <Link
+              href="/inbox"
+              className={`${styles.navLink} ${isActive('/inbox') || isActive('/unassigned') ? styles.navLinkActive : ''}`}
+            >
+              <Inbox size={18} />
+              <span>Hộp nhận</span>
+            </Link>
+          </div>
+
+          {/* HỌC */}
+          <div className={styles.navSection}>
+            <span className={styles.sectionTitle} style={{ padding: '4px 8px', marginBottom: '4px' }}>
+              Học
+            </span>
+            <Link
               href="/study"
               className={`${styles.navLink} ${isActive('/study') ? styles.navLinkActive : ''}`}
             >
@@ -181,12 +208,24 @@ export default function Sidebar() {
               <span>Bản đồ tri thức</span>
             </Link>
 
+          </div>
+
+          {/* ĐÚC KẾT */}
+          <div className={styles.navSection}>
+            <span className={styles.sectionTitle} style={{ padding: '4px 8px', marginBottom: '4px' }}>
+              Đúc kết
+            </span>
             <Link
               href="/reports"
               className={`${styles.navLink} ${isActive('/reports') ? styles.navLinkActive : ''}`}
             >
               <BarChart3 size={18} />
               <span>Báo cáo tuần</span>
+              {pendingCount > 0 && (
+                <span className={styles.badge} aria-label={`${pendingCount} mục chờ đúc kết`}>
+                  {pendingCount > 9 ? '9+' : pendingCount}
+                </span>
+              )}
             </Link>
           </div>
 
@@ -261,14 +300,6 @@ export default function Sidebar() {
             </span>
 
             <Link
-              href="/inbox"
-              className={`${styles.navLink} ${isActive('/inbox') || isActive('/unassigned') ? styles.navLinkActive : ''}`}
-            >
-              <Inbox size={18} />
-              <span>Hộp nhận</span>
-            </Link>
-
-            <Link
               href="/archive"
               className={`${styles.navLink} ${isActive('/archive') ? styles.navLinkActive : ''}`}
             >
@@ -288,8 +319,8 @@ export default function Sidebar() {
 
         {/* Footer */}
         <div className={styles.footer}>
-          <span>Study & Work Manager</span>
-          <span>v1.0</span>
+          <span>{APP_NAME}</span>
+          <span>v2.0</span>
         </div>
       </aside>
 

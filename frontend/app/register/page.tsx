@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import styles from '../Auth.module.css';
+import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from '@/lib/brand';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -54,10 +55,12 @@ export default function RegisterPage() {
       <div className={styles.authCard}>
         {/* Brand Header */}
         <div className={styles.brandHeader}>
-          <div className={styles.brandIcon}>S</div>
-          <h1 className={styles.brandTitle}>Tạo tài khoản mới</h1>
+          <div className={styles.brandIcon}>TH</div>
+          <h1 className={styles.brandTitle}>Tạo tài khoản {APP_NAME}</h1>
           <p className={styles.brandSubtitle}>
-            Bắt đầu tổ chức học tập và công việc theo cách thông minh
+            <strong>{APP_TAGLINE}</strong>
+            <br />
+            Bắt đầu tổ chức học tập và công việc theo vòng Làm – Đúc kết – Ôn
           </p>
         </div>
 

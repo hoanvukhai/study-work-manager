@@ -19,10 +19,13 @@ export const SPACE_TOOLS = [
   { key: 'enableKanban', label: 'Bảng Kanban', hint: 'Tab xem công việc theo cột trạng thái' },
   { key: 'enableCalendar', label: 'Lịch trình', hint: 'Tab xem công việc và sự kiện theo lịch' },
   { key: 'enableProgress', label: 'Thanh tiến độ', hint: 'Hiện % công việc đã xong trong Không gian' },
+  { key: 'enableReflect', label: 'Nhắc đúc kết', hint: 'Mọi việc và sự kiện trong Không gian này sẽ được hỏi "Bạn rút ra gì?" khi xong' },
 ] as const;
 
 /** Công cụ mặc định bật; chỉ tắt khi người dùng đặt rõ là false. */
 export function toolEnabled(settings: Record<string, unknown> | undefined, key: string): boolean {
+  // "Nhắc đúc kết" mặc định TẮT (khác các công cụ hiển thị): chỉ bật khi đặt rõ là true
+  if (key === 'enableReflect') return settings?.[key] === true;
   return settings?.[key] !== false;
 }
 

@@ -7,6 +7,8 @@ export type NotificationType =
   | 'DAILY_DIGEST'
   | 'STUDY_DUE'
   | 'UNBLOCKED'
+  | 'REFLECT_EVENT'
+  | 'REFLECT_WEEKLY'
   | 'SYSTEM'
   | string;
 
@@ -16,6 +18,8 @@ export interface AppNotification {
   title: string;
   message: string;
   objectId: string | null;
+  /** Hành động đi kèm: { action: 'reflect', objectId } hoặc { action: 'open', href }. */
+  data?: { action?: 'reflect' | 'open'; objectId?: string; href?: string } | null;
   isRead: boolean;
   createdAt: string;
 }
@@ -36,6 +40,7 @@ export interface NotificationSettings {
   enableDigest: boolean;
   enableStudy: boolean;
   enableUnblocked: boolean;
+  enableReflect: boolean;
 }
 
 export const getNotifications = (unreadOnly = false, limit = 50) =>

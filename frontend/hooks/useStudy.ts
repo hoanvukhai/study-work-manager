@@ -13,8 +13,11 @@ import {
 
 export const STUDY_QUERY_KEY = ['study'];
 
-export function useDueCards(limit = 20) {
-  return useQuery({ queryKey: [...STUDY_QUERY_KEY, 'due', limit], queryFn: () => getDueCards(limit) });
+export function useDueCards(limit = 20, noteIds?: string[]) {
+  return useQuery({
+    queryKey: [...STUDY_QUERY_KEY, 'due', limit, noteIds ?? null],
+    queryFn: () => getDueCards(limit, noteIds),
+  });
 }
 
 export function useStudyStats() {
