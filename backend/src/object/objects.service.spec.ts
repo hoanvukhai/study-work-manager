@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { KnowledgeService } from '../knowledge/knowledge.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RecurrenceService } from '../recurrence/recurrence.service';
+import { ReflectionContextService } from '../loop/reflection-context.service';
 import { ObjectType, TaskStatus, Priority, ObjectLifecycle } from '@prisma/client';
 
 describe('ObjectsService (Unit Tests)', () => {
@@ -26,6 +27,10 @@ describe('ObjectsService (Unit Tests)', () => {
     spaceObject: {
       create: jest.fn(),
     },
+    objectRelation: {
+      findMany: jest.fn(),
+      deleteMany: jest.fn(),
+    },
     $transaction: jest.fn((callback) => callback(mockPrismaService)),
   };
 
@@ -36,6 +41,7 @@ describe('ObjectsService (Unit Tests)', () => {
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: KnowledgeService, useValue: { syncMentions: jest.fn() } },
         { provide: RecurrenceService, useValue: { spawnNext: jest.fn() } },
+        { provide: ReflectionContextService, useValue: { promptFor: jest.fn().mockResolvedValue(null) } },
         { provide: NotificationsService, useValue: { onTaskFinished: jest.fn(), clearPendingReminders: jest.fn() } },
       ],
     }).compile();
@@ -204,6 +210,7 @@ describe('ObjectsService (Unit Tests)', () => {
         priority: Priority.MEDIUM,
       });
 
+      mockPrismaService.objectRelation.findMany.mockResolvedValue([]);
       await service.convertType(userId, objectId, ObjectType.TASK);
 
       expect(mockPrismaService.object.update).toHaveBeenCalledWith({

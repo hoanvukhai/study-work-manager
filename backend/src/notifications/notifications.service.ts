@@ -3,7 +3,10 @@ import { Cron } from '@nestjs/schedule';
 import { NotificationSettings, ObjectLifecycle, ObjectType, Prisma, RelationType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfLocalDay, toLocalDateKey } from '../common/timezone';
-import { classifyDue, describeDistance, formatVn, isInQuietHours } from './rules';
+import { classifyDue, describeDistance, eventEndedAt, formatVn, isInQuietHours, isWeeklyReflectTime } from './rules';
+import { startOfLocalWeek } from '../common/timezone';
+import { ReflectionContextService } from '../loop/reflection-context.service';
+import { EVENT_DEFAULT_MINUTES, EVENT_REMINDER_WINDOW_HOURS, PENDING_CANDIDATE_CAP, PENDING_WINDOW_DAYS } from '../loop/constants';
 import { UpdateNotificationSettingsDto } from './dto/notifications.dto';
 
 export const NOTIFICATION_TYPES = {
@@ -13,6 +16,8 @@ export const NOTIFICATION_TYPES = {
   DAILY_DIGEST: 'DAILY_DIGEST',
   STUDY_DUE: 'STUDY_DUE',
   UNBLOCKED: 'UNBLOCKED',
+  REFLECT_EVENT: 'REFLECT_EVENT',
+  REFLECT_WEEKLY: 'REFLECT_WEEKLY',
   SYSTEM: 'SYSTEM',
 } as const;
 
@@ -27,6 +32,7 @@ const DEFAULT_SETTINGS = {
   enableDigest: true,
   enableStudy: true,
   enableUnblocked: true,
+  enableReflect: true,
 };
 
 /** Từ ngần này thẻ đến hạn trở lên mới nhắc "đến lúc ôn" (tránh làm phiền vì 1–2 thẻ). */
@@ -48,7 +54,10 @@ export interface NewNotification {
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reflectCtx: ReflectionContextService,
+  ) {}
 
   // ---------- API người dùng ----------
 
@@ -287,6 +296,72 @@ export class NotificationsService {
       }
     }
 
+    if (s.enableReflect) created += await this.scanReflect(userId, now, dayKey);
+
+    return created;
+  }
+
+  /**
+   * Nhắc đúc kết (spec/03 L6): (1) sự kiện đáng đúc kết vừa kết thúc trong 12 giờ qua,
+   * (2) tối Chủ nhật nếu hàng chờ còn mục. Nội dung thông báo chỉ chứa tiêu đề mục.
+   */
+  private async scanReflect(userId: string, now: Date, _dayKey: string): Promise<number> {
+    let created = 0;
+    const windowStart = new Date(now.getTime() - EVENT_REMINDER_WINDOW_HOURS * 3600 * 1000);
+
+    const events = await this.prisma.object.findMany({
+      where: {
+        userId,
+        type: ObjectType.EVENT,
+        lifecycle: ObjectLifecycle.ACTIVE,
+        deletedAt: null,
+        startAt: { gte: new Date(windowStart.getTime() - EVENT_DEFAULT_MINUTES * 60000), lte: now },
+        reflections: { none: {} },
+      },
+      select: { id: true, title: true, startAt: true, endAt: true },
+    });
+    const ended = events.filter((e) => {
+      const end = eventEndedAt(e.startAt, e.endAt);
+      return end && end.getTime() > windowStart.getTime() && end.getTime() <= now.getTime();
+    });
+    if (ended.length > 0) {
+      const loaded = await this.reflectCtx.loadContexts(userId, ended.map((e) => e.id), now);
+      for (const e of ended) {
+        if (loaded.get(e.id)?.state !== 'PENDING') continue;
+        created += Number(
+          await this.createOnce({
+            userId,
+            objectId: e.id,
+            type: NOTIFICATION_TYPES.REFLECT_EVENT,
+            title: 'Ghi lại điều rút ra?',
+            message: `Buổi «${e.title}» vừa kết thúc. Bạn rút ra được gì?`,
+            dedupeKey: `reflect-event:${e.id}`,
+            data: { action: 'reflect', objectId: e.id },
+          }),
+        );
+      }
+    }
+
+    if (isWeeklyReflectTime(now)) {
+      const { total } = await this.reflectCtx.pending(userId, {
+        sinceDays: PENDING_WINDOW_DAYS,
+        cap: PENDING_CANDIDATE_CAP,
+        limit: 1,
+        now,
+      });
+      if (total >= 1) {
+        created += Number(
+          await this.createOnce({
+            userId,
+            type: NOTIFICATION_TYPES.REFLECT_WEEKLY,
+            title: 'Đúc kết tuần',
+            message: `Tuần này còn ${total} mục chờ đúc kết. Dành 10 phút nhìn lại nhé.`,
+            dedupeKey: `reflect-weekly:${toLocalDateKey(startOfLocalWeek(now))}`,
+            data: { action: 'open', href: '/reports#duc-ket' },
+          }),
+        );
+      }
+    }
     return created;
   }
 

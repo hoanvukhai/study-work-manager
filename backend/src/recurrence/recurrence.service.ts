@@ -45,6 +45,7 @@ export class RecurrenceService {
           status: o.type === ObjectType.TASK ? TaskStatus.TODO : null,
           priority: o.priority,
           estimatedMinutes: o.estimatedMinutes,
+          reflectPref: o.reflectPref,
           metadata: (o.metadata ?? {}) as Prisma.InputJsonValue,
           recurrence: o.recurrence as Prisma.InputJsonValue,
           dueDate: o.type === ObjectType.TASK ? next : null,

@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { ObjectLifecycle, ObjectType, ReviewGrade, TaskStatus } from '@prisma/client';
+import { ObjectLifecycle, ObjectType, RelationType, ReflectionKind, ReviewGrade, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfLocalWeek, toLocalDateKey } from '../common/timezone';
+import { ReflectionContextService } from '../loop/reflection-context.service';
+import { eventEndedAt } from '../notifications/rules';
+import { EVENT_DEFAULT_MINUTES } from '../loop/constants';
+import { computeLoopStats } from '../loop/loop-metrics';
 
 const DAY = 24 * 3600 * 1000;
 const WEEK = 7 * DAY;
@@ -14,7 +18,10 @@ export interface WeekCore {
 
 @Injectable()
 export class ReportsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reflectCtx: ReflectionContextService,
+  ) {}
 
   /** `offset` = số tuần lùi về trước (0 = tuần này, 1 = tuần trước...). Tuần tính từ thứ Hai, giờ Việt Nam. */
   async getWeekly(userId: string, offset = 0, now: Date = new Date()) {
@@ -24,7 +31,7 @@ export class ReportsService {
 
     const active = { userId, type: ObjectType.TASK, lifecycle: { not: ObjectLifecycle.TRASH }, deletedAt: null };
 
-    const [doneTasks, createdCount, dueInWeek, reviews, sessions, prev] = await Promise.all([
+    const [doneTasks, createdCount, dueInWeek, reviews, sessions, prev, loop] = await Promise.all([
       this.prisma.object.findMany({
         where: { ...active, status: TaskStatus.DONE, completedAt: { gte: start, lt: end } },
         select: {
@@ -42,6 +49,7 @@ export class ReportsService {
       this.prisma.flashcardReview.findMany({ where: { userId, reviewedAt: { gte: start, lt: end } }, select: { reviewedAt: true, grade: true } }),
       this.prisma.studySession.findMany({ where: { userId, createdAt: { gte: start, lt: end } }, select: { createdAt: true, minutes: true } }),
       this.core(userId, prevStart, start),
+      this.loopStats(userId, start, end, prevStart, now),
     ]);
 
     const dayKeys = Array.from({ length: 7 }, (_, i) => toLocalDateKey(new Date(start.getTime() + i * DAY)));
@@ -92,8 +100,64 @@ export class ReportsService {
         tasksCompleted: doneTasks.length - prev.tasksCompleted,
         reviews: reviews.length - prev.reviews,
         minutes: minutes - prev.minutes,
+        lessonsWritten: loop.stats.lessonsWritten - loop.prevLessons,
       },
+      loop: loop.stats,
     };
+  }
+
+  /** Chỉ số vòng Tri–Hành của một tuần (spec/03 L4). Chỉ đo theo hướng tích cực. */
+  private async loopStats(userId: string, start: Date, end: Date, prevStart: Date, now: Date) {
+    const alive = { userId, lifecycle: { not: ObjectLifecycle.TRASH }, deletedAt: null };
+    const week = { gte: start, lt: end };
+    const evMin = new Date(start.getTime() - EVENT_DEFAULT_MINUTES * 60000);
+
+    const [tasks, events, lessonRows, prevLessons, spawnedCreated, spawnedDone] = await Promise.all([
+      this.prisma.object.findMany({
+        where: { ...alive, type: ObjectType.TASK, status: TaskStatus.DONE, completedAt: week },
+        select: { id: true },
+      }),
+      this.prisma.object.findMany({
+        where: { ...alive, type: ObjectType.EVENT, startAt: { gte: evMin, lt: end } },
+        select: { id: true, startAt: true, endAt: true },
+      }),
+      this.prisma.reflection.findMany({ where: { userId, kind: { not: ReflectionKind.SKIPPED }, createdAt: week }, select: { noteId: true } }),
+      this.prisma.reflection.count({ where: { userId, kind: { not: ReflectionKind.SKIPPED }, createdAt: { gte: prevStart, lt: start } } }),
+      this.prisma.objectRelation.count({
+        where: { relationType: RelationType.SPAWNED_FROM, createdAt: week, fromObject: alive },
+      }),
+      this.prisma.object.count({
+        where: {
+          ...alive,
+          type: ObjectType.TASK,
+          status: TaskStatus.DONE,
+          completedAt: week,
+          outgoingRel: { some: { relationType: RelationType.SPAWNED_FROM } },
+        },
+      }),
+    ]);
+
+    const eventsInWeek = events.filter((e) => {
+      const ended = eventEndedAt(e.startAt, e.endAt);
+      return ended && ended.getTime() >= start.getTime() && ended.getTime() < end.getTime();
+    });
+    const ids = [...tasks.map((t) => t.id), ...eventsInWeek.map((e) => e.id)];
+    const loaded = await this.reflectCtx.loadContexts(userId, ids, now);
+    const eligibleDone = ids
+      .filter((id) => loaded.get(id)?.eligibility.eligible)
+      .map((id) => ({ id, kinds: loaded.get(id)!.kinds }));
+
+    const noteIds = [...new Set(lessonRows.map((l) => l.noteId).filter((x): x is string => !!x))];
+    const notes = noteIds.length ? await this.prisma.object.findMany({ where: { id: { in: noteIds } }, select: { id: true, title: true } }) : [];
+
+    const stats = computeLoopStats({
+      eligibleDone,
+      lessons: lessonRows,
+      noteTitles: new Map(notes.map((n) => [n.id, n.title])),
+      spawnedCreated,
+      spawnedDone,
+    });
+    return { stats, prevLessons };
   }
 
   private async core(userId: string, from: Date, to: Date): Promise<WeekCore> {

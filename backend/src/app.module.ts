@@ -18,6 +18,7 @@ import { MailModule } from './mail/mail.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { ReportsModule } from './reports/reports.module';
 import { AccountModule } from './account/account.module';
+import { LoopModule } from './loop/loop.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { AccountModule } from './account/account.module';
     CalendarModule,
     ReportsModule,
     AccountModule,
+    LoopModule,
   ],
   controllers: [],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

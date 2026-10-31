@@ -1,4 +1,4 @@
-import { IsUUID, IsEnum, IsNotEmpty } from 'class-validator';
+import { IsUUID, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { RelationType } from '@prisma/client';
 
 export class CreateRelationDto {
@@ -10,6 +10,12 @@ export class CreateRelationDto {
   @IsNotEmpty({ message: 'Đối tượng đích không được để trống' })
   toObjectId: string;
 
-  @IsEnum(RelationType, { message: 'Loại quan hệ phải là RELATES_TO, DEPENDS_ON, REFERENCES hoặc PARENT_OF' })
+  @IsEnum(RelationType, { message: 'Loại quan hệ phải là RELATES_TO, DEPENDS_ON, REFERENCES, PARENT_OF, SPAWNED_FROM hoặc LEARNED_FROM' })
   relationType: RelationType;
+
+  /** Nhãn / đoạn trích (tối đa 300 ký tự). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(300, { message: 'Nhãn liên kết tối đa 300 ký tự' })
+  label?: string;
 }

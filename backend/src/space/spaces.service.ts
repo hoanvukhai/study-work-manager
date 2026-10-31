@@ -7,7 +7,7 @@ import { UpdatePlacementDto } from './dto/placement.dto';
 import { findTemplate, SPACE_TEMPLATES } from './templates';
 
 /** Công cụ bật/tắt theo từng Không gian (QD-03). Khoá lạ bị bỏ, giá trị không phải boolean bị bỏ. */
-export const SPACE_TOOL_KEYS = ['enableKanban', 'enableCalendar', 'enableProgress'] as const;
+export const SPACE_TOOL_KEYS = ['enableKanban', 'enableCalendar', 'enableProgress', 'enableReflect'] as const;
 
 export function sanitizeSettings(input: unknown, current: unknown = {}): Record<string, boolean> {
   const base = current && typeof current === 'object' ? (current as Record<string, unknown>) : {};
@@ -70,7 +70,7 @@ export class SpacesService {
           icon: overrides.icon || tpl.icon,
           color: overrides.color || tpl.color,
           goal: tpl.goal ?? null,
-          settings: sanitizeSettings({}),
+          settings: sanitizeSettings(tpl.settings ?? {}),
         },
       });
 
@@ -90,6 +90,19 @@ export class SpacesService {
         });
         idByKey.set(item.key, obj.id);
         await tx.spaceObject.create({ data: { spaceId: space.id, objectId: obj.id, position } });
+      }
+
+      // Việc sinh từ ghi chú trong mẫu → liên kết SPAWNED_FROM kèm đoạn trích
+      const spawnLinks = tpl.items.filter((i) => i.spawnedFrom && idByKey.has(i.spawnedFrom));
+      if (spawnLinks.length > 0) {
+        await tx.objectRelation.createMany({
+          data: spawnLinks.map((i) => ({
+            fromObjectId: idByKey.get(i.key)!,
+            toObjectId: idByKey.get(i.spawnedFrom!)!,
+            relationType: 'SPAWNED_FROM' as const,
+            label: i.excerpt ?? null,
+          })),
+        });
       }
 
       if (tpl.dependencies.length > 0) {

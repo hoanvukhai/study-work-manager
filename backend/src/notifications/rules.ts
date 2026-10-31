@@ -1,5 +1,6 @@
 // Luật thuần của hệ thống thông báo (không đụng CSDL) → dễ kiểm thử.
 import { APP_TIMEZONE_OFFSET_MIN } from '../common/timezone';
+import { EVENT_DEFAULT_MINUTES, WEEKLY_REMINDER_MINUTE } from '../loop/constants';
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -49,4 +50,16 @@ export function describeDistance(due: Date, now: Date): string {
       ? `${Math.round(abs / (60 * MINUTE))} giờ`
       : `${Math.round(abs / DAY)} ngày`;
   return diff > 0 ? `còn ${text}` : `đã trễ ${text}`;
+}
+
+/** Thời điểm sự kiện kết thúc: endAt, hoặc startAt + 60 phút nếu không có endAt. */
+export function eventEndedAt(startAt: Date | null, endAt: Date | null): Date | null {
+  if (endAt) return endAt;
+  return startAt ? new Date(startAt.getTime() + EVENT_DEFAULT_MINUTES * MINUTE) : null;
+}
+
+/** Chủ nhật từ 20:00 giờ Việt Nam: lúc nhắc "Đúc kết tuần". */
+export function isWeeklyReflectTime(now: Date): boolean {
+  const local = new Date(now.getTime() + APP_TIMEZONE_OFFSET_MIN * MINUTE);
+  return local.getUTCDay() === 0 && localMinuteOfDay(now) >= WEEKLY_REMINDER_MINUTE;
 }

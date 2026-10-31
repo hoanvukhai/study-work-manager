@@ -7,10 +7,22 @@ import { QueryObjectsDto } from './dto/query-objects.dto';
 import { KnowledgeService } from '../knowledge/knowledge.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RecurrenceService } from '../recurrence/recurrence.service';
-import { ObjectLifecycle, ObjectType, TaskStatus, Priority } from '@prisma/client';
+import { ReflectionContextService } from '../loop/reflection-context.service';
+import { ObjectLifecycle, ObjectType, TaskStatus, Priority, RelationType, ReflectPref } from '@prisma/client';
 
 /** Giới hạn cứng số mục trả về một lần (chống truy vấn quá nặng). */
 export const MAX_PAGE_SIZE = 500;
+
+/** Ma trận loại mục cho hai liên kết của vòng Tri–Hành (spec/02 §4). */
+export function isLoopLinkAllowed(rel: RelationType, fromType: ObjectType, toType: ObjectType): boolean {
+  if (rel === RelationType.SPAWNED_FROM) {
+    return (fromType === ObjectType.TASK || fromType === ObjectType.EVENT) && (toType === ObjectType.NOTE || toType === ObjectType.REFERENCE);
+  }
+  if (rel === RelationType.LEARNED_FROM) {
+    return fromType === ObjectType.NOTE && (toType === ObjectType.TASK || toType === ObjectType.EVENT || toType === ObjectType.REFERENCE);
+  }
+  return true;
+}
 
 @Injectable()
 export class ObjectsService {
@@ -19,17 +31,26 @@ export class ObjectsService {
     private readonly knowledge: KnowledgeService,
     private readonly notifications: NotificationsService,
     private readonly recurrence: RecurrenceService,
+    private readonly reflectionCtx: ReflectionContextService,
   ) {}
 
-  async create(userId: string, dto: CreateObjectDto) {
-    if (dto.spaceId) {
-      const space = await this.prisma.space.findFirst({
-        where: { id: dto.spaceId, userId },
-      });
-      if (!space) {
+  /**
+   * `opts` dành cho vòng Tri–Hành: gán thêm nhiều Không gian và nối `SPAWNED_FROM` tới ghi chú nguồn
+   * trong cùng transaction (spec/03 L2.3).
+   */
+  async create(
+    userId: string,
+    dto: CreateObjectDto,
+    opts?: { spaceIds?: string[]; spawnedFrom?: { sourceId: string; label: string | null } },
+  ) {
+    const spaceIds = [...new Set([...(dto.spaceId ? [dto.spaceId] : []), ...(opts?.spaceIds ?? [])])];
+    if (spaceIds.length > 0) {
+      const found = await this.prisma.space.count({ where: { id: { in: spaceIds }, userId } });
+      if (found !== spaceIds.length) {
         throw new NotFoundException('Không tìm thấy Không gian được chọn');
       }
     }
+    this.assertReflectPrefAllowed(dto.type, dto.reflectPref);
 
     // Kiểm tra ràng buộc theo loại đối tượng (QD-07, SEC-06)
     if (dto.type === ObjectType.EVENT) {
@@ -75,6 +96,7 @@ export class ObjectsService {
           endAt: dto.endAt ? new Date(dto.endAt) : null,
           url: dto.url?.trim() || null,
           estimatedMinutes: dto.type === ObjectType.TASK ? (dto.estimatedMinutes ?? null) : null,
+          ...(dto.reflectPref && { reflectPref: dto.reflectPref }),
           ...(dto.recurrence && { recurrence: dto.recurrence as unknown as Prisma.InputJsonValue }),
           completedAt: defaultStatus === TaskStatus.DONE ? new Date() : null,
           metadata: dto.metadata ?? {},
@@ -82,11 +104,19 @@ export class ObjectsService {
         },
       });
 
-      if (dto.spaceId) {
-        await tx.spaceObject.create({
+      if (spaceIds.length > 0) {
+        await tx.spaceObject.createMany({
+          data: spaceIds.map((spaceId) => ({ spaceId, objectId: object.id })),
+        });
+      }
+
+      if (opts?.spawnedFrom) {
+        await tx.objectRelation.create({
           data: {
-            spaceId: dto.spaceId,
-            objectId: object.id,
+            fromObjectId: object.id,
+            toObjectId: opts.spawnedFrom.sourceId,
+            relationType: RelationType.SPAWNED_FROM,
+            label: opts.spawnedFrom.label,
           },
         });
       }
@@ -97,6 +127,13 @@ export class ObjectsService {
     if (created.description) await this.knowledge.syncMentions(userId, created.id, created.description);
 
     return this.findOne(userId, created.id);
+  }
+
+  /** Chỉ Việc và Sự kiện có tuỳ chọn nhắc đúc kết khác AUTO (khớp CHECK objects_reflect_pref_type). */
+  private assertReflectPrefAllowed(type: ObjectType, pref?: ReflectPref) {
+    if (pref && pref !== ReflectPref.AUTO && type !== ObjectType.TASK && type !== ObjectType.EVENT) {
+      throw new BadRequestException('Chỉ Việc và Sự kiện có tuỳ chọn nhắc đúc kết');
+    }
   }
 
   private buildWhere(userId: string, query: QueryObjectsDto): Prisma.ObjectWhereInput {
@@ -199,6 +236,7 @@ export class ObjectsService {
         ? dto.dueDate !== undefined ? dto.dueDate : existing.dueDate
         : dto.startAt !== undefined ? dto.startAt : existing.startAt;
     this.assertRecurrenceAllowed(existing.type, finalRule, finalDate);
+    this.assertReflectPrefAllowed(existing.type, dto.reflectPref);
 
     const normRule = (r: unknown) => {
       if (!r) return null;
@@ -226,6 +264,7 @@ export class ObjectsService {
         ...(dto.url !== undefined && { url: dto.url?.trim() || null }),
         ...(dto.estimatedMinutes !== undefined && existing.type === ObjectType.TASK && { estimatedMinutes: dto.estimatedMinutes }),
         ...(dto.metadata !== undefined && { metadata: dto.metadata }),
+        ...(dto.reflectPref !== undefined && (existing.type === ObjectType.TASK || existing.type === ObjectType.EVENT) && { reflectPref: dto.reflectPref }),
         // Chỉ ghi khi luật thật sự đổi — Drawer gửi lại nguyên luật mỗi lần lưu, không được làm "quên" việc đã sinh lần kế tiếp
         ...(ruleChanged && {
           recurrence: dto.recurrence === null ? Prisma.DbNull : (dto.recurrence as unknown as Prisma.InputJsonValue),
@@ -263,11 +302,18 @@ export class ObjectsService {
       }
     }
 
+    // Vòng Tri–Hành: Việc vừa chuyển sang Xong và đáng đúc kết → trả kèm khung hỏi
+    let reflection: Awaited<ReturnType<ReflectionContextService['promptFor']>> = null;
+    if (existing.type === ObjectType.TASK && dto.status === TaskStatus.DONE && existing.status !== TaskStatus.DONE) {
+      reflection = await this.reflectionCtx.promptFor(userId, id);
+    }
+
     const result = await this.findOne(userId, id);
     return {
       ...result,
       ...(spawnedId && { nextOccurrenceId: spawnedId }),
       ...(planningWarnings.length > 0 && { planningWarnings }),
+      ...(reflection && { reflection }),
     };
   }
 
@@ -378,10 +424,30 @@ export class ObjectsService {
       nextUrl = existing.url || null;
     }
 
+    // Liên kết vòng lặp không còn hợp lệ theo loại mới thì gỡ (spec/02 §8)
+    const loopLinks = await this.prisma.objectRelation.findMany({
+      where: {
+        relationType: { in: [RelationType.SPAWNED_FROM, RelationType.LEARNED_FROM] },
+        OR: [{ fromObjectId: id }, { toObjectId: id }],
+      },
+      select: { id: true, relationType: true, fromObjectId: true, fromObject: { select: { type: true } }, toObject: { select: { type: true } } },
+    });
+    const staleIds = loopLinks
+      .filter((r) => {
+        const fromType = r.fromObjectId === id ? targetType : r.fromObject.type;
+        const toType = r.fromObjectId === id ? r.toObject.type : targetType;
+        return !isLoopLinkAllowed(r.relationType, fromType, toType);
+      })
+      .map((r) => r.id);
+    if (staleIds.length > 0) {
+      await this.prisma.objectRelation.deleteMany({ where: { id: { in: staleIds } } });
+    }
+
     await this.prisma.object.update({
       where: { id },
       data: {
         type: targetType,
+        ...(targetType !== ObjectType.TASK && targetType !== ObjectType.EVENT && { reflectPref: ReflectPref.AUTO }),
         status: nextStatus,
         priority: nextPriority,
         dueDate: nextDueDate,
@@ -395,7 +461,8 @@ export class ObjectsService {
       },
     });
 
-    return this.findOne(userId, id);
+    const converted = await this.findOne(userId, id);
+    return { ...converted, removedLoopLinks: staleIds.length };
   }
 
   /** Các việc chưa xong đang chờ `taskId` (DEPENDS_ON) mà hạn của chúng sớm hơn hoặc bằng hạn mới của `taskId`. */

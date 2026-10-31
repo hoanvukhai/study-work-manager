@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateRelationDto } from './dto/create-relation.dto';
 import { ObjectLifecycle, ObjectType, RelationType } from '@prisma/client';
 import { wouldCreateCycle } from '../planning/graph';
+import { isLoopLinkAllowed } from '../object/objects.service';
 
 const objectSelect = {
   id: true,
@@ -37,6 +38,15 @@ export class RelationsService {
     // QD-09: Không cho phép liên kết với mục trong Thùng rác
     if (fromObject.lifecycle === ObjectLifecycle.TRASH || toObject.lifecycle === ObjectLifecycle.TRASH) {
       throw new BadRequestException('Không thể liên kết với đối tượng đang nằm trong Thùng rác');
+    }
+
+    // Hai liên kết của vòng Tri–Hành có ma trận loại mục riêng (spec/02 §4)
+    if (!isLoopLinkAllowed(dto.relationType, fromObject.type, toObject.type)) {
+      throw new BadRequestException(
+        dto.relationType === RelationType.SPAWNED_FROM
+          ? 'Liên kết «Sinh từ» chỉ nối từ Việc/Sự kiện tới Ghi chú/Tài liệu'
+          : 'Liên kết «Rút ra từ» chỉ nối từ Ghi chú tới Việc/Sự kiện/Tài liệu',
+      );
     }
 
     // Quan hệ có ý nghĩa lập kế hoạch: chỉ giữa các Task, cấm tạo vòng (QD-09)
@@ -83,6 +93,7 @@ export class RelationsService {
         fromObjectId: dto.fromObjectId,
         toObjectId: dto.toObjectId,
         relationType: dto.relationType,
+        label: dto.label?.trim() || null,
       },
       include: {
         fromObject: { select: objectSelect },

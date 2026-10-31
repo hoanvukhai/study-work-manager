@@ -61,4 +61,8 @@ export class UpdateNotificationSettingsDto {
   @IsOptional()
   @IsBoolean()
   enableUnblocked?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  enableReflect?: boolean;
 }

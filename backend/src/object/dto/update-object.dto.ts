@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { ValidateNested, IsInt, Min, Max, IsString, IsOptional, IsEnum, MaxLength, IsDateString } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecurrenceDto } from './recurrence.dto';
-import { ObjectType, TaskStatus, Priority, ObjectLifecycle } from '@prisma/client';
+import { ObjectType, TaskStatus, Priority, ObjectLifecycle, ReflectPref } from '@prisma/client';
 
 export class UpdateObjectDto {
   @IsOptional()
@@ -12,7 +12,13 @@ export class UpdateObjectDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(100000, { message: 'Nội dung tối đa 100.000 ký tự' })
   description?: string;
+
+  /** Nhắc đúc kết khi xong (chỉ Việc / Sự kiện). */
+  @IsOptional()
+  @IsEnum(ReflectPref, { message: 'Tuỳ chọn nhắc đúc kết không hợp lệ' })
+  reflectPref?: ReflectPref;
 
   @IsOptional()
   @IsEnum(TaskStatus, { message: 'Trạng thái không hợp lệ' })
