@@ -16,6 +16,7 @@ import CreateObjectModal from '@/components/objects/CreateObjectModal';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { useBlockedIds } from '@/hooks/usePlanning';
 import { useLoopBadges } from '@/hooks/useLoop';
+import { useMoveKanbanCard } from '@/hooks/useViews';
 import { LoopBadgeChips } from '@/components/loop/LoopStateChip';
 import KanbanBoard from '@/components/views/KanbanBoard';
 import WeeklyCalendar from '@/components/views/WeeklyCalendar';
@@ -63,6 +64,7 @@ export default function SpaceDetailPage() {
   const { data: objects = [], isLoading: loadingObjects } = useObjects({ spaceId });
   const blockedIds = useBlockedIds();
   const updateObjectMutation = useUpdateObject();
+  const moveMutation = useMoveKanbanCard({ reflectionMode: 'toast' });
   const updateLifecycleMutation = useUpdateObjectLifecycle();
   const placementMutation = useUpdatePlacement();
   const reorderMutation = useReorderSpace();
@@ -637,12 +639,7 @@ export default function SpaceDetailPage() {
           <KanbanBoard
             blockedIds={blockedIds}
             tasks={filteredObjects.filter(o => o.type === 'TASK')}
-            onTaskUpdated={updated => {
-              updateObjectMutation.mutate({
-                id: updated.id,
-                payload: { status: updated.status, title: updated.title },
-              });
-            }}
+            onMove={p => moveMutation.mutateAsync({ objectId: p.taskId, status: p.status, beforeId: p.beforeId, afterId: p.afterId })}
             onTaskDeleted={item => setObjectToDelete(item)}
             onSelectTask={task => setSelectedDrawerObjectId(task.id)}
             onAddTask={status => {

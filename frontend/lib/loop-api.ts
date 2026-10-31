@@ -165,3 +165,65 @@ export const spawnFromNote = (payload: SpawnPayload) =>
   );
 
 export const getLoopBadges = (spaceId: string) => apiRequest<{ items: LoopBadges }>(`/loop/badges?spaceId=${spaceId}`);
+
+// ---- A1: tạo việc hàng loạt ----
+export interface SpawnBatchPayload {
+  sourceId: string;
+  items: { excerpt: string; title?: string }[];
+  dueDate?: string;
+  spaceIds?: string[] | null;
+  chain?: boolean;
+}
+export const spawnBatch = (payload: SpawnBatchPayload) =>
+  apiRequest<{ created: { id: string; title: string; relationId: string }[] }>('/loop/spawn/batch', { method: 'POST', body: JSON.stringify(payload) });
+
+// ---- A2: Kho tri thức ----
+export interface LibraryItem {
+  id: string;
+  type: ObjectType;
+  title: string;
+  excerpt: string;
+  updatedAt: string;
+  spaces: { id: string; name: string; icon: string }[];
+  lessons: number;
+  lastLessonAt: string | null;
+  applied: { done: number; total: number };
+  cards: { total: number; due: number };
+}
+export interface LibraryParams {
+  spaceId?: string;
+  type?: 'NOTE' | 'REFERENCE';
+  has?: 'lessons' | 'applied' | 'cards';
+  sort?: 'updated' | 'lessons' | 'recentLesson' | 'title';
+  search?: string;
+  limit?: number;
+  offset?: number;
+}
+export const getLibrary = (p: LibraryParams = {}) => {
+  const q = new URLSearchParams();
+  Object.entries(p).forEach(([k, v]) => v !== undefined && v !== '' && q.set(k, String(v)));
+  const qs = q.toString();
+  return apiRequest<{ total: number; items: LibraryItem[] }>(`/loop/library${qs ? `?${qs}` : ''}`);
+};
+
+// ---- A3: tải nhật ký bài học (Markdown) ----
+export async function downloadReflectionsMarkdown(from?: string, to?: string): Promise<void> {
+  const base = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1';
+  const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+  const q = new URLSearchParams();
+  if (from) q.set('from', from);
+  if (to) q.set('to', to);
+  const res = await fetch(`${base}/loop/reflections/export${q.toString() ? `?${q}` : ''}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new Error('Không tải được nhật ký bài học');
+  const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'bai-hoc.md';
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

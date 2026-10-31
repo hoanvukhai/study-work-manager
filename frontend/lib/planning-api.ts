@@ -32,3 +32,20 @@ export interface PlanOverview {
 export function getPlanOverview(): Promise<PlanOverview> {
   return apiRequest<PlanOverview>('/planning/overview');
 }
+
+// ---- A8: thêm nhanh bằng câu thường ----
+export interface QuickAddParsed {
+  title: string;
+  dueDate: string | null;
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT' | null;
+  spaceId: string | null;
+  spaceName: string | null;
+  estimatedMinutes: number | null;
+  recognized: { date?: string; time?: string; priority?: string; space?: string; estimate?: string };
+}
+
+export const quickAddPreview = (text: string) =>
+  apiRequest<QuickAddParsed>('/planning/quick-add/preview', { method: 'POST', body: JSON.stringify({ text }) });
+
+export const quickAddCreate = (text: string) =>
+  apiRequest<{ id: string; title: string; parsed: QuickAddParsed }>('/planning/quick-add', { method: 'POST', body: JSON.stringify({ text }) });

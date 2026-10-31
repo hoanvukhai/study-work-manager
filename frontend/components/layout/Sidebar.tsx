@@ -17,6 +17,8 @@ import {
   Inbox,
   X,
   Layers,
+  Library,
+  NotebookPen,
 } from 'lucide-react';
 import { useSpaces, useDeleteSpace, useUpdateSpace } from '@/hooks/useSpaces';
 import { useLayout } from '@/lib/layout-context';
@@ -208,6 +210,14 @@ export default function Sidebar() {
               <span>Bản đồ tri thức</span>
             </Link>
 
+            <Link
+              href="/library"
+              className={`${styles.navLink} ${isActive('/library') ? styles.navLinkActive : ''}`}
+            >
+              <Library size={18} />
+              <span>Kho tri thức</span>
+            </Link>
+
           </div>
 
           {/* ĐÚC KẾT */}
@@ -226,6 +236,14 @@ export default function Sidebar() {
                   {pendingCount > 9 ? '9+' : pendingCount}
                 </span>
               )}
+            </Link>
+
+            <Link
+              href="/reflections"
+              className={`${styles.navLink} ${isActive('/reflections') ? styles.navLinkActive : ''}`}
+            >
+              <NotebookPen size={18} />
+              <span>Nhật ký bài học</span>
             </Link>
           </div>
 

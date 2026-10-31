@@ -52,3 +52,17 @@ export async function getCalendarView(params?: {
 export async function getDashboardSummary(): Promise<DashboardSummaryResponse> {
   return apiRequest<DashboardSummaryResponse>('/dashboard/summary');
 }
+
+export interface MoveCardPayload {
+  objectId: string;
+  status: 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
+  /** Thẻ nằm ngay trên chỗ thả. */
+  beforeId?: string;
+  /** Thẻ nằm ngay dưới chỗ thả. */
+  afterId?: string;
+}
+
+/** Kéo thả thẻ Kanban: đổi cột + giữ thứ tự. Phản hồi có cùng hình dạng với PATCH /objects/:id. */
+export async function moveKanbanCard(payload: MoveCardPayload): Promise<AppObject> {
+  return apiRequest<AppObject>('/views/kanban/move', { method: 'PATCH', body: JSON.stringify(payload) });
+}

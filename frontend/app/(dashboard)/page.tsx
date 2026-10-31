@@ -22,6 +22,8 @@ import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import TodayPlan from '@/components/planning/TodayPlan';
 import StudyDashCard from '@/components/study/StudyDashCard';
 import PendingCard from '@/components/loop/PendingCard';
+import QuickAddBar from '@/components/planning/QuickAddBar';
+import OnboardingCard from '@/components/loop/OnboardingCard';
 import OpenFromUrl from '@/components/loop/OpenFromUrl';
 import { useReflection } from '@/components/loop/ReflectionProvider';
 import { AppObject, Priority } from '@/lib/objects-api';
@@ -65,10 +67,8 @@ export default function Dashboard() {
   const { data: summary, isLoading: loadingSummary } = useDashboardSummary();
   const { data: spacesData = [], isLoading: loadingSpaces } = useSpaces();
   const updateObjectMutation = useUpdateObject();
-  const createObjectMutation = useCreateObject();
 
   const [showModal, setShowModal] = useState(false);
-  const [quickTitle, setQuickTitle] = useState('');
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const reflection = useReflection();
 
@@ -80,23 +80,6 @@ export default function Dashboard() {
   const handleSpaceCreated = (space: Space) => {
     toast.success(`Không gian "${space.name}" đã được tạo thành công.`);
     router.push(`/spaces/${space.id}`);
-  };
-
-  const handleQuickAdd = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!quickTitle.trim()) return;
-    try {
-      await createObjectMutation.mutateAsync({
-        title: quickTitle.trim(),
-        type: 'TASK',
-        status: 'TODO',
-        priority: 'MEDIUM',
-      });
-      setQuickTitle('');
-      toast.success('Đã thêm việc mới vào Hộp nhận');
-    } catch {
-      toast.error('Không thể tạo việc nhanh');
-    }
   };
 
   const handleToggleTask = (e: React.MouseEvent, task: AppObject) => {
@@ -161,24 +144,11 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Quick Add Bar (UI-06) */}
-      <form onSubmit={handleQuickAdd} className={styles.quickAddCard}>
-        <input
-          type="text"
-          className={styles.quickAddInput}
-          placeholder="Thêm nhanh việc cần làm hôm nay... (Nhấn Enter để tạo)"
-          value={quickTitle}
-          onChange={(e) => setQuickTitle(e.target.value)}
-        />
-        <Button
-          type="submit"
-          variant="primary"
-          size="sm"
-          disabled={!quickTitle.trim() || createObjectMutation.isPending}
-        >
-          <Plus size={16} /> Thêm việc
-        </Button>
-      </form>
+      {/* Hướng dẫn lần đầu (A6) */}
+      <OnboardingCard />
+
+      {/* Thêm nhanh bằng câu thường (A8) */}
+      <QuickAddBar />
 
       {/* Gợi ý hôm nay làm gì (Trụ Kế hoạch) */}
       <TodayPlan onSelect={setSelectedObjectId} />

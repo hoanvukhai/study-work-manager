@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useObjects, useUpdateObject, useUpdateObjectLifecycle } from '@/hooks/useObjects';
+import { useObjects, useUpdateObjectLifecycle } from '@/hooks/useObjects';
+import { useMoveKanbanCard } from '@/hooks/useViews';
 import { useSpaces } from '@/hooks/useSpaces';
 import { AppObject, TaskStatus } from '@/lib/objects-api';
 import KanbanBoard from '@/components/views/KanbanBoard';
@@ -35,8 +36,8 @@ export default function GlobalKanbanPage() {
     spaceId: selectedSpaceId || undefined,
   });
 
-  // Kéo thẻ sang cột Xong chỉ hiện toast mời đúc kết, không bật hộp thoại chắn màn hình
-  const updateObjectMutation = useUpdateObject({ reflectionMode: 'toast' });
+  // Kéo thẻ: đổi cột + giữ thứ tự; sang cột Xong chỉ hiện toast mời đúc kết, không bật hộp thoại chắn màn hình
+  const moveMutation = useMoveKanbanCard({ reflectionMode: 'toast' });
   const updateLifecycleMutation = useUpdateObjectLifecycle();
 
   // Modals state
@@ -46,16 +47,8 @@ export default function GlobalKanbanPage() {
   // Confirm delete dialog state
   const [taskToDelete, setTaskToDelete] = useState<AppObject | null>(null);
 
-  const handleTaskUpdated = (updated: AppObject) => {
-    updateObjectMutation.mutate({
-      id: updated.id,
-      payload: {
-        status: updated.status,
-        title: updated.title,
-        description: updated.description,
-      },
-    });
-  };
+  const handleMove = (p: { taskId: string; status: TaskStatus; beforeId?: string; afterId?: string }) =>
+    moveMutation.mutateAsync({ objectId: p.taskId, status: p.status, beforeId: p.beforeId, afterId: p.afterId });
 
   const handleConfirmDelete = () => {
     if (!taskToDelete) return;
@@ -176,7 +169,7 @@ export default function GlobalKanbanPage() {
           <KanbanBoard
             blockedIds={blockedIds}
             tasks={tasks}
-            onTaskUpdated={handleTaskUpdated}
+            onMove={handleMove}
             onTaskDeleted={task => setTaskToDelete(task)}
             onAddTask={handleAddTaskInColumn}
             onSelectTask={task => setSelectedDrawerId(task.id)}

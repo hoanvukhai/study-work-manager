@@ -28,6 +28,8 @@ export interface ObjectRelationItem {
   relationType: RelationType;
   /** true = sinh tự động từ [[Tiêu đề]] trong nội dung */
   auto?: boolean;
+  /** Đoạn trích (Sinh từ) hoặc nhãn "vì sao nối" do người dùng ghi. */
+  label?: string | null;
   createdAt: string;
   fromObject?: RelatedObjectSummary;
   toObject?: RelatedObjectSummary;
@@ -43,6 +45,7 @@ export interface CreateRelationPayload {
   fromObjectId: string;
   toObjectId: string;
   relationType: RelationType;
+  label?: string;
 }
 
 export async function getObjectRelations(objectId: string): Promise<ObjectRelationsResponse> {
@@ -60,4 +63,8 @@ export async function deleteRelation(id: string): Promise<{ message: string }> {
   return apiRequest<{ message: string }>(`/relations/${id}`, {
     method: 'DELETE',
   });
+}
+
+export async function updateRelationLabel(id: string, label: string | null): Promise<ObjectRelationItem> {
+  return apiRequest<ObjectRelationItem>(`/relations/${id}`, { method: 'PATCH', body: JSON.stringify({ label }) });
 }

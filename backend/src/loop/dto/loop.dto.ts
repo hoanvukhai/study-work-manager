@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { ReflectionKind, ReflectionSource, ReflectPref, Priority } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 import {
@@ -176,6 +177,8 @@ export class SpawnBatchDto {
   @ArrayMaxSize(20, { message: 'Tối đa 20 dòng một lần' })
   @ValidateNested({ each: true })
   @Type(() => SpawnBatchItemDto)
+  // Khai báo rõ kiểu: plugin Swagger sinh đường dẫn tuyệt đối sai cho lớp lồng nhau khi build
+  @ApiProperty({ type: () => [SpawnBatchItemDto] })
   items: SpawnBatchItemDto[];
 
   @IsOptional()

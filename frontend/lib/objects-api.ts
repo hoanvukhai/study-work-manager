@@ -41,6 +41,8 @@ export interface AppObject {
   nextOccurrenceId?: string;
   /** Nhắc đúc kết khi xong (chỉ Việc / Sự kiện). */
   reflectPref?: ReflectPref;
+  /** Thứ tự trong cột Kanban (null = chưa được kéo thả). */
+  boardRank?: number | null;
   /** Chỉ có trong phản hồi khi sửa: Việc vừa xong và đáng đúc kết → khung hỏi "Bạn rút ra gì?". */
   reflection?: ReflectionPrompt;
   /** Chỉ có trong phản hồi khi đổi loại: số liên kết vòng Tri–Hành bị gỡ vì không còn hợp lệ. */

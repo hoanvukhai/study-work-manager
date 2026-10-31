@@ -5,6 +5,7 @@ import {
   getObjectRelations,
   createRelation,
   deleteRelation,
+  updateRelationLabel,
   CreateRelationPayload,
 } from '@/lib/relations-api';
 
@@ -49,6 +50,17 @@ export function useDeleteRelation(objectId?: string) {
       } else {
         queryClient.invalidateQueries({ queryKey: RELATIONS_QUERY_KEY });
       }
+    },
+  });
+}
+
+export function useUpdateRelationLabel() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, label }: { id: string; label: string | null }) => updateRelationLabel(id, label),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: RELATIONS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: ['knowledge'] });
     },
   });
 }

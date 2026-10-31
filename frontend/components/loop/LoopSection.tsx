@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui';
 import { useLoopInfo } from '@/hooks/useLoop';
 import { useUpdateObject } from '@/hooks/useObjects';
@@ -10,6 +10,8 @@ import { useToast } from '@/components/ui';
 import { useReflection } from './ReflectionProvider';
 import LoopStateChip from './LoopStateChip';
 import QuickReviewCard from './QuickReviewCard';
+import BatchSpawnDialog from './BatchSpawnDialog';
+import { excerptKey, parseChecklist } from '@/lib/loop-text';
 import styles from './Loop.module.css';
 
 const ICON: Record<ObjectType, string> = { TASK: '✅', NOTE: '📝', EVENT: '📅', REFERENCE: '🔗' };
@@ -48,12 +50,16 @@ export default function LoopSection({ object, onSelectObject, onSpawn, part = 'a
   const update = useUpdateObject({ reflectionMode: 'none' });
   const toast = useToast();
   const open = (id: string) => onSelectObject?.(id);
+  const [showBatch, setShowBatch] = useState(false);
 
   if (!info) return null;
   const exp = part === 'knowledge' ? undefined : info.experience;
   const know = part === 'experience' ? undefined : info.knowledge;
   const canPref = object.type === 'TASK' || object.type === 'EVENT';
   const spawnLabel = object.type === 'REFERENCE' ? 'Tạo việc từ tài liệu' : 'Tạo việc từ ghi chú';
+  // A1: các dòng `- [ ]` chưa tick và chưa có việc khớp (so theo đoạn trích đã lưu)
+  const doneKeys = new Set((know?.spawned ?? []).map((s) => excerptKey(s.label ?? '')).filter(Boolean));
+  const openLines = know ? parseChecklist(object.description).filter((l) => !l.checked && !doneKeys.has(excerptKey(l.text))) : [];
 
   const changePref = async (pref: ReflectPref) => {
     try {
@@ -165,11 +171,25 @@ export default function LoopSection({ object, onSelectObject, onSpawn, part = 'a
               </p>
             )}
             {onSpawn && (
-              <div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <Button size="sm" variant="outline" onClick={onSpawn}>
                   ＋ {spawnLabel}
                 </Button>
+                {openLines.length > 0 && (
+                  <Button size="sm" variant="outline" onClick={() => setShowBatch(true)} title="Biến cả danh sách - [ ] thành việc trong một lần">
+                    ＋ Tạo việc từ {openLines.length} dòng - [ ]
+                  </Button>
+                )}
               </div>
+            )}
+            {showBatch && (
+              <BatchSpawnDialog
+                sourceId={object.id}
+                sourceTitle={object.title}
+                lines={openLines}
+                defaultSpaceIds={(object.spaceObjects ?? []).map((so) => so.spaceId)}
+                onClose={() => setShowBatch(false)}
+              />
             )}
           </div>
 

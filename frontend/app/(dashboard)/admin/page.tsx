@@ -216,6 +216,30 @@ function StatsTab() {
       </div>
       <BarChart title="Tài khoản đăng ký mới (14 ngày)" values={data.last14Days.map((d) => d.newUsers)} dates={dates} />
       <BarChart title="Mục được tạo mới (14 ngày)" values={data.last14Days.map((d) => d.newObjects)} dates={dates} alt />
+      {data.loop && (
+        <>
+          <div className={styles.cards}>
+            <div className={styles.statCard}>
+              <div className={styles.statValue}>{data.loop.reflections14d.reduce((s, d) => s + d.written, 0)}</div>
+              <div className={styles.statLabel}>Bài học đã ghi (14 ngày)</div>
+            </div>
+            <div className={styles.statCard}>
+              <div className={styles.statValue}>{data.loop.reflections14d.reduce((s, d) => s + d.skipped, 0)}</div>
+              <div className={styles.statLabel}>Lượt bỏ qua đúc kết</div>
+            </div>
+            <div className={styles.statCard}>
+              <div className={styles.statValue}>{data.loop.spawned14d}</div>
+              <div className={styles.statLabel}>Việc tạo từ ghi chú</div>
+            </div>
+            <div className={styles.statCard}>
+              <div className={styles.statValue}>{data.loop.usersReflecting14d}</div>
+              <div className={styles.statLabel}>Người có đúc kết</div>
+            </div>
+          </div>
+          <BarChart title="Bài học đã ghi (14 ngày)" values={data.loop.reflections14d.map((d) => d.written)} dates={data.loop.reflections14d.map((d) => d.date)} />
+          <BarChart title="Lượt bỏ qua đúc kết (14 ngày)" values={data.loop.reflections14d.map((d) => d.skipped)} dates={data.loop.reflections14d.map((d) => d.date)} alt />
+        </>
+      )}
       <div className={styles.muted}>Chỉ là số lượng tổng hợp — quản trị viên không xem được nội dung của người dùng.</div>
     </div>
   );

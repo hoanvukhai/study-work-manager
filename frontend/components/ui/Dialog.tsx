@@ -42,7 +42,7 @@ export const Dialog: React.FC<DialogProps> = ({
   if (!open) return null;
 
   return (
-    <div className={styles.overlay} onClick={onClose} role="dialog" aria-modal="true" style={zIndex ? { zIndex } : undefined}>
+    <div className={styles.overlay} onClick={onClose} role="dialog" aria-modal="true" data-modal-dialog="true" style={zIndex ? { zIndex } : undefined}>
       <div
         className={`${styles.content} ${className}`}
         style={maxWidth ? { maxWidth: typeof maxWidth === 'number' ? `${maxWidth}px` : maxWidth } : undefined}

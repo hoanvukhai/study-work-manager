@@ -9,6 +9,7 @@ import { useToast } from '@/components/ui/Toast';
 import NotificationSettingsCard from '@/components/notifications/NotificationSettingsCard';
 import CalendarFeedCard from '@/components/notifications/CalendarFeedCard';
 import DataExportCard from '@/components/notifications/DataExportCard';
+import { resetOnboarding } from '@/components/loop/OnboardingCard';
 
 export default function ProfilePage() {
   const { user, updateProfile, changePassword } = useAuth();
@@ -196,6 +197,21 @@ export default function ProfilePage() {
       <CalendarFeedCard />
 
       <DataExportCard />
+
+      <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', background: 'var(--surface)', padding: 16 }}>
+        <h3 style={{ margin: '0 0 6px', fontSize: 15 }}>Hướng dẫn làm quen</h3>
+        <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--text-secondary)' }}>Xem lại phần giới thiệu vòng Làm – Đúc kết – Ôn ở trang Tổng quan.</p>
+        <button
+          type="button"
+          onClick={() => {
+            resetOnboarding();
+            window.location.href = '/';
+          }}
+          style={{ background: 'none', border: 'none', padding: 0, color: 'var(--primary-blue)', fontWeight: 600, cursor: 'pointer', fontSize: 13 }}
+        >
+          Xem lại hướng dẫn
+        </button>
+      </section>
 
       {/* Change Password Card */}
       <div className={styles.card}>

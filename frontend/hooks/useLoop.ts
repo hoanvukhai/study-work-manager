@@ -3,6 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createReflection,
+  getLibrary,
+  LibraryParams,
+  spawnBatch,
   getLoopBadges,
   getLoopObject,
   getPendingReflections,
@@ -70,6 +73,22 @@ export function useSpawn() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: spawnFromNote,
+    onSuccess: () => {
+      for (const key of [['loop'], ['objects'], ['knowledge'], ['kanban'], ['calendar'], ['spaces'], ['dashboard'], ['planning']]) {
+        qc.invalidateQueries({ queryKey: key });
+      }
+    },
+  });
+}
+
+export function useLibrary(params: LibraryParams) {
+  return useQuery({ queryKey: ['loop', 'library', params], queryFn: () => getLibrary(params) });
+}
+
+export function useSpawnBatch() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: spawnBatch,
     onSuccess: () => {
       for (const key of [['loop'], ['objects'], ['knowledge'], ['kanban'], ['calendar'], ['spaces'], ['dashboard'], ['planning']]) {
         qc.invalidateQueries({ queryKey: key });

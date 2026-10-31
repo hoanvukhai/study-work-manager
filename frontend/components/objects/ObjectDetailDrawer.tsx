@@ -42,8 +42,9 @@ import {
   useObjectRelations,
   useCreateRelation,
   useDeleteRelation,
+  useUpdateRelationLabel,
 } from '@/hooks/useRelations';
-import { RelationType, RELATION_LABELS } from '@/lib/relations-api';
+import { RelationType, RELATION_LABELS, ObjectRelationItem } from '@/lib/relations-api';
 import NoteCards from '@/components/study/NoteCards';
 import LinkTextarea from '@/components/knowledge/LinkTextarea';
 import MarkdownView from '@/components/knowledge/MarkdownView';
@@ -124,6 +125,10 @@ export default function ObjectDetailDrawer({
   const removeSpaceMutation = useRemoveObjectFromSpace();
   const createRelationMutation = useCreateRelation();
   const deleteRelationMutation = useDeleteRelation(objectId || undefined);
+  const updateLabelMutation = useUpdateRelationLabel();
+  const [editingLabelId, setEditingLabelId] = useState<string | null>(null);
+  const [labelDraft, setLabelDraft] = useState('');
+  const [newRelationLabel, setNewRelationLabel] = useState('');
 
   const toast = useToast();
   const router = useRouter();
@@ -178,6 +183,8 @@ export default function ObjectDetailDrawer({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // Đang có hộp thoại (Đúc kết, Tạo việc...) mở trên khung này: để hộp thoại tự đóng, đừng đóng luôn khung
+        if (document.querySelector('[data-modal-dialog]')) return;
         if (showTypeMenu) setShowTypeMenu(false);
         else if (showSpaceMenu) setShowSpaceMenu(false);
         else if (showAddRelation) setShowAddRelation(false);
@@ -348,6 +355,53 @@ export default function ObjectDetailDrawer({
     }
   };
 
+  /** A4: lưu nhãn "vì sao nối" của một liên kết. */
+  const saveLabel = async (rel: ObjectRelationItem) => {
+    const next = labelDraft.trim();
+    setEditingLabelId(null);
+    if (next === (rel.label ?? '')) return;
+    try {
+      await updateLabelMutation.mutateAsync({ id: rel.id, label: next || null });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không lưu được nhãn');
+    }
+  };
+
+  const renderRelationLabel = (rel: ObjectRelationItem) =>
+    editingLabelId === rel.id ? (
+      <input
+        autoFocus
+        className={styles.propInput}
+        style={{ flex: 1, minWidth: 120, padding: '2px 6px', fontSize: 12 }}
+        value={labelDraft}
+        maxLength={300}
+        placeholder="Vì sao nối? (Enter để lưu)"
+        aria-label="Nhãn liên kết"
+        onChange={(e) => setLabelDraft(e.target.value)}
+        onBlur={() => void saveLabel(rel)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') void saveLabel(rel);
+          if (e.key === 'Escape') {
+            e.stopPropagation();
+            setEditingLabelId(null);
+          }
+        }}
+      />
+    ) : (
+      <button
+        type="button"
+        className={styles.linkBtn}
+        style={{ fontSize: 12, opacity: rel.label ? 1 : 0.55 }}
+        title="Bấm để ghi hoặc sửa nhãn: vì sao hai mục này nối với nhau"
+        onClick={() => {
+          setEditingLabelId(rel.id);
+          setLabelDraft(rel.label ?? '');
+        }}
+      >
+        {rel.label ? `“${rel.label}”` : '＋ nhãn'}
+      </button>
+    );
+
   const handleCreateRelation = async () => {
     if (!object || !relationTargetId) return;
     try {
@@ -355,9 +409,11 @@ export default function ObjectDetailDrawer({
         fromObjectId: object.id,
         toObjectId: relationTargetId,
         relationType,
+        ...(newRelationLabel.trim() && { label: newRelationLabel.trim() }),
       });
       setShowAddRelation(false);
       setRelationTargetId('');
+      setNewRelationLabel('');
       toast.success('Đã tạo liên kết thành công');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Không thể tạo liên kết');
@@ -948,6 +1004,14 @@ export default function ObjectDetailDrawer({
                         </option>
                       ))}
                     </select>
+                    <input
+                      type="text"
+                      className={styles.propInput}
+                      placeholder="Nhãn: vì sao nối? (tuỳ chọn)"
+                      maxLength={300}
+                      value={newRelationLabel}
+                      onChange={(e) => setNewRelationLabel(e.target.value)}
+                    />
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
@@ -991,6 +1055,7 @@ export default function ObjectDetailDrawer({
                       >
                         {rel.toObject?.title || 'Đối tượng liên kết'}
                       </span>
+                      {renderRelationLabel(rel)}
                     </div>
                     <button
                       className={styles.spaceChipRemove}
@@ -1025,6 +1090,7 @@ export default function ObjectDetailDrawer({
                       >
                         {rel.fromObject?.title || 'Đối tượng nguồn'}
                       </span>
+                      {renderRelationLabel(rel)}
                     </div>
                     <button
                       className={styles.spaceChipRemove}

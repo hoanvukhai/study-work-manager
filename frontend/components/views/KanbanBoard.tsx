@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AppObject, TaskStatus, Priority, updateObject } from '@/lib/objects-api';
+import { AppObject, TaskStatus, Priority } from '@/lib/objects-api';
 import { Calendar, Plus, MoreHorizontal, Edit3, Trash2, Link as LinkIcon, Check } from 'lucide-react';
 
 interface Props {
   tasks: AppObject[];
-  onTaskUpdated: (updated: AppObject) => void;
+  /** Kéo thả: đổi cột và/hoặc vị trí trong cột (thẻ phía trên/dưới chỗ thả). */
+  onMove: (p: { taskId: string; status: TaskStatus; beforeId?: string; afterId?: string }) => Promise<unknown>;
   onTaskDeleted?: (task: AppObject) => void;
   onEditTask?: (task: AppObject) => void;
   onOpenRelations?: (task: AppObject) => void;
@@ -33,7 +34,7 @@ const PRIORITY_CONFIG: Record<Priority, { label: string; color: string; bg: stri
 
 export default function KanbanBoard({
   tasks,
-  onTaskUpdated,
+  onMove,
   onTaskDeleted,
   onEditTask,
   onOpenRelations,
@@ -44,6 +45,13 @@ export default function KanbanBoard({
 }: Props) {
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<TaskStatus | null>(null);
+  /** Vị trí chèn trong cột đang rê tới (không tính thẻ đang kéo). */
+  const [dropIndex, setDropIndex] = useState<number | null>(null);
+
+  // Cột sắp theo thứ hạng kéo thả (thẻ chưa có thứ hạng giữ thứ tự cũ, nằm sau)
+  const rank = (t: AppObject) => (t.boardRank === null || t.boardRank === undefined ? Number.POSITIVE_INFINITY : t.boardRank);
+  const sortedColumn = (status: TaskStatus) =>
+    tasks.filter(t => t.status === status).sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1));
 
   const columns = showCancelled
     ? ALL_COLUMNS
@@ -59,31 +67,48 @@ export default function KanbanBoard({
     if (dragOverCol !== status) {
       setDragOverCol(status);
     }
+    // Vị trí chèn = số thẻ (trừ thẻ đang kéo) có tâm nằm phía trên con trỏ
+    const cards = Array.from((e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[data-card-id]'));
+    let idx = 0;
+    for (const c of cards) {
+      if (c.dataset.cardId === draggedTaskId) continue;
+      const r = c.getBoundingClientRect();
+      if (e.clientY > r.top + r.height / 2) idx += 1;
+    }
+    if (dropIndex !== idx) setDropIndex(idx);
   };
 
-  const handleDragLeave = () => {
+  const handleDragLeave = (e: React.DragEvent) => {
+    // Chỉ coi là rời cột khi con trỏ ra khỏi cột (không phải chui vào thẻ con)
+    if ((e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) return;
     setDragOverCol(null);
+    setDropIndex(null);
   };
 
   const handleDrop = async (e: React.DragEvent, targetStatus: TaskStatus) => {
     e.preventDefault();
+    const idx = dropIndex;
     setDragOverCol(null);
+    setDropIndex(null);
     const taskId = e.dataTransfer.getData('text/plain') || draggedTaskId;
     if (!taskId) return;
 
     const task = tasks.find(t => t.id === taskId);
-    if (!task || task.status === targetStatus) return;
+    if (!task) return;
 
-    // Optimistic update
-    const updatedTask = { ...task, status: targetStatus };
-    onTaskUpdated(updatedTask);
+    const column = sortedColumn(targetStatus);
+    const others = column.filter(t => t.id !== taskId);
+    const at = idx === null ? others.length : Math.min(idx, others.length);
+    // Thả lại đúng chỗ cũ trong cùng cột thì không làm gì
+    if (task.status === targetStatus && column.findIndex(t => t.id === taskId) === at) {
+      setDraggedTaskId(null);
+      return;
+    }
 
     try {
-      const saved = await updateObject(taskId, { status: targetStatus });
-      onTaskUpdated(saved);
+      await onMove({ taskId, status: targetStatus, beforeId: others[at - 1]?.id, afterId: others[at]?.id });
     } catch {
-      // Revert on error
-      onTaskUpdated(task);
+      // Lỗi: giao diện tự làm mới theo dữ liệu máy chủ
     } finally {
       setDraggedTaskId(null);
     }
@@ -98,8 +123,9 @@ export default function KanbanBoard({
       minHeight: '520px',
     }}>
       {columns.map(col => {
-        const colTasks = tasks.filter(t => t.status === col.status);
+        const colTasks = sortedColumn(col.status);
         const isTarget = dragOverCol === col.status;
+        let visibleIndex = 0;
 
         return (
           <div
@@ -161,14 +187,18 @@ export default function KanbanBoard({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
               {colTasks.map(task => {
                 const isDragging = draggedTaskId === task.id;
+                const showBarBefore = isTarget && !isDragging && dropIndex === visibleIndex;
+                if (!isDragging) visibleIndex += 1;
                 const pConfig = task.priority ? PRIORITY_CONFIG[task.priority] : null;
                 const isDone = task.status === 'DONE';
                 const isCancelled = task.status === 'CANCELLED';
                 const isOverdue = !isDone && !isCancelled && task.dueDate && new Date(task.dueDate) < new Date();
 
                 return (
+                  <React.Fragment key={task.id}>
+                  {showBarBefore && <div style={{ height: 3, borderRadius: 2, background: col.color }} aria-hidden="true" />}
                   <div
-                    key={task.id}
+                    data-card-id={task.id}
                     draggable
                     onDragStart={e => handleDragStart(e, task.id)}
                     onClick={() => onSelectTask && onSelectTask(task)}
@@ -282,8 +312,13 @@ export default function KanbanBoard({
                       )}
                     </div>
                   </div>
+                  </React.Fragment>
                 );
               })}
+
+              {isTarget && dropIndex !== null && dropIndex >= visibleIndex && colTasks.length > 0 && (
+                <div style={{ height: 3, borderRadius: 2, background: col.color }} aria-hidden="true" />
+              )}
 
               {colTasks.length === 0 && (
                 <div style={{
