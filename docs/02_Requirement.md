@@ -215,6 +215,30 @@
 | FR-ADMIN-04  | Quản trị viên gửi thông báo hệ thống tới mọi người dùng; mọi hành động được ghi nhật ký.                  | Should have |
 | FR-ADMIN-05  | Quản trị viên **không** xem được nội dung cá nhân của người dùng (tiêu đề, nội dung, URL, tên Không gian). | Must have   |
 
+### 1.15b Loop — Vòng Tri–Hành (hướng đi chính; chi tiết ở `spec/`)
+
+| ID | Yêu cầu | Độ ưu tiên |
+| --- | --- | --- |
+| FR-LOOP-01 | Khi Việc xong và đáng đúc kết, hệ thống hỏi "Bạn rút ra gì?" kèm lý do; không bao giờ chặn thao tác. | Must have |
+| FR-LOOP-02 | Người dùng ghi bài học vào ghi chú gốc / ghi chú khác / ghi chú mới, hoặc bỏ qua, hoặc để sau. | Must have |
+| FR-LOOP-03 | Bài học được chèn vào mục "Bài học thực hành" của ghi chú; `[[ ]]` và `Hỏi :: Đáp` hoạt động. | Must have |
+| FR-LOOP-04 | Lưu nhật ký đúc kết và liên kết "Rút ra từ". | Must have |
+| FR-LOOP-05 | Đúc kết thủ công bất kỳ lúc nào với Việc, Sự kiện, Tài liệu. | Should have |
+| FR-LOOP-06 | Hoàn tác đúc kết trong 10 phút, không xoá bừa nội dung đã sửa. | Should have |
+| FR-LOOP-07 | Tuỳ chọn nhắc đúc kết theo mục, theo Không gian, theo tài khoản. | Should have |
+| FR-LOOP-08 | Hàng chờ đúc kết 30 ngày (Tổng quan, Báo cáo tuần, huy hiệu). | Must have |
+| FR-LOOP-09 | Tạo việc/sự kiện từ ghi chú/tài liệu mà vẫn giữ nguồn và đoạn trích; tạo hàng loạt từ `- [ ]`. | Must have |
+| FR-LOOP-10 | Ghi chú hiện việc đã sinh và tiến độ áp dụng; việc hiện ghi chú gốc và bài học. | Must have |
+| FR-LOOP-11 | Chỉ số vòng lặp trong Báo cáo tuần (đo theo hướng tích cực). | Must have |
+| FR-LOOP-12 | Nhắc đúc kết sau sự kiện và tối Chủ nhật. | Should have |
+| FR-LOOP-13 | Lăng kính Làm / Học trong Không gian. | Should have |
+| FR-LOOP-14 | Bản đồ hiện hai loại liên kết vòng lặp, lọc "Chỉ vòng Tri–Hành". | Should have |
+| FR-LOOP-15 | Ôn nhanh thẻ của ghi chú liên quan trước khi làm việc sắp hạn. | Should have |
+| FR-LOOP-16 | Mẫu Không gian "Học một kỹ năng mới" và dữ liệu mẫu minh hoạ. | Should have |
+| FR-LOOP-17 | Tên sản phẩm, khẩu hiệu, điều hướng nhóm Làm / Học / Đúc kết. | Could have |
+| FR-LOOP-18 | Luật nối cho hai loại liên kết `SPAWNED_FROM`, `LEARNED_FROM`. | Must have |
+| FR-LOOP-19 | Kho tri thức (A2), Nhật ký bài học + xuất Markdown (A3), nhãn liên kết (A4), Kanban giữ thứ tự (A7), thêm nhanh bằng câu thường (A8), hướng dẫn lần đầu (A6), thống kê Admin (A5). | Should have |
+
 ### 1.16 Ext — Mở rộng
 
 | ID         | Yêu cầu                                                                                               | Độ ưu tiên  |

@@ -156,3 +156,11 @@
 - **Đã làm:** viết `spec/` gồm 9 tệp (tầm nhìn, dữ liệu, 8 chức năng lõi L1–L8, API, giao diện, mở rộng A/B/C, kiểm thử + khảo sát SUS, lộ trình). Ghi quyết định QD-18…24 vào `02_Quyet_Dinh.md`. Đưa bộ sinh tài liệu từ thư mục tạm vào repo (`tools/gen_docs.py`, đường dẫn tương đối) và chạy thử: docs 06/07/10 sinh ra **giống hệt** bản đã commit; 82 unit + 153 e2e vẫn xanh.
 - **Vấn đề & cách xử lý:** Jest `--outputFile` không tự tạo thư mục → ghi chú trong DoD (spec/08 §2). `print` tiếng Việt của Python lỗi trên console Windows → chạy `python -X utf8`. CSDL dev đang tắt → bật tạm để chạy e2e rồi tắt lại.
 - **Tiếp theo:** Đợt 1 (01–08/11) làm lõi L1–L8 theo `spec/08 §1`.
+
+---
+
+### 01/11/2026 — Đợt 1 hướng Tri Hành: lõi L1–L8 + mở rộng bậc A
+- **Đã làm:** toàn bộ lõi theo `spec/` (migration 13, module `loop`, khung đúc kết, tạo việc từ ghi chú, hàng chờ, báo cáo, ôn nhanh, nhắc, lăng kính + bản đồ, nhận diện Tri Hành, dữ liệu mẫu) và bậc A (A1–A8 trừ A1b); migration 14 cho Kanban giữ thứ tự. Chi tiết ở `progress/GD9_Vong_Tri_Hanh_Dot_1.md`.
+- **Vấn đề & cách xử lý:** (1) plugin Swagger lại sinh `require` tuyệt đối với DTO lồng nhau → khai báo `@ApiProperty({type})`; test xanh không bắt được nên luôn chạy `node dist/main.js`. (2) `KanbanBoard` gọi API thô nên toast đúc kết không bao giờ hiện → chuyển sang endpoint `views/kanban/move` (kết hợp A7). (3) bố cục bản đồ đẩy cụm rời ra biên → trọng lực + giới hạn tầm lực đẩy. (4) hộp thoại bị khung chi tiết che, Esc đóng cả hai → `zIndex` + bỏ qua Esc khi có hộp thoại. (5) `next build` rồi `next dev` làm hỏng `.next` → xoá `.next`.
+- **Kiểm chứng:** 183 unit + 212 e2e đều đạt; `next build` đạt; chạy thật trên trình duyệt các luồng chính. **Chưa kiểm bằng mắt:** điện thoại, chế độ sáng, bôi đen trong ô soạn, vài nút (xem `docs/15 §3`).
+- **Tiếp theo:** bạn đọc `docs/14`, chạy checklist `docs/15`, gửi danh sách lỗi/ý muốn đổi → sửa → bậc B (B6 → B1 → B2 → B3 → B4 → B7 → B5).

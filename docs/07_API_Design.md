@@ -3,7 +3,7 @@
 > Tài liệu trước: [06_Database_Design.md](06_Database_Design.md)
 > Tài liệu sau: [08_UI_UX_Design.md](08_UI_UX_Design.md) và [09_Implementation.md](09_Implementation.md)
 >
-> **Danh sách endpoint được SINH TỰ ĐỘNG từ các controller** (`backend/src/**/*.controller.ts`) nên luôn khớp mã nguồn (tổng **59 endpoint**). Mô tả chi tiết từng trường dữ liệu: Swagger tại `/api/docs` khi chạy backend.
+> **Danh sách endpoint được SINH TỰ ĐỘNG từ các controller** (`backend/src/**/*.controller.ts`) nên luôn khớp mã nguồn (tổng **73 endpoint**). Mô tả chi tiết từng trường dữ liệu: Swagger tại `/api/docs` khi chạy backend.
 
 ---
 
@@ -77,6 +77,21 @@
 |---|---|---|---|---|
 | `GET` | `/api/v1/knowledge/graph` | Đăng nhập | `getGraph` |  |
 
+### Vòng Tri–Hành (Đúc kết · Áp dụng · Kho tri thức)
+
+| Phương thức | Đường dẫn | Quyền | Hàm xử lý | Ghi chú |
+|---|---|---|---|---|
+| `GET` | `/api/v1/loop/objects/:id` | Đăng nhập | `objectInfo` |  |
+| `POST` | `/api/v1/loop/reflections` | Đăng nhập | `create` |  |
+| `POST` | `/api/v1/loop/reflections/:id/undo` | Đăng nhập | `undo` |  |
+| `GET` | `/api/v1/loop/reflections/pending` | Đăng nhập | `pending` |  |
+| `GET` | `/api/v1/loop/reflections/export` | Đăng nhập | `exportMarkdown` |  |
+| `GET` | `/api/v1/loop/reflections` | Đăng nhập | `history` |  |
+| `POST` | `/api/v1/loop/spawn` | Đăng nhập | `spawn` |  |
+| `POST` | `/api/v1/loop/spawn/batch` | Đăng nhập | `spawnBatch` |  |
+| `GET` | `/api/v1/loop/library` | Đăng nhập | `library` |  |
+| `GET` | `/api/v1/loop/badges` | Đăng nhập | `badges` |  |
+
 ### Thông báo
 
 | Phương thức | Đường dẫn | Quyền | Hàm xử lý | Ghi chú |
@@ -108,6 +123,8 @@
 
 | Phương thức | Đường dẫn | Quyền | Hàm xử lý | Ghi chú |
 |---|---|---|---|---|
+| `POST` | `/api/v1/planning/quick-add/preview` | Đăng nhập | `quickAddPreview` |  |
+| `POST` | `/api/v1/planning/quick-add` | Đăng nhập | `quickAdd` |  |
 | `GET` | `/api/v1/planning/overview` | Đăng nhập | `getOverview` |  |
 
 ### Liên kết giữa các Object
@@ -116,6 +133,7 @@
 |---|---|---|---|---|
 | `POST` | `/api/v1/relations` | Đăng nhập | `create` |  |
 | `GET` | `/api/v1/relations/object/:objectId` | Đăng nhập | `findByObjectId` |  |
+| `PATCH` | `/api/v1/relations/:id` | Đăng nhập | `update` |  |
 | `DELETE` | `/api/v1/relations/:id` | Đăng nhập | `remove` |  |
 
 ### Báo cáo tuần
@@ -154,6 +172,7 @@
 | Phương thức | Đường dẫn | Quyền | Hàm xử lý | Ghi chú |
 |---|---|---|---|---|
 | `GET` | `/api/v1/views/kanban` | Đăng nhập | `getKanban` |  |
+| `PATCH` | `/api/v1/views/kanban/move` | Đăng nhập | `moveCard` |  |
 | `GET` | `/api/v1/views/calendar` | Đăng nhập | `getCalendar` |  |
 | `GET` | `/api/v1/views/summary` | Đăng nhập | `getSummary` |  |
 | `GET` | `/api/v1/dashboard/summary` | Đăng nhập | `getSummary` |  |

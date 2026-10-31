@@ -3,7 +3,8 @@
 > Tài liệu trước: [11_Deployment.md](11_Deployment.md)
 > Tài liệu sau: Báo cáo luận văn tốt nghiệp trong `report/`
 >
-> Số liệu cập nhật ngày 25/10/2026 (đối chiếu từ mã nguồn và kết quả chạy test thật).
+> Số liệu cập nhật ngày 01/11/2026 (đối chiếu từ mã nguồn và kết quả chạy test thật).
+> **Lưu ý:** mục 2 và 3 vẫn viết theo hướng cũ ("ba trụ"). Hướng mới là **vòng Tri–Hành** — khung kể và câu hỏi hội đồng mới nằm ở [spec/01](../spec/01_Tam_Nhin_Va_Nguyen_Tac.md) và [spec/08 §4](../spec/08_Lo_Trinh_Va_Tai_Lieu.md); sẽ viết lại hai mục này khi viết báo cáo.
 
 ---
 
@@ -11,12 +12,12 @@
 
 | Chỉ số | Giá trị | Nguồn |
 |---|---|---|
-| Bảng cơ sở dữ liệu | **12** (7 enum), 12 migration, 13 ràng buộc `CHECK` | doc 06 |
-| API endpoint | **59** (Swagger tại `/api/docs`) | doc 07 |
-| Test tự động | **235** (82 unit + 153 API tích hợp), tất cả đạt | doc 10 |
-| Thuật toán tự cài đặt | 6: phát hiện vòng (đồ thị), chấm điểm gợi ý, SM-2, lặp lại, bố cục đồ thị lực đẩy–kéo, sinh iCalendar | doc 09 |
+| Bảng cơ sở dữ liệu | **13** (10 enum), 14 migration, 16 ràng buộc `CHECK` | doc 06 |
+| API endpoint | **73** (Swagger tại `/api/docs`) | doc 07 |
+| Test tự động | **395** (183 unit + 212 API tích hợp), tất cả đạt | doc 10 |
+| Thuật toán tự cài đặt | 11: phát hiện vòng (đồ thị), chấm điểm gợi ý, SM-2, lặp lại, bố cục đồ thị lực đẩy–kéo, sinh iCalendar, **luật "đáng đúc kết" có lý do**, **chèn/gỡ bài học trong ghi chú**, **thứ hạng Kanban bằng số thực**, **phân tích câu tiếng Việt (thêm nhanh)**, **chỉ số vòng lặp** | doc 09 |
 | Thành phần giao diện dùng chung | 13 component + khung chi tiết duy nhất | doc 09 |
-| Màn hình chính | Tổng quan, Không gian, Kanban, Lịch (tuần/tháng), Hộp nhận, Lưu trữ, Thùng rác, Học tập, Bản đồ tri thức, Báo cáo tuần, Thông báo, Hồ sơ, Quản trị | doc 08 |
+| Màn hình chính | Tổng quan, Không gian (lăng kính Làm/Học), Kanban, Lịch (tuần/tháng), Hộp nhận, Lưu trữ, Thùng rác, Học tập, Bản đồ tri thức, **Kho tri thức**, Báo cáo tuần, **Nhật ký bài học**, Thông báo, Hồ sơ, Quản trị | doc 08, 14 |
 
 ## 2. Điểm nổi bật khi bảo vệ
 

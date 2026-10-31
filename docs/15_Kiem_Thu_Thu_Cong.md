@@ -1,0 +1,133 @@
+# 15 — Hướng dẫn kiểm thử (tự động và thủ công)
+
+> Mục đích: để bạn (và Gemini) kiểm tra hệ thống theo đúng thứ tự, biết **cái gì máy đã kiểm, cái gì mắt người mới kiểm được**, và ghi lỗi gọn vào `plan/01_Hien_Trang.md`.
+> Số liệu test tự động: xem [10_Testing.md](10_Testing.md) (sinh từ kết quả chạy thật).
+
+---
+
+## 1. Chuẩn bị môi trường
+
+```bash
+# 1) CSDL (Docker)
+docker compose up -d
+
+# 2) Backend  → http://localhost:3001   (Swagger: /api/docs)
+cd backend
+npx prisma migrate reset --force      # xoá sạch CSDL dev, áp 14 migration, nạp dữ liệu mẫu
+npm run start:dev                     # hoặc: npx nest build && node dist/main.js  (bản build thật)
+
+# 3) Frontend → http://localhost:3000
+cd ../frontend
+npm run dev
+```
+
+**Tài khoản mẫu:** `demo@example.com / Password123!` · quản trị `admin@example.com / Admin12345!`.
+
+**Dữ liệu mẫu có sẵn để kiểm vòng lặp** (nạp bởi seed, dùng giờ tương đối nên luôn "mới"):
+- Không gian **Học Docker** 🐳 (đã bật *Nhắc đúc kết*): ghi chú *Docker cơ bản* (3 dòng `- [ ]`, 2 thẻ ôn, 1 bài học), việc *Cài Docker Desktop* (xong, **đã đúc kết**), *Viết Dockerfile cho backend* (xong hôm qua, **chưa đúc kết** → nằm trong hàng chờ), *Chạy cả hệ thống bằng docker compose* (hạn 2 ngày tới, sinh từ ghi chú → có thẻ **Ôn nhanh**).
+- Không gian **Đồ án tốt nghiệp**: sự kiện *Họp GVHD* (hôm qua, đã đúc kết vào ghi chú *Góp ý của thầy*), việc *Vẽ lại ERD* (sinh từ ghi chú đó).
+
+> ⚠️ Chạy `migrate reset` **xoá sạch** dữ liệu dev. Chỉ làm trên máy phát triển.
+
+---
+
+## 2. Kiểm thử tự động (máy làm)
+
+```bash
+cd backend
+npm test                 # unit test: 183 — hàm thuần, không cần CSDL
+npm run test:e2e         # API trên PostgreSQL thật: 212 — cần `docker compose up -d`
+npx tsc --noEmit         # kiểm tra kiểu (cả backend và frontend)
+cd ../frontend && npx next build    # bản production: bắt lỗi kiểu + lint
+```
+Kỳ vọng: tất cả đạt, 0 lỗi. Chạy sau **mỗi** thay đổi. *(Bài học 31/10: test xanh vẫn có thể có lỗi chỉ lộ khi chạy bản build — luôn chạy thật `node dist/main.js` và mở `/api/docs` ít nhất một lần sau khi sửa DTO.)*
+
+Máy **đã** kiểm: luật "đáng đúc kết" (18 ví dụ), chèn/gỡ bài học, hoàn tác, hàng chờ, tạo việc từ ghi chú, ma trận liên kết, báo cáo và ranh giới tuần giờ VN, nhắc đúc kết, Admin không lộ nội dung, xuất dữ liệu, tạo hàng loạt, Kho tri thức, xuất Markdown, Kanban giữ thứ tự, phân tích câu thêm nhanh, cách ly dữ liệu giữa người dùng.
+
+Máy **chưa** kiểm được (cần mắt người, xem mục 3): bố cục, màu sáng/tối, điện thoại, thao tác kéo/bôi đen, độ "dễ chịu" của khung hỏi.
+
+---
+
+## 3. Kiểm thử thủ công — danh sách việc
+
+Ký hiệu cột **Đã xem?**: ✅ = người viết đã tự xem trên trình duyệt (cỡ 800×600, giao diện tối); ⬜ = **chưa ai xem bằng mắt**, cần bạn kiểm.
+
+### 3.1 Vòng lặp lõi
+
+| Mã | Bước | Kỳ vọng | Đã xem? |
+|---|---|---|---|
+| M-01 | Đăng nhập `demo`. Mở **Tổng quan** | Thẻ *Chờ đúc kết (1)* có "Viết Dockerfile cho backend"; Sidebar *Báo cáo tuần* có huy hiệu `1` | ✅ |
+| M-02 | Bấm **Đúc kết**. Viết 2 dòng (1 dòng `Hỏi :: Đáp`), để "Ghi chú gốc", **Lưu bài học** | Toast "Đã ghi bài học vào «Docker cơ bản» · +1 thẻ ôn" + nút Hoàn tác / Mở ghi chú; huy hiệu và thẻ chờ biến mất | ✅ |
+| M-03 | Bấm **Mở ghi chú** | Ghi chú có mục *Bài học thực hành* với bài mới; khối *Áp dụng* "2/3"; khối *Bài học (2)* | ✅ |
+| M-04 | Làm lại M-02 rồi bấm **Hoàn tác** trên toast | Bài học biến mất khỏi ghi chú, thẻ ôn bị gỡ, việc quay lại hàng chờ | ⬜ |
+| M-05 | Mở khung đúc kết rồi bấm **Esc** | Khung đóng, mục vẫn trong hàng chờ, khung chi tiết phía sau **không** đóng theo | ⬜ |
+| M-06 | Chỉ dùng bàn phím: Tab qua các lựa chọn "Ghi vào", **Ctrl+Enter** để lưu | Làm được hết | ⬜ |
+| M-07 | Tạo việc 2 giờ ở Hộp nhận, tick Xong | Khung đúc kết bật, "Vì sao hỏi" ghi *Việc lớn (ước lượng 2 giờ)* | ⬜ |
+| M-08 | **Kanban**: kéo một việc đáng đúc kết sang cột Xong | Chỉ hiện toast *"Rút kinh nghiệm luôn? [Đúc kết] [Bỏ qua]"*, không chắn màn hình | ✅ |
+| M-09 | Kanban: kéo thẻ lên/xuống **trong cùng cột**, tải lại trang | Thứ tự được giữ | ⬜ (đã kiểm bằng API + mô phỏng sự kiện kéo) |
+| M-10 | Xong hai việc liên tiếp khi khung hỏi còn mở | Việc thứ hai chỉ hiện toast, không mở khung thứ hai | ⬜ |
+| M-11 | Ghi chú *Docker cơ bản* → **Soạn**: bôi đen một dòng → **＋ Tạo việc** | Hộp thoại điền sẵn tên đúng (đã bỏ `-`, `[ ]`); tạo xong khối *Áp dụng* tăng | ⬜ (đã kiểm nút ở khối Áp dụng, chưa kiểm bôi đen) |
+| M-12 | Đặt con trỏ trong một dòng (không bôi đen) → **＋ Tạo việc** | Lấy đúng dòng đó | ⬜ |
+| M-13 | Khối *Áp dụng* → **＋ Tạo việc từ N dòng - [ ]** | Liệt kê dòng chưa có việc; tick *Nối tiếp* thì bước sau chờ bước trước | ⬜ |
+| M-14 | Mở việc vừa tạo | *Vòng Tri–Hành*: "Sinh từ «Docker cơ bản» — "đoạn trích"" | ⬜ |
+| M-15 | Mở việc *Chạy cả hệ thống bằng docker compose* | Thẻ *Ôn nhanh N thẻ từ «Docker cơ bản»*; **Ôn ngay** mở hộp ôn; ôn xong thẻ biến mất | ⬜ |
+| M-16 | Đổi *Nhắc đúc kết khi xong* thành **Không hỏi**, tick Xong | Không hỏi | ⬜ |
+| M-17 | **Không gian Học Docker**: chuyển *Tất cả / Làm / Học* | Đếm đúng; Học chỉ còn ghi chú; chip *📚 n bài học*, *→ x/y đã áp dụng* | ✅ |
+| M-18 | Cài đặt Không gian: bật/tắt **Nhắc đúc kết** | Việc nhỏ trong Không gian đó được hỏi / không hỏi khi xong | ⬜ |
+| M-19 | **Bản đồ tri thức** → bật *Chỉ vòng Tri–Hành* | Chỉ còn cạnh tím/xanh lá, mũi tên đúng chiều, có chú giải | ✅ |
+| M-20 | **Báo cáo tuần** | Thẻ *Vòng Tri–Hành tuần này* có số liệu hợp lý; *Đúc kết tuần*, *Bài học tuần này* đúng | ✅ |
+| M-21 | Tạo Không gian từ mẫu **Học một kỹ năng mới** | Có ghi chú *Lộ trình*, 3 việc "Sinh từ" lộ trình, phụ thuộc nối tiếp | ⬜ |
+| M-22 | Hồ sơ → tắt **Nhắc đúc kết** | Không còn khung hỏi; huy hiệu Sidebar ẩn | ⬜ |
+| M-23 | Tên **Tri Hành** + khẩu hiệu ở Sidebar, đăng nhập, tiêu đề tab | Đúng | ✅ |
+| M-24 | Đăng nhập `admin` → *Quản trị → Thống kê* | Có số liệu vòng lặp (bài học, bỏ qua, việc từ ghi chú); **không** có chữ nội dung nào | ⬜ |
+| M-25 | **Hỏi–đáp sự kiện:** việc *Họp GVHD* (seed) → **＋ Đúc kết** | Ghi được vào ghi chú; "Vì sao hỏi" hợp lý | ⬜ |
+| M-26 | Chuyển một ghi chú đã có việc sinh ra thành Việc (menu loại) | Có hộp xác nhận; liên kết vòng lặp không còn hợp lệ bị gỡ | ⬜ |
+
+### 3.2 Mở rộng bậc A
+
+| Mã | Bước | Kỳ vọng | Đã xem? |
+|---|---|---|---|
+| M-30 | Tổng quan → ô **Thêm nhanh** gõ `Nộp chương 2 thứ 6 17h !cao @Đồ_án ~2h` | Chip xem trước: ngày thứ Sáu 17:00, Cao, Đồ án tốt nghiệp, 2h; Enter tạo đúng | ✅ (xem trước) / ⬜ (bấm tạo) |
+| M-31 | Gõ `mai`, `17h` (không ngày), `15/11`, `cuối tuần` | Ngày/giờ đúng theo `docs/14 §4.1` | ⬜ |
+| M-32 | **Kho tri thức**: lọc *Có bài học*, tìm từ khoá, sắp xếp, bấm một thẻ | Danh sách đúng; thẻ mở khung chi tiết | ✅ (hiển thị) / ⬜ (lọc) |
+| M-33 | **Nhật ký bài học**: đổi khoảng ngày, bấm **Xuất Markdown** | Tải tệp `bai-hoc_….md` đúng định dạng | ⬜ |
+| M-34 | Liên kết liên quan → **＋ nhãn** → gõ "dùng công thức ở đây" → Enter | Nhãn hiện dưới liên kết, tải lại vẫn còn | ⬜ |
+| M-35 | Tổng quan lần đầu (xoá `localStorage` mục `onboarding:v1`) | Thẻ *Làm quen* hiện; **Tạo Không gian mẫu** hoạt động; *Không hiện lại* ghi nhớ | ✅ (hiển thị) / ⬜ (nút) |
+| M-36 | Admin → Thống kê | Biểu đồ *Bài học đã ghi*, *Lượt bỏ qua* | ⬜ |
+
+### 3.3 Kiểm tra chung (cả bản cũ lẫn mới)
+
+| Mã | Bước | Kỳ vọng | Đã xem? |
+|---|---|---|---|
+| M-40 | Điện thoại (Chrome giả lập 390 px): mở khung đúc kết, tạo việc từ ghi chú, Kho tri thức | Hộp thoại gọn, nút không bị che, cuộn được | ⬜ |
+| M-41 | Chế độ **sáng** (nút đổi giao diện) ở mọi màn hình mới | Màu tím/xanh lá đọc rõ; chip có chữ | ⬜ |
+| M-42 | Chế độ tối | Như trên | ✅ |
+| M-43 | Dùng bàn phím: Tab đi được qua các nút, có viền focus | Có | ⬜ |
+| M-44 | Tạo/sửa/xoá việc, ghi chú, sự kiện, tài liệu như trước | Không hỏng | ⬜ |
+| M-45 | Đăng ký tài khoản mới (không có dữ liệu) | Mọi màn hình mới hiện trạng thái trống dễ hiểu, không lỗi | ⬜ |
+| M-46 | Hai người dùng: A không thấy bài học/hàng chờ của B | Đúng (đã có test API) | ⬜ |
+
+---
+
+## 4. Kịch bản demo 5–7 phút (dùng để tập bảo vệ)
+
+1. **Tri** — Không gian *Học Docker* → ghi chú *Docker cơ bản*: lý thuyết, lộ trình, thẻ ôn. *"Kiến thức ở đây không nằm yên."*
+2. **① Áp dụng** — Bôi đen dòng *"Chạy cả hệ thống bằng docker compose"* → **＋ Tạo việc** → việc nằm trong Kanban, nhớ nguồn.
+3. **Hành** — Kéo việc sang Xong → toast *"Rút kinh nghiệm luôn?"* → **Đúc kết**.
+4. **② Đúc kết** — Viết 1 bài học + 1 dòng `Hỏi :: Đáp` → lưu → toast *+1 thẻ ôn*.
+5. Mở lại ghi chú: *Bài học thực hành* lớn thêm, *Đã áp dụng 3/3*.
+6. **③ Ghi nhớ** — Trang *Học tập*: thẻ mới nằm trong lượt ôn.
+7. **④ Gợi nhớ** — Mở một việc sắp hạn: thẻ *Ôn nhanh*.
+8. **Bản đồ** — bật *Chỉ vòng Tri–Hành*: thấy vòng tím → xanh lá.
+9. **Báo cáo tuần** — tỉ lệ đúc kết, ghi chú "lớn lên" nhiều nhất.
+10. Nếu hỏi riêng tư: Admin chỉ thấy số đếm (có test chứng minh).
+
+Dự phòng: quay sẵn video màn hình; `migrate reset` để về đúng trạng thái dữ liệu mẫu.
+
+---
+
+## 5. Cách ghi lỗi
+
+Ghi vào `plan/01_Hien_Trang.md` theo mẫu một dòng:
+`BUG-xx · 🔴/🟡/⚪ · màn hình · các bước tái hiện · kỳ vọng · thực tế · ảnh chụp (nếu có)`.
+Lỗi nào làm test tự động *đáng lẽ phải bắt được* thì ghi thêm cột "Test bổ sung" để viết test hồi quy.

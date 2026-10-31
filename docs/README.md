@@ -1,6 +1,6 @@
 # Tài liệu Phân tích & Thiết kế
 
-Thư mục này chứa toàn bộ 12 tài liệu phân tích và thiết kế của đồ án. Các tài liệu được xây dựng theo chuỗi phụ thuộc nối tiếp nhau — mỗi tài liệu ra đời làm căn cứ cho tài liệu tiếp theo.
+Thư mục này chứa toàn bộ 15 tài liệu phân tích, thiết kế và hướng dẫn của đồ án. **Từ 31/10/2026 hướng đi "Tri Hành" (vòng Học ⇄ Làm) được đặc tả ở [`../spec/`](../spec/README.md); khi tài liệu ở đây khác với spec thì spec là bản đúng** (các tài liệu 01–05, 08, 09, 12 sẽ được viết lại theo spec ở giai đoạn báo cáo). Các tài liệu được xây dựng theo chuỗi phụ thuộc nối tiếp nhau — mỗi tài liệu ra đời làm căn cứ cho tài liệu tiếp theo.
 
 Quy định về quy tắc commit, đặt tên file và quy trình làm việc chung: Xem tại [Workflow.md](Workflow.md).
 
@@ -15,13 +15,15 @@ Quy định về quy tắc commit, đặt tên file và quy trình làm việc c
 | [03_Functional_Analysis.md](03_Functional_Analysis.md) | User Stories, chi tiết Use Case, Feature Matrix | Hoàn thành |
 | [04_System_Architecture.md](04_System_Architecture.md) | Kiến trúc hệ thống, sơ đồ phân tầng, Decision Log | Hoàn thành |
 | [05_Domain_Model.md](05_Domain_Model.md) | Các thực thể nghiệp vụ (Entities) và Domain Glossary | Hoàn thành |
-| [06_Database_Design.md](06_Database_Design.md) | ERD 12 bảng, Từ điển dữ liệu, ràng buộc CHECK (sinh tự động từ schema) | Hoàn thành |
-| [07_API_Design.md](07_API_Design.md) | Danh sách 59 endpoint (sinh tự động từ controller) và quy tắc nghiệp vụ | Hoàn thành |
+| [06_Database_Design.md](06_Database_Design.md) | ERD 13 bảng, Từ điển dữ liệu, ràng buộc CHECK (sinh tự động từ schema) | Hoàn thành |
+| [07_API_Design.md](07_API_Design.md) | Danh sách 73 endpoint (sinh tự động từ controller) và quy tắc nghiệp vụ | Hoàn thành |
 | [08_UI_UX_Design.md](08_UI_UX_Design.md) | Sitemap, User Flow, Link Figma & Design System | Hoàn thành |
 | [09_Implementation.md](09_Implementation.md) | Ghi chú kỹ thuật triển khai mã nguồn | Hoàn thành |
-| [10_Testing.md](10_Testing.md) | Chiến lược và danh sách 235 test (82 unit + 153 API) — sinh từ kết quả chạy thật | Hoàn thành |
+| [10_Testing.md](10_Testing.md) | Chiến lược và danh sách 395 test (183 unit + 212 API) — sinh từ kết quả chạy thật | Hoàn thành |
 | [11_Deployment.md](11_Deployment.md) | Chạy phát triển, đóng gói Docker, biến môi trường, lưu ý khi đưa lên mạng | Hoàn thành |
 | [12_Report_Notes.md](12_Report_Notes.md) | Tổng hợp số liệu và hình ảnh phục vụ viết báo cáo | Hoàn thành |
+| [14_Huong_Dan_Su_Dung.md](14_Huong_Dan_Su_Dung.md) | Hướng dẫn sử dụng Tri Hành (vòng Tri–Hành, từng màn hình, phím tắt, xử lý sự cố) | Mới (31/10) |
+| [15_Kiem_Thu_Thu_Cong.md](15_Kiem_Thu_Thu_Cong.md) | Cách chạy test tự động, checklist kiểm thử thủ công, kịch bản demo | Mới (31/10) |
 
 ---
 

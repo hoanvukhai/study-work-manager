@@ -74,18 +74,18 @@ spec/  >  mã nguồn hiện có  >  docs/ (01–13)  >  report/
 
 Đánh dấu `[x]` khi xong (code + test + tài liệu sinh tự động chạy lại). Chi tiết lịch ở [08](08_Lo_Trinh_Va_Tai_Lieu.md).
 
-**Lõi (bắt buộc)**
-- [ ] Migration 13 + schema (02)
-- [ ] L1 Đúc kết (Hành → Tri)
-- [ ] L2 Áp dụng: tạo việc từ ghi chú (Tri → Hành)
-- [ ] L3 Hàng chờ đúc kết
-- [ ] L4 Chỉ số vòng lặp trong Báo cáo tuần
-- [ ] L5 Ôn nhanh trước khi làm (Nhớ → Hành)
-- [ ] L6 Nhắc đúc kết bằng thông báo
-- [ ] L7 Lăng kính Làm/Học + bản đồ vòng lặp
-- [ ] L8 Nhận diện, điều hướng, mẫu, dữ liệu mẫu
+**Lõi (bắt buộc)** — ✅ xong 01/11/2026 (xem [progress/GD9](../progress/GD9_Vong_Tri_Hanh_Dot_1.md))
+- [x] Migration 13 + schema (02)
+- [x] L1 Đúc kết (Hành → Tri)
+- [x] L2 Áp dụng: tạo việc từ ghi chú (Tri → Hành)
+- [x] L3 Hàng chờ đúc kết
+- [x] L4 Chỉ số vòng lặp trong Báo cáo tuần
+- [x] L5 Ôn nhanh trước khi làm (Nhớ → Hành)
+- [x] L6 Nhắc đúc kết bằng thông báo
+- [x] L7 Lăng kính Làm/Học + bản đồ vòng lặp
+- [x] L8 Nhận diện, điều hướng, mẫu, dữ liệu mẫu
 
-**Mở rộng bậc A (nên làm)** — A1 checklist → việc · A2 Kho tri thức · A3 Nhật ký bài học · A4 Nhãn liên kết · A5 Thống kê Admin · A6 Hướng dẫn lần đầu · A7 Kanban giữ thứ tự · A8 Thêm nhanh bằng câu thường
+**Mở rộng bậc A (nên làm)** — ✅ xong 01/11/2026: A1 checklist → việc (chưa có A1b: tự tick `- [x]`, và chip trong chế độ Xem) · A2 Kho tri thức · A3 Nhật ký bài học · A4 Nhãn liên kết · A5 Thống kê Admin · A6 Hướng dẫn lần đầu · A7 Kanban giữ thứ tự · A8 Thêm nhanh bằng câu thường (phân tích ở máy chủ, không có bản sao ở frontend)
 
 **Mở rộng bậc B (làm dần)** — B1 Trợ lý AI có duyệt · B2 PWA + thông báo đẩy · B3 Tệp đính kèm · B4 Gợi ý xếp lịch · B5 Email · B6 Test giao diện Playwright · B7 Nhập Markdown/Obsidian
 

@@ -187,8 +187,10 @@ doc06.append('')
 doc06.append('| Bảng | Tên ràng buộc | Điều kiện |')
 doc06.append('|---|---|---|')
 for path in sorted(glob.glob('backend/prisma/migrations/*/migration.sql')):
-    for m in re.finditer(r'ALTER TABLE "(\w+)" ADD CONSTRAINT "(\w+)" CHECK \((.*)\);', read(path)):
-        doc06.append(f'| `{m.group(1)}` | `{m.group(2)}` | `{m.group(3)}` |')
+    # Cho phép ràng buộc viết nhiều dòng; điều kiện kết thúc ở ");" cuối câu lệnh
+    for m in re.finditer(r'ALTER TABLE "(\w+)" ADD CONSTRAINT "(\w+)"\s+CHECK \((.*?)\);[ \t]*(?:\n|$)', read(path), re.S):
+        cond = re.sub(r'\s+', ' ', m.group(3)).strip()
+        doc06.append(f'| `{m.group(1)}` | `{m.group(2)}` | `{cond}` |')
 
 doc06.append('')
 doc06.append('## 6. Lịch sử migration')
@@ -213,7 +215,7 @@ GROUP_TITLE = {
     'auth': 'Xác thực & Tài khoản', 'spaces': 'Không gian (Space)', 'objects': 'Mục (Object) & Vòng đời & Gán Space',
     'relations': 'Liên kết giữa các Object', 'views': 'Góc nhìn & Tổng quan', 'dashboard': 'Góc nhìn & Tổng quan', '': 'Góc nhìn & Tổng quan',
     'planning': 'Trụ Kế hoạch', 'study': 'Trụ Học tập', 'knowledge': 'Trụ Tri thức', 'notifications': 'Thông báo',
-    'admin': 'Quản trị (chỉ ADMIN)', 'calendar': 'Xuất lịch (.ics)', 'reports': 'Báo cáo tuần', 'account': 'Tài khoản — xuất dữ liệu',
+    'loop': 'Vòng Tri–Hành (Đúc kết · Áp dụng · Kho tri thức)', 'admin': 'Quản trị (chỉ ADMIN)', 'calendar': 'Xuất lịch (.ics)', 'reports': 'Báo cáo tuần', 'account': 'Tài khoản — xuất dữ liệu',
 }
 
 endpoints = []
@@ -373,6 +375,17 @@ AREA = {
     'calendar-feed.e2e-spec.ts': 'Lịch .ics: nội dung, token, quyền riêng tư',
     'reports.e2e-spec.ts': 'Báo cáo tuần',
     'account-export.e2e-spec.ts': 'Xuất dữ liệu cá nhân',
+    'reflect-rules.spec.ts': 'Luật "đáng đúc kết" (18 ví dụ kèm lý do), trạng thái đúc kết, gợi ý nơi ghi',
+    'lesson.spec.ts': 'Chèn/gỡ bài học trong ghi chú (định dạng, vị trí mục, hoàn tác)',
+    'spawn-text.spec.ts': 'Tách tiêu đề/đoạn trích khi tạo việc từ ghi chú; nhận dòng `- [ ]`',
+    'loop-metrics.spec.ts': 'Chỉ số vòng lặp trong báo cáo tuần',
+    'excerpt.spec.ts': 'Trích đoạn thuần chữ cho Kho tri thức',
+    'rank.spec.ts': 'Thứ hạng thẻ Kanban bằng số thực',
+    'quick-add.spec.ts': 'Thêm nhanh bằng câu tiếng Việt (ngày, giờ, ưu tiên, Không gian, ước lượng)',
+    'loop-reflect.e2e-spec.ts': 'Đúc kết: khung hỏi, ghi vào ghi chú, bỏ qua, hoàn tác, hàng chờ, các lỗi, cách ly',
+    'loop-spawn.e2e-spec.ts': 'Tạo việc từ ghi chú, ma trận liên kết, tiến độ áp dụng, huy hiệu, ôn nhanh, mẫu "Học một kỹ năng mới"',
+    'loop-report-notify.e2e-spec.ts': 'Báo cáo vòng lặp (ranh giới tuần giờ VN), nhắc đúc kết, Admin không lộ nội dung, xuất dữ liệu',
+    'loop-extras.e2e-spec.ts': 'Bậc A: tạo hàng loạt, Kho tri thức, xuất Markdown, nhãn liên kết, Kanban giữ thứ tự, thêm nhanh',
 }
 
 def counts(files):

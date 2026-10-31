@@ -1,7 +1,7 @@
 # Bảng điều khiển tiến độ dự án
 
 > Thư mục này phục vụ tra cứu nhanh các thay đổi mã nguồn qua từng phiên làm việc.
-> Cập nhật lần cuối: 24/10/2026
+> Cập nhật lần cuối: 01/11/2026
 
 ---
 
@@ -12,12 +12,13 @@
 | **GĐ0** | Chốt và dọn nền (Schema, Migration, Sửa lỗi nghiêm trọng, Swagger, Test) | 🟢 **Xong (12 unit + 20 test API xanh, migration chạy từ CSDL trống)** | [GD0_Don_Nen.md](GD0_Don_Nen.md) |
 | **GĐ1** | Bộ giao diện nền (Design Tokens, Components, CSS Modules, TanStack Query) | 🟢 **Hoàn thành Phiên 02 (Build Xanh 100%)** | [GD1_Giao_Dien_Nen.md](GD1_Giao_Dien_Nen.md) |
 | **GĐ2** | Hoàn thiện lõi còn thiếu (Drawer chi tiết, 4 loại Object, Gán nhiều Space, Thùng rác, Hộp nhận) | 🟢 **Hoàn thành Phiên 03 (Build Xanh 100%, 12/12 Test Xanh)** | [GD2_Loi_Chuc_Nang.md](GD2_Loi_Chuc_Nang.md) |
-| **GĐ3** | Thông báo & Quản trị Admin | ⏳ Sẵn sàng thực hiện | [plan/06_Giao_Viec_Cho_Gemini.md](../plan/06_Giao_Viec_Cho_Gemini.md) |
-| **GĐ4** | Trụ Kế hoạch (Phụ thuộc, Việc con, Việc lặp lại, Hôm nay làm gì) | ⏳ Chờ | (chưa có — xem plan/03_Lo_Trinh.md) |
-| **GĐ5** | Trụ Học tập (Ôn tập SM-2, Thẻ hỏi-đáp, Pomodoro, Thống kê) | ⏳ Chờ | (chưa có — xem plan/03_Lo_Trinh.md) |
-| **GĐ6** | Trụ Tri thức (Liên kết nhanh `[[ ]]`, Backlink, Bản đồ tri thức) | ⏳ Chờ | (chưa có — xem plan/03_Lo_Trinh.md) |
-| **GĐ7** | Mở rộng (iCal, PWA, Email, AI) | ⏳ Chờ | (chưa có — xem plan/03_Lo_Trinh.md) |
-| **GĐ8** | Hoàn thiện & Bảo vệ tốt nghiệp (Test tổng, Triển khai, Đồng bộ tài liệu, Slide) | ⏳ Chờ | (chưa có — xem plan/03_Lo_Trinh.md) |
+| **GĐ3** | Thông báo & Quản trị Admin | 🟢 **Xong (25/10)** | [plan/05_Nhat_Ky.md](../plan/05_Nhat_Ky.md) |
+| **GĐ4** | Trụ Kế hoạch (Phụ thuộc, Việc con, Việc lặp lại, Hôm nay làm gì) | 🟢 **Xong (25/10)** | [plan/05_Nhat_Ky.md](../plan/05_Nhat_Ky.md) |
+| **GĐ5** | Trụ Học tập (Ôn tập SM-2, Thẻ hỏi-đáp, Pomodoro, Thống kê) | 🟢 **Xong (25/10)** | [plan/05_Nhat_Ky.md](../plan/05_Nhat_Ky.md) |
+| **GĐ6** | Trụ Tri thức (Liên kết nhanh `[[ ]]`, Backlink, Bản đồ tri thức) | 🟢 **Xong (25/10)** | [plan/05_Nhat_Ky.md](../plan/05_Nhat_Ky.md) |
+| **GĐ7** | Mở rộng (iCal, PWA, Email, AI) | 🟨 iCal, báo cáo tuần, quên mật khẩu, xuất dữ liệu đã xong; PWA, AI chuyển sang bậc B ([spec/06](../spec/06_Mo_Rong.md)) | [plan/05_Nhat_Ky.md](../plan/05_Nhat_Ky.md) |
+| **GĐ8** | Hoàn thiện & Bảo vệ tốt nghiệp (Test tổng, Triển khai, Đồng bộ tài liệu, Slide) | 🟨 Docker đã chạy thử; còn kiểm thử thủ công, báo cáo, slide | [spec/08](../spec/08_Lo_Trinh_Va_Tai_Lieu.md) |
+| **GĐ9** | **Vòng Tri–Hành** (lõi L1–L8 + bậc A) — hướng đi mới 31/10 | 🟢 **Đợt 1 xong (395 test xanh)** | [GD9_Vong_Tri_Hanh_Dot_1.md](GD9_Vong_Tri_Hanh_Dot_1.md) |
 
 ---
 

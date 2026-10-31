@@ -1,8 +1,10 @@
-# study-work-manager
+# Tri Hành — study-work-manager
 
-Đồ án tốt nghiệp — **Hệ thống quản lý học tập và công việc cá nhân** (Personal Study & Work Management System).
+Đồ án tốt nghiệp — **Hệ thống quản lý học tập và công việc cá nhân** (Personal Study & Work Management System). Tên sản phẩm: **Tri Hành** (知行) — *"Biết để làm, làm để biết."*
 
-> Việc cần làm, ghi chú, sự kiện và tài liệu là **cùng một loại "thẻ"** nên hệ thống kết hợp được những thứ vốn nằm ở ba ứng dụng khác nhau: *lập kế hoạch* (Todoist), *ôn tập* (Anki), *mạng tri thức* (Obsidian).
+> **Ý tưởng chính:** kiến thức được chia thành việc để thực hành, việc làm xong được **đúc kết** lại thành kiến thức, và kiến thức được **ôn đúng lúc** sắp cần dùng — một **vòng lặp** Làm → Đúc kết → Ôn → Làm (dựa trên chu trình học qua trải nghiệm của Kolb). Việc, ghi chú, sự kiện và tài liệu là **cùng một loại "thẻ"** nên các mảnh ghép lập kế hoạch, ôn tập và mạng tri thức nối được với nhau trên cùng một mô hình dữ liệu.
+>
+> Đọc nhanh: [Hướng dẫn sử dụng](docs/14_Huong_Dan_Su_Dung.md) · [Hướng dẫn kiểm thử](docs/15_Kiem_Thu_Thu_Cong.md) · [Đặc tả hướng mới](spec/README.md)
 
 ---
 
@@ -16,12 +18,18 @@
 - **Gán đa ngữ cảnh:** một mục nằm ở nhiều Không gian cùng lúc mà không nhân bản dữ liệu.
 - **Nhiều góc nhìn:** danh sách, lưới, Kanban, Lịch tuần/tháng, Hộp nhận, bản đồ tri thức.
 
-**Ba trụ — "Một Object, ba góc nhìn"**
+**Vòng Tri–Hành (điểm riêng của đề tài)**
+- **Áp dụng:** bôi đen một dòng trong ghi chú → **＋ Tạo việc** (ghi chú vẫn giữ, việc nhớ nguồn và đoạn trích); tạo hàng loạt từ danh sách `- [ ]`.
+- **Đúc kết:** xong việc đáng giá thì hỏi *"Bạn rút ra gì?"* và ghi bài học vào chính ghi chú đã sinh ra việc; có hoàn tác, hàng chờ, nhắc cuối tuần, tuỳ chọn tắt/bật 3 tầng. Luật "đáng đúc kết" giải thích được từng lý do.
+- **Gợi nhớ đúng lúc:** việc sắp hạn thì nhắc ôn nhanh thẻ của ghi chú liên quan.
+- **Đo vòng lặp:** báo cáo tuần có tỉ lệ đúc kết, số bài học, ghi chú "lớn lên" nhiều nhất; Kho tri thức, Nhật ký bài học (xuất Markdown), bản đồ tri thức có cạnh Áp dụng/Đúc kết.
+
+**Ba trụ nền tảng của vòng lặp — "Một Object, ba góc nhìn"**
 - **Kế hoạch:** việc phụ thuộc nhau (cấm vòng), việc con, ước lượng thời gian, việc lặp lại, gợi ý *"Hôm nay làm gì?"* kèm lý do, cảnh báo quá tải và cảnh báo khi dời hạn.
 - **Học tập:** thẻ hỏi–đáp viết ngay trong ghi chú (`Câu hỏi :: Trả lời`), ôn tập ngắt quãng **SM-2**, ưu tiên ôn ghi chú liên quan việc sắp đến hạn, Pomodoro, thống kê và chuỗi ngày học.
 - **Tri thức:** gõ `[[Tiêu đề]]` để tự liên kết, backlink, **bản đồ tri thức** (đồ thị tương tác).
 
-**Tiện ích:** thông báo (sắp hạn, quá hạn, sự kiện, bản tin sáng, mở khoá, ôn tập) có giờ yên lặng; lịch `.ics` cho Google Calendar; báo cáo tuần; quên mật khẩu qua email; xuất dữ liệu cá nhân; chế độ sáng/tối; dùng được trên điện thoại.
+**Tiện ích:** thông báo (sắp hạn, quá hạn, sự kiện, bản tin sáng, mở khoá, ôn tập) có giờ yên lặng; lịch `.ics` cho Google Calendar; báo cáo tuần; thêm nhanh việc bằng câu tiếng Việt thường ("Nộp chương 2 thứ 6 17h !cao @Đồ_án ~2h"); Kanban nhớ thứ tự kéo thả; quên mật khẩu qua email; xuất dữ liệu cá nhân; chế độ sáng/tối; dùng được trên điện thoại.
 
 **Quản trị:** khu vực Admin quản lý tài khoản và xem thống kê tổng hợp — **không đọc được nội dung cá nhân** của người dùng (có test chứng minh).
 
@@ -32,7 +40,7 @@
 - **Frontend:** Next.js 14 (App Router), TypeScript, TanStack Query, CSS Modules, react-markdown
 - **Backend:** NestJS 10, TypeScript, Passport JWT, Bcrypt, `@nestjs/schedule`, `@nestjs/throttler`, helmet, Swagger
 - **CSDL:** PostgreSQL 16 (Docker), Prisma ORM 5 với **migration**
-- **Kiểm thử:** Jest + Supertest — 235 test tự động chạy trên PostgreSQL thật
+- **Kiểm thử:** Jest + Supertest — 395 test tự động (183 unit + 212 API) chạy trên PostgreSQL thật
 - **Đóng gói:** Docker / Docker Compose
 - **Thiết kế & sơ đồ:** Figma, draw.io
 
@@ -47,7 +55,7 @@ study-work-manager/
 ├── docker-compose.prod.yml   # Chạy cả hệ thống bằng Docker (CSDL + API + giao diện)
 ├── backend/                  # NestJS + Prisma (src/, prisma/migrations/, test/)
 ├── frontend/                 # Next.js
-├── docs/                     # 13 tài liệu phân tích & thiết kế (01–13)
+├── docs/                     # 15 tài liệu phân tích, thiết kế, hướng dẫn (01–15)
 ├── plan/                     # Sổ tay làm việc: hiện trạng, quyết định, lộ trình, nhật ký
 ├── spec/                     # Đặc tả hướng mới "Tri Hành" (vòng Học ⇄ Làm) — ưu tiên khi code
 ├── tools/                    # gen_docs.py: sinh docs 06/07/10 từ mã nguồn và kết quả test
@@ -64,7 +72,9 @@ study-work-manager/
 | Cần xem | Ở đâu |
 |---|---|
 | **Đặc tả hướng mới (vòng Tri–Hành) — ưu tiên khi code** | [spec/README.md](spec/README.md) |
-| Mục lục và liên kết 13 tài liệu | [docs/README.md](docs/README.md) |
+| Mục lục và liên kết 15 tài liệu | [docs/README.md](docs/README.md) |
+| **Hướng dẫn sử dụng** | [docs/14_Huong_Dan_Su_Dung.md](docs/14_Huong_Dan_Su_Dung.md) |
+| **Hướng dẫn kiểm thử** (tự động + thủ công) | [docs/15_Kiem_Thu_Thu_Cong.md](docs/15_Kiem_Thu_Thu_Cong.md) |
 | Kiến trúc và lý do chọn công nghệ | [docs/04_System_Architecture.md](docs/04_System_Architecture.md) |
 | CSDL (sinh tự động từ schema) | [docs/06_Database_Design.md](docs/06_Database_Design.md) |
 | API (sinh tự động từ controller) | [docs/07_API_Design.md](docs/07_API_Design.md) hoặc Swagger `/api/docs` |
@@ -100,8 +110,8 @@ Tài khoản mẫu (chỉ môi trường phát triển): `demo@example.com / Pas
 
 ```bash
 cd backend
-npm test            # unit test (82)
-npm run test:e2e    # test API trên PostgreSQL thật (153) — cần: docker compose up -d
+npm test            # unit test (183)
+npm run test:e2e    # test API trên PostgreSQL thật (212) — cần: docker compose up -d
 npx tsc --noEmit    # kiểm tra kiểu (cả backend và frontend)
 ```
 

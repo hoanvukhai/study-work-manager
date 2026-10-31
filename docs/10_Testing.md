@@ -11,8 +11,8 @@
 
 | Mức | Công cụ | Mục tiêu | Số test | Kết quả |
 |---|---|---|--:|---|
-| **Unit** | Jest + ts-jest | Hàm thuần và logic nghiệp vụ không cần CSDL: thuật toán (đồ thị, chấm điểm, SM-2, lặp lại), tách cú pháp, múi giờ, sinh `.ics` | 82 | 82 đạt, 0 lỗi |
-| **API tích hợp (e2e)** | Jest + Supertest + **PostgreSQL thật** | Gọi API thật qua HTTP trên CSDL test riêng `study_work_test` (áp toàn bộ migration): quyền, cách ly dữ liệu, ràng buộc, luồng nghiệp vụ | 153 | 153 đạt, 0 lỗi |
+| **Unit** | Jest + ts-jest | Hàm thuần và logic nghiệp vụ không cần CSDL: thuật toán (đồ thị, chấm điểm, SM-2, lặp lại), tách cú pháp, múi giờ, sinh `.ics` | 183 | 183 đạt, 0 lỗi |
+| **API tích hợp (e2e)** | Jest + Supertest + **PostgreSQL thật** | Gọi API thật qua HTTP trên CSDL test riêng `study_work_test` (áp toàn bộ migration): quyền, cách ly dữ liệu, ràng buộc, luồng nghiệp vụ | 212 | 212 đạt, 0 lỗi |
 | **Thủ công** | Trình duyệt | Giao diện: 3 cỡ màn hình (375/768/1280), sáng/tối, bàn phím, kịch bản demo | — | Làm chung cuối giai đoạn (xem `plan/`) |
 
 **Nguyên tắc:** cái gì có *luật nghiệp vụ* thì có test tự động; cái gì là *giao diện* thì có checklist thủ công. Lỗi từng bắt được nhờ test (ví dụ SM-2 dùng sai thứ tự công thức, lỗi múi giờ làm lệch lịch) được ghi trong nhật ký `plan/05_Nhat_Ky.md`.
@@ -40,6 +40,12 @@ cd ../frontend && npx tsc --noEmit && npm run build
 
 ### 4.1. Unit test
 
+**`excerpt.spec.ts`** — Trích đoạn thuần chữ cho Kho tri thức (3/3 đạt)
+
+- ✅ U-LB-01 bỏ mục "Bài học thực hành" nhưng giữ phần sau nó
+- ✅ U-LB-02 bỏ ký hiệu markdown, [[ ]], liên kết, gạch đầu dòng, ô tick
+- ✅ U-LB-03 cắt ở giới hạn và thêm …; rỗng/null → chuỗi rỗng
+
 **`ics.spec.ts`** — Sinh file iCalendar (thoát ký tự, gấp dòng 75 octet) (7/7 đạt)
 
 - ✅ thoát ký tự đặc biệt: \ ; , và xuống dòng
@@ -49,6 +55,29 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - ✅ lịch có cấu trúc hợp lệ: VCALENDAR/VEVENT/VALARM, kết thúc bằng CRLF, kết thúc mặc định +30 phút
 - ✅ sự kiện có giờ kết thúc hợp lệ thì dùng giờ đó; kết thúc không sau bắt đầu thì dùng +30 phút
 - ✅ không có sự kiện vẫn là lịch hợp lệ
+
+**`lesson.spec.ts`** — Chèn/gỡ bài học trong ghi chú (định dạng, vị trí mục, hoàn tác) (12/12 đạt)
+
+- ✅ U-LS-01 định dạng tiêu đề, nhãn theo loại, bỏ [[ ]]
+- ✅ U-LS-10 hạ tiêu đề và thêm ghi chép kèm theo đúng nhãn
+- ✅ U-LS-02 mô tả rỗng
+- ✅ U-LS-03 chưa có mục → nối vào cuối
+- ✅ U-LS-04 mục ở cuối → thêm vào cuối
+- ✅ U-LS-05 mục ở giữa → chèn trước tiêu đề kế tiếp
+- ✅ U-LS-09 chuẩn hoá \r\n, không xuống dòng cuối
+- ✅ U-LS-06 gỡ đúng khối, giữ khối khác
+- ✅ U-LS-07 gỡ khối cuối cùng → xoá luôn tiêu đề mục
+- ✅ U-LS-07b gỡ khối cuối cùng khi sau đó còn mục khác
+- ✅ U-LS-08 thân bài học đã bị sửa → removed=false, văn bản giữ nguyên
+- ✅ thân nhiều dòng có ký tự đặc biệt regex vẫn gỡ được
+
+**`loop-metrics.spec.ts`** — Chỉ số vòng lặp trong báo cáo tuần (5/5 đạt)
+
+- ✅ U-RP-01 tỉ lệ làm tròn, pending = còn lại
+- ✅ U-RP-02 không có việc đáng đúc kết → tỉ lệ null
+- ✅ U-RP-03 notesEnriched đếm ghi chú khác nhau, bỏ noteId null
+- ✅ U-RP-04 topNotes tối đa 3, giảm dần, cùng số thì theo tên
+- ✅ U-RP-05 mục vừa có SKIPPED vừa có bản ghi thật tính là reflected
 
 **`mentions.spec.ts`** — Tách `[[Tiêu đề]]` (5/5 đạt)
 
@@ -87,6 +116,42 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - ✅ mức tải: cộng thời gian ước lượng của việc có hạn trong 7 ngày, báo quá tải khi vượt 28 giờ
 - ✅ việc có hạn sau 7 ngày không tính vào mức tải tuần này
 
+**`quick-add.spec.ts`** — Thêm nhanh bằng câu tiếng Việt (ngày, giờ, ưu tiên, Không gian, ước lượng) (24/24 đạt)
+
+- ✅ U-QA-01 ví dụ đầy đủ: tiêu đề, thứ 6 17h, ưu tiên cao, Không gian, ước lượng 2h
+- ✅ U-QA-02 mai / ngày mai / kia / ngày kia (không giờ → 23:59)
+- ✅ U-QA-03 hôm nay kèm giờ đã qua vẫn là hôm nay (người dùng nói rõ)
+- ✅ U-QA-04 thứ N: ngày gần nhất ≥ hôm nay
+- ✅ U-QA-05 đúng thứ của hôm nay: không giờ hoặc giờ đã qua → tuần sau; giờ còn sớm → hôm nay
+- ✅ U-QA-06 chủ nhật / cn
+- ✅ U-QA-07 tuần sau = thứ Hai tuần sau; cuối tuần = thứ Bảy
+- ✅ U-QA-08 dd/mm và dd/mm/yyyy
+- ✅ U-QA-09 dd/mm không năm: lùi quá 7 ngày thì sang năm sau, gần đây thì giữ năm nay
+- ✅ U-QA-10 ngày không hợp lệ (31/13, 0/5) bị bỏ qua, giữ trong tiêu đề
+- ✅ U-QA-11 không phân biệt hoa thường và dấu
+- ✅ U-QA-12 nhiều ngày cùng lúc: lấy cái đầu, phần còn lại ở lại tiêu đề
+- ✅ U-QA-13 17h, 17h30, 17:30
+- ✅ U-QA-14 chiều/tối cộng 12 giờ; sáng giữ nguyên; trưa 12h giữ, 1h trưa = 13h
+- ✅ U-QA-15 chỉ có giờ: còn sớm → hôm nay; đã qua → ngày mai
+- ✅ U-QA-16 giờ không hợp lệ (25h, 12:75) không nhận
+- ✅ U-QA-17 !thấp !tb !cao !gấp và !1…!4
+- ✅ U-QA-18 ước lượng ~30p ~45ph ~2h ~1h30 ~45
+- ✅ U-QA-19 Không gian: khớp tiền tố không dấu, dấu gạch dưới, dấu ngoặc kép
+- ✅ U-QA-20 Không gian không khớp: không mất chữ, giữ trong tiêu đề
+- ✅ U-QA-21 không có ngày/giờ: dueDate null, tiêu đề nguyên vẹn
+- ✅ U-QA-22 chỉ có lệnh, không có tiêu đề → tiêu đề rỗng (giao diện sẽ chặn)
+- ✅ U-QA-23 sát nửa đêm giờ VN: 23:59 "mai" là ngày hôm sau; 00:01 "hôm nay" là ngày mới
+- ✅ U-QA-24 số 2 trong "chương 2" không bị nhầm thành giờ/thứ; chuỗi trống an toàn
+
+**`rank.spec.ts`** — Thứ hạng thẻ Kanban bằng số thực (6/6 đạt)
+
+- ✅ U-KB-01 cột rỗng → 0
+- ✅ U-KB-02 thả giữa hai thẻ → trung bình cộng
+- ✅ U-KB-03 thả lên đầu → trừ 1, xuống cuối → cộng 1
+- ✅ U-KB-04 thẻ lân cận chưa có thứ hạng, hoặc hai thứ hạng sát nhau → phải đánh số lại
+- ✅ renumber đánh số 1..n theo thứ tự đã cho
+- ✅ compareRank: có thứ hạng trước, chưa có thì xuống cuối
+
 **`recurrence.spec.ts`** — Tính lần lặp kế tiếp (ngày/tuần/tháng, kẹp cuối tháng, until) (8/8 đạt)
 
 - ✅ hằng ngày / mỗi N ngày / hằng tuần
@@ -98,7 +163,40 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - ✅ từ chối luật sai
 - ✅ mô tả bằng tiếng Việt
 
-**`rules.spec.ts`** — Giờ yên lặng, phân loại sắp hạn/quá hạn, định dạng thời gian (9/9 đạt)
+**`reflect-rules.spec.ts`** — Luật "đáng đúc kết" (18 ví dụ kèm lý do), trạng thái đúc kết, gợi ý nơi ghi (30/30 đạt)
+
+- ✅ U-RF-01 việc 15 phút, không liên kết → không đáng
+- ✅ U-RF-02 việc 90 phút → đáng, lý do BIG
+- ✅ U-RF-03 việc sinh từ ghi chú → đáng, lý do SPAWNED
+- ✅ U-RF-04 chưa xong → không đáng
+- ✅ U-RF-05 đã huỷ → không đáng
+- ✅ U-RF-06 NEVER → không đáng
+- ✅ U-RF-07 ALWAYS việc 10 phút → đáng
+- ✅ U-RF-08 lặp hằng ngày bị chặn
+- ✅ U-RF-09 lặp hằng ngày nhưng ALWAYS → đáng
+- ✅ U-RF-10 việc con trong Không gian bật nhắc → bị chặn
+- ✅ U-RF-11 việc con sinh từ ghi chú → đáng
+- ✅ U-RF-12 có 3 việc con
+- ✅ U-RF-13 tập trung 75 phút
+- ✅ U-RF-14 sự kiện chưa kết thúc → không đáng
+- ✅ U-RF-15 sự kiện đã kết thúc trong Không gian bật nhắc → đáng
+- ✅ U-RF-16 sự kiện đã kết thúc nhưng không lý do → không đáng
+- ✅ U-RF-17 tài liệu không bao giờ tự động
+- ✅ U-RF-18 đủ 7 lý do theo thứ tự cố định
+- ✅ nguồn là tài liệu → câu "từ tài liệu"
+- ✅ U-RF-19 có bản ghi thật → REFLECTED (kể cả việc chưa xong)
+- ✅ U-RF-20 chỉ SKIPPED → SKIPPED
+- ✅ U-RF-21 TODO → NOT_YET
+- ✅ U-RF-22 tài liệu → NOT_NEEDED
+- ✅ U-RF-23 sự kiện chưa kết thúc → NOT_YET; việc đáng đúc kết → PENDING
+- ✅ U-RF-24 formatMinutes
+- ✅ U-RF-25 cắt tiêu đề 60 ký tự kèm …
+- ✅ U-ST-01 nguồn là ghi chú → APPEND_SOURCE
+- ✅ U-ST-02 nguồn là tài liệu + có ghi chú liên kết → APPEND_OTHER
+- ✅ U-ST-03 không gì cả → NEW_NOTE cắt 255
+- ✅ U-ST-04 nhiều nguồn → lấy nguồn đầu (mới nhất)
+
+**`rules.spec.ts`** — Giờ yên lặng, phân loại sắp hạn/quá hạn, định dạng thời gian (13/13 đạt)
 
 - ✅ tính theo giờ Việt Nam (UTC+7)
 - ✅ tắt công tắc thì không bao giờ yên lặng
@@ -109,12 +207,32 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - ✅ quá hạn trong 7 ngày thì nhắc; quá lâu thì bỏ qua
 - ✅ formatVn hiển thị giờ Việt Nam
 - ✅ describeDistance chọn đơn vị phù hợp
+- ✅ U-NT-01 Chủ nhật 19:59 → false, 20:00 → true (giờ VN)
+- ✅ U-NT-02 thứ Hai 00:30 giờ VN (= Chủ nhật 17:30 UTC) → false, không bị nhầm theo giờ UTC
+- ✅ U-NT-03 ngày khác trong tuần → false
+- ✅ U-NT-04 có endAt thì lấy endAt; không có thì startAt + 60 phút; không có gì thì null
 
 **`spaces.service.spec.ts`** — Space: tạo, lọc lưu trữ, xoá giữ nguyên Object (3/3 đạt)
 
 - ✅ 1. Nên tạo Space độc lập không có parentId (QD-02, triệt tiêu SEC-01)
 - ✅ 2. Mặc định chỉ lấy các Space chưa lưu trữ (archivedAt = null) (QD-04)
 - ✅ 3. Xoá Space chỉ xoá bảng Space (Object bên trong được an toàn) (QD-04)
+
+**`spawn-text.spec.ts`** — Tách tiêu đề/đoạn trích khi tạo việc từ ghi chú; nhận dòng `- [ ]` (13/13 đạt)
+
+- ✅ U-SP-01 bỏ gạch đầu dòng và ô tick
+- ✅ U-SP-02 bỏ số thứ tự
+- ✅ U-SP-03 bỏ tiêu đề markdown
+- ✅ U-SP-04 [[Tiêu đề]] thành chữ thường
+- ✅ U-SP-05 chỉ bỏ định dạng khi bao toàn chuỗi
+- ✅ U-SP-06 nhiều dòng → dòng đầu có chữ
+- ✅ U-SP-07 gộp khoảng trắng; rỗng → chuỗi rỗng
+- ✅ U-SP-08 cắt 255 ở ranh giới từ, thêm …
+- ✅ gộp khoảng trắng, cắt 300, rỗng → null
+- ✅ không cắt khi đủ ngắn
+- ✅ U-CL-01 nhận đúng dạng, kể cả thụt lề và *, +
+- ✅ U-CL-02 rỗng/null
+- ✅ U-CL-03 khớp đoạn trích không phân biệt hoa thường và bỏ tiền tố
 
 **`study.spec.ts`** — SM-2, tách thẻ `::`, chuỗi ngày học, múi giờ Việt Nam (16/16 đạt)
 
@@ -135,15 +253,19 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - ✅ startOfLocalDay là 00:00 giờ VN (17:00 UTC hôm trước)
 - ✅ localDateKeyDaysAgo lùi đúng số ngày
 
-**`templates.spec.ts`** — Dữ liệu mẫu Không gian hợp lệ, không có vòng phụ thuộc (7/7 đạt)
+**`templates.spec.ts`** — Dữ liệu mẫu Không gian hợp lệ, không có vòng phụ thuộc (11/11 đạt)
 
 - ✅ mẫu "course": khoá mục không trùng, tiêu đề không rỗng, màu hợp lệ
 - ✅ mẫu "project": khoá mục không trùng, tiêu đề không rỗng, màu hợp lệ
 - ✅ mẫu "freelance": khoá mục không trùng, tiêu đề không rỗng, màu hợp lệ
+- ✅ mẫu "skill": khoá mục không trùng, tiêu đề không rỗng, màu hợp lệ
 - ✅ mẫu "course": phụ thuộc chỉ giữa các Task có thật và không tạo vòng
 - ✅ mẫu "project": phụ thuộc chỉ giữa các Task có thật và không tạo vòng
 - ✅ mẫu "freelance": phụ thuộc chỉ giữa các Task có thật và không tạo vòng
+- ✅ mẫu "skill": phụ thuộc chỉ giữa các Task có thật và không tạo vòng
 - ✅ id mẫu duy nhất và tra cứu được
+- ✅ U-TP-01 tồn tại, bật nhắc đúc kết, việc sinh từ ghi chú có trong mẫu và khớp đoạn trích
+- ✅ các mẫu cũ cũng bật nhắc đúc kết
 
 **`week.spec.ts`** — Tính đầu tuần (thứ Hai, giờ Việt Nam) (4/4 đạt)
 
@@ -229,6 +351,76 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - ✅ trả các mục đang hoạt động và liên kết giữa chúng; không có mục Thùng rác/Lưu trữ
 - ✅ lọc theo Space
 - ✅ người dùng khác không thấy nút hay cạnh của mình; cần đăng nhập; spaceId sai định dạng bị từ chối
+
+**`loop-extras.e2e-spec.ts`** — Bậc A: tạo hàng loạt, Kho tri thức, xuất Markdown, nhãn liên kết, Kanban giữ thứ tự, thêm nhanh (13/13 đạt)
+
+- ✅ E-SP-07 tạo 3 việc trong một lần, có nối tiếp phụ thuộc, vào đúng Không gian của ghi chú
+- ✅ một dòng không có tên → 400 và KHÔNG tạo gì (một transaction); quá 20 dòng / rỗng → 400; cách ly → 404
+- ✅ E-LB-01 trả ghi chú/tài liệu kèm số bài học, tiến độ áp dụng, thẻ ôn; trích đoạn bỏ mục bài học
+- ✅ E-LB-02 lọc (has, type, search, spaceId) và sắp xếp
+- ✅ E-LB-03 cách ly: không thấy kho của người khác; mục trong Thùng rác không hiện
+- ✅ E-RF-15 đúng định dạng, đúng tên tệp, ngày giờ VN
+- ✅ E-RL-01 sửa, xoá nhãn; quá 300 ký tự → 400; liên kết của người khác → 404
+- ✅ E-KB-01 thả giữa hai thẻ giữ đúng thứ tự
+- ✅ E-KB-02 thẻ lân cận chưa có thứ hạng → hệ thống tự đánh số lại cả cột rồi chèn đúng chỗ
+- ✅ E-KB-03 kéo sang cột Xong: đổi trạng thái, có completedAt và khung hỏi đúc kết như PATCH /objects
+- ✅ E-KB-04 lỗi: thẻ lân cận ở cột khác → 400; chính nó → 400; người khác → 404; không phải việc → 404
+- ✅ E-QA-01 xem trước rồi tạo: tiêu đề, hạn, ưu tiên, Không gian, ước lượng
+- ✅ E-QA-02 thiếu tiêu đề / rỗng / quá dài → 400; người khác không dùng được Không gian của mình
+
+**`loop-reflect.e2e-spec.ts`** — Đúc kết: khung hỏi, ghi vào ghi chú, bỏ qua, hoàn tác, hàng chờ, các lỗi, cách ly (22/22 đạt)
+
+- ✅ E-RF-01 việc 90 phút xong → có khung hỏi, lý do BIG, gợi ý ghi chú mới
+- ✅ E-RF-02 việc 15 phút không liên kết → không có khung hỏi
+- ✅ E-RF-03 ghi vào ghi chú gốc: đúng định dạng, sinh thẻ ôn, có liên kết Rút ra từ
+- ✅ E-RF-04 ghi chú mới nằm đúng các Không gian của việc
+- ✅ E-RF-05 bỏ qua → không hỏi lại và rời hàng chờ
+- ✅ mục không tồn tại, trong Thùng rác, hoặc là Ghi chú
+- ✅ nội dung: bỏ qua kèm chữ, rỗng, quá dài
+- ✅ ghi chú đích: thiếu, sai loại, không phải ghi chú gốc
+- ✅ bài học kèm ghi chép quá 10.000 ký tự
+- ✅ E-RF-07 hoàn tác ghi vào ghi chú gốc: văn bản, liên kết và thẻ ôn về như cũ
+- ✅ E-RF-07b hoàn tác khi ghi chú đã bị sửa đúng đoạn đó → 409, không xoá bừa
+- ✅ E-RF-08 hoàn tác sau 10 phút → 409
+- ✅ E-RF-09 hàng chờ: lọc đúng, sắp theo thời điểm xong giảm dần, phân trang
+- ✅ E-RF-10 việc lặp: lần kế tiếp giữ tuỳ chọn "Không hỏi"
+- ✅ E-RF-11 tài khoản tắt nhắc → không hỏi, hàng chờ vẫn xem được
+- ✅ E-RF-12 đúc kết thủ công giữa chừng → sau đó xong không hỏi nữa
+- ✅ E-RF-13 ghi chú đích vượt 100.000 ký tự → 400 và không đổi gì (toàn vẹn)
+- ✅ E-RF-14 lịch sử bài học: lọc theo ngày giờ VN và loại bản bỏ qua
+- ✅ E-RF-16 cách ly: người khác không đúc kết/ghi vào mục của mình
+- ✅ E-RF-17 hoàn tác ghi chú mới → ghi chú vào Thùng rác, không xoá vĩnh viễn
+- ✅ E-RF-18 sự kiện đã kết thúc chỉ đáng đúc kết khi có lý do; tài liệu đúc kết thủ công được
+- ✅ reflectPref chỉ dành cho Việc/Sự kiện
+
+**`loop-report-notify.e2e-spec.ts`** — Báo cáo vòng lặp (ranh giới tuần giờ VN), nhắc đúc kết, Admin không lộ nội dung, xuất dữ liệu (11/11 đạt)
+
+- ✅ E-RP-01 đếm đúng đã đúc kết / bỏ qua / đang chờ, bài học, ghi chú lớn lên, việc sinh từ ghi chú
+- ✅ E-RP-02 ranh giới tuần theo giờ Việt Nam: 23:30 Chủ nhật vào tuần cũ, 00:30 thứ Hai vào tuần sau
+- ✅ không có việc đáng đúc kết → tỉ lệ null (không bịa số)
+- ✅ E-NT-01/02 sự kiện vừa kết thúc trong Không gian bật nhắc → đúng một thông báo; đúc kết xong thì đã đọc
+- ✅ E-NT-01b sự kiện chưa kết thúc, quá 12 giờ, hoặc Không gian không bật → không nhắc
+- ✅ E-NT-03 tối Chủ nhật 20:05 giờ VN: một thông báo "Đúc kết tuần", không lặp lại trong tuần
+- ✅ E-NT-03b chưa tới 20:00 Chủ nhật hoặc không phải Chủ nhật → không nhắc
+- ✅ E-NT-04 tắt nhắc đúc kết hoặc đang giờ yên lặng → không có thông báo
+- ✅ E-AD-01 thống kê Admin có khối loop và KHÔNG lộ nội dung bài học hay tiêu đề
+- ✅ E-EX-01 xuất dữ liệu có reflections và nhãn liên kết
+- ✅ thông số: việc lặp hằng ngày không bị hỏi; việc con không bị hỏi trừ khi sinh từ ghi chú
+
+**`loop-spawn.e2e-spec.ts`** — Tạo việc từ ghi chú, ma trận liên kết, tiến độ áp dụng, huy hiệu, ôn nhanh, mẫu "Học một kỹ năng mới" (12/12 đạt)
+
+- ✅ E-SP-01 tạo việc: vào đúng các Không gian của ghi chú, liên kết "Sinh từ" mang đoạn trích
+- ✅ E-SP-01b spaceIds rỗng → Hộp nhận; tiêu đề tự nhập thắng đoạn trích; nguồn là Tài liệu
+- ✅ E-SP-02 sự kiện thiếu giờ bắt đầu → 400; có giờ → tạo được
+- ✅ E-SP-03 nguồn sai loại / ở Thùng rác / thiếu tên
+- ✅ E-SP-04 ma trận loại liên kết, nguyên văn thông báo
+- ✅ E-SP-05 tiến độ áp dụng: việc huỷ không tính, sự kiện đã qua tính là xong
+- ✅ E-SP-06 huy hiệu theo Không gian: pending / lessons / applied; Không gian lạ → 404
+- ✅ E-SP-09 đổi loại một việc đã sinh từ ghi chú → gỡ liên kết không còn hợp lệ, reflectPref về AUTO
+- ✅ E-SP-10 tiêu đề lấy từ đoạn trích theo luật (gạch đầu dòng, [[ ]], tiêu đề markdown)
+- ✅ E-SP-11 cách ly: người khác không tạo việc từ ghi chú của mình
+- ✅ E-ST-01 ôn nhanh: GET /study/due?noteIds= chỉ trả thẻ của ghi chú đó; hiện trong thông tin việc sắp hạn
+- ✅ E-TP-01 mẫu "Học một kỹ năng mới": ghi chú lộ trình, 3 việc sinh từ ghi chú, phụ thuộc nối tiếp, bật nhắc đúc kết
 
 **`notifications.e2e-spec.ts`** — Quét, chống trùng, cài đặt, giờ yên lặng, mở khoá, bản tin, cách ly (16/16 đạt)
 
@@ -316,12 +508,13 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - ✅ giới hạn tần suất: vượt số lần cho phép trên endpoint đăng nhập thì bị 429
 - ✅ có header bảo mật của helmet và không lộ X-Powered-By
 
-**`space-templates.e2e-spec.ts`** — Tạo Không gian từ mẫu (7/7 đạt)
+**`space-templates.e2e-spec.ts`** — Tạo Không gian từ mẫu (8/8 đạt)
 
 - ✅ liệt kê các mẫu với số việc và số ghi chú
 - ✅ tạo từ mẫu "course": Không gian + đủ mục + đúng liên kết phụ thuộc
 - ✅ tạo từ mẫu "project": Không gian + đủ mục + đúng liên kết phụ thuộc
 - ✅ tạo từ mẫu "freelance": Không gian + đủ mục + đúng liên kết phụ thuộc
+- ✅ tạo từ mẫu "skill": Không gian + đủ mục + đúng liên kết phụ thuộc
 - ✅ việc phía sau trong chuỗi mẫu bị chặn, việc đầu chuỗi gợi ý được ngay
 - ✅ đặt tên riêng; tạo nhiều lần không trùng dữ liệu; dữ liệu thuộc đúng người tạo
 - ✅ mẫu không tồn tại → 404; thiếu mã mẫu hoặc tên quá dài → 400; mục Note không có trạng thái

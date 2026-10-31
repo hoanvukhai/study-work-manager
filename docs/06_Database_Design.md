@@ -10,7 +10,7 @@
 ## 1. Tổng quan
 
 - Hệ quản trị: **PostgreSQL 16**, truy cập qua **Prisma ORM 5**; lược đồ thay đổi bằng **migration** có đánh số (`prisma/migrations/`), không dùng `db push`.
-- **12 bảng**, **7 kiểu liệt kê (enum)**. Quy ước: tên bảng/cột `snake_case`, khoá chính UUID, thời gian `TIMESTAMPTZ`.
+- **13 bảng**, **10 kiểu liệt kê (enum)**. Quy ước: tên bảng/cột `snake_case`, khoá chính UUID, thời gian `TIMESTAMPTZ`.
 - Nguyên tắc cốt lõi: **Object** là bảng dùng chung cho 4 loại nội dung (Task, Note, Event, Reference) — xem Decision Log trong doc 04. **Space** không sở hữu Object; quan hệ nhiều–nhiều qua `space_objects`.
 - Dữ liệu của mỗi người dùng luôn gắn với `user_id`; mọi truy vấn ở backend đều lọc theo người dùng hiện tại (kiểm thử bằng test cách ly dữ liệu, xem doc 10).
 
@@ -37,6 +37,9 @@ erDiagram
     users ||--o{ admin_audit_logs : "admin"
     users |o--o{ admin_audit_logs : "target"
     users ||--o{ password_resets : "user"
+    users ||--o{ reflections : "user"
+    objects ||--o{ reflections : "object"
+    objects |o--o{ reflections : "note"
 ```
 
 > Sơ đồ vẽ tay (draw.io) ở `diagrams/06_ERD.drawio` là bản cũ (8 bảng, còn Tag) — cần xuất lại khi chốt báo cáo; sơ đồ Mermaid ở trên là bản đúng với mã nguồn.
@@ -102,6 +105,8 @@ erDiagram
 | `recurrence_spawned` | BOOLEAN |  | `false` |  |
 | `completed_at` | TIMESTAMPTZ | ✓ | — |  |
 | `estimated_minutes` | INTEGER | ✓ | — |  |
+| `reflect_pref` | ENUM `ReflectPref` |  | `AUTO` |  |
+| `board_rank` | DOUBLE PRECISION | ✓ | — |  |
 | `metadata` | JSONB |  | `{}` |  |
 | `archived_at` | TIMESTAMPTZ | ✓ | — |  |
 | `deleted_at` | TIMESTAMPTZ | ✓ | — |  |
@@ -112,6 +117,7 @@ erDiagram
 - Chỉ mục: (user_id, type)
 - Chỉ mục: (user_id, due_date)
 - Chỉ mục: (user_id, start_at)
+- Chỉ mục: (user_id, status, board_rank)
 
 ### 3.4. Bảng `space_objects`
 
@@ -136,6 +142,7 @@ erDiagram
 | `to_object_id` | UUID |  | — | FK → `objects.id` (xoá theo) |
 | `relation_type` | ENUM `RelationType` |  | `RELATES_TO` |  |
 | `auto` | BOOLEAN |  | `false` |  |
+| `label` | VARCHAR(300) | ✓ | — |  |
 | `created_at` | TIMESTAMPTZ |  | NOW() |  |
 
 - Duy nhất: (from_object_id, to_object_id, relation_type)
@@ -229,6 +236,7 @@ Cài đặt thông báo của mỗi người dùng (1 dòng / người).
 | `enable_digest` | BOOLEAN |  | `true` |  |
 | `enable_study` | BOOLEAN |  | `true` |  |
 | `enable_unblocked` | BOOLEAN |  | `true` |  |
+| `enable_reflect` | BOOLEAN |  | `true` |  |
 
 ### 3.11. Bảng `admin_audit_logs`
 
@@ -260,6 +268,25 @@ Chỉ lưu BĂM của token (không lưu token gốc) → lộ CSDL cũng không
 
 - Chỉ mục: (user_id)
 
+### 3.13. Bảng `reflections`
+
+/ Nhật ký đúc kết. Một mục có thể được đúc kết nhiều lần (giữa chừng, khi xong, cuối tuần).
+
+| Cột | Kiểu | Null | Mặc định | Ghi chú |
+|---|---|:-:|---|---|
+| `id` | UUID |  | gen_random_uuid() | Khoá chính |
+| `user_id` | UUID |  | — | FK → `users.id` (xoá theo) |
+| `object_id` | UUID |  | — | FK → `objects.id` (xoá theo) |
+| `note_id` | UUID | ✓ | — | FK → `objects.id` (đặt NULL) |
+| `kind` | ENUM `ReflectionKind` |  | — |  |
+| `source` | ENUM `ReflectionSource` |  | `PROMPT` |  |
+| `content` | TEXT | ✓ | — |  |
+| `created_at` | TIMESTAMPTZ |  | NOW() |  |
+
+- Chỉ mục: (user_id, created_at)
+- Chỉ mục: (object_id)
+- Chỉ mục: (note_id)
+
 ---
 
 ## 4. Kiểu liệt kê (enum)
@@ -272,7 +299,10 @@ Chỉ lưu BĂM của token (không lưu token gốc) → lộ CSDL cũng không
 | `Priority` | `LOW`, `MEDIUM`, `HIGH`, `URGENT` |
 | `ObjectLifecycle` | `ACTIVE`, `ARCHIVED`, `TRASH` |
 | `ReviewGrade` | `AGAIN`, `HARD`, `GOOD`, `EASY` |
-| `RelationType` | `RELATES_TO`, `DEPENDS_ON`, `REFERENCES`, `PARENT_OF` |
+| `RelationType` | `RELATES_TO`, `DEPENDS_ON`, `REFERENCES`, `PARENT_OF`, `SPAWNED_FROM // from = Việc/Sự kiện mới; to = Ghi chú/Tài liệu nguồn ("được tạo từ")`, `LEARNED_FROM // from = Ghi chú chứa bài học; to = Việc/Sự kiện/Tài liệu ("rút ra từ")` |
+| `ReflectPref` | `AUTO`, `ALWAYS`, `NEVER` |
+| `ReflectionKind` | `APPEND_SOURCE`, `APPEND_OTHER`, `NEW_NOTE`, `SKIPPED` |
+| `ReflectionSource` | `PROMPT`, `QUEUE`, `MANUAL`, `REMINDER` |
 
 ---
 
@@ -295,6 +325,9 @@ Prisma không tự sinh `CHECK`, nên các ràng buộc này được viết tay
 | `notification_settings` | `notif_remind_range` | `remind_before_minutes BETWEEN 5 AND 10080` |
 | `notification_settings` | `notif_quiet_range` | `quiet_start_minute BETWEEN 0 AND 1439 AND quiet_end_minute BETWEEN 0 AND 1439` |
 | `objects` | `objects_recurrence_task_event` | `type IN ('TASK', 'EVENT') OR recurrence IS NULL` |
+| `objects` | `objects_reflect_pref_type` | `"reflect_pref" = 'AUTO' OR "type" IN ('TASK', 'EVENT')` |
+| `reflections` | `reflections_content_kind` | `("kind" = 'SKIPPED' AND "content" IS NULL) OR ("kind" <> 'SKIPPED' AND "content" IS NOT NULL AND length(btrim("content")) > 0)` |
+| `reflections` | `reflections_content_len` | `"content" IS NULL OR length("content") <= 10000` |
 
 ## 6. Lịch sử migration
 
@@ -312,6 +345,8 @@ Prisma không tự sinh `CHECK`, nên các ràng buộc này được viết tay
 | 10 | `20261025075243_password_resets` |
 | 11 | `20261025075701_completed_at` |
 | 12 | `20261025080000_calendar_token` |
+| 13 | `20261101000000_loop_core` |
+| 14 | `20261102000000_kanban_rank` |
 
 ---
 

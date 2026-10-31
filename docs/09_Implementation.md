@@ -18,7 +18,7 @@
 | Jest + Supertest | 29 / 6 | Kiểm thử |
 | Thư viện nổi bật | `@nestjs/schedule`, `@nestjs/throttler`, `helmet`, `nodemailer`, `react-markdown`, `bcrypt` | |
 
-Thuật toán **tự cài đặt** (không dùng thư viện): phát hiện vòng phụ thuộc, chấm điểm gợi ý "Hôm nay làm gì?", SM-2, tính lần lặp kế tiếp, bố cục đồ thị lực đẩy–kéo (Fruchterman–Reingold), sinh iCalendar.
+Thuật toán **tự cài đặt** (không dùng thư viện): phát hiện vòng phụ thuộc, chấm điểm gợi ý "Hôm nay làm gì?", SM-2, tính lần lặp kế tiếp, bố cục đồ thị lực đẩy–kéo (Fruchterman–Reingold), sinh iCalendar, và (vòng Tri–Hành) luật "đáng đúc kết" có lý do, chèn/gỡ bài học trong ghi chú, thứ hạng thẻ Kanban bằng số thực, phân tích câu tiếng Việt cho thêm nhanh, chỉ số vòng lặp.
 
 ## 2. Cấu trúc Backend (`backend/src/`)
 
@@ -41,6 +41,8 @@ src/
 ├── calendar/                  # Xuất .ics (ics.ts) bằng token bí mật
 ├── reports/                   # Báo cáo tuần
 ├── account/                   # Xuất dữ liệu cá nhân
+├── loop/                      # VÒNG TRI–HÀNH: reflect-rules.ts (luật đáng đúc kết), lesson.ts (chèn/gỡ bài học), spawn-text.ts,
+│                              #   loop-metrics.ts, excerpt.ts; reflections / spawn / loop-query service; LoopCoreModule dùng chung
 ├── admin/                     # Quản trị: RolesGuard, người dùng, thống kê, thông báo hệ thống, nhật ký
 └── mail/                      # Gửi email (SMTP hoặc ghi log ở chế độ dev)
 ```
@@ -89,6 +91,10 @@ Markdown được hiển thị bằng `react-markdown` **không cho HTML thô** 
 | Lỗi múi giờ | Hiển thị theo giờ địa phương (`lib/datetime.ts`); tính theo ngày ở máy chủ theo giờ Việt Nam; test ở biên 23:30/00:30 |
 | Bản đồ tri thức mượt | Bố cục lực đẩy–kéo tự viết, tính một lần khi dữ liệu đổi, tự căn vừa khung; giới hạn 400 nút |
 | Lịch `.ics` an toàn | Token ngẫu nhiên 64 ký tự (tạo lại được), chỉ đưa tiêu đề, tài khoản bị khoá → 404 |
+| Đúc kết đúng lúc, không gây phiền | Hàm thuần `evaluateReflection` trả `{eligible, reasons[]}` theo 7 lý do cố định (luôn hỏi, sinh từ ghi chú, nối ghi chú, Không gian bật nhắc, việc lớn, có việc con, tập trung lâu) và 2 luật chặn (lặp hằng ngày, việc con); mục đã có bản ghi đúc kết (kể cả "bỏ qua") không bao giờ bị hỏi tự động nữa |
+| Bài học không phá nội dung ghi chú | `appendLesson` chèn vào mục `## Bài học thực hành` (tạo nếu chưa có, chèn trước tiêu đề cấp 1–2 kế tiếp); `removeLessonBlock` gỡ đúng khối theo nội dung, nếu ghi chú đã bị sửa đúng đoạn đó thì từ chối (409) thay vì xoá bừa |
+| Hoàn tác an toàn | Trong 10 phút; mọi bước ghi (ghi chú, liên kết, nhật ký) nằm trong một transaction; thẻ ôn và liên kết `[[ ]]` đồng bộ lại sau khi commit |
+| Kanban giữ thứ tự | Cột sắp theo `board_rank` (số thực): thả giữa A và B lấy trung bình cộng; hai thứ hạng sát nhau hoặc thẻ chưa có thứ hạng thì đánh số lại cả cột; đường kéo thả đi qua `ObjectsService.update` nên giữ trọn hiệu ứng khi xong việc |
 | Đặt lại mật khẩu an toàn | Token ngẫu nhiên, **chỉ lưu băm SHA-256**, hết hạn 30 phút, dùng một lần; phản hồi giống nhau dù email có tồn tại hay không |
 
 ---
