@@ -33,6 +33,7 @@ spec/  >  mã nguồn hiện có  >  docs/ (01–13)  >  report/
 | [06_Mo_Rong.md](06_Mo_Rong.md) | Mở rộng bậc A (nên làm), B (chọn làm), C (hướng phát triển) | Sau khi lõi xong |
 | [07_Kiem_Thu_Va_Danh_Gia.md](07_Kiem_Thu_Va_Danh_Gia.md) | Unit/e2e test, checklist thủ công, kịch bản demo, khảo sát người dùng (SUS) | Test và chuẩn bị bảo vệ |
 | [08_Lo_Trinh_Va_Tai_Lieu.md](08_Lo_Trinh_Va_Tai_Lieu.md) | Lịch theo đợt, điều kiện "xong", sửa docs/báo cáo, rủi ro | Lên kế hoạch |
+| [09_Giao_Dien_The_He_Moi.md](09_Giao_Dien_The_He_Moi.md) | Giao diện mới (5 mục, ＋ Thêm, trang ghi chú, tự lưu) — **thay spec/05 phần điều hướng** | Code frontend |
 
 ## 3. Quy ước mã
 

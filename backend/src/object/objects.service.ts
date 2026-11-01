@@ -12,6 +12,8 @@ import { AttachmentsService } from '../attachments/attachments.service';
 import { AccessService } from '../collab/access.service';
 import { ActivityService } from '../collab/activity.service';
 import { NOTIFICATION_TYPES } from '../notifications/notifications.service';
+import { syncChecklistLine } from '../loop/spawn-text';
+import { parseCards } from '../study/cards';
 import { ObjectLifecycle, ObjectType, TaskStatus, Priority, RelationType, ReflectPref } from '@prisma/client';
 
 /** Giới hạn cứng số mục trả về một lần (chống truy vấn quá nặng). */
@@ -137,6 +139,32 @@ export class ObjectsService {
     if (spaceIds.length > 0) await this.activity.logForObject(userId, created.id, 'OBJECT_CREATED', { title: created.title, type: created.type });
 
     return this.findOne(userId, created.id);
+  }
+
+  /** Sửa dấu tick trong các ghi chú nguồn của một việc (chỉ khi khớp đúng một dòng). */
+  private async syncSourceChecklists(taskId: string, done: boolean) {
+    const links = await this.prisma.objectRelation.findMany({
+      where: { fromObjectId: taskId, relationType: RelationType.SPAWNED_FROM, label: { not: null } },
+      select: { label: true, toObject: { select: { id: true, description: true, type: true } } },
+    });
+    for (const l of links) {
+      if (l.toObject.type !== ObjectType.NOTE) continue;
+      const next = syncChecklistLine(l.toObject.description, l.label, done);
+      if (next !== null) await this.prisma.object.update({ where: { id: l.toObject.id }, data: { description: next } });
+    }
+  }
+
+  /** Thẻ ôn tự thêm/cập nhật khi lưu ghi chú. Việc XOÁ thẻ không tự làm (mất lịch sử ôn) — vẫn qua "Đồng bộ". */
+  private async autoAddCards(userId: string, noteId: string, description: string | null | undefined) {
+    const parsed = parseCards(description);
+    if (parsed.length === 0) return;
+    const existing = await this.prisma.flashcard.findMany({ where: { objectId: noteId, userId }, select: { id: true, front: true, back: true } });
+    const byFront = new Map(existing.map((c) => [c.front, c]));
+    const ops = [
+      ...parsed.filter((p) => !byFront.has(p.front)).map((p) => this.prisma.flashcard.create({ data: { userId, objectId: noteId, front: p.front, back: p.back } })),
+      ...parsed.filter((p) => byFront.has(p.front) && byFront.get(p.front)!.back !== p.back).map((p) => this.prisma.flashcard.update({ where: { id: byFront.get(p.front)!.id }, data: { back: p.back } })),
+    ];
+    if (ops.length) await this.prisma.$transaction(ops);
   }
 
   /** Chỉ Việc và Sự kiện có tuỳ chọn nhắc đúc kết khác AUTO (khớp CHECK objects_reflect_pref_type). */
@@ -373,8 +401,14 @@ export class ObjectsService {
       spawnedId = await this.recurrence.spawnNext(id);
     }
 
-    // Nội dung đổi → đồng bộ liên kết tự động từ [[Tiêu đề]]
+    // A1b: việc sinh từ dòng `- [ ] …` của ghi chú xong/mở lại → tick/bỏ tick đúng dòng đó
+    if (existing.type === ObjectType.TASK && dto.status !== undefined && (dto.status === TaskStatus.DONE) !== (existing.status === TaskStatus.DONE)) {
+      await this.syncSourceChecklists(id, dto.status === TaskStatus.DONE);
+    }
+
+    // Nội dung đổi → đồng bộ liên kết tự động từ [[Tiêu đề]] và thẻ ôn từ dòng `Hỏi :: Đáp`
     if (dto.description !== undefined) {
+      if (existing.type === ObjectType.NOTE) await this.autoAddCards(ownerId, id, dto.description);
       await this.knowledge.syncMentions(ownerId, id, dto.description?.trim() || null);
     }
 

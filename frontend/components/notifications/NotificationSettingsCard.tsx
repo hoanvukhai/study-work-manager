@@ -5,7 +5,7 @@ import { Bell } from 'lucide-react';
 import { useNotificationSettings, useUpdateNotificationSettings } from '@/hooks/useNotifications';
 import { useToast } from '@/components/ui/Toast';
 import type { NotificationSettings } from '@/lib/notifications-api';
-import profileStyles from '@/app/(dashboard)/profile/Profile.module.css';
+import profileStyles from '@/components/settings/Profile.module.css';
 import styles from './Notifications.module.css';
 
 const REMIND_OPTIONS = [

@@ -9,6 +9,7 @@ import { quickAddPreview, type QuickAddParsed } from '@/lib/planning-api';
 import { isoToLocalInput, localInputToIso } from '@/lib/datetime';
 import type { ObjectType, Priority } from '@/lib/objects-api';
 import styles from './Capture.module.css';
+import DateTimeInput from '@/components/ui/DateTimeInput';
 
 export interface CaptureOptions {
   type?: ObjectType;
@@ -203,12 +204,12 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
           {(type === 'TASK' || type === 'EVENT') && (
             <label className={styles.field}>
               <span>{type === 'EVENT' ? 'Bắt đầu' : 'Hạn'}</span>
-              <input
-                type="datetime-local"
+              <DateTimeInput
+                aria-label={type === 'EVENT' ? 'Bắt đầu' : 'Hạn'}
                 value={due}
-                onChange={(e) => {
+                onChange={(v) => {
                   touched.current.due = true;
-                  setDue(e.target.value);
+                  setDue(v);
                 }}
               />
             </label>
@@ -216,7 +217,7 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
           {type === 'EVENT' && (
             <label className={styles.field}>
               <span>Kết thúc</span>
-              <input type="datetime-local" value={endAt} onChange={(e) => setEndAt(e.target.value)} />
+              <DateTimeInput value={endAt} onChange={setEndAt} />
             </label>
           )}
           {type === 'REFERENCE' && (

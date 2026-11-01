@@ -26,9 +26,10 @@ function useDebounced<T>(value: T, ms: number): T {
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 
 /** Kho tri thức: mọi Ghi chú và Tài liệu kèm tình trạng "đang sống" của chúng (bài học, áp dụng, thẻ ôn). */
-export default function LibraryScreen({ embedded = false }: { embedded?: boolean }) {
+export default function LibraryScreen({ embedded = false, lockedSpaceId }: { embedded?: boolean; lockedSpaceId?: string }) {
   const [search, setSearch] = useState('');
-  const [spaceId, setSpaceId] = useState('');
+  const [spaceIdState, setSpaceId] = useState('');
+  const spaceId = lockedSpaceId ?? spaceIdState;
   const [type, setType] = useState<'' | 'NOTE' | 'REFERENCE'>('');
   const [has, setHas] = useState<'' | 'lessons' | 'applied' | 'cards'>('');
   const [sort, setSort] = useState<NonNullable<LibraryParams['sort']>>('updated');
@@ -70,14 +71,14 @@ export default function LibraryScreen({ embedded = false }: { embedded?: boolean
           <Search size={14} color="var(--text-secondary)" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm trong tiêu đề và nội dung…" aria-label="Tìm trong kho tri thức" />
         </label>
-        <select value={spaceId} onChange={(e) => setSpaceId(e.target.value)} aria-label="Lọc theo Không gian">
+        {!lockedSpaceId && <select value={spaceId} onChange={(e) => setSpaceId(e.target.value)} aria-label="Lọc theo Không gian">
           <option value="">Mọi Không gian</option>
           {spaces.map((s) => (
             <option key={s.id} value={s.id}>
               {s.icon} {s.name}
             </option>
           ))}
-        </select>
+        </select>}
         <select value={type} onChange={(e) => setType(e.target.value as typeof type)} aria-label="Lọc theo loại">
           <option value="">Ghi chú + Tài liệu</option>
           <option value="NOTE">Chỉ ghi chú</option>

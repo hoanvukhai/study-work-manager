@@ -63,3 +63,18 @@ export function parseChecklist(description: string | null | undefined): Checklis
 export function excerptKey(text: string): string {
   return (normalizeExcerpt(stripListPrefix(text.trim())) ?? '').toLowerCase();
 }
+
+/**
+ * A1b: đồng bộ dấu tick. Tìm dòng `- [ ] …` khớp đoạn trích `label`; chỉ sửa khi có ĐÚNG MỘT dòng khớp
+ * (không có hoặc nhiều dòng thì bỏ qua). Trả null nếu không có gì để đổi.
+ */
+export function syncChecklistLine(description: string | null | undefined, label: string | null | undefined, done: boolean): string | null {
+  if (!description || !label) return null;
+  const key = excerptKey(label);
+  if (!key) return null;
+  const matches = parseChecklist(description).filter((l) => excerptKey(l.text) === key);
+  if (matches.length !== 1 || matches[0].checked === done) return null;
+  const lines = normalizeNewlines(description).split('\n');
+  lines[matches[0].lineIndex] = lines[matches[0].lineIndex].replace(/\[( |x|X)\]/, done ? '[x]' : '[ ]');
+  return lines.join('\n');
+}

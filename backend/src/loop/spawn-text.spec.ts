@@ -1,4 +1,4 @@
-import { excerptKey, extractTaskTitle, normalizeExcerpt, parseChecklist, truncateAtWord } from './spawn-text';
+import { excerptKey, extractTaskTitle, normalizeExcerpt, parseChecklist, syncChecklistLine, truncateAtWord } from './spawn-text';
 
 describe('extractTaskTitle', () => {
   it('U-SP-01 bỏ gạch đầu dòng và ô tick', () => {

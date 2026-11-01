@@ -19,11 +19,12 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { KanbanSquare, Plus } from 'lucide-react';
 import styles from './Kanban.module.css';
 
-export default function KanbanScreen({ embedded = false }: { embedded?: boolean }) {
+export default function KanbanScreen({ embedded = false, fixedSpaceId }: { embedded?: boolean; fixedSpaceId?: string }) {
   const queryClient = useQueryClient();
   const { addToast } = useToast();
 
-  const [selectedSpaceId, setSelectedSpaceId] = useState<string>('');
+  const [pickedSpaceId, setSelectedSpaceId] = useState<string>('');
+  const selectedSpaceId = fixedSpaceId ?? pickedSpaceId;
   const [showCancelled, setShowCancelled] = useState(false);
   const blockedIds = useBlockedIds();
   const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);

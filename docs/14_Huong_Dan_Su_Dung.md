@@ -5,6 +5,8 @@
 
 ---
 
+> **Giao diện mới (01/11/2026).** Menu rút gọn còn **Hôm nay · Việc · Ghi chú · Ôn tập · Đúc kết** (+ Không gian, Cài đặt). Tên cũ trong tài liệu này chuyển như sau — Tổng quan → **Hôm nay**; Bảng Kanban, Lịch trình, Hộp nhận → **Việc** (tab Danh sách / Bảng / Lịch; mục chưa xếp ở danh sách Không gian "Chưa xếp"); Kho tri thức, Bản đồ tri thức → **Ghi chú** (tab Thẻ / Bản đồ); Học tập → **Ôn tập**; Báo cáo tuần, Nhật ký bài học → **Đúc kết**; Hồ sơ, Kho lưu trữ, Thùng rác → **Cài đặt**. Nút **＋ Thêm** (hoặc phím C) là cách duy nhất để tạo mục; ghi chú mở thành trang riêng và mọi thay đổi **tự lưu**. Chi tiết: [spec/09](../spec/09_Giao_Dien_The_He_Moi.md).
+
 ## 1. Tri Hành là gì, giải thích đơn giản
 
 Hầu hết ứng dụng chỉ làm tốt **một** việc: ghi chú (Notion, Obsidian), quản lý việc (Todoist), hoặc ôn bài (Anki). Hậu quả quen thuộc: việc xong là hết, kinh nghiệm bị bỏ quên; ghi chú thì nằm yên, không ai biến nó thành hành động.

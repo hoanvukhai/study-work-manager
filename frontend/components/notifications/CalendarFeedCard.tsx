@@ -7,7 +7,7 @@ import { apiRequest } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
-import profileStyles from '@/app/(dashboard)/profile/Profile.module.css';
+import profileStyles from '@/components/settings/Profile.module.css';
 import styles from './Notifications.module.css';
 
 interface FeedToken {

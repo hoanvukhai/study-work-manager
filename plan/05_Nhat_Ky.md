@@ -179,3 +179,9 @@
 - **Gemini**: model mặc định `gemini-2.0-flash` đã bị Google ngừng → đổi `gemini-3.5-flash-lite`; thử thật 3 chức năng AI đều chạy (khoá chỉ dùng qua biến môi trường, không lưu file).
 - Sửa giao diện điện thoại trang Không gian; ẩn mục *Bài học thực hành* khỏi trang chia sẻ công khai.
 - **C1 bản 1** xong (xem `progress/GD9_Dot_3_C1.md`): 16 e2e cách ly; tổng 245 e2e + 203 unit + 9 Playwright qua.
+
+## 01/11/2026 — Thiết kế lại giao diện (hướng B)
+
+- Phân tích UX → `design/Phan_Tich_UX_Va_Huong_Thiet_Ke_Lai.md`; bản mẫu HTML; người dùng chọn hướng B.
+- Đã làm: khung 5 mục, ＋ Thêm, trang Việc/Ghi chú/Đúc kết/Ôn tập/Cài đặt (tab), trang ghi chú riêng, Hôm nay gọn, Không gian chia thẻ, khung chi tiết tự lưu, ô ngày giờ kiểu Việt, phông Be Vietnam Pro; backend: tự tick checklist + tự thêm thẻ ôn. Xem `spec/09`.
+- Chưa xoá trang cũ (chờ người dùng test).

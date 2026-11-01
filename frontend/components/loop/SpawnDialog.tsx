@@ -9,6 +9,7 @@ import { extractTaskTitle, normalizeExcerpt } from '@/lib/loop-text';
 import type { Priority } from '@/lib/objects-api';
 import type { ReflectPref } from '@/lib/loop-api';
 import styles from './Loop.module.css';
+import DateTimeInput from '@/components/ui/DateTimeInput';
 
 interface Props {
   sourceId: string;
@@ -118,7 +119,7 @@ export default function SpawnDialog({ sourceId, sourceTitle, sourceType, default
             <>
               <label className={styles.fieldLabel}>
                 Hạn chót
-                <input type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} />
+                <DateTimeInput value={due} onChange={setDue} />
               </label>
               <label className={styles.fieldLabel}>
                 Ước lượng (phút)
@@ -129,11 +130,11 @@ export default function SpawnDialog({ sourceId, sourceTitle, sourceType, default
             <>
               <label className={styles.fieldLabel}>
                 Bắt đầu (bắt buộc)
-                <input type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} />
+                <DateTimeInput value={startAt} onChange={setStartAt} />
               </label>
               <label className={styles.fieldLabel}>
                 Kết thúc
-                <input type="datetime-local" value={endAt} onChange={(e) => setEndAt(e.target.value)} />
+                <DateTimeInput value={endAt} onChange={setEndAt} />
               </label>
             </>
           )}

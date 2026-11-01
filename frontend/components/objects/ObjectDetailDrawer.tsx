@@ -59,6 +59,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/ui/Toast';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Button } from '@/components/ui/Button';
+import DateTimeInput from '@/components/ui/DateTimeInput';
 
 interface Props {
   objectId: string | null;
@@ -159,6 +160,7 @@ export default function ObjectDetailDrawer({
   const [relationSearch, setRelationSearch] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [descMode, setDescMode] = useState<'edit' | 'preview'>('edit');
 
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -183,6 +185,8 @@ export default function ObjectDetailDrawer({
     }
   }, [object]);
 
+  const closeRef = useRef<() => Promise<void>>(async () => undefined);
+
   // Handle ESC key to close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -192,18 +196,26 @@ export default function ObjectDetailDrawer({
         if (showTypeMenu) setShowTypeMenu(false);
         else if (showSpaceMenu) setShowSpaceMenu(false);
         else if (showAddRelation) setShowAddRelation(false);
-        else onClose();
+        else void closeRef.current();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [showTypeMenu, showSpaceMenu, showAddRelation, onClose]);
 
+  // Tự lưu 800ms sau khi ngừng sửa (spec/09: một kiểu lưu duy nhất). Dùng ref để luôn gọi bản handleSave mới nhất.
+  const saveRef = useRef<(silent?: boolean) => Promise<void>>(async () => undefined);
+  useEffect(() => {
+    if (!isDirty || !title.trim() || object?.canEdit === false) return;
+    const t = setTimeout(() => void saveRef.current(true), 800);
+    return () => clearTimeout(t);
+  }, [isDirty, title, description, status, priority, dueDate, startAt, endAt, url, estimated, recurrence, object?.canEdit]);
+
   if (!objectId) return null;
 
-  const handleSave = async () => {
-    if (!object || !title.trim()) return;
-
+  const handleSave = async (silent = false) => {
+    if (!object || !title.trim() || saving) return;
+    setSaving(true);
     try {
       const payload: UpdateObjectPayload = {
         title: title.trim(),
@@ -227,7 +239,7 @@ export default function ObjectDetailDrawer({
 
       const saved = await updateObjectMutation.mutateAsync({ id: object.id, payload });
       setIsDirty(false);
-      toast.success('Đã lưu thay đổi');
+      if (!silent) toast.success('Đã lưu thay đổi');
       if (saved.nextOccurrenceId) toast.info('Đã tạo lần lặp kế tiếp của công việc này');
       if (saved.planningWarnings?.length) {
         const names = saved.planningWarnings.map((w) => `"${w.title}"`).join(', ');
@@ -235,7 +247,21 @@ export default function ObjectDetailDrawer({
       }
     } catch {
       toast.error('Có lỗi xảy ra khi lưu thay đổi');
+    } finally {
+      setSaving(false);
     }
+  };
+
+  saveRef.current = handleSave;
+  closeRef.current = async () => {
+    if (isDirty && title.trim() && object?.canEdit !== false) await handleSave(true);
+    onClose();
+  };
+
+  /** Đóng khung: lưu nốt thay đổi chưa lưu trước khi đóng. */
+  const closeSafely = async () => {
+    if (isDirty && title.trim() && object?.canEdit !== false) await handleSave(true);
+    onClose();
   };
 
   /** Đoạn đang chọn (hoặc dòng chứa con trỏ khi đang soạn) để tạo việc. */
@@ -465,7 +491,7 @@ export default function ObjectDetailDrawer({
 
   return (
     <>
-      <div className={styles.overlay} onClick={onClose} />
+      <div className={styles.overlay} onClick={() => void closeSafely()} />
       <div className={styles.drawer} ref={drawerRef}>
         {/* Banner if TRASH or ARCHIVE */}
         {object?.lifecycle === 'TRASH' && (
@@ -568,7 +594,7 @@ export default function ObjectDetailDrawer({
                 <Trash2 size={18} />
               </button>
             )}
-            <button className={styles.iconBtn} onClick={onClose} title="Đóng (Esc)">
+            <button className={styles.iconBtn} onClick={() => void closeSafely()} title="Đóng (Esc)">
               <X size={18} />
             </button>
           </div>
@@ -693,12 +719,10 @@ export default function ObjectDetailDrawer({
                   </div>
                   <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
                     <label className={styles.propLabel}>Hạn chót</label>
-                    <input
-                      type="datetime-local"
-                      className={styles.propInput}
+                    <DateTimeInput
                       value={dueDate}
-                      onChange={(e) => {
-                        setDueDate(e.target.value);
+                      onChange={(v) => {
+                        setDueDate(v);
                         setIsDirty(true);
                       }}
                     />
@@ -726,24 +750,20 @@ export default function ObjectDetailDrawer({
                 <>
                   <div className={styles.propItem}>
                     <label className={styles.propLabel}>Bắt đầu</label>
-                    <input
-                      type="datetime-local"
-                      className={styles.propInput}
+                    <DateTimeInput
                       value={startAt}
-                      onChange={(e) => {
-                        setStartAt(e.target.value);
+                      onChange={(v) => {
+                        setStartAt(v);
                         setIsDirty(true);
                       }}
                     />
                   </div>
                   <div className={styles.propItem}>
                     <label className={styles.propLabel}>Kết thúc</label>
-                    <input
-                      type="datetime-local"
-                      className={styles.propInput}
+                    <DateTimeInput
                       value={endAt}
-                      onChange={(e) => {
-                        setEndAt(e.target.value);
+                      onChange={(v) => {
+                        setEndAt(v);
                         setIsDirty(true);
                       }}
                     />
@@ -1137,25 +1157,15 @@ export default function ObjectDetailDrawer({
         {/* Drawer Footer */}
         <div className={styles.footer}>
           <div className={styles.footerLeft}>
-            {isDirty ? (
-              <span style={{ color: 'var(--warning)' }}>● Chưa lưu thay đổi</span>
+            {saving || isDirty ? (
+              <span style={{ color: 'var(--text-muted)' }}>Đang lưu…</span>
             ) : (
-              <span style={{ color: 'var(--success)' }}>
-                ● Đã cập nhật
-              </span>
+              <span style={{ color: 'var(--success)' }}>● Đã lưu</span>
             )}
           </div>
           <div className={styles.footerRight}>
-            <Button variant="outline" size="sm" onClick={onClose}>
-              Đóng
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={!isDirty || !title.trim()}
-              onClick={handleSave}
-            >
-              Lưu thay đổi
+            <Button variant="primary" size="sm" onClick={() => void closeSafely()}>
+              Xong
             </Button>
           </div>
         </div>

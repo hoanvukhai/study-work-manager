@@ -6,6 +6,7 @@ import { useSpawnBatch } from '@/hooks/useLoop';
 import { localInputToIso } from '@/lib/datetime';
 import { extractTaskTitle, type ChecklistLine } from '@/lib/loop-text';
 import styles from './Loop.module.css';
+import DateTimeInput from '@/components/ui/DateTimeInput';
 
 interface Props {
   sourceId: string;
@@ -90,7 +91,7 @@ export default function BatchSpawnDialog({ sourceId, sourceTitle, lines, default
         </label>
         <label className={styles.fieldLabel}>
           Hạn chót chung (tuỳ chọn)
-          <input type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} />
+          <DateTimeInput value={due} onChange={setDue} />
         </label>
         {lines.length > 20 && <p className={styles.muted}>Mỗi lần tối đa 20 dòng; các dòng còn lại làm ở lần sau.</p>}
         {error && (

@@ -46,7 +46,7 @@ test('P3 ghi chú đã sinh việc hiện khối Áp dụng 0/1', async ({ page,
   await expect(page.getByText(/0\s*\/\s*1/).first()).toBeVisible();
 });
 
-test('P4 lăng kính Làm / Học trong Không gian', async ({ page, request }) => {
+test('P4 trang Không gian chia thẻ: Tổng quan · Việc · Ghi chú', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const space = await api.post('/spaces', { name: 'Học Docker' });
@@ -54,12 +54,13 @@ test('P4 lăng kính Làm / Học trong Không gian', async ({ page, request }) 
   await api.post('/objects', { type: 'NOTE', title: 'Ghi chú cần học', spaceId: space.id });
   await signIn(page, u);
   await page.goto(`/spaces/${space.id}`);
+  await expect(page.getByRole('region', { name: 'Việc tiếp theo' })).toContainText('Việc cần làm');
+  await expect(page.getByRole('region', { name: 'Ghi chú chính' })).toContainText('Ghi chú cần học');
+  await page.getByRole('tab', { name: 'Việc' }).click();
+  await expect(page).toHaveURL(/tab=tasks/);
   await expect(page.getByText('Việc cần làm').first()).toBeVisible();
-  await expect(page.getByText('Ghi chú cần học').first()).toBeVisible();
-  await page.getByRole('button', { name: /^Làm/ }).first().click();
   await expect(page.getByText('Ghi chú cần học')).toHaveCount(0);
-  await page.getByRole('button', { name: /^Học/ }).first().click();
-  await expect(page.getByText('Việc cần làm')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Ghi chú' }).click();
   await expect(page.getByText('Ghi chú cần học').first()).toBeVisible();
 });
 
@@ -161,7 +162,7 @@ test('P11 ＋ Thêm: gõ câu thường → tự điền hạn, ưu tiên → vi
   const dlg = page.getByRole('dialog');
   await dlg.getByLabel('Nội dung cần thêm').fill('Nộp chương 2 thứ 6 17h !cao ~90p');
   await expect(dlg.getByText(/Tiêu đề sẽ là/)).toBeVisible();
-  await expect(dlg.locator('input[type="datetime-local"]')).not.toHaveValue('');
+  await expect(dlg.getByLabel('Hạn')).toHaveValue(/^\d{2}\/\d{2}\/\d{4} 17:00$/);
   await dlg.getByRole('button', { name: /^Thêm/ }).click();
   await expect(dlg).toBeHidden();
   await expect(page.getByText('Nộp chương 2').first()).toBeVisible();
@@ -213,4 +214,19 @@ test('P14 trang Việc đổi cách xem bằng tab: Danh sách / Bảng / Lịch
   await expect(page.getByRole('region', { name: 'Vòng Tri–Hành tuần này' })).toBeVisible();
   await page.getByRole('tab', { name: 'Nhật ký bài học' }).click();
   await expect(page).toHaveURL(/view=journal/);
+});
+
+test('P15 khung chi tiết tự lưu (không còn nút Lưu thay đổi); ô ngày giờ gõ kiểu dd/mm/yyyy', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const task = await api.post('/objects', { type: 'TASK', title: 'Việc tự lưu' });
+  await signIn(page, u);
+  await page.goto(`/?open=${task.id}`);
+  await expect(page.getByRole('button', { name: 'Lưu thay đổi' })).toHaveCount(0);
+  const due = page.getByRole('textbox', { name: /dd\/mm|Hạn/ }).first();
+  await due.fill('06/11/2026 17:30');
+  await due.blur();
+  await expect(page.getByText('● Đã lưu').first()).toBeVisible({ timeout: 8000 });
+  const saved = await api.get(`/objects/${task.id}`);
+  expect(new Date(saved.dueDate).toISOString()).toBe(new Date(2026, 10, 6, 17, 30).toISOString());
 });
