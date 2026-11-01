@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tri Hành — bản mẫu giao diện mới</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f7f9; --surface:#fff; --surface-2:#f9fafb; --hover:#f2f4f7;
+  --border:#e6e8ec; --border-strong:#d0d5dd;
+  --text:#1d2433; --text-2:#475467; --muted:#8a94a6;
+  --primary:#2563eb; --primary-600:#1d4ed8; --primary-soft:#eef3ff;
+  --success:#15803d; --success-soft:#ecfdf3; --warning:#b45309; --warning-soft:#fff6e5;
+  --danger:#d92d20; --danger-soft:#fef3f2;
+  --t-task:#2563eb; --t-note:#d97706; --t-event:#16a34a; --t-ref:#7c3aed;
+  --apply:#7c3aed; --learn:#059669;
+  --r:10px; --r-sm:7px;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.07);
+  --shadow-lg:0 16px 40px rgba(16,24,40,.18);
+  font-family:'Be Vietnam Pro',Inter,system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#e8ebf0;color:var(--text);font-size:14px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none;cursor:pointer}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.i.sm{width:15px;height:15px}
+
+/* Thanh giới thiệu bản mẫu */
+.proto-bar{height:40px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#101828;color:#d0d5dd;font-size:12.5px}
+.proto-bar b{color:#fff}
+.proto-bar .sp{flex:1}
+.proto-bar button{background:#344054;border:0;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer}
+.proto-bar button:hover{background:#475467}
+
+/* Khung thiết bị */
+.device{height:calc(100vh - 40px);display:grid;grid-template-columns:248px minmax(0,1fr);background:var(--bg);position:relative;overflow:clip}
+.device.mobile{width:390px;height:min(844px,calc(100vh - 64px));margin:12px auto;border-radius:28px;box-shadow:var(--shadow-lg);grid-template-columns:minmax(0,1fr);border:8px solid #101828}
+
+/* Thanh bên */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:14px 12px;gap:4px;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 6px 12px}
+.logo{width:32px;height:32px;border-radius:9px;background:var(--primary);color:#fff;font-weight:700;display:grid;place-items:center;font-size:13px}
+.brand b{display:block;font-size:15px}
+.brand small{color:var(--muted);font-size:11.5px}
+.add-btn{display:flex;align-items:center;gap:8px;width:100%;border:0;background:var(--primary);color:#fff;border-radius:8px;padding:9px 12px;font-weight:600;cursor:pointer;margin-bottom:10px}
+.add-btn:hover{background:var(--primary-600)}
+.add-btn kbd{margin-left:auto;font-size:11px;background:rgba(255,255,255,.18);border-radius:4px;padding:0 6px;font-family:inherit}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--text-2);font-weight:500}
+.nav a:hover{background:var(--hover);color:var(--text)}
+.nav a.on{background:var(--primary-soft);color:var(--primary-600)}
+.count{margin-left:auto;font-size:11.5px;color:var(--muted);font-weight:600}
+.count.hot{background:var(--warning-soft);color:var(--warning);border-radius:999px;padding:0 7px}
+.side-title{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:16px 10px 4px}
+.side-title button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}
+.space-link{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;color:var(--text-2)}
+.space-link:hover{background:var(--hover)}
+.space-link.on{background:var(--hover);color:var(--text);font-weight:600}
+.space-link .shared{margin-left:auto;font-size:11px;color:var(--muted)}
+.side-foot{margin-top:auto;border-top:1px solid var(--border);padding-top:8px}
+
+/* Vùng chính */
+.main{overflow:auto;position:relative;display:flex;flex-direction:column;min-width:0}
+.topbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px 28px;background:rgba(246,247,249,.92);backdrop-filter:blur(6px);border-bottom:1px solid transparent}
+.search{flex:1;max-width:460px;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:var(--muted)}
+.search kbd{margin-left:auto;font-size:11px;border:1px solid var(--border);border-radius:4px;padding:0 5px;font-family:inherit}
+.topbar .sp{flex:1}
+.icon-btn{width:34px;height:34px;border-radius:8px;border:0;background:none;display:grid;place-items:center;color:var(--text-2);cursor:pointer;position:relative}
+.icon-btn:hover{background:var(--hover)}
+.icon-btn .badge{position:absolute;top:4px;right:4px;width:8px;height:8px;background:var(--danger);border-radius:50%}
+.avatar{width:30px;height:30px;border-radius:50%;background:#4f46e5;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+.mobile-title{display:none;font-weight:700;font-size:16px}
+.content{padding:8px 28px 48px;max-width:1180px;width:100%}
+.screen{display:none}
+.screen.on{display:block;animation:fade .15s ease}
+@keyframes fade{from{opacity:.4;transform:translateY(2px)}to{opacity:1;transform:none}}
+
+/* Chữ và tiêu đề */
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:10px 0 18px;flex-wrap:wrap}
+.page-head h1{margin:0;font-size:24px;letter-spacing:-.01em}
+.eyebrow{color:var(--muted);font-size:13px;font-weight:500}
+.head-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.link{color:var(--primary);font-weight:500;font-size:13px;cursor:pointer}
+.link:hover{text-decoration:underline}
+h2{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}
+h3{margin:0 0 6px;font-size:13px;color:var(--text-2);text-transform:uppercase;letter-spacing:.05em}
+.n{font-size:12px;color:var(--muted);font-weight:600}
+
+/* Thành phần */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+.card+.card{margin-top:14px}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:7px 14px;font-weight:600;font-size:13.5px;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+.btn.sm{padding:5px 11px;font-size:12.5px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-600)}
+.btn-ghost{background:var(--surface);border-color:var(--border-strong);color:var(--text-2)}
+.btn-ghost:hover{background:var(--hover)}
+.btn-text{background:none;border:0;color:var(--text-2);padding:6px 8px}
+.btn-text:hover{color:var(--text);background:var(--hover)}
+.btn-success{background:var(--success);color:#fff}
+.seg{display:inline-flex;background:var(--hover);border-radius:8px;padding:3px}
+.seg button{border:0;background:none;padding:5px 12px;border-radius:6px;font-weight:500;color:var(--text-2);cursor:pointer;font-size:13px}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.select{border:1px solid var(--border-strong);border-radius:8px;padding:6px 10px;background:var(--surface);font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;border-radius:999px;padding:2px 9px;background:var(--hover);color:var(--text-2);white-space:nowrap}
+.chip.blue{background:var(--primary-soft);color:var(--primary-600)}
+.chip.warn{background:var(--warning-soft);color:var(--warning)}
+.chip.red{background:var(--danger-soft);color:var(--danger)}
+.chip.green{background:var(--success-soft);color:var(--success)}
+.chip.apply{background:#f4f0ff;color:var(--apply)}
+.chip.learn{background:#ecfdf5;color:var(--learn)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.bar{height:6px;background:var(--hover);border-radius:999px;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:var(--apply);border-radius:999px}
+.bar.blue i{background:var(--primary)}
+
+/* Danh sách việc */
+.tasklist{list-style:none;margin:0;padding:0}
+.task{display:flex;align-items:center;gap:12px;padding:10px 8px;border-radius:8px;cursor:pointer}
+.task:hover{background:var(--hover)}
+.task+.task{border-top:1px solid var(--border)}
+.task:hover+.task{border-top-color:transparent}
+.check{width:20px;height:20px;border-radius:50%;border:2px solid var(--border-strong);background:var(--surface);cursor:pointer;flex-shrink:0;display:grid;place-items:center;padding:0}
+.check:hover{border-color:var(--success);background:var(--success-soft)}
+.check.done{background:var(--success);border-color:var(--success);color:#fff}
+.check.done::after{content:'✓';font-size:12px;font-weight:700}
+.task-main{flex:1;min-width:0}
+.task-title{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task.is-done .task-title{color:var(--muted);text-decoration:line-through}
+.task-meta{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px;margin-top:2px;flex-wrap:wrap}
+.task-side{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--text-2);white-space:nowrap}
+.due-soon{color:var(--warning);font-weight:600}
+.task.blocked{opacity:.7}
+.lock{width:20px;text-align:center}
+.group-title{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.05em;margin:18px 0 6px}
+.group-title:first-child{margin-top:0}
+
+/* Hôm nay */
+.grid-today{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.agenda .slot{display:flex;align-items:center;gap:12px;padding:8px 10px;border-left:3px solid var(--t-event);background:var(--success-soft);border-radius:6px}
+.agenda .time{font-weight:600;font-size:13px;color:var(--t-event);white-space:nowrap}
+.pending{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.big-stat{margin:0 0 4px;font-size:15px}
+.big-stat b{font-size:22px}
+.apply-row{display:flex;align-items:center;gap:10px;padding:7px 4px;border-radius:6px}
+.apply-row:hover{background:var(--hover)}
+.apply-row span:first-child{flex:0 0 46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.frac{font-size:12.5px;color:var(--text-2);font-weight:600;width:32px;text-align:right}
+.week-strip{margin-top:16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--text-2);font-size:13.5px;padding:10px 14px;border:1px dashed var(--border-strong);border-radius:var(--r)}
+.week-strip .link{margin-left:auto}
+
+/* Bảng & lịch */
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.col-head{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:8px}
+.kcard{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;box-shadow:var(--shadow)}
+.kcard:hover{border-color:var(--border-strong)}
+.kcard .meta{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;color:var(--muted)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{background:var(--surface);border:1px solid var(--border);border-radius:8px;min-height:240px;padding:8px}
+.day.today{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.day-h{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase}
+.day-h b{display:block;font-size:18px;color:var(--text)}
+.ev{font-size:12px;border-radius:6px;padding:4px 6px;margin-top:6px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev.task{background:var(--primary-soft);color:var(--primary-600)}
+.ev.event{background:var(--success-soft);color:var(--success)}
+
+/* Ghi chú */
+.notes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.note-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;cursor:pointer;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}
+.note-card:hover{border-color:var(--border-strong)}
+.note-card h4{margin:0;font-size:15px;display:flex;gap:8px;align-items:center}
+.note-card p{margin:0;color:var(--text-2);font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.note-card .foot{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.type-ico{font-size:15px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.filters .chip{cursor:pointer;padding:4px 11px;font-size:12.5px;border:1px solid var(--border)}
+.filters .chip.on{background:var(--text);color:#fff;border-color:var(--text)}
+.map{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);height:460px;position:relative}
+.map svg{width:100%;height:100%}
+.legend{position:absolute;left:12px;bottom:12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:3px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px}
+
+/* Trang ghi chú */
+.crumb{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;margin-top:8px}
+.crumb a:hover{color:var(--text)}
+.note-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start;margin-top:8px}
+.note-title{font-size:28px;font-weight:700;margin:6px 0 2px;letter-spacing:-.01em}
+.saved{font-size:12px;color:var(--success);display:inline-flex;align-items:center;gap:4px}
+.note-body{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:22px 26px;font-size:15px;line-height:1.7;position:relative}
+.note-body h2{font-size:17px;margin:18px 0 6px}
+.note-body h4{margin:12px 0 2px;font-size:14px;color:var(--text-2)}
+.note-body p{margin:6px 0}
+.cl{display:flex;align-items:center;gap:10px;padding:3px 0}
+.cl input{width:16px;height:16px;accent-color:var(--success)}
+.cl .chip{margin-left:auto}
+.qa{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:14px}
+.qa b{color:var(--learn)}
+.lesson{border-left:3px solid var(--learn);padding:4px 0 4px 12px;margin:8px 0}
+.float-spawn{position:absolute;display:none;z-index:4}
+.rail{position:sticky;top:64px;display:flex;flex-direction:column;gap:12px}
+.rail .card{padding:14px 16px}
+.rail .card+.card{margin-top:0}
+.rail h3{display:flex;justify-content:space-between;align-items:center}
+.rail-item{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0}
+.rail-item.done{color:var(--muted)}
+.rail-item .st{width:16px;text-align:center}
+.loop-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;color:var(--apply);margin-bottom:8px}
+
+/* Ôn tập */
+.review-wrap{max-width:620px;margin:0 auto}
+.flash{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:28px;text-align:center;min-height:230px;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.flash .q{font-size:22px;font-weight:600}
+.flash .a{font-size:17px;color:var(--learn);display:none}
+.flash.show .a{display:block}
+.rate{display:none;justify-content:center;gap:10px;margin-top:14px}
+.rate.on{display:flex}
+.stats-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+
+/* Đúc kết */
+.ring{width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--learn) 0 67%,var(--hover) 67% 100%);display:grid;place-items:center;flex-shrink:0}
+.ring>div{width:66px;height:66px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-weight:700;font-size:18px}
+.loop-sum{display:flex;align-items:center;gap:18px}
+.loop-sum ul{margin:0;padding-left:18px;color:var(--text-2)}
+.quote{border-left:3px solid var(--learn);padding:6px 12px;margin:10px 0;background:var(--surface-2);border-radius:0 8px 8px 0}
+.quote .src{font-size:12px;color:var(--muted);margin-bottom:2px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.tabs button{border:0;background:none;padding:9px 14px;font-weight:500;color:var(--text-2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--primary-600);border-bottom-color:var(--primary)}
+.tabpane{display:none}
+.tabpane.on{display:block}
+.mini-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mini-stats div{background:var(--surface-2);border-radius:8px;padding:10px 12px}
+.mini-stats b{display:block;font-size:20px}
+
+/* Không gian */
+.space-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.space-ico-lg{width:52px;height:52px;border-radius:12px;background:#e0f2fe;display:grid;place-items:center;font-size:26px}
+.space-head .grow{flex:1;min-width:220px}
+.avatars{display:flex}
+.avatars span{width:28px;height:28px;border-radius:50%;border:2px solid var(--bg);margin-left:-6px;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
+.avatars span:first-child{margin-left:0}
+.cols-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cols-2 .card+.card{margin-top:0}
+
+/* Cài đặt */
+.settings{display:grid;grid-template-columns:200px 1fr;gap:20px}
+.settings nav a{display:block;padding:8px 12px;border-radius:8px;color:var(--text-2);font-weight:500}
+.settings nav a.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:0}
+.switch{width:36px;height:20px;border-radius:999px;background:var(--primary);position:relative;flex-shrink:0;cursor:pointer}
+.switch::after{content:'';position:absolute;top:2px;left:18px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.switch.off{background:var(--border-strong)}
+.switch.off::after{left:2px}
+
+/* Khung xem nhanh */
+.scrim{position:absolute;inset:0;background:rgba(16,24,40,.28);z-index:20;display:none}
+.scrim.on{display:block}
+.panel{position:absolute;top:0;right:0;bottom:0;width:460px;max-width:100%;background:var(--surface);z-index:21;box-shadow:var(--shadow-lg);transform:translateX(105%);transition:transform .2s ease,visibility 0s .2s;visibility:hidden;display:flex;flex-direction:column}
+.panel.on{transform:none;visibility:visible;transition:transform .2s ease}
+.panel-head{display:flex;align-items:flex-start;gap:12px;padding:18px 18px 10px}
+.panel-head .title{flex:1;font-size:18px;font-weight:600;line-height:1.35}
+.from{margin:0 18px 6px;background:#f6f2ff;border:1px solid #e9ddff;border-radius:8px;padding:10px 12px;font-size:13px}
+.from .why{color:var(--apply);font-weight:600}
+.from em{color:var(--text-2)}
+.panel-body{flex:1;overflow:auto;padding:4px 18px 18px}
+.prop{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:8px;padding:6px 0;font-size:13.5px}
+.prop label{color:var(--muted)}
+.prop .val{padding:4px 8px;border-radius:6px;cursor:pointer}
+.prop .val:hover{background:var(--hover)}
+.more-props{color:var(--muted);font-size:13px;padding:6px 8px;cursor:pointer;border-radius:6px;display:inline-block}
+.more-props:hover{background:var(--hover);color:var(--text)}
+.desc{width:100%;min-height:90px;border:1px solid var(--border);border-radius:8px;padding:10px;resize:vertical;margin-top:10px}
+.fold{border-top:1px solid var(--border);padding:10px 0;font-size:13.5px;display:flex;justify-content:space-between;cursor:pointer;color:var(--text-2)}
+.fold:hover{color:var(--text)}
+.panel-foot{border-top:1px solid var(--border);padding:12px 18px;display:flex;align-items:center;gap:8px}
+.panel-foot .sp{flex:1}
+.segs{display:inline-flex;background:var(--hover);border-radius:8px;padding:3px}
+.segs button{border:0;background:none;padding:3px 10px;border-radius:6px;font-size:12.5px;cursor:pointer;color:var(--text-2)}
+.segs button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow);font-weight:600}
+
+/* Hộp thoại */
+.modal-wrap{position:absolute;inset:0;z-index:30;display:none;align-items:flex-start;justify-content:center;padding-top:12vh;background:rgba(16,24,40,.32)}
+.modal-wrap.on{display:flex}
+.modal{background:var(--surface);border-radius:14px;box-shadow:var(--shadow-lg);width:600px;max-width:calc(100% - 24px)}
+.modal-pad{padding:16px 18px}
+.capture-input{width:100%;border:0;outline:0;font-size:17px;padding:10px 2px}
+.types{display:flex;gap:6px;flex-wrap:wrap}
+.types button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer;color:var(--text-2);display:flex;align-items:center;gap:5px}
+.types button.on{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-600);font-weight:600}
+.parse{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:28px;font-size:12.5px;color:var(--muted)}
+.parse .chip{cursor:pointer;border:1px dashed transparent}
+.parse .chip:hover{border-color:var(--border-strong)}
+.modal-foot{display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);padding:10px 18px;background:var(--surface-2);border-radius:0 0 14px 14px}
+.modal-foot .sp{flex:1}
+.reflect-why{background:var(--warning-soft);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--text-2);margin:8px 0}
+.reflect-text{width:100%;min-height:110px;border:1px solid var(--border-strong);border-radius:8px;padding:10px;resize:vertical}
+.target{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.target label{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
+.target label.on{border-color:var(--learn);background:#ecfdf5}
+
+/* Thông báo nhỏ */
+.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#101828;color:#fff;border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:14px;opacity:0;pointer-events:none;transition:.2s;z-index:40;font-size:13.5px;max-width:calc(100% - 24px)}
+.toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.toast button{background:none;border:0;color:#93c5fd;font-weight:600;cursor:pointer}
+
+/* Điện thoại */
+.bottomnav{display:none}
+.device.mobile .sidebar{display:none}
+.device.mobile .topbar{padding:10px 14px}
+.device.mobile .search{display:none}
+.device.mobile .mobile-title{display:block}
+.device.mobile .content{padding:4px 14px 90px}
+.device.mobile .page-head h1{font-size:21px}
+.device.mobile .grid-today,.device.mobile .note-layout,.device.mobile .cols-2,.device.mobile .settings{grid-template-columns:minmax(0,1fr)}
+.device.mobile .rail{position:static}
+.device.mobile .board{grid-template-columns:minmax(0,1fr)}
+.device.mobile .week{grid-template-columns:repeat(7,72px);overflow:auto}
+.device.mobile .mini-stats{grid-template-columns:repeat(2,1fr)}
+.device.mobile .panel{top:auto;height:88%;width:100%;border-radius:18px 18px 0 0;transform:translateY(105%)}
+.device.mobile .panel.on{transform:none}
+.device.mobile .note-body{padding:16px}
+.device.mobile .head-tools .select,.device.mobile .head-tools .btn-ghost{display:none}
+.device.mobile .bottomnav{display:flex;position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--surface);border-top:1px solid var(--border);z-index:10;align-items:center;justify-content:space-around}
+.bottomnav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);font-weight:500;width:64px}
+.bottomnav a.on{color:var(--primary-600)}
+.bottomnav .plus{width:46px;height:46px;border-radius:14px;background:var(--primary);color:#fff;display:grid;place-items:center;border:0;cursor:pointer;box-shadow:0 6px 16px rgba(37,99,235,.35)}
+.device.mobile .task-side .space-ico{display:none}
+.device.mobile .modal-wrap{padding-top:10%}
+</style>
+</head>
+<body>
+
+<!-- Bộ biểu tượng -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-review" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+</svg>
+
+<div class="proto-bar">
+  <b>Bản mẫu giao diện mới · Tri Hành</b>
+  <span>Dữ liệu giả. Hãy bấm thử: một việc, một ghi chú, nút ＋ Thêm (hoặc phím C), vòng tròn "Xong", bôi đen chữ trong ghi chú.</span>
+  <span class="sp"></span>
+  <button id="toggleDevice">📱 Xem dạng điện thoại</button>
+</div>
+
+<div class="device" id="device">
+  <!-- THANH BÊN -->
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">TH</div><div><b>Tri Hành</b><small>Biết để làm, làm để biết</small></div></div>
+    <button class="add-btn" data-action="capture"><svg class="i"><use href="#i-plus"/></svg>Thêm<kbd>C</kbd></button>
+    <nav class="nav">
+      <a data-nav="today" class="on"><svg class="i"><use href="#i-sun"/></svg>Hôm nay<span class="count">4</span></a>
+      <a data-nav="tasks"><svg class="i"><use href="#i-check"/></svg>Việc</a>
+      <a data-nav="notes"><svg class="i"><use href="#i-note"/></svg>Ghi chú</a>
+      <a data-nav="review"><svg class="i"><use href="#i-review"/></svg>Ôn tập<span class="count">5</span></a>
+      <a data-nav="reflect"><svg class="i"><use href="#i-spark"/></svg>Đúc kết<span class="count hot">1</span></a>
+    </nav>
+    <div class="side-title">Không gian <button title="Tạo Không gian">＋</button></div>
+    <a class="space-link" data-nav="space">🎓 Đồ án tốt nghiệp<span class="shared">👥</span></a>
+    <a class="space-link" data-nav="space">💼 Việc Freelance</a>
+    <a class="space-link" data-nav="space" data-space-main>🐳 Học Docker</a>
+    <div class="side-foot">
+      <nav class="nav"><a data-nav="settings"><svg class="i"><use href="#i-settings"/></svg>Cài đặt</a></nav>
+    </div>
+  </aside>
+
+  <!-- VÙNG CHÍNH -->
+  <main class="main" id="main">
+    <div class="topbar">
+      <span class="mobile-title" id="mobileTitle">Hôm nay</span>
+      <div class="search"><svg class="i sm"><use href="#i-search"/></svg>Tìm việc, ghi chú, Không gian…<kbd>Ctrl K</kbd></div>
+      <span class="sp"></span>
+      <button class="icon-btn" title="Thông báo"><svg class="i"><use href="#i-bell"/></svg><span class="badge"></span></button>
+      <div class="avatar">H</div>
+    </div>
+
+    <div class="content">
+
+      <!-- ① HÔM NAY -->
+      <section class="screen on" data-screen="today">
+        <div class="page-head">
+          <div><div class="eyebrow">Chủ nhật, 01/11</div><h1>Chào Hoàn</h1></div>
+        </div>
+        <div class="grid-today">
+          <div>
+            <div class="card">
+              <div class="card-head"><h2>Việc hôm nay <span class="n">4</span></h2><a class="link" data-nav="tasks">Tất cả việc →</a></div>
+              <ul class="tasklist">
+                <li class="task" data-task="prisma"><button class="check" data-done="prisma" title="Đánh dấu xong"></button>
+                  <div class="task-main"><div class="task-title">Khởi tạo Prisma Schema và nạp dữ liệu mẫu</div>
+                    <div class="task-meta"><span class="chip blue">Đang làm</span>mở khoá 1 việc</div></div>
+                  <div class="task-side"><span class="due-soon">mai 10:04</span><span class="space-ico" title="Đồ án tốt nghiệp">🎓</span></div></li>
+                <li class="task" data-task="compose"><button class="check" data-done="compose" title="Đánh dấu xong"></button>
+                  <div class="task-main"><div class="task-title">Chạy cả hệ thống bằng docker compose</div>
+                    <div class="task-meta"><span class="chip apply">↳ từ «Docker cơ bản»</span>2 thẻ nên ôn trước</div></div>
+                  <div class="task-side">T3 03/11<span class="space-ico" title="Học Docker">🐳</span></div></li>
+                <li class="task" data-task="erd"><button class="check" data-done="erd" title="Đánh dấu xong"></button>
+                  <div class="task-main"><div class="task-title">Vẽ lại ERD</div>
+                    <div class="task-meta"><span class="chip apply">↳ từ «Góp ý của thầy»</span></div></div>
+                  <div class="task-side">T6 06/11<span class="space-ico" title="Đồ án tốt nghiệp">🎓</span></div></li>
+                <li class="task" data-task="migrate"><button class="check" data-done="migrate" title="Đánh dấu xong"></button>
+                  <div class="task-main"><div class="task-title">Chạy migration và seed</div>
+                    <div class="task-meta">45 phút</div></div>
+                  <div class="task-side muted">không hạn<span class="space-ico" title="Đồ án tốt nghiệp">🎓</span></div></li>
+                <li class="task blocked" data-task="module"><span class="lock">🔒</span>
+                  <div class="task-main"><div class="task-title">Viết module Space</div>
+                    <div class="task-meta">chờ «Khởi tạo Prisma Schema…» xong</div></div>
+                  <div class="task-side">T5 05/11<span class="space-ico">🎓</span></div></li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Lịch hôm nay</h2><a class="link" data-nav="tasks" data-goview="cal">Xem lịch tuần →</a></div>
+              <div class="agenda"><div class="slot"><span class="time">14:00–15:00</span><span>Họp GVHD</span><span class="muted small">🎓 Đồ án tốt nghiệp</span></div></div>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <div class="card-head"><h2><span class="dot" style="background:var(--learn)"></span>Chờ đúc kết <span class="n">1</span></h2></div>
+              <div class="pending">
+                <div><div class="task-title">✓ Viết Dockerfile cho backend</div><div class="muted small">xong hôm qua · từ «Docker cơ bản»</div></div>
+                <button class="btn btn-primary sm" data-reflect="dockerfile">Đúc kết</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2><span class="dot" style="background:var(--primary)"></span>Ôn tập</h2></div>
+              <p class="big-stat"><b>5</b> thẻ đến hạn · khoảng 3 phút</p>
+              <p class="muted small" style="margin:0 0 10px">2 thẻ của «Docker cơ bản» nên ôn trước việc hạn T3</p>
+              <button class="btn btn-primary" data-nav="review">Ôn ngay</button>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2><span class="dot" style="background:var(--apply)"></span>Đang áp dụng</h2><a class="link" data-nav="notes">Ghi chú →</a></div>
+              <a class="apply-row" data-nav="note"><span>Docker cơ bản</span><span class="bar"><i style="width:67%"></i></span><span class="frac">2/3</span></a>
+              <a class="apply-row" data-nav="note"><span>Góp ý của thầy (31/10)</span><span class="bar"><i style="width:0%"></i></span><span class="frac">0/1</span></a>
+            </div>
+          </div>
+        </div>
+        <div class="week-strip">Tuần này: <b>2</b> việc xong · <b>2</b> bài học · đúc kết <b>67%</b><a class="link" data-nav="reflect">Xem Đúc kết →</a></div>
+      </section>
+
+      <!-- ② VIỆC -->
+      <section class="screen" data-screen="tasks">
+        <div class="page-head">
+          <h1>Việc</h1>
+          <div class="head-tools">
+            <div class="seg" data-seg="tasks"><button class="on" data-view="list">Danh sách</button><button data-view="board">Bảng</button><button data-view="cal">Lịch</button></div>
+            <select class="select"><option>Mọi Không gian</option><option>🎓 Đồ án tốt nghiệp</option><option>🐳 Học Docker</option></select>
+            <button class="btn btn-ghost">Lọc</button>
+            <button class="btn btn-primary" data-action="capture">＋ Thêm việc</button>
+          </div>
+        </div>
+        <div class="view" data-of="tasks" data-name="list">
+          <div class="card">
+            <div class="group-title">Hôm nay & mai <span class="n">1</span></div>
+            <ul class="tasklist">
+              <li class="task" data-task="prisma"><button class="check" data-done="prisma"></button><div class="task-main"><div class="task-title">Khởi tạo Prisma Schema và nạp dữ liệu mẫu</div></div><div class="task-side"><span class="chip red">Khẩn cấp</span><span class="due-soon">mai 10:04</span>🎓</div></li>
+            </ul>
+            <div class="group-title">Tuần này <span class="n">3</span></div>
+            <ul class="tasklist">
+              <li class="task" data-task="compose"><button class="check" data-done="compose"></button><div class="task-main"><div class="task-title">Chạy cả hệ thống bằng docker compose</div></div><div class="task-side"><span class="chip warn">Cao</span>T3 03/11 🐳</div></li>
+              <li class="task blocked" data-task="module"><span class="lock">🔒</span><div class="task-main"><div class="task-title">Viết module Space</div></div><div class="task-side"><span class="chip warn">Cao</span>T5 05/11 🎓</div></li>
+              <li class="task" data-task="erd"><button class="check" data-done="erd"></button><div class="task-main"><div class="task-title">Vẽ lại ERD</div></div><div class="task-side">T6 06/11 🎓</div></li>
+            </ul>
+            <div class="group-title">Chưa có hạn <span class="n">1</span></div>
+            <ul class="tasklist">
+              <li class="task" data-task="migrate"><button class="check" data-done="migrate"></button><div class="task-main"><div class="task-title">Chạy migration và seed</div></div><div class="task-side">🎓</div></li>
+            </ul>
+            <div class="group-title">Xong gần đây <span class="n">4</span></div>
+            <ul class="tasklist">
+              <li class="task is-done" data-task="dockerfile"><button class="check done"></button><div class="task-main"><div class="task-title">Viết Dockerfile cho backend</div></div><div class="task-side"><span class="chip learn">chờ đúc kết</span>🐳</div></li>
+              <li class="task is-done"><button class="check done"></button><div class="task-main"><div class="task-title">Cài Docker Desktop</div></div><div class="task-side"><span class="chip green">đã đúc kết</span>🐳</div></li>
+            </ul>
+          </div>
+        </div>
+        <div class="view" data-of="tasks" data-name="board" hidden>
+          <div class="board">
+            <div><div class="col-head"><span class="dot" style="background:var(--muted)"></span>Cần làm <span class="n">4</span></div>
+              <div class="kcard" data-task="compose">Chạy cả hệ thống bằng docker compose<div class="meta"><span>🐳 T3 03/11</span><span class="chip warn">Cao</span></div></div>
+              <div class="kcard" data-task="erd">Vẽ lại ERD<div class="meta"><span>🎓 T6 06/11</span></div></div>
+              <div class="kcard" data-task="migrate">Chạy migration và seed<div class="meta"><span>🎓</span></div></div>
+              <div class="kcard" data-task="module">🔒 Viết module Space<div class="meta"><span>🎓 T5 05/11</span><span class="chip warn">Cao</span></div></div></div>
+            <div><div class="col-head"><span class="dot" style="background:var(--primary)"></span>Đang làm <span class="n">1</span></div>
+              <div class="kcard" data-task="prisma">Khởi tạo Prisma Schema và nạp dữ liệu mẫu<div class="meta"><span>🎓 mai 10:04</span><span class="chip red">Khẩn cấp</span></div></div></div>
+            <div><div class="col-head"><span class="dot" style="background:var(--success)"></span>Xong <span class="n">4</span></div>
+              <div class="kcard" data-task="dockerfile">Viết Dockerfile cho backend<div class="meta"><span>🐳</span><span class="chip learn">chờ đúc kết</span></div></div>
+              <div class="kcard">Cài Docker Desktop<div class="meta"><span>🐳</span><span class="chip green">đã đúc kết</span></div></div></div>
+          </div>
+        </div>
+        <div class="view" data-of="tasks" data-name="cal" hidden>
+          <div class="week">
+            <div class="day"><div class="day-h">T2<b>02</b></div><div class="ev task" data-task="prisma">10:04 Khởi tạo Prisma…</div></div>
+            <div class="day"><div class="day-h">T3<b>03</b></div><div class="ev task" data-task="compose">10:04 Chạy docker compose</div></div>
+            <div class="day"><div class="day-h">T4<b>04</b></div></div>
+            <div class="day"><div class="day-h">T5<b>05</b></div><div class="ev task" data-task="module">Viết module Space</div></div>
+            <div class="day"><div class="day-h">T6<b>06</b></div><div class="ev task" data-task="erd">Vẽ lại ERD</div><div class="ev event">17:00 Nộp chương 2</div></div>
+            <div class="day"><div class="day-h">T7<b>07</b></div></div>
+            <div class="day today"><div class="day-h">CN<b>01</b></div><div class="ev event">14:00 Họp GVHD</div></div>
+          </div>
+          <p class="muted small">Gợi ý xếp lịch (đặt việc có ước lượng vào giờ trống) nằm ở nút "Gợi ý lịch" của chế độ này.</p>
+        </div>
+      </section>
+
+      <!-- ③ GHI CHÚ (danh sách) -->
+      <section class="screen" data-screen="notes">
+        <div class="page-head">
+          <h1>Ghi chú</h1>
+          <div class="head-tools">
+            <div class="seg" data-seg="notes"><button class="on" data-view="cards">Thẻ</button><button data-view="map">Bản đồ</button></div>
+            <select class="select"><option>Mọi Không gian</option></select>
+            <button class="btn btn-primary" data-action="capture" data-type="note">＋ Ghi chú</button>
+          </div>
+        </div>
+        <div class="filters"><span class="chip on">Tất cả 5</span><span class="chip">Đang áp dụng 2</span><span class="chip">Có thẻ cần ôn 2</span><span class="chip">Tài liệu 1</span><span class="chip">Chưa xếp 0</span></div>
+        <div class="view" data-of="notes" data-name="cards">
+          <div class="notes-grid">
+            <div class="note-card" data-nav="note"><h4><span class="type-ico">📝</span>Docker cơ bản</h4><p>Docker đóng gói ứng dụng cùng môi trường chạy để chạy giống nhau ở mọi máy. Lộ trình: cài Docker Desktop, viết Dockerfile…</p>
+              <div class="foot"><span class="chip apply">áp dụng 2/3</span><span class="chip learn">1 bài học</span><span class="chip warn">2 thẻ đến hạn</span></div><div class="muted small">🐳 Học Docker · sửa 01/11</div></div>
+            <div class="note-card" data-nav="note"><h4><span class="type-ico">📝</span>Góp ý của thầy (31/10)</h4><p>Vẽ lại ERD cho đúng 13 bảng. Nhấn mạnh vòng lặp Học ⇄ Làm khi bảo vệ.</p>
+              <div class="foot"><span class="chip apply">áp dụng 0/1</span><span class="chip learn">1 bài học</span></div><div class="muted small">🎓 Đồ án tốt nghiệp · sửa 01/11</div></div>
+            <div class="note-card" data-nav="note"><h4><span class="type-ico">📝</span>Ghi chú JWT & bảo mật</h4><p>Ôn nhanh trước khi viết module Auth (xem thêm NestJS & Prisma Documentation).</p>
+              <div class="foot"><span class="chip warn">3 thẻ · 3 đến hạn</span></div><div class="muted small">🎓 Đồ án tốt nghiệp · sửa 01/11</div></div>
+            <div class="note-card"><h4><span class="type-ico">🔗</span>NestJS & Prisma Documentation</h4><p>Tài liệu hướng dẫn tích hợp NestJS với Prisma ORM.</p>
+              <div class="foot"><span class="chip">tài liệu · docs.nestjs.com</span></div><div class="muted small">🎓 Đồ án tốt nghiệp · 💼 Việc Freelance</div></div>
+            <div class="note-card"><h4><span class="type-ico">📝</span>Ghi chú góp ý của thầy Cường</h4><p>Tập trung vào kiến trúc Hybrid Object, chú ý liên kết chéo giữa Note và Task, giao diện tối giản.</p>
+              <div class="foot"></div><div class="muted small">🎓 Đồ án tốt nghiệp · sửa 01/11</div></div>
+          </div>
+        </div>
+        <div class="view" data-of="notes" data-name="map" hidden>
+          <div class="map">
+            <svg viewBox="0 0 900 460">
+              <defs><marker id="arrA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7c3aed"/></marker>
+                <marker id="arrL" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#059669"/></marker></defs>
+              <g stroke-width="2" fill="none">
+                <path d="M300 220 Q 380 120 470 110" stroke="#7c3aed" marker-end="url(#arrA)"/>
+                <path d="M300 220 Q 400 220 490 230" stroke="#7c3aed" marker-end="url(#arrA)"/>
+                <path d="M300 220 Q 380 320 470 340" stroke="#7c3aed" marker-end="url(#arrA)"/>
+                <path d="M470 110 Q 360 150 312 210" stroke="#059669" marker-end="url(#arrL)" stroke-dasharray="0"/>
+                <path d="M640 330 Q 720 260 760 200" stroke="#7c3aed" marker-end="url(#arrA)"/>
+                <path d="M760 400 Q 700 390 652 340" stroke="#059669" marker-end="url(#arrL)"/>
+                <path d="M150 120 L 285 210" stroke="#c0c6d0"/>
+              </g>
+              <g font-size="13" font-family="inherit">
+                <circle cx="300" cy="220" r="14" fill="#d97706"/><text x="300" y="252" text-anchor="middle">Docker cơ bản</text>
+                <circle cx="480" cy="110" r="9" fill="#93b4f5"/><text x="480" y="92" text-anchor="middle">Cài Docker Desktop ✓</text>
+                <circle cx="500" cy="230" r="9" fill="#93b4f5"/><text x="500" y="256" text-anchor="middle">Viết Dockerfile ✓</text>
+                <circle cx="480" cy="342" r="9" fill="#2563eb"/><text x="480" y="368" text-anchor="middle">Chạy docker compose</text>
+                <circle cx="640" cy="330" r="12" fill="#d97706"/><text x="640" y="312" text-anchor="middle">Góp ý của thầy</text>
+                <circle cx="768" cy="196" r="9" fill="#2563eb"/><text x="768" y="178" text-anchor="middle">Vẽ lại ERD</text>
+                <circle cx="768" cy="404" r="9" fill="#16a34a"/><text x="768" y="430" text-anchor="middle">Họp GVHD</text>
+                <circle cx="150" cy="120" r="11" fill="#d97706"/><text x="150" y="100" text-anchor="middle">Ghi chú JWT</text>
+              </g>
+            </svg>
+            <div class="legend"><span><i style="background:#7c3aed"></i>Áp dụng: ghi chú → việc</span><span><i style="background:#059669"></i>Đúc kết: việc → ghi chú</span><span><i style="background:#c0c6d0"></i>Nhắc tới [[ ]]</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ④ TRANG GHI CHÚ -->
+      <section class="screen" data-screen="note">
+        <div class="crumb"><a data-nav="notes">Ghi chú</a> › <a data-nav="space">🐳 Học Docker</a><span style="flex:1"></span><span class="saved">● Đã lưu</span><button class="icon-btn" title="Thêm"><svg class="i"><use href="#i-more"/></svg></button></div>
+        <div class="note-title">Docker cơ bản</div>
+        <div class="note-layout">
+          <article class="note-body" id="noteBody">
+            <p>Docker đóng gói ứng dụng cùng môi trường chạy để chạy giống nhau ở mọi máy.</p>
+            <h2>Lộ trình</h2>
+            <div class="cl"><input type="checkbox" checked disabled>Cài Docker Desktop<span class="chip green" data-task="cai">✓ đã làm</span></div>
+            <div class="cl"><input type="checkbox" checked disabled>Viết Dockerfile cho backend<span class="chip green" data-task="dockerfile">✓ đã làm</span></div>
+            <div class="cl"><input type="checkbox" disabled>Chạy cả hệ thống bằng docker compose<span class="chip blue" data-task="compose">○ hạn T3</span></div>
+            <h2>Ghi nhớ</h2>
+            <div class="qa">Image khác container thế nào? <b>::</b> Image là khuôn chỉ đọc; container là bản đang chạy của image.</div>
+            <h2>Bài học thực hành</h2>
+            <div class="lesson"><h4>30/10 · Từ việc: Cài Docker Desktop</h4>
+              <p>Trên Windows phải bật WSL 2 trước, nếu không Docker Desktop không khởi động.</p>
+              <div class="qa">Docker Desktop trên Windows cần bật gì trước? <b>::</b> WSL 2.</div></div>
+            <p class="muted small" style="margin-top:18px">Mẹo: bôi đen một câu bất kỳ ở trên để biến nó thành việc.</p>
+            <button class="btn btn-primary sm float-spawn" id="floatSpawn">＋ Tạo việc</button>
+          </article>
+          <aside class="rail">
+            <div class="card">
+              <div class="loop-head">VÒNG TRI–HÀNH</div>
+              <h3>Áp dụng <span class="frac">2/3</span></h3>
+              <div class="bar"><i style="width:67%"></i></div>
+              <div style="margin-top:8px">
+                <div class="rail-item done"><span class="st">✓</span>Cài Docker Desktop</div>
+                <div class="rail-item done"><span class="st">✓</span>Viết Dockerfile cho backend</div>
+                <a class="rail-item" data-task="compose"><span class="st">○</span>Chạy cả hệ thống… <span class="muted small">T3</span></a>
+              </div>
+              <button class="btn btn-ghost sm" style="margin-top:8px" data-action="capture" data-from-note="1">＋ Tạo việc</button>
+            </div>
+            <div class="card">
+              <h3>Bài học <span class="n">1</span></h3>
+              <div class="rail-item"><span class="st" style="color:var(--learn)">✦</span>30/10 · từ «Cài Docker Desktop»</div>
+              <div class="muted small">Đang chờ: «Viết Dockerfile cho backend» — <a class="link" data-reflect="dockerfile">đúc kết ngay</a></div>
+            </div>
+            <div class="card">
+              <h3>Thẻ ôn <span class="n">2</span></h3>
+              <div class="muted small" style="margin-bottom:8px">Tự tạo từ các dòng "Hỏi :: Đáp" · 2 thẻ đến hạn</div>
+              <button class="btn btn-primary sm" data-nav="review">Ôn 2 thẻ</button>
+            </div>
+            <div class="card">
+              <h3>Liên quan</h3>
+              <div class="rail-item">↩ Nhắc tới bởi «Ghi chú JWT & bảo mật»</div>
+              <div class="rail-item">📎 Tệp đính kèm: 0 · <a class="link">thêm</a></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ⑤ ÔN TẬP -->
+      <section class="screen" data-screen="review">
+        <div class="page-head"><h1>Ôn tập</h1><div class="head-tools"><span class="chip warn">🔥 Chuỗi 0 ngày</span><span class="chip">Hôm nay 0/5</span></div></div>
+        <div class="review-wrap">
+          <div class="muted small" style="margin-bottom:8px">Thẻ 1/5 · ưu tiên thẻ liên quan tới việc sắp đến hạn</div>
+          <div class="bar blue" style="margin-bottom:14px"><i style="width:20%"></i></div>
+          <div class="flash" id="flash">
+            <div><span class="chip">📝 Ghi chú JWT & bảo mật</span> <span class="chip apply">liên quan việc «Khởi tạo Prisma…» hạn mai</span></div>
+            <div class="q">JWT gồm mấy phần?</div>
+            <div class="a">3 phần: Header · Payload · Signature</div>
+            <div><button class="btn btn-primary" id="showAns">Hiện đáp án <span class="muted" style="color:#c7d7fe">(Space)</span></button></div>
+          </div>
+          <div class="rate" id="rate"><button class="btn btn-ghost">Quên</button><button class="btn btn-ghost">Khó</button><button class="btn btn-success">Nhớ</button></div>
+        </div>
+      </section>
+
+      <!-- ⑥ ĐÚC KẾT -->
+      <section class="screen" data-screen="reflect">
+        <div class="page-head"><h1>Đúc kết</h1><div class="head-tools"><button class="btn btn-ghost sm">‹</button><span class="small">26/10 – 01/11 (tuần này)</span><button class="btn btn-ghost sm">›</button></div></div>
+        <div class="tabs" data-tabs="reflect"><button class="on" data-tab="week">Tuần này</button><button data-tab="journal">Nhật ký bài học</button></div>
+        <div class="tabpane on" data-pane="week">
+          <div class="card">
+            <div class="loop-sum"><div class="ring"><div>67%</div></div>
+              <div><h2 style="margin-bottom:4px">Vòng Tri–Hành tuần này</h2><ul>
+                <li>Đúc kết <b>2/3</b> việc đáng rút kinh nghiệm (1 đang chờ)</li>
+                <li><b>2</b> bài học vào <b>2</b> ghi chú · nhiều hơn tuần trước 2</li>
+                <li><b>4</b> việc tạo từ ghi chú · <b>2</b> đã xong</li></ul></div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Chờ đúc kết <span class="n">1</span></h2></div>
+            <div class="pending"><div><div class="task-title">✓ Viết Dockerfile cho backend</div><div class="muted small">xong hôm qua · sinh từ «Docker cơ bản»</div></div>
+              <div><button class="btn btn-text sm">Bỏ qua</button><button class="btn btn-primary sm" data-reflect="dockerfile">Đúc kết</button></div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Bài học tuần này <span class="n">2</span></h2></div>
+            <div class="quote"><div class="src">31/10 · từ sự kiện «Họp GVHD» → <a class="link" data-nav="note">Góp ý của thầy</a></div>Thầy muốn thấy số liệu thật thay vì lời hứa: nên có khảo sát người dùng.</div>
+            <div class="quote"><div class="src">30/10 · từ việc «Cài Docker Desktop» → <a class="link" data-nav="note">Docker cơ bản</a></div>Trên Windows phải bật WSL 2 trước, nếu không Docker Desktop không khởi động.</div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Số liệu tuần</h2></div>
+            <div class="mini-stats"><div><b>2</b><span class="muted small">việc xong</span></div><div><b>0</b><span class="muted small">lượt ôn</span></div><div><b>0′</b><span class="muted small">tập trung</span></div><div><b>0/7</b><span class="muted small">ngày có học</span></div></div>
+          </div>
+        </div>
+        <div class="tabpane" data-pane="journal">
+          <div class="filters"><span class="chip on">30 ngày</span><span class="chip">Mọi Không gian</span><span class="chip">↓ Xuất Markdown</span></div>
+          <div class="card"><div class="group-title">31/10/2026</div><div class="quote"><div class="src">từ sự kiện «Họp GVHD» → Góp ý của thầy</div>Thầy muốn thấy số liệu thật thay vì lời hứa: nên có khảo sát người dùng.</div>
+            <div class="group-title">30/10/2026</div><div class="quote"><div class="src">từ việc «Cài Docker Desktop» → Docker cơ bản</div>Trên Windows phải bật WSL 2 trước…</div>
+            <p class="muted small">Nhật ký giữ nguyên văn lúc rút ra; bạn có thể chỉnh lại bài học ngay trong ghi chú.</p></div>
+        </div>
+      </section>
+
+      <!-- ⑦ KHÔNG GIAN -->
+      <section class="screen" data-screen="space">
+        <div class="page-head" style="margin-bottom:10px">
+          <div class="space-head">
+            <div class="space-ico-lg">🐳</div>
+            <div class="grow"><h1>Học Docker</h1><div class="muted small">Mục tiêu: chạy được cả hệ thống đồ án bằng docker compose</div>
+              <div style="display:flex;align-items:center;gap:10px;margin-top:6px;max-width:360px"><span class="bar blue"><i style="width:67%"></i></span><span class="small">2/3 việc · 67%</span></div></div>
+            <div class="avatars"><span style="background:#4f46e5">H</span><span style="background:#0ea5e9">B</span></div>
+            <button class="btn btn-ghost sm">👥 Chia sẻ</button><button class="icon-btn"><svg class="i"><use href="#i-more"/></svg></button>
+          </div>
+        </div>
+        <div class="tabs" data-tabs="space"><button class="on" data-tab="overview">Tổng quan</button><button data-tab="tasks">Việc 3</button><button data-tab="notes">Ghi chú 1</button><button data-tab="activity">Hoạt động</button></div>
+        <div class="tabpane on" data-pane="overview">
+          <div class="cols-2">
+            <div class="card"><div class="card-head"><h2>Việc tiếp theo</h2></div>
+              <ul class="tasklist"><li class="task" data-task="compose"><button class="check" data-done="compose"></button><div class="task-main"><div class="task-title">Chạy cả hệ thống bằng docker compose</div></div><div class="task-side">T3 03/11</div></li></ul>
+              <button class="btn btn-text sm" data-action="capture">＋ Thêm việc vào Không gian này</button></div>
+            <div class="card"><div class="card-head"><h2>Ghi chú chính</h2></div>
+              <a class="apply-row" data-nav="note"><span>📝 Docker cơ bản</span><span class="bar"><i style="width:67%"></i></span><span class="frac">2/3</span></a>
+              <div class="muted small" style="margin-top:6px">1 bài học · 2 thẻ đến hạn</div></div>
+            <div class="card"><div class="card-head"><h2>Bài học gần đây</h2></div>
+              <div class="quote" style="margin:0"><div class="src">30/10 · từ «Cài Docker Desktop»</div>Trên Windows phải bật WSL 2 trước…</div></div>
+            <div class="card"><div class="card-head"><h2>Hoạt động</h2></div>
+              <div class="small">Bình đã thêm «Viết Dockerfile cho backend» · 2 ngày trước</div><div class="small muted">Hoàn chuyển «Cài Docker Desktop» sang Xong · 3 ngày trước</div></div>
+          </div>
+        </div>
+        <div class="tabpane" data-pane="tasks"><div class="card muted">Dùng lại đúng trang <b>Việc</b> (Danh sách / Bảng / Lịch), lọc sẵn theo Không gian này.</div></div>
+        <div class="tabpane" data-pane="notes"><div class="card muted">Dùng lại đúng trang <b>Ghi chú</b> (Thẻ / Bản đồ), lọc sẵn theo Không gian này.</div></div>
+        <div class="tabpane" data-pane="activity"><div class="card muted">Nhật ký hoạt động của nhóm (chỉ có khi Không gian đã mời thành viên).</div></div>
+      </section>
+
+      <!-- ⑧ CÀI ĐẶT -->
+      <section class="screen" data-screen="settings">
+        <div class="page-head"><h1>Cài đặt</h1></div>
+        <div class="settings">
+          <nav><a>Tài khoản</a><a class="on">Thông báo</a><a>Kết nối</a><a>Dữ liệu</a><a>Bảo mật</a></nav>
+          <div class="card">
+            <div class="row"><div><b>Nhắc trước hạn chót</b><div class="muted small">Áp dụng cho việc có hạn và sự kiện</div></div><select class="select"><option>1 ngày</option></select></div>
+            <div class="row"><div><b>Nhắc đúc kết</b><div class="muted small">Hỏi "Bạn rút ra gì?" khi xong việc lớn, sau buổi học/họp, tối Chủ nhật</div></div><span class="switch"></span></div>
+            <div class="row"><div><b>Đến lúc ôn tập</b></div><span class="switch"></span></div>
+            <div class="row"><div><b>Bản tin buổi sáng</b><div class="muted small">07:00 · trong ứng dụng, qua email nếu bật</div></div><span class="switch"></span></div>
+            <div class="row"><div><b>Giờ yên lặng</b><div class="muted small">23:00 – 07:00</div></div><span class="switch off"></span></div>
+            <p class="muted small" style="margin:10px 0 0">Kho lưu trữ, Thùng rác, Xuất dữ liệu và Nhập Markdown nằm ở thẻ <b>Dữ liệu</b>; lịch Google và thông báo đẩy ở <b>Kết nối</b>.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- KHUNG XEM NHANH -->
+  <div class="scrim" id="scrim"></div>
+  <aside class="panel" id="panel" aria-label="Chi tiết việc"></aside>
+
+  <!-- ＋ THÊM -->
+  <div class="modal-wrap" id="capture">
+    <div class="modal">
+      <div class="modal-pad">
+        <div class="types" id="types"><button class="on" data-t="task">✓ Việc</button><button data-t="note">📝 Ghi chú</button><button data-t="event">📅 Sự kiện</button><button data-t="ref">🔗 Tài liệu</button></div>
+        <input class="capture-input" id="capIn" placeholder="Gõ như nói: Nộp chương 2 thứ 6 17h đồ án" autocomplete="off">
+        <div class="parse" id="parse"><span>Hiểu là:</span><span class="chip">📁 Chưa xếp ▾</span></div>
+        <div id="capFrom"></div>
+      </div>
+      <div class="modal-foot"><span class="muted small">＋ Mô tả, ước lượng, lặp lại…</span><span class="sp"></span><button class="btn btn-text sm" data-close="capture">Huỷ</button><button class="btn btn-primary sm" id="capOk">Thêm ↵</button></div>
+    </div>
+  </div>
+
+  <!-- ĐÚC KẾT NHANH -->
+  <div class="modal-wrap" id="reflectDlg">
+    <div class="modal">
+      <div class="modal-pad">
+        <h2 style="font-size:17px">Đúc kết nhanh</h2>
+        <p style="margin:6px 0 0" id="rfDone">✅ Đã xong: <b>Viết Dockerfile cho backend</b></p>
+        <div class="reflect-why"><b>Vì sao hỏi:</b> <span id="rfWhy">Sinh ra từ ghi chú «Docker cơ bản»</span></div>
+        <label class="small" style="font-weight:600">Bạn rút ra được gì?</label>
+        <textarea class="reflect-text" id="rfText" placeholder="Điều gì hiệu quả, điều gì bất ngờ, lần sau làm khác thế nào… Viết «Hỏi :: Đáp» để thành thẻ ôn."></textarea>
+        <div class="target" id="rfTarget"><label class="on"><input type="radio" name="tg" checked>📝 <span id="rfSrc">Docker cơ bản</span> (ghi chú gốc)</label><label><input type="radio" name="tg">Ghi chú khác…</label><label><input type="radio" name="tg">Ghi chú mới</label></div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-text sm" data-close="reflectDlg">Bỏ qua</button><button class="btn btn-text sm" data-close="reflectDlg">Để sau</button><span class="sp"></span><button class="btn btn-primary sm" id="rfSave">Lưu bài học <span style="opacity:.7">Ctrl+↵</span></button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Hoàn tác</button></div>
+
+  <!-- THANH DƯỚI (ĐIỆN THOẠI) -->
+  <nav class="bottomnav">
+    <a data-nav="today" class="on"><svg class="i"><use href="#i-sun"/></svg>Hôm nay</a>
+    <a data-nav="tasks"><svg class="i"><use href="#i-check"/></svg>Việc</a>
+    <button class="plus" data-action="capture" aria-label="Thêm"><svg class="i"><use href="#i-plus"/></svg></button>
+    <a data-nav="notes"><svg class="i"><use href="#i-note"/></svg>Ghi chú</a>
+    <a data-nav="reflect"><svg class="i"><use href="#i-spark"/></svg>Đúc kết</a>
+  </nav>
+</div>
+
+<script>
+const TASKS = {
+  prisma:{title:'Khởi tạo Prisma Schema và nạp dữ liệu mẫu',status:1,due:'T2 02/11 · 10:04',hint:'mai',est:'3 giờ',prio:'Khẩn cấp',space:'🎓 Đồ án tốt nghiệp',from:null,cards:0,deps:[],unlocks:'Viết module Space'},
+  compose:{title:'Chạy cả hệ thống bằng docker compose',status:0,due:'T3 03/11 · 10:04',hint:'còn 2 ngày',est:'1 giờ 30 phút',prio:'Cao',space:'🐳 Học Docker',from:{note:'Docker cơ bản',ex:'Chạy cả hệ thống bằng docker compose'},cards:2,deps:[['Viết Dockerfile cho backend',true]]},
+  erd:{title:'Vẽ lại ERD',status:0,due:'T6 06/11 · 10:04',hint:'còn 5 ngày',est:'1 giờ 30 phút',prio:'Trung bình',space:'🎓 Đồ án tốt nghiệp',from:{note:'Góp ý của thầy (31/10)',ex:'Vẽ lại ERD cho đúng 13 bảng'},cards:0,deps:[]},
+  migrate:{title:'Chạy migration và seed',status:0,due:'Chưa có hạn',hint:'',est:'45 phút',prio:'Trung bình',space:'🎓 Đồ án tốt nghiệp',from:null,cards:0,deps:[]},
+  module:{title:'Viết module Space',status:0,due:'T5 05/11 · 10:04',hint:'còn 4 ngày',est:'—',prio:'Cao',space:'🎓 Đồ án tốt nghiệp',from:null,cards:0,deps:[['Khởi tạo Prisma Schema và nạp dữ liệu mẫu',false]]},
+  dockerfile:{title:'Viết Dockerfile cho backend',status:2,due:'Đã xong hôm qua',hint:'',est:'1 giờ',prio:'Cao',space:'🐳 Học Docker',from:{note:'Docker cơ bản',ex:'Viết Dockerfile cho backend'},cards:0,deps:[]},
+  cai:{title:'Cài Docker Desktop',status:2,due:'Đã xong 30/10',hint:'',est:'30 phút',prio:'Trung bình',space:'🐳 Học Docker',from:{note:'Docker cơ bản',ex:'Cài Docker Desktop'},cards:0,deps:[]},
+};
+const STATUS = ['Cần làm','Đang làm','Xong'];
+const TITLES = {today:'Hôm nay',tasks:'Việc',notes:'Ghi chú',note:'Ghi chú',review:'Ôn tập',reflect:'Đúc kết',space:'Học Docker',settings:'Cài đặt'};
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const device = $('#device');
+
+function go(name){
+  $$('.screen').forEach(s => s.classList.toggle('on', s.dataset.screen === name));
+  const navKey = name === 'note' ? 'notes' : name;
+  $$('.nav a, .bottomnav a').forEach(a => a.classList.toggle('on', a.dataset.nav === navKey));
+  $$('.space-link').forEach(a => a.classList.toggle('on', name === 'space' && a.hasAttribute('data-space-main')));
+  $('#mobileTitle').textContent = TITLES[name] || '';
+  $('#main').scrollTop = 0;
+  closePanel();
+}
+function setView(group, view){
+  $$(`[data-seg="${group}"] button`).forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  $$(`.view[data-of="${group}"]`).forEach(v => v.hidden = v.dataset.name !== view);
+}
+
+function openTask(id){
+  const t = TASKS[id]; if(!t) return;
+  const from = t.from ? `<div class="from"><div><span class="why">↳ Từ ghi chú «${t.from.note}»</span>: <em>"${t.from.ex}"</em></div>${t.cards?`<div style="margin-top:8px"><button class="btn btn-primary sm" data-nav="review">Ôn nhanh ${t.cards} thẻ trước khi làm</button></div>`:''}</div>` : '';
+  const deps = t.deps.map(([n,ok]) => `<div class="fold"><span>${ok?'✓':'⏳'} Chờ việc: «${n}»</span><span class="muted">${ok?'đã xong':'chưa xong'}</span></div>`).join('');
+  const unlocks = t.unlocks ? `<div class="fold"><span>🔓 Xong việc này sẽ mở khoá «${t.unlocks}»</span></div>` : '';
+  $('#panel').innerHTML = `
+    <div class="panel-head"><button class="check ${t.status===2?'done':''}" data-done="${id}" title="Đánh dấu xong"></button>
+      <div class="title">${t.title}</div>
+      <button class="icon-btn" title="Thêm"><svg class="i"><use href="#i-more"/></svg></button>
+      <button class="icon-btn" data-close="panel" title="Đóng"><svg class="i"><use href="#i-x"/></svg></button></div>
+    ${from}
+    <div class="panel-body">
+      <div class="prop"><label>Trạng thái</label><div><span class="segs">${STATUS.map((s,i)=>`<button class="${i===t.status?'on':''}" data-st="${i}">${s}</button>`).join('')}</span></div></div>
+      <div class="prop"><label>Hạn</label><div class="val">${t.due} ${t.hint?`<span class="muted small">· ${t.hint}</span>`:''}</div></div>
+      <div class="prop"><label>Ước lượng</label><div class="val">${t.est}</div></div>
+      <div class="prop"><label>Ưu tiên</label><div class="val">${t.prio}</div></div>
+      <div class="prop"><label>Không gian</label><div class="val">${t.space}</div></div>
+      <span class="more-props">＋ Thuộc tính: lặp lại · người được giao · nhắc đúc kết</span>
+      <textarea class="desc" placeholder="Ghi chép khi làm… (gõ [[ để nhắc tới ghi chú khác)"></textarea>
+      <div style="margin-top:10px">${deps}${unlocks}
+        <div class="fold"><span>▸ Việc con</span><span class="muted">0</span></div>
+        <div class="fold"><span>▸ Tệp đính kèm</span><span class="muted">0</span></div>
+        <div class="fold"><span>▸ Bình luận</span><span class="muted">0</span></div></div>
+    </div>
+    <div class="panel-foot"><span class="saved">● Đã lưu</span><span class="sp"></span>
+      ${t.status===2?'':`<button class="btn btn-ghost sm" onclick="toast('Bắt đầu 25 phút tập trung cho «${t.title}»')"><svg class="i sm"><use href="#i-play"/></svg>Tập trung 25′</button>
+      <button class="btn btn-primary sm" data-done="${id}">✓ Xong & đúc kết</button>`}</div>`;
+  $('#panel').classList.add('on'); $('#scrim').classList.add('on');
+}
+function closePanel(){ $('#panel').classList.remove('on'); $('#scrim').classList.remove('on'); }
+
+function markDone(id){
+  const t = TASKS[id]; if(!t || t.status === 2) return;
+  t.status = 2;
+  $$(`[data-done="${id}"]`).forEach(b => { if(b.classList.contains('check')) b.classList.add('done'); });
+  $$(`.task[data-task="${id}"]`).forEach(li => li.classList.add('is-done'));
+  closePanel();
+  if (t.from || id === 'prisma' || id === 'compose') openReflect(id);
+  else toast(`Đã xong «${t.title}»`);
+}
+function openReflect(id){
+  const t = TASKS[id];
+  $('#rfDone').innerHTML = `✅ Đã xong: <b>${t.title}</b>`;
+  $('#rfWhy').textContent = t.from ? `Sinh ra từ ghi chú «${t.from.note}»` : `Việc lớn (ước lượng ${t.est})`;
+  $('#rfSrc').textContent = t.from ? t.from.note : 'Bài học: ' + t.title;
+  $('#rfText').value = '';
+  $('#reflectDlg').classList.add('on');
+  setTimeout(() => $('#rfText').focus(), 50);
+}
+function saveReflect(){
+  const target = $('#rfSrc').textContent;
+  $('#reflectDlg').classList.remove('on');
+  toast(`Đã ghi bài học vào «${target}» · +1 thẻ ôn nếu có "Hỏi :: Đáp"`, true);
+}
+
+let toastTimer;
+function toast(msg, undo){
+  $('#toastMsg').textContent = msg;
+  $('#toastUndo').style.display = undo ? '' : 'none';
+  $('#toast').classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 4200);
+}
+
+/* ＋ Thêm: phân tích câu thường thành các chip chỉnh được */
+let capType = 'task';
+function openCapture(type, prefill, fromNote){
+  capType = type || 'task';
+  $$('#types button').forEach(b => b.classList.toggle('on', b.dataset.t === capType));
+  $('#capIn').value = prefill || '';
+  $('#capFrom').innerHTML = fromNote ? `<div class="chip apply" style="margin-top:6px">↳ Tạo từ ghi chú «Docker cơ bản» — giữ liên kết và đoạn trích</div>` : '';
+  parse();
+  $('#capture').classList.add('on');
+  $('#capIn').focus();
+}
+function parse(){
+  const v = $('#capIn').value.toLowerCase();
+  const chips = ['<span>Hiểu là:</span>'];
+  const days = {'thứ 2':'T2 02/11','thứ 3':'T3 03/11','thứ 4':'T4 04/11','thứ 5':'T5 05/11','thứ 6':'T6 06/11','thứ 7':'T7 07/11','chủ nhật':'CN 08/11','mai':'T2 02/11','hôm nay':'CN 01/11'};
+  let date = null; for (const k in days) if (v.includes(k)) { date = days[k]; }
+  const tm = v.match(/(\d{1,2})\s*(h|giờ)(\d{2})?/);
+  if (date || tm) chips.push(`<span class="chip blue">📅 ${date || 'CN 01/11'}${tm ? ' · ' + tm[1].padStart(2,'0') + ':' + (tm[3]||'00') : ''} ▾</span>`);
+  const sp = v.includes('đồ án') ? '🎓 Đồ án tốt nghiệp' : v.includes('docker') ? '🐳 Học Docker' : v.includes('freelance') ? '💼 Việc Freelance' : '📁 Chưa xếp';
+  chips.push(`<span class="chip ${sp.startsWith('📁')?'':'green'}">${sp} ▾</span>`);
+  if (/gấp|!cao|quan trọng|khẩn/.test(v)) chips.push('<span class="chip red">! Ưu tiên cao ▾</span>');
+  const est = v.match(/(\d+)\s*(p|phút)\b/); if (est) chips.push(`<span class="chip">⏱ ${est[1]} phút ▾</span>`);
+  if (capType === 'task' && v.trim()) chips.push('<span class="muted">· bấm chip để chỉnh</span>');
+  $('#parse').innerHTML = chips.join('');
+}
+function closeCapture(){ $('#capture').classList.remove('on'); }
+
+/* Bôi đen trong ghi chú → nút Tạo việc nổi */
+const body = $('#noteBody'), fs = $('#floatSpawn');
+body.addEventListener('mouseup', () => {
+  setTimeout(() => {
+    const sel = window.getSelection(); const txt = sel ? sel.toString().trim() : '';
+    if (!txt || !body.contains(sel.anchorNode)) { fs.style.display = 'none'; return; }
+    const r = sel.getRangeAt(0).getBoundingClientRect(), b = body.getBoundingClientRect();
+    fs.style.left = Math.max(8, r.left - b.left) + 'px'; fs.style.top = (r.bottom - b.top + 6) + 'px';
+    fs.style.display = 'inline-flex'; fs.dataset.text = txt;
+  }, 10);
+});
+fs.addEventListener('mousedown', e => e.preventDefault());
+fs.addEventListener('click', () => { fs.style.display = 'none'; openCapture('task', fs.dataset.text, true); });
+
+/* Sự kiện chung */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-done],[data-reflect],[data-close],[data-action],[data-nav],[data-task],[data-view],[data-tab],[data-st],#types button,#showAns,#capOk,#rfSave,#toastUndo,#scrim,.target label');
+  if (!el) return;
+  if (el.id === 'scrim') return closePanel();
+  if (el.id === 'showAns') { $('#flash').classList.add('show'); el.parentElement.style.display = 'none'; $('#rate').classList.add('on'); return; }
+  if (el.id === 'capOk') { const t = $('#capIn').value.trim(); closeCapture(); toast(t ? `Đã thêm «${t}»` : 'Chưa nhập gì'); return; }
+  if (el.id === 'rfSave') return saveReflect();
+  if (el.id === 'toastUndo') { $('#toast').classList.remove('on'); toast('Đã hoàn tác'); return; }
+  if (el.matches('.target label')) { $$('.target label').forEach(l => l.classList.toggle('on', l === el)); return; }
+  if (el.matches('#types button')) { capType = el.dataset.t; $$('#types button').forEach(b => b.classList.toggle('on', b === el)); parse(); return; }
+  if (el.dataset.done) { e.stopPropagation(); return markDone(el.dataset.done); }
+  if (el.dataset.reflect) { e.stopPropagation(); return openReflect(el.dataset.reflect); }
+  if (el.dataset.close) { const id = el.dataset.close; if (id === 'panel') closePanel(); else $('#' + id).classList.remove('on'); return; }
+  if (el.dataset.action === 'capture') return openCapture(el.dataset.type || 'task', '', !!el.dataset.fromNote);
+  if (el.dataset.st !== undefined) { $$('.segs button', el.parentElement.parentElement).forEach(b => b.classList.toggle('on', b === el)); if (el.dataset.st === '2') { const id = $('#panel .check').dataset.done; markDone(id); } return; }
+  if (el.dataset.view) { const g = el.closest('[data-seg]').dataset.seg; return setView(g, el.dataset.view); }
+  if (el.dataset.tab) { const g = el.closest('[data-tabs]'); $$('button', g).forEach(b => b.classList.toggle('on', b === el)); const sc = g.parentElement; $$('.tabpane', sc).forEach(p => p.classList.toggle('on', p.dataset.pane === el.dataset.tab)); return; }
+  if (el.dataset.nav) { go(el.dataset.nav); if (el.dataset.goview) setView('tasks', el.dataset.goview); return; }
+  if (el.dataset.task) return openTask(el.dataset.task);
+});
+$('#capIn').addEventListener('input', parse);
+$('#capIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#capOk').click(); });
+$('#rfText').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) saveReflect(); });
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (e.key === 'Escape') { closeCapture(); $('#reflectDlg').classList.remove('on'); closePanel(); }
+  if (!typing && (e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); openCapture('task'); }
+  if (!typing && e.key === ' ' && $('[data-screen="review"]').classList.contains('on')) { e.preventDefault(); $('#showAns').click(); }
+});
+$('#toggleDevice').addEventListener('click', () => {
+  device.classList.toggle('mobile');
+  $('#toggleDevice').textContent = device.classList.contains('mobile') ? '🖥 Xem dạng máy tính' : '📱 Xem dạng điện thoại';
+});
+if (window.innerWidth < 700) { device.classList.add('mobile'); $('#toggleDevice').textContent = '🖥 Xem dạng máy tính'; }
+</script>
+</body>
+</html>
