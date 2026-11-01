@@ -87,8 +87,8 @@
 }
 
 .createBtn {
-  background-color: var(--primary-blue);
-  color: #ffffff;
+  background-color: var(--primary-fill);
+  color: var(--on-primary-fill);
   padding: 7px 14px;
   border-radius: var(--radius-md);
   font-size: 13.5px;
@@ -101,7 +101,7 @@
 }
 
 .createBtn:hover {
-  background-color: var(--primary-blue-hover);
+  background-color: var(--primary-fill-hover);
 }
 
 .userBtn {

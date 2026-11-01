@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { Calendar } from 'lucide-react';
 import styles from './DateTimeInput.module.css';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -113,7 +114,7 @@ export default function DateTimeInput({ value, onChange, dateOnly = false, class
           else el.focus();
         }}
       >
-        📅
+        <Calendar size={15} />
       </button>
       <input
         ref={native}

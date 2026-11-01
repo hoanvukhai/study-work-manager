@@ -18,7 +18,7 @@ export function LoopBadgeChips({ badge }: { badge?: { pending?: true; lessons?: 
   return (
     <>
       {badge.pending && <span className={`${styles.chip} ${styles.chipPending}`}>Chờ đúc kết</span>}
-      {badge.lessons ? <span className={`${styles.chip} ${styles.chipLessons}`}>📚 {badge.lessons} bài học</span> : null}
+      {badge.lessons ? <span className={`${styles.chip} ${styles.chipLessons}`}>{badge.lessons} bài học</span> : null}
       {badge.applied ? (
         <span className={`${styles.chip} ${styles.chipApplied}`}>
           → {badge.applied.done}/{badge.applied.total} đã áp dụng

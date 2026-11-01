@@ -6,7 +6,7 @@ import { getSharedSpace, SharedSpaceView } from '@/lib/extras-api';
 import MarkdownView from '@/components/knowledge/MarkdownView';
 import { APP_NAME } from '@/lib/brand';
 
-const ICON = { TASK: '✅', NOTE: '📝', EVENT: '📅', REFERENCE: '🔗' } as const;
+const ICON = { TASK: '✓', NOTE: '≡', EVENT: '◷', REFERENCE: '↗' } as const;
 const STATUS: Record<string, string> = { TODO: 'Cần làm', IN_PROGRESS: 'Đang làm', DONE: 'Xong', CANCELLED: 'Đã huỷ' };
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : '');
 
@@ -37,7 +37,7 @@ export default function SharedSpacePage() {
       <h1 style={{ margin: '6px 0' }}>
         {data.space.icon} {data.space.name}
       </h1>
-      {data.space.goal && <p style={{ margin: '0 0 4px', color: 'var(--text-secondary)' }}>🎯 {data.space.goal}</p>}
+      {data.space.goal && <p style={{ margin: '0 0 4px', color: 'var(--text-secondary)' }}>{data.space.goal}</p>}
       {data.space.dueDate && <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>Hạn: {fmt(data.space.dueDate)}</p>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 20 }}>
         {data.objects.length === 0 && <p>Chưa có mục nào.</p>}

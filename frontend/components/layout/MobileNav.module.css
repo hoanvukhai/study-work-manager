@@ -43,12 +43,12 @@
   height: 46px;
   border-radius: 14px;
   border: 0;
-  background: var(--primary-blue);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+  box-shadow: none;
   flex-shrink: 0;
 }
 

@@ -56,7 +56,7 @@ export default function LoopReportCard({ report }: { report: WeeklyReport }) {
             <span>Chưa có việc nào cần đúc kết tuần này</span>
           )}
           <span>
-            📚 <strong>{l.lessonsWritten}</strong> bài học → <strong>{l.notesEnriched}</strong> ghi chú · <Delta value={report.vsPreviousWeek.lessonsWritten ?? 0} unit="bài học" />
+            <strong>{l.lessonsWritten}</strong> bài học → <strong>{l.notesEnriched}</strong> ghi chú · <Delta value={report.vsPreviousWeek.lessonsWritten ?? 0} unit="bài học" />
           </span>
           <span>
             → <strong>{l.spawnedCreated}</strong> việc tạo từ ghi chú · <strong>{l.spawnedDone}</strong> đã xong

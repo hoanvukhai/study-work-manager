@@ -7,16 +7,20 @@
   --surface-active: #e8eaed;
   --border-subtle: #dadce0;
   --border-strong: #bdc1c6;
-  --border-focus: #1a73e8;
+  --border-focus: #0b57d0;
 
   --text-primary: #202124;
   --text-secondary: #5f6368;
   --text-muted: #80868b;
   --text-inverse: #ffffff;
 
-  --primary-blue: #1a73e8;
-  --primary-blue-hover: #1557b0;
+  --primary-blue: #0b57d0;
+  --primary-blue-hover: #0842a0;
   --primary-blue-subtle: #e8f0fe;
+  /* Nút chính kiểu tonal (Gmail): nền xanh nhạt, chữ xanh đậm */
+  --primary-fill: #d3e3fd;
+  --primary-fill-hover: #c2d7f8;
+  --on-primary-fill: #041e49;
   --danger: #d93025;
   --danger-hover: #b3261e;
   --danger-subtle: #fce8e6;
@@ -24,10 +28,10 @@
   --success-subtle: #e6f4ea;
   --warning: #f29900;
   --warning-subtle: #fef7e0;
-  --loop-apply: #7c3aed;
-  --loop-apply-subtle: #ede9fe;
-  --loop-learn: #059669;
-  --loop-learn-subtle: #d1fae5;
+  --loop-apply: #0b57d0;
+  --loop-apply-subtle: #e8f0fe;
+  --loop-learn: #137333;
+  --loop-learn-subtle: #e6f4ea;
 
   /* Semantic Object Badges */
   --tag-task-bg: #e8f0fe;
@@ -51,7 +55,7 @@
   --radius-full: 9999px;
 
   /* Shadows */
-  --shadow-sm: 0 1px 2px 0 rgba(60, 64, 67, 0.1), 0 1px 3px 1px rgba(60, 64, 67, 0.05);
+  --shadow-sm: none;
   --shadow-md: 0 2px 6px 2px rgba(60, 64, 67, 0.15);
   --shadow-lg: 0 4px 16px rgba(60, 64, 67, 0.2);
 }
@@ -74,6 +78,9 @@
   --primary-blue: #8ab4f8;
   --primary-blue-hover: #aecbfa;
   --primary-blue-subtle: #1c355e;
+  --primary-fill: #0842a0;
+  --primary-fill-hover: #0b57d0;
+  --on-primary-fill: #d3e3fd;
   --danger: #f28b82;
   --danger-hover: #f6aea9;
   --danger-subtle: #441b19;
@@ -98,7 +105,7 @@
   --tag-urgent-bg: #441b19;
   --tag-urgent-text: #f28b82;
 
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.2);
+  --shadow-sm: none;
   --shadow-md: 0 2px 6px 2px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.5);
 }
@@ -115,7 +122,7 @@ html, body {
 }
 
 body {
-  font-family: var(--font-sans), 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sans), 'Noto Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: var(--canvas-bg);
   color: var(--text-primary);
   line-height: 1.5;
@@ -195,7 +202,7 @@ button {
 .content-container {
   flex: 1;
   padding: 24px 32px;
-  max-width: 1400px;
+  max-width: 1600px;
   width: 100%;
   margin: 0 auto;
 }
@@ -224,11 +231,11 @@ button {
   text-decoration: none;
 }
 .btn-primary {
-  background: var(--primary-blue);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
 }
 .btn-primary:hover:not(:disabled) {
-  background: var(--primary-blue-hover);
+  background: var(--primary-fill-hover);
 }
 .btn-primary:disabled {
   opacity: 0.55;

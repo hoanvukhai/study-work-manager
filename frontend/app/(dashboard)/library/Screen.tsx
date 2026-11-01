@@ -109,11 +109,11 @@ export default function LibraryScreen({ embedded = false, lockedSpaceId }: { emb
             {data.items.map((it) => (
               <button key={it.id} type="button" className={styles.libraryCard} onClick={() => (it.type === 'NOTE' ? router.push(`/notes/${it.id}`) : setOpenId(it.id))}>
                 <div className={styles.libraryTitle}>
-                  {it.type === 'NOTE' ? '📝' : '🔗'} {it.title}
+                  {it.type === 'NOTE' ? '' : ''} {it.title}
                 </div>
                 <p className={styles.libraryExcerpt}>{it.excerpt || <em>(chưa có nội dung)</em>}</p>
                 <div className={styles.libraryChips}>
-                  {it.lessons > 0 && <span className={`${styles.chip} ${styles.chipLessons}`}>📚 {it.lessons} bài học</span>}
+                  {it.lessons > 0 && <span className={`${styles.chip} ${styles.chipLessons}`}>{it.lessons} bài học</span>}
                   {it.applied.total > 0 && (
                     <span className={`${styles.chip} ${styles.chipApplied}`}>
                       → {it.applied.done}/{it.applied.total} đã áp dụng
@@ -121,7 +121,7 @@ export default function LibraryScreen({ embedded = false, lockedSpaceId }: { emb
                   )}
                   {it.cards.total > 0 && (
                     <span className={`${styles.chip} ${it.cards.due > 0 ? styles.chipPending : styles.chipSkipped}`}>
-                      🗂 {it.cards.total} thẻ{it.cards.due > 0 ? ` · ${it.cards.due} cần ôn` : ''}
+                      {it.cards.total} thẻ{it.cards.due > 0 ? ` · ${it.cards.due} cần ôn` : ''}
                     </span>
                   )}
                 </div>

@@ -114,7 +114,7 @@ function SpaceInner() {
             {space.dueDate && <span className={styles.muted}>· hạn {formatDue(space.dueDate, false)}</span>}
             {shared && (
               <span className={styles.shared} title={isOwner ? 'Đã mời thành viên' : `Không gian chung của ${space.ownerName ?? 'người khác'}`}>
-                👥 Chung{isOwner ? '' : ` · ${ROLE_LABEL[space.role ?? 'VIEWER']} · của ${space.ownerName ?? '—'}`}
+                Chung{isOwner ? '' : ` · ${ROLE_LABEL[space.role ?? 'VIEWER']} · của ${space.ownerName ?? '—'}`}
               </span>
             )}
           </div>
@@ -158,7 +158,7 @@ function SpaceInner() {
             ) : (
               notes.items.map((n) => (
                 <Link key={n.id} href={`/notes/${n.id}`} className={styles.row}>
-                  <span>📝 {n.title}</span>
+                  <span>{n.title}</span>
                   <span className={styles.muted}>
                     {n.applied.total > 0 ? `${n.applied.done}/${n.applied.total} · ` : ''}
                     {n.lessons} bài học

@@ -142,8 +142,8 @@
 }
 
 .typeTabBtnActive {
-  background: var(--primary-blue);
-  color: #ffffff;
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
   font-weight: 600;
 }
 

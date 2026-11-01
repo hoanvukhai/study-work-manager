@@ -80,7 +80,7 @@ export default function AttachmentsSection({ objectId, readOnly = false }: { obj
           {files.map((f) => (
             <li key={f.id} className={styles.spawnItem}>
               <span className={styles.spawnIcon} aria-hidden="true">
-                {f.mime.startsWith('image/') ? '🖼' : '📄'}
+                {f.mime.startsWith('image/') ? '' : ''}
               </span>
               <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={f.fileName}>
                 {f.fileName}

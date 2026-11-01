@@ -44,7 +44,7 @@ export default function TodayPlan({ onSelect }: Props) {
       {isError && <div className={styles.empty}>Không tải được gợi ý. Thử tải lại trang.</div>}
 
       {data && data.suggestions.length === 0 && (
-        <div className={styles.empty}>Không còn việc nào cần làm. Bạn có thể nghỉ ngơi 🎉</div>
+        <div className={styles.empty}>Không còn việc nào cần làm. Bạn có thể nghỉ ngơi </div>
       )}
 
       {data && data.suggestions.length > 0 && (

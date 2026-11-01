@@ -17,7 +17,7 @@ export default function InvitesCard() {
   if (data.length === 0) return null;
   return (
     <section className={styles.invitesCard} aria-label="Lời mời tham gia">
-      <h3 className={styles.sectionTitle}>👥 Lời mời cùng làm ({data.length})</h3>
+      <h3 className={styles.sectionTitle}>Lời mời cùng làm ({data.length})</h3>
       {data.map((i) => (
         <div className={styles.row} key={i.id}>
           <span style={{ flex: 1, minWidth: 0, fontSize: 13.5 }}>
@@ -54,7 +54,7 @@ export function AssignedToMeCard({ onOpen }: { onOpen: (id: string) => void }) {
   if (open.length === 0) return null;
   return (
     <section className={styles.invitesCard} aria-label="Việc được giao cho tôi">
-      <h3 className={styles.sectionTitle}>📌 Việc được giao cho tôi ({open.length})</h3>
+      <h3 className={styles.sectionTitle}>Việc được giao cho tôi ({open.length})</h3>
       {open.slice(0, 5).map((o) => (
         <div className={styles.row} key={o.id}>
           <button type="button" className={styles.linkBtn} style={{ textAlign: 'left', flex: 1, fontSize: 13.5 }} onClick={() => onOpen(o.id)}>

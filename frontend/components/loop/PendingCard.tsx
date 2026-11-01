@@ -17,7 +17,7 @@ export default function PendingCard({ onOpenObject }: { onOpenObject?: (id: stri
   return (
     <section className={styles.pendingCard} aria-label="Chờ đúc kết">
       <div className={styles.pendingHead}>
-        <h3 className={styles.pendingTitle}>🎓 Chờ đúc kết ({data.total})</h3>
+        <h3 className={styles.pendingTitle}>Chờ đúc kết ({data.total})</h3>
         <Link href="/reports#duc-ket" className={styles.linkBtn}>
           Xem tất cả →
         </Link>

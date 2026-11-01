@@ -91,10 +91,10 @@ export default function QuickAddBar() {
           ) : (
             <span style={{ fontSize: 13, color: 'var(--danger)' }}>Hãy gõ tên việc (ngoài ngày, giờ, ưu tiên…)</span>
           )}
-          {r?.date && <span style={chip}>📅 {r.date}{r.time ? ` ${r.time}` : ' (cuối ngày)'}</span>}
-          {!r?.date && r?.time && <span style={chip}>🕒 {r.time}</span>}
-          {r?.priority && <span style={chip}>❗ {r.priority}</span>}
-          {r?.space && <span style={chip}>📁 {r.space}</span>}
+          {r?.date && <span style={chip}>{r.date}{r.time ? ` ${r.time}` : ' (cuối ngày)'}</span>}
+          {!r?.date && r?.time && <span style={chip}>{r.time}</span>}
+          {r?.priority && <span style={chip}>{r.priority}</span>}
+          {r?.space && <span style={chip}>{r.space}</span>}
           {r?.estimate && <span style={chip}>⏱ {r.estimate}</span>}
         </div>
       )}

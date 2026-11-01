@@ -101,7 +101,7 @@ test('P7 lời mời hiện ở Tổng quan → chấp nhận → vào Không gi
   await card.getByRole('button', { name: 'Chấp nhận' }).click();
   await expect(page).toHaveURL(new RegExp(`/spaces/${space.id}`));
   await expect(page.getByText('Viết chương 3').first()).toBeVisible();
-  await expect(page.getByText(/👥 Chung/)).toBeVisible();
+  await expect(page.getByText(/^Chung/)).toBeVisible();
 });
 
 test('P8 bình luận trong mục của Không gian chung; chủ thấy bình luận', async ({ page, request }) => {

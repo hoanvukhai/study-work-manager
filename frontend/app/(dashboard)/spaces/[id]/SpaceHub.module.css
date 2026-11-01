@@ -172,8 +172,8 @@
 
 .primary {
   border: 0;
-  background: var(--primary-blue);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
   font-weight: 600;
   padding: 7px 14px;
   border-radius: 8px;

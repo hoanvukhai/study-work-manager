@@ -193,7 +193,7 @@ export default function ReflectDialog({ state, onClose }: { state: ReflectDialog
     >
       <div className={styles.dialogBody} onKeyDown={onKeyDown}>
         <p className={styles.doneLine}>
-          {state.type === 'TASK' ? '✅ Đã xong' : state.type === 'EVENT' ? '📅 Sự kiện' : '🔗 Tài liệu'}: <strong>{state.title}</strong>
+          {state.type === 'TASK' ? 'Đã xong' : state.type === 'EVENT' ? 'Sự kiện' : 'Tài liệu'}: <strong>{state.title}</strong>
         </p>
         {reasonLine && (
           <p className={styles.why}>
@@ -258,9 +258,9 @@ export default function ReflectDialog({ state, onClose }: { state: ReflectDialog
                 <div className={styles.noteSearch}>
                   {other && (
                     <div className={styles.picked}>
-                      📝 {other.title}
+                      {other.title}
                       <button type="button" onClick={() => setOther(null)} aria-label="Bỏ chọn ghi chú">
-                        ✕
+                        
                       </button>
                     </div>
                   )}
@@ -282,7 +282,7 @@ export default function ReflectDialog({ state, onClose }: { state: ReflectDialog
                               setQuery('');
                             }}
                           >
-                            📝 {n.title}
+                            {n.title}
                           </button>
                         </li>
                       ))}

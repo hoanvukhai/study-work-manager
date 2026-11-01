@@ -116,8 +116,8 @@
 
 .submit {
   border: 0;
-  background: var(--primary-blue);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
   font-weight: 600;
   font-size: 13.5px;
   padding: 7px 16px;

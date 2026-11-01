@@ -148,7 +148,7 @@ export default function Pomodoro() {
           <option value="">— Không chọn —</option>
           {targets.map((o) => (
             <option key={o.id} value={o.id}>
-              {o.type === 'TASK' ? '✅' : '📝'} {o.title}
+              {o.type === 'TASK' ? '' : ''} {o.title}
             </option>
           ))}
         </select>

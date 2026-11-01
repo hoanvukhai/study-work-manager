@@ -6,7 +6,7 @@ import { usePendingReflections } from '@/hooks/useLoop';
 import { useReflection } from './ReflectionProvider';
 import styles from './Loop.module.css';
 
-const ICON = { TASK: '✅', NOTE: '📝', EVENT: '📅', REFERENCE: '🔗' } as const;
+const ICON = { TASK: '✓', NOTE: '≡', EVENT: '◷', REFERENCE: '↗' } as const;
 
 function whenText(iso: string | null): string {
   if (!iso) return '';

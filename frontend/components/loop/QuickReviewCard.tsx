@@ -12,7 +12,7 @@ export default function QuickReviewCard({ noteIds, dueCards, firstNoteTitle }: {
     <>
       <div className={styles.quickReview}>
         <span>
-          📚 Ôn nhanh <strong>{dueCards} thẻ</strong> từ «{firstNoteTitle}» trước khi làm
+          Ôn nhanh <strong>{dueCards} thẻ</strong> từ «{firstNoteTitle}» trước khi làm
         </span>
         <Button size="sm" onClick={() => setOpen(true)}>
           Ôn ngay

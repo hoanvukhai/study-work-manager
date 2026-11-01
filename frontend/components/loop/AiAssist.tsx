@@ -50,7 +50,7 @@ export function AiLessonButton({ objectId, current, onDraft }: { objectId: strin
       title={st.remainingToday > 0 ? `Còn ${st.remainingToday} lượt AI hôm nay` : 'Hết lượt AI hôm nay'}
       onClick={() => confirmFirstUse(st.provider) && draft.mutate()}
     >
-      ✨ Gợi ý
+      Gợi ý
     </Button>
   );
 }
@@ -93,7 +93,7 @@ export function AiCardsSuggest({ noteId, dirty }: { noteId: string; dirty: boole
   return (
     <div style={{ marginTop: 8 }}>
       <Button size="sm" variant="outline" loading={ask.isPending} disabled={dirty || st.remainingToday <= 0} onClick={() => confirmFirstUse(st.provider) && ask.mutate()}>
-        ✨ Đề xuất thẻ ôn
+        Đề xuất thẻ ôn
       </Button>
       {dirty && <span className={styles.muted}> Hãy lưu thay đổi trước.</span>}
       {cards && (
@@ -152,7 +152,7 @@ export function AiWeeklySummary({ offset }: { offset: number }) {
       <div className={styles.sectionHead}>
         <h4 className={styles.sectionTitle}>Tóm tắt tuần bằng AI</h4>
         <Button size="sm" variant="outline" loading={ask.isPending} disabled={st.remainingToday <= 0} onClick={() => confirmFirstUse(st.provider) && ask.mutate()}>
-          ✨ Tóm tắt
+          Tóm tắt
         </Button>
       </div>
       {text ? <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{text}</p> : <p className={styles.emptyHint}>Chỉ số liệu của tuần được gửi đi, không gửi nội dung bài học hay tiêu đề.</p>}

@@ -6,19 +6,19 @@ import type { AppNotification } from '@/lib/notifications-api';
 import styles from './Notifications.module.css';
 
 const ICON: Record<string, string> = {
-  DEADLINE_SOON: '⏰',
-  OVERDUE: '🔥',
-  EVENT_SOON: '📅',
-  DAILY_DIGEST: '☀️',
-  STUDY_DUE: '📚',
-  UNBLOCKED: '🔓',
-  REFLECT_EVENT: '💡',
-  REFLECT_WEEKLY: '🎓',
-  INVITED: '👥',
-  ASSIGNED: '📌',
-  COMMENTED: '💬',
+  DEADLINE_SOON: '',
+  OVERDUE: '',
+  EVENT_SOON: '',
+  DAILY_DIGEST: '',
+  STUDY_DUE: '',
+  UNBLOCKED: '',
+  REFLECT_EVENT: '',
+  REFLECT_WEEKLY: '',
+  INVITED: '',
+  ASSIGNED: '',
+  COMMENTED: '',
   MENTIONED: '@',
-  SYSTEM: '📢',
+  SYSTEM: '',
 };
 
 export function timeAgo(iso: string): string {
@@ -43,7 +43,7 @@ export default function NotificationItem({ notification: n, onOpen, onDelete }: 
         onClick={() => onOpen(n)}
         style={{ display: 'flex', gap: 10, flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', padding: 0 }}
       >
-        <span className={styles.icon}>{ICON[n.type] ?? '🔔'}</span>
+        <span className={styles.icon} aria-hidden>{ICON[n.type] ? ICON[n.type] : '•'}</span>
         <span className={styles.itemBody}>
           <div className={styles.itemTitle}>{n.title}</div>
           <div className={styles.itemMsg}>{n.message}</div>

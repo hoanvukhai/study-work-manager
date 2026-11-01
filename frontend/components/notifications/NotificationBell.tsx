@@ -91,7 +91,7 @@ export default function NotificationBell() {
             )}
           </div>
           <div className={styles.dropList}>
-            {data && data.items.length === 0 && <div className={styles.empty}>Chưa có thông báo nào 🎉</div>}
+            {data && data.items.length === 0 && <div className={styles.empty}>Chưa có thông báo nào </div>}
             {data?.items.map((n) => (
               <NotificationItem key={n.id} notification={n} onOpen={handleOpen} onDelete={(x) => del.mutate(x.id)} />
             ))}

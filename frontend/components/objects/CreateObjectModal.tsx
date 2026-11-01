@@ -542,7 +542,7 @@ export default function CreateObjectModal({
               disabled={createObjectMutation.isPending}
               className="btn-primary"
             >
-              {createObjectMutation.isPending ? 'Đang tạo...' : `✨ Tạo ${getTypeName()}`}
+              {createObjectMutation.isPending ? 'Đang tạo...' : `Tạo ${getTypeName()}`}
             </button>
           </div>
         </form>

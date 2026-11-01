@@ -15,6 +15,8 @@ import {
   RefreshCw,
   Sparkles,
   Settings as SettingsIcon,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { useSpaces, useDeleteSpace, useUpdateSpace } from '@/hooks/useSpaces';
 import { useLayout } from '@/lib/layout-context';
@@ -39,7 +41,8 @@ const NAV = [
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { sidebarOpen, setSidebarOpen } = useLayout();
+  const { sidebarOpen, setSidebarOpen, collapsed, toggleCollapsed, isDesktop } = useLayout();
+  const slim = collapsed && isDesktop;
   const toast = useToast();
 
   const { data: spaces = [], isLoading } = useSpaces();
@@ -140,7 +143,7 @@ export default function Sidebar() {
         />
       )}
 
-      <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ''}`}>
+      <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ''} ${slim ? styles.slim : ''}`}>
         {/* Brand */}
         <div className={styles.brand}>
           <Link href="/" className={styles.brandLink}>
@@ -267,8 +270,10 @@ export default function Sidebar() {
 
         {/* Footer */}
         <div className={styles.footer}>
-          <span>{APP_NAME}</span>
-          <span>v2.0</span>
+          <span className={styles.footerText}>{APP_NAME}</span>
+          <button type="button" className={styles.collapseBtn} onClick={toggleCollapsed} aria-label={slim ? 'Mở rộng menu' : 'Thu gọn menu'} title={slim ? 'Mở rộng menu' : 'Thu gọn menu'}>
+            {slim ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          </button>
         </div>
       </aside>
 

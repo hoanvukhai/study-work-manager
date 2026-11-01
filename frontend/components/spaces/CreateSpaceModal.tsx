@@ -145,7 +145,7 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
             <div style={{ marginBottom: '18px' }}>
               <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>Bắt đầu từ</div>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                {[{ id: null as string | null, label: '📄 Trống', hint: 'Tự tạo từ đầu' }, ...templates.map(t => ({ id: t.id as string | null, label: `${t.icon} ${t.name}`, hint: `${t.taskCount} việc, ${t.noteCount} ghi chú` }))].map(opt => {
+                {[{ id: null as string | null, label: 'Trống', hint: 'Tự tạo từ đầu' }, ...templates.map(t => ({ id: t.id as string | null, label: `${t.icon} ${t.name}`, hint: `${t.taskCount} việc, ${t.noteCount} ghi chú` }))].map(opt => {
                   const active = templateId === opt.id;
                   return (
                     <button
@@ -354,7 +354,7 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
               className="btn-primary"
               style={{ background: color }}
             >
-              {createSpaceMutation.isPending ? 'Đang tạo...' : '✨ Tạo Không gian'}
+              {createSpaceMutation.isPending ? 'Đang tạo...' : 'Tạo Không gian'}
             </button>
           </div>
         </form>

@@ -86,14 +86,14 @@ export default function ReviewSession({ noteIds }: { noteIds?: string[] } = {}) 
 
       {data && data.totalCards === 0 && (
         <div className={styles.done}>
-          <div className={styles.doneEmoji}>🗂️</div>
+          <div className={styles.doneEmoji}></div>
           Chưa có thẻ nào. Mở một Ghi chú, viết các dòng dạng <b>Câu hỏi :: Trả lời</b> rồi bấm “Tạo thẻ ôn tập”.
         </div>
       )}
 
       {data && data.totalCards > 0 && !card && (
         <div className={styles.done}>
-          <div className={styles.doneEmoji}>🎉</div>
+          <div className={styles.doneEmoji}></div>
           {reviewed > 0 ? `Xong! Bạn đã ôn ${reviewed} thẻ.` : 'Hôm nay không còn thẻ nào cần ôn.'}
           <div style={{ marginTop: 12 }}>
             <Button variant="outline" size="sm" onClick={startAgain}>

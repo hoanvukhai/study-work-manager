@@ -4,11 +4,27 @@ import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
+import Rail from '@/components/layout/Rail';
 import MobileNav from '@/components/layout/MobileNav';
 import { useAuth } from '@/lib/auth-context';
-import { LayoutProvider } from '@/lib/layout-context';
+import { LayoutProvider, useLayout } from '@/lib/layout-context';
 import { ReflectionProvider } from '@/components/loop/ReflectionProvider';
 import { CaptureProvider } from '@/components/capture/CaptureProvider';
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const { isDesktop } = useLayout();
+  return (
+    <div className="app-container">
+      <Sidebar />
+      <div className="main-wrapper">
+        {!isDesktop && <Header />}
+        <main className="content-container">{children}</main>
+        <MobileNav />
+      </div>
+      {isDesktop && <Rail />}
+    </div>
+  );
+}
 
 export default function DashboardLayout({
   children,
@@ -63,14 +79,7 @@ export default function DashboardLayout({
     <LayoutProvider>
       <ReflectionProvider>
       <CaptureProvider>
-      <div className="app-container">
-        <Sidebar />
-        <div className="main-wrapper">
-          <Header />
-          <main className="content-container">{children}</main>
-          <MobileNav />
-        </div>
-      </div>
+      <Shell>{children}</Shell>
       </CaptureProvider>
       </ReflectionProvider>
     </LayoutProvider>

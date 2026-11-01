@@ -23,7 +23,7 @@ interface Props {
   textareaRef?: React.RefObject<HTMLTextAreaElement>;
 }
 
-const TYPE_ICON: Record<string, string> = { TASK: '✅', NOTE: '📝', EVENT: '📅', REFERENCE: '🔗' };
+const TYPE_ICON: Record<string, string> = { TASK: '✓', NOTE: '≡', EVENT: '◷', REFERENCE: '↗' };
 
 export default function LinkTextarea({ value, onChange, candidates, selfId, onOpen, className, placeholder, textareaRef }: Props) {
   const localRef = useRef<HTMLTextAreaElement>(null);

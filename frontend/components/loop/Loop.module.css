@@ -304,8 +304,9 @@
   border: none;
   padding: 0;
   font: inherit;
-  font-weight: 600;
-  color: var(--loop-apply);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--primary-blue);
   cursor: pointer;
   text-align: left;
 }
@@ -792,9 +793,9 @@
 
 /* ===== Hướng dẫn lần đầu (A6) ===== */
 .onboarding {
-  border: 1px solid var(--loop-learn);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  background: var(--loop-learn-subtle);
+  background: var(--surface-hover);
   padding: 16px;
   display: flex;
   flex-direction: column;

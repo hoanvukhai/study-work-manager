@@ -60,8 +60,8 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--primary-blue);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
   font-size: 12px;
   font-weight: 700;
   display: flex;
@@ -94,8 +94,8 @@
   font-size: 11px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--primary-blue-subtle);
-  color: var(--primary-blue);
+  background: var(--surface-hover);
+  color: var(--text-secondary);
 }
 
 .meta {

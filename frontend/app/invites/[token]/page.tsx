@@ -54,7 +54,7 @@ export default function InviteAcceptPage() {
       )}
       {state === 'done' && (
         <>
-          <p>✅ Bạn đã tham gia Không gian.</p>
+          <p>Bạn đã tham gia Không gian.</p>
           <p>
             <Link href={`/spaces/${spaceId}`}>Mở Không gian</Link>
           </p>

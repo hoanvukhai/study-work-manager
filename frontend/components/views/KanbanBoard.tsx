@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { AppObject, TaskStatus, Priority } from '@/lib/objects-api';
-import { Calendar, Plus, MoreHorizontal, Edit3, Trash2, Link as LinkIcon, Check } from 'lucide-react';
+import { Calendar, Plus, MoreHorizontal, Edit3, Trash2, Link as LinkIcon, Check, Lock } from 'lucide-react';
 
 interface Props {
   tasks: AppObject[];
@@ -217,9 +217,7 @@ export default function KanbanBoard({
                     onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border-subtle)')}
                   >
                     {blockedIds?.has(task.id) && (
-                      <span title="Đang chờ việc khác hoàn thành" aria-label="Đang bị chặn" style={{ position: 'absolute', top: 8, right: 8, fontSize: 13 }}>
-                        🔒
-                      </span>
+                      <span title="Đang chờ việc khác hoàn thành" aria-label="Đang bị chặn" style={{ position: 'absolute', top: 8, right: 8, fontSize: 13 }}><Lock size={13} /></span>
                     )}
                     {/* Top Row: Title & Action buttons */}
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>

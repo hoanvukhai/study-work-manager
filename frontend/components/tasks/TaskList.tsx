@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { Lock } from 'lucide-react';
 import { useObjects, useUpdateObject } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
 import { useBlockedIds } from '@/hooks/usePlanning';
@@ -69,9 +70,7 @@ export default function TaskList({ spaceId, onOpen }: { spaceId?: string; onOpen
     return (
       <li key={t.id} className={`${styles.row} ${t.status === 'DONE' ? styles.rowDone : ''} ${isBlocked ? styles.rowBlocked : ''}`}>
         {isBlocked ? (
-          <span className={styles.lock} title="Đang chờ việc khác xong">
-            🔒
-          </span>
+          <span className={styles.lock} title="Đang chờ việc khác xong"><Lock size={14} /></span>
         ) : (
           <button type="button" className={`${styles.check} ${t.status === 'DONE' ? styles.checked : ''}`} aria-label={t.status === 'DONE' ? 'Mở lại việc' : 'Đánh dấu xong'} onClick={() => toggle(t)} />
         )}
@@ -110,7 +109,7 @@ export default function TaskList({ spaceId, onOpen }: { spaceId?: string; onOpen
           </section>
         );
       })}
-      {open.length === 0 && <p className={styles.muted}>Không còn việc nào đang chờ. 🎉</p>}
+      {open.length === 0 && <p className={styles.muted}>Không còn việc nào đang chờ. </p>}
       {done.length > 0 && (
         <section className={styles.group}>
           <button type="button" className={styles.foldBtn} onClick={() => setShowDone((v) => !v)} aria-expanded={showDone}>

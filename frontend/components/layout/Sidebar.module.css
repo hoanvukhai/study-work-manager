@@ -31,14 +31,13 @@
   width: 32px;
   height: 32px;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, var(--primary-blue), #4f46e5);
+  background: var(--primary-fill);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--on-primary-fill);
   font-weight: 700;
   font-size: 15px;
-  box-shadow: 0 2px 4px rgba(26, 115, 232, 0.3);
 }
 
 .brandName {
@@ -314,8 +313,8 @@
   gap: 10px;
   width: 100%;
   border: 0;
-  background: var(--primary-blue);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
   border-radius: var(--radius-md);
   padding: 9px 12px;
   font-weight: 600;
@@ -325,7 +324,7 @@
 }
 
 .addAction:hover {
-  background: var(--primary-blue-hover);
+  background: var(--primary-fill-hover);
 }
 
 .addAction kbd {
@@ -342,4 +341,69 @@
   font-size: 12px;
   color: var(--text-muted);
   font-weight: 600;
+}
+
+/* Thu gọn còn thanh biểu tượng (máy tính) */
+.slim {
+  width: 56px;
+}
+.slim .brand {
+  padding: 16px 0;
+  justify-content: center;
+}
+.slim .brandText,
+.slim .navLink span:not(.badge):not(.countMuted),
+.slim .sectionTitle,
+.slim .spaceName,
+.slim .spaceItem > :not(:first-child),
+.slim .footerText,
+.slim .addAction span,
+.slim .addAction kbd,
+.slim .sectionHeader button {
+  display: none;
+}
+.slim .navLink,
+.slim .addAction {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+.slim .spaceInfo {
+  justify-content: center;
+}
+.slim .navContainer {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.slim .badge,
+.slim .countMuted {
+  display: none;
+}
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.slim .footer {
+  justify-content: center;
+}
+.collapseBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.collapseBtn:hover {
+  background: var(--surface-active);
+  color: var(--text-primary);
+}
+@media (max-width: 768px) {
+  .collapseBtn {
+    display: none;
+  }
 }

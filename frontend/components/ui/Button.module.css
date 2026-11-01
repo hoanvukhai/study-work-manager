@@ -36,11 +36,11 @@
 
 /* Variants */
 .primary {
-  background-color: var(--primary-blue);
-  color: #ffffff;
+  background-color: var(--primary-fill);
+  color: var(--on-primary-fill);
 }
 .primary:hover:not(:disabled) {
-  background-color: var(--primary-blue-hover);
+  background-color: var(--primary-fill-hover);
 }
 
 .outline,

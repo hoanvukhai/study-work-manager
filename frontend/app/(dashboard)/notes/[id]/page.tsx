@@ -182,7 +182,7 @@ export default function NotePage() {
       />
       {note.type === 'REFERENCE' && note.url && (
         <a className={styles.url} href={note.url} target="_blank" rel="noreferrer">
-          🔗 {note.url}
+          {note.url}
         </a>
       )}
 

@@ -32,10 +32,10 @@ export function useCapture(): CaptureApi {
 }
 
 const TYPES: { value: ObjectType; label: string; icon: string; placeholder: string }[] = [
-  { value: 'TASK', label: 'Việc', icon: '✓', placeholder: 'Gõ như nói: Nộp chương 2 thứ 6 17h' },
-  { value: 'NOTE', label: 'Ghi chú', icon: '📝', placeholder: 'Tiêu đề ghi chú' },
-  { value: 'EVENT', label: 'Sự kiện', icon: '📅', placeholder: 'Tên sự kiện: Họp nhóm' },
-  { value: 'REFERENCE', label: 'Tài liệu', icon: '🔗', placeholder: 'Tên tài liệu' },
+  { value: 'TASK', label: 'Việc', icon: '', placeholder: 'Gõ như nói: Nộp chương 2 thứ 6 17h' },
+  { value: 'NOTE', label: 'Ghi chú', icon: '', placeholder: 'Tiêu đề ghi chú' },
+  { value: 'EVENT', label: 'Sự kiện', icon: '', placeholder: 'Tên sự kiện: Họp nhóm' },
+  { value: 'REFERENCE', label: 'Tài liệu', icon: '', placeholder: 'Tên tài liệu' },
 ];
 const PRIORITIES: { value: Priority; label: string }[] = [
   { value: 'LOW', label: 'Thấp' },

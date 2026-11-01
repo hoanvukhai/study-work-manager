@@ -14,7 +14,7 @@ import BatchSpawnDialog from './BatchSpawnDialog';
 import { excerptKey, parseChecklist } from '@/lib/loop-text';
 import styles from './Loop.module.css';
 
-const ICON: Record<ObjectType, string> = { TASK: '✅', NOTE: '📝', EVENT: '📅', REFERENCE: '🔗' };
+const ICON: Record<ObjectType, string> = { TASK: '✓', NOTE: '≡', EVENT: '◷', REFERENCE: '↗' };
 
 const PREF_LABEL: Record<ReflectPref, string> = { AUTO: 'Tự động', ALWAYS: 'Luôn hỏi', NEVER: 'Không hỏi' };
 const PREF_HINT =
@@ -26,9 +26,9 @@ const fmtShort = (iso?: string | null) =>
 function spawnedIcon(o: { type: ObjectType; status?: string | null; endAt?: string | null; startAt?: string | null }): string {
   if (o.type === 'EVENT') {
     const end = o.endAt ?? (o.startAt ? new Date(new Date(o.startAt).getTime() + 3600000).toISOString() : null);
-    return end && new Date(end).getTime() <= Date.now() ? '✓' : '📅';
+    return end && new Date(end).getTime() <= Date.now() ? '✓' : '◷';
   }
-  if (o.status === 'DONE') return '✓';
+  if (o.status === 'DONE') return '';
   if (o.status === 'IN_PROGRESS') return '◐';
   if (o.status === 'CANCELLED') return '✕';
   return '○';

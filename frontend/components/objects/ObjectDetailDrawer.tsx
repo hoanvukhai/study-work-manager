@@ -845,7 +845,7 @@ export default function ObjectDetailDrawer({
                 <span className={styles.sectionTitle}>Kế hoạch</span>
                 {blockers.length > 0 && (
                   <div className={styles.blockedBanner}>
-                    🔒 Đang chờ {blockers.length} việc hoàn thành trước:{' '}
+                    Đang chờ {blockers.length} việc hoàn thành trước:{' '}
                     {blockers.map((r, i) => (
                       <React.Fragment key={r.id}>
                         {i > 0 && ', '}
@@ -891,7 +891,7 @@ export default function ObjectDetailDrawer({
                         className={styles.childItem}
                         onClick={() => onSelectObject && onSelectObject(r.toObjectId)}
                       >
-                        <span>{r.toObject!.status === 'DONE' ? '✅' : r.toObject!.status === 'CANCELLED' ? '⛔' : '⬜'}</span>
+                        <span>{r.toObject!.status === 'DONE' ? '' : r.toObject!.status === 'CANCELLED' ? '' : '⬜'}</span>
                         <span>{r.toObject!.title}</span>
                       </button>
                     ))}

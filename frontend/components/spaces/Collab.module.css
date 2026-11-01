@@ -56,8 +56,8 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--primary-blue);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
   font-size: 12px;
   font-weight: 700;
   display: inline-flex;
