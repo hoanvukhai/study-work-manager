@@ -30,3 +30,54 @@ export function isoToLocalDateKey(iso?: string | null): string | null {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? null : localDateKey(d);
 }
+
+// ---- Hiển thị kiểu Việt (spec/09): "T3 03/11 · 10:04", "mai", "còn 2 ngày", "quá hạn 1 ngày" ----
+const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+/** "T3 03/11" (kèm " · 10:04" nếu có giờ khác 00:00/23:59). */
+export function formatDue(iso?: string | null, withTime = true): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const base = `${WEEKDAY[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+  const hasTime = !(d.getHours() === 23 && d.getMinutes() === 59) && !(d.getHours() === 0 && d.getMinutes() === 0);
+  return withTime && hasTime ? `${base} · ${pad(d.getHours())}:${pad(d.getMinutes())}` : base;
+}
+
+/** Số ngày lệch so với hôm nay (âm = đã qua). */
+export function daysFromToday(iso?: string | null, now: Date = new Date()): number | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return Math.round((startOfDay(d) - startOfDay(now)) / 86400000);
+}
+
+/** "hôm nay" · "mai" · "còn 3 ngày" · "quá hạn 2 ngày". */
+export function relativeDue(iso?: string | null, now: Date = new Date()): { text: string; tone: 'late' | 'soon' | 'normal' } | null {
+  const n = daysFromToday(iso, now);
+  if (n === null) return null;
+  if (n < 0) return { text: `quá hạn ${-n} ngày`, tone: 'late' };
+  if (n === 0) return { text: 'hôm nay', tone: 'soon' };
+  if (n === 1) return { text: 'mai', tone: 'soon' };
+  return { text: `còn ${n} ngày`, tone: n <= 3 ? 'soon' : 'normal' };
+}
+
+/** Nhóm hiển thị trong danh sách việc. */
+export type DueGroup = 'late' | 'today' | 'week' | 'later' | 'none';
+export function dueGroup(iso?: string | null, now: Date = new Date()): DueGroup {
+  const n = daysFromToday(iso, now);
+  if (n === null) return 'none';
+  if (n < 0) return 'late';
+  if (n <= 1) return 'today';
+  if (n <= 7) return 'week';
+  return 'later';
+}
+
+/** 90 → "1 giờ 30 phút". */
+export function formatMinutes(m?: number | null): string {
+  if (!m) return '';
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return h ? (r ? `${h} giờ ${r} phút` : `${h} giờ`) : `${r} phút`;
+}

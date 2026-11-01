@@ -140,3 +140,77 @@ test('P9 người chỉ xem: không có nút Thêm mục, có biểu ngữ chỉ
   await page.goto(`/?open=${task.id}`);
   await expect(page.getByText(/Bạn chỉ có quyền xem mục này/)).toBeVisible();
 });
+
+test('P10 thanh bên chỉ còn 5 mục chính + Không gian + Cài đặt', async ({ page, request }) => {
+  const u = await newUser(request);
+  await signIn(page, u);
+  await page.goto('/');
+  const nav = page.locator('aside');
+  for (const name of ['Hôm nay', 'Việc', 'Ghi chú', 'Ôn tập', 'Đúc kết', 'Cài đặt']) {
+    await expect(nav.getByRole('link', { name })).toBeVisible();
+  }
+  await expect(nav.getByRole('link', { name: 'Bảng Kanban' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Hộp nhận' })).toHaveCount(0);
+});
+
+test('P11 ＋ Thêm: gõ câu thường → tự điền hạn, ưu tiên → việc hiện trong trang Việc', async ({ page, request }) => {
+  const u = await newUser(request);
+  await signIn(page, u);
+  await page.goto('/tasks');
+  await page.getByRole('button', { name: '＋ Thêm việc' }).click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByLabel('Nội dung cần thêm').fill('Nộp chương 2 thứ 6 17h !cao ~90p');
+  await expect(dlg.getByText(/Tiêu đề sẽ là/)).toBeVisible();
+  await expect(dlg.locator('input[type="datetime-local"]')).not.toHaveValue('');
+  await dlg.getByRole('button', { name: /^Thêm/ }).click();
+  await expect(dlg).toBeHidden();
+  await expect(page.getByText('Nộp chương 2').first()).toBeVisible();
+});
+
+test('P12 phím C mở hộp Thêm; tạo Ghi chú thì chuyển sang trang ghi chú riêng', async ({ page, request }) => {
+  const u = await newUser(request);
+  await signIn(page, u);
+  await page.goto('/notes', { waitUntil: 'networkidle' });
+  await page.keyboard.press('c');
+  const dlg = page.getByRole('dialog');
+  await dlg.getByRole('tab', { name: /Ghi chú/ }).click();
+  await dlg.getByLabel('Nội dung cần thêm').fill('Ghi chú thử');
+  await dlg.getByRole('button', { name: /^Thêm/ }).click();
+  await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}/);
+  await expect(page.getByLabel('Tiêu đề')).toHaveValue('Ghi chú thử');
+});
+
+test('P13 trang ghi chú: tự lưu nội dung; cột Vòng Tri–Hành hiện việc đã sinh', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker cơ bản', description: '' });
+  await api.post('/loop/spawn', { sourceId: note.id, excerpt: 'Chạy container', type: 'TASK', title: 'Chạy thử container' });
+  await signIn(page, u);
+  await page.goto(`/notes/${note.id}`);
+  await page.getByRole('tab', { name: 'Soạn' }).click();
+  await page.locator('textarea').first().fill('Image là khuôn.\n\n## Ghi nhớ\nImage là gì? :: Khuôn chỉ đọc');
+  await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
+  const saved = await api.get(`/objects/${note.id}`);
+  expect(saved.description).toContain('Image là khuôn');
+  await expect(page.getByText('Chạy thử container').first()).toBeVisible();
+});
+
+test('P14 trang Việc đổi cách xem bằng tab: Danh sách / Bảng / Lịch; Ghi chú: Thẻ / Bản đồ; Đúc kết: Tuần này / Nhật ký', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  await api.post('/objects', { type: 'TASK', title: 'Việc A', dueDate: new Date(Date.now() + 86400000).toISOString() });
+  await signIn(page, u);
+  await page.goto('/tasks');
+  await expect(page.getByText('Việc A').first()).toBeVisible();
+  await page.getByRole('tab', { name: 'Bảng' }).click();
+  await expect(page).toHaveURL(/view=board/);
+  await expect(page.getByText('Cần làm').first()).toBeVisible();
+  await page.getByRole('tab', { name: 'Lịch' }).click();
+  await expect(page).toHaveURL(/view=cal/);
+  await page.goto('/notes?view=map');
+  await expect(page.getByText(/Chỉ vòng Tri–Hành/)).toBeVisible();
+  await page.goto('/reflect');
+  await expect(page.getByRole('region', { name: 'Vòng Tri–Hành tuần này' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Nhật ký bài học' }).click();
+  await expect(page).toHaveURL(/view=journal/);
+});

@@ -115,7 +115,7 @@ html, body {
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sans), 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: var(--canvas-bg);
   color: var(--text-primary);
   line-height: 1.5;
@@ -206,4 +206,42 @@ button {
     padding: 16px;
     padding-bottom: calc(var(--bottom-nav-height) + 24px);
   }
+}
+
+/* Nút dùng chung còn sót ở vài hộp thoại cũ (trước đây bị mất kiểu → hiện như chữ thường) */
+.btn-primary,
+.btn-secondary,
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  text-decoration: none;
+}
+.btn-primary {
+  background: var(--primary-blue);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-blue-hover);
+}
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn-secondary,
+.btn-link {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
+}
+.btn-secondary:hover,
+.btn-link:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }

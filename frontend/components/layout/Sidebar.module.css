@@ -306,3 +306,40 @@
   align-items: center;
   justify-content: center;
 }
+
+/* Nút Thêm và số đếm (giao diện mới, spec/09) */
+.addAction {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: var(--primary-blue);
+  color: #fff;
+  border-radius: var(--radius-md);
+  padding: 9px 12px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.addAction:hover {
+  background: var(--primary-blue-hover);
+}
+
+.addAction kbd {
+  margin-left: auto;
+  font-size: 11px;
+  font-family: inherit;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  padding: 0 6px;
+}
+
+.countMuted {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+}

@@ -8,6 +8,7 @@ import MobileNav from '@/components/layout/MobileNav';
 import { useAuth } from '@/lib/auth-context';
 import { LayoutProvider } from '@/lib/layout-context';
 import { ReflectionProvider } from '@/components/loop/ReflectionProvider';
+import { CaptureProvider } from '@/components/capture/CaptureProvider';
 
 export default function DashboardLayout({
   children,
@@ -61,6 +62,7 @@ export default function DashboardLayout({
   return (
     <LayoutProvider>
       <ReflectionProvider>
+      <CaptureProvider>
       <div className="app-container">
         <Sidebar />
         <div className="main-wrapper">
@@ -69,6 +71,7 @@ export default function DashboardLayout({
           <MobileNav />
         </div>
       </div>
+      </CaptureProvider>
       </ReflectionProvider>
     </LayoutProvider>
   );

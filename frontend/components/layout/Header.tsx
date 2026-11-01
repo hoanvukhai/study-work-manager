@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth-context';
 import { useTheme } from '@/lib/theme-context';
 import { useLayout } from '@/lib/layout-context';
 import NotificationBell from '@/components/notifications/NotificationBell';
-import CreateObjectModal from '../objects/CreateObjectModal';
+import { useCapture } from '@/components/capture/CaptureProvider';
 import ObjectDetailDrawer from '../objects/ObjectDetailDrawer';
 import CommandPalette from './CommandPalette';
 import styles from './Header.module.css';
@@ -19,7 +19,7 @@ export default function Header() {
   const router = useRouter();
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const capture = useCapture();
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [drawerObjectId, setDrawerObjectId] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -33,27 +33,11 @@ export default function Header() {
         setCommandPaletteOpen(true);
         return;
       }
-
-      // 'C' để tạo mới (chỉ kích hoạt khi không gõ text và không có modal mở)
-      if (
-        e.key.toLowerCase() === 'c' &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey &&
-        !['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName) &&
-        !document.querySelector('[role="dialog"]') &&
-        !document.querySelector('[role="alertdialog"]') &&
-        !commandPaletteOpen &&
-        !drawerObjectId
-      ) {
-        e.preventDefault();
-        setCreateModalOpen(true);
-      }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [commandPaletteOpen, drawerObjectId]);
+  }, []);
 
   // Đóng dropdown khi click ra ngoài
   useEffect(() => {
@@ -123,12 +107,12 @@ export default function Header() {
 
         {/* Nút Tạo nhanh */}
         <button
-          onClick={() => setCreateModalOpen(true)}
+          onClick={() => capture.open()}
           className={styles.createBtn}
-          title="Tạo mục mới (Phím tắt: C)"
+          title="Thêm mới (phím tắt: C)"
         >
           <Plus size={16} />
-          <span className={styles.createText}>Tạo mới</span>
+          <span className={styles.createText}>Thêm</span>
         </button>
 
         {/* Profile Avatar & Dropdown */}
@@ -213,20 +197,12 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Modal Tạo Object */}
-      {createModalOpen && (
-        <CreateObjectModal
-          onClose={() => setCreateModalOpen(false)}
-          onCreated={() => setCreateModalOpen(false)}
-        />
-      )}
-
       {/* Command Palette (Ctrl+K) */}
       <CommandPalette
         isOpen={commandPaletteOpen}
         onClose={() => setCommandPaletteOpen(false)}
         onSelectObject={(id) => setDrawerObjectId(id)}
-        onCreateObject={() => setCreateModalOpen(true)}
+        onCreateObject={() => capture.open()}
       />
 
       {/* Object Detail Drawer */}

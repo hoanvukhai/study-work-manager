@@ -6,7 +6,7 @@ import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { quickAddCreate, quickAddPreview } from '@/lib/planning-api';
-import styles from '@/app/(dashboard)/Dashboard.module.css';
+import styles from '@/app/(dashboard)/overview-old/Dashboard.module.css';
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);

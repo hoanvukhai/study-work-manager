@@ -1,0 +1,189 @@
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 13px;
+  margin: 2px 0 6px;
+}
+
+.crumb a:hover {
+  color: var(--text-primary);
+}
+
+.grow {
+  flex: 1;
+}
+
+.saveState {
+  font-size: 12px;
+  color: var(--success);
+}
+
+.saveErr {
+  color: var(--danger);
+}
+
+.iconBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.iconBtn:hover {
+  background: var(--surface-hover);
+}
+
+.titleInput {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  padding: 4px 0;
+}
+
+.url {
+  display: inline-block;
+  color: var(--primary-blue);
+  font-size: 13px;
+  margin-bottom: 4px;
+  word-break: break-all;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  align-items: start;
+  margin-top: 8px;
+}
+
+.doc {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px 24px 24px;
+  min-height: 320px;
+}
+
+.docBar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.seg {
+  display: inline-flex;
+  background: var(--surface-hover);
+  border-radius: 8px;
+  padding: 3px;
+}
+
+.seg button {
+  border: 0;
+  background: none;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.seg button.on {
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.tip {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.tip code {
+  background: var(--surface-hover);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+.editor {
+  width: 100%;
+  min-height: 360px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.view {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--text-primary);
+}
+
+.emptyDoc {
+  color: var(--text-muted);
+}
+
+.spawnFloat {
+  position: absolute;
+  z-index: 4;
+  border: 0;
+  background: var(--primary-blue);
+  color: #fff;
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+}
+
+.rail {
+  position: sticky;
+  top: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.missing {
+  text-align: center;
+  padding: 60px 16px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rail {
+    position: static;
+  }
+  .doc {
+    padding: 12px 14px 18px;
+  }
+  .titleInput {
+    font-size: 22px;
+  }
+}

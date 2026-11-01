@@ -4,21 +4,17 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  LayoutDashboard,
   Trash2,
   Plus,
-  KanbanSquare,
-  Calendar,
-  BookOpenCheck,
-  Network,
-  BarChart3,
   MoreVertical,
   Archive,
-  Inbox,
   X,
-  Layers,
-  Library,
-  NotebookPen,
+  Sun,
+  CheckCircle2,
+  FileText,
+  RefreshCw,
+  Sparkles,
+  Settings as SettingsIcon,
 } from 'lucide-react';
 import { useSpaces, useDeleteSpace, useUpdateSpace } from '@/hooks/useSpaces';
 import { useLayout } from '@/lib/layout-context';
@@ -28,7 +24,17 @@ import { useNotificationSettings } from '@/hooks/useNotifications';
 import { useToast } from '@/components/ui/Toast';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import CreateSpaceModal from '../spaces/CreateSpaceModal';
+import { useCapture } from '@/components/capture/CaptureProvider';
+import { useStudyStats } from '@/hooks/useStudy';
 import styles from './Sidebar.module.css';
+
+const NAV = [
+  { label: 'Hôm nay', href: '/', icon: <Sun size={18} /> },
+  { label: 'Việc', href: '/tasks', icon: <CheckCircle2 size={18} /> },
+  { label: 'Ghi chú', href: '/notes', icon: <FileText size={18} /> },
+  { label: 'Ôn tập', href: '/review', icon: <RefreshCw size={18} /> },
+  { label: 'Đúc kết', href: '/reflect', icon: <Sparkles size={18} /> },
+];
 
 export default function Sidebar() {
   const pathname = usePathname();
@@ -44,6 +50,9 @@ export default function Sidebar() {
   const { data: pending } = usePendingReflections(1, 0, reflectOn);
   const pendingCount = reflectOn ? (pending?.total ?? 0) : 0;
 
+  const capture = useCapture();
+  const { data: studyStats } = useStudyStats();
+  const dueCards = studyStats?.dueNow ?? 0;
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [contextMenu, setContextMenu] = useState<{
     spaceId: string;
@@ -118,6 +127,7 @@ export default function Sidebar() {
   };
 
   const isActive = (href: string) => pathname === href;
+  const isNavActive = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`));
 
   return (
     <>
@@ -151,100 +161,33 @@ export default function Sidebar() {
 
         {/* Navigation items */}
         <div className={styles.navContainer}>
-          {/* LÀM */}
           <div className={styles.navSection}>
-            <span className={styles.sectionTitle} style={{ padding: '4px 8px', marginBottom: '4px' }}>
-              Làm
-            </span>
-            <Link
-              href="/"
-              className={`${styles.navLink} ${isActive('/') ? styles.navLinkActive : ''}`}
+            <button
+              type="button"
+              className={styles.addAction}
+              onClick={() => capture.open()}
+              title="Thêm mới (phím tắt: C)"
             >
-              <LayoutDashboard size={18} />
-              <span>Tổng quan</span>
-            </Link>
-
-            <Link
-              href="/kanban"
-              className={`${styles.navLink} ${isActive('/kanban') ? styles.navLinkActive : ''}`}
-            >
-              <KanbanSquare size={18} />
-              <span>Bảng Kanban</span>
-            </Link>
-
-            <Link
-              href="/calendar"
-              className={`${styles.navLink} ${isActive('/calendar') ? styles.navLinkActive : ''}`}
-            >
-              <Calendar size={18} />
-              <span>Lịch trình</span>
-            </Link>
-
-            <Link
-              href="/inbox"
-              className={`${styles.navLink} ${isActive('/inbox') || isActive('/unassigned') ? styles.navLinkActive : ''}`}
-            >
-              <Inbox size={18} />
-              <span>Hộp nhận</span>
-            </Link>
-          </div>
-
-          {/* HỌC */}
-          <div className={styles.navSection}>
-            <span className={styles.sectionTitle} style={{ padding: '4px 8px', marginBottom: '4px' }}>
-              Học
-            </span>
-            <Link
-              href="/study"
-              className={`${styles.navLink} ${isActive('/study') ? styles.navLinkActive : ''}`}
-            >
-              <BookOpenCheck size={18} />
-              <span>Học tập</span>
-            </Link>
-
-            <Link
-              href="/graph"
-              className={`${styles.navLink} ${isActive('/graph') ? styles.navLinkActive : ''}`}
-            >
-              <Network size={18} />
-              <span>Bản đồ tri thức</span>
-            </Link>
-
-            <Link
-              href="/library"
-              className={`${styles.navLink} ${isActive('/library') ? styles.navLinkActive : ''}`}
-            >
-              <Library size={18} />
-              <span>Kho tri thức</span>
-            </Link>
-
-          </div>
-
-          {/* ĐÚC KẾT */}
-          <div className={styles.navSection}>
-            <span className={styles.sectionTitle} style={{ padding: '4px 8px', marginBottom: '4px' }}>
-              Đúc kết
-            </span>
-            <Link
-              href="/reports"
-              className={`${styles.navLink} ${isActive('/reports') ? styles.navLinkActive : ''}`}
-            >
-              <BarChart3 size={18} />
-              <span>Báo cáo tuần</span>
-              {pendingCount > 0 && (
-                <span className={styles.badge} aria-label={`${pendingCount} mục chờ đúc kết`}>
-                  {pendingCount > 9 ? '9+' : pendingCount}
-                </span>
-              )}
-            </Link>
-
-            <Link
-              href="/reflections"
-              className={`${styles.navLink} ${isActive('/reflections') ? styles.navLinkActive : ''}`}
-            >
-              <NotebookPen size={18} />
-              <span>Nhật ký bài học</span>
-            </Link>
+              <Plus size={18} />
+              <span>Thêm</span>
+              <kbd>C</kbd>
+            </button>
+            {NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`${styles.navLink} ${isNavActive(item.href) ? styles.navLinkActive : ''}`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+                {item.href === '/review' && dueCards > 0 && <span className={styles.countMuted}>{dueCards}</span>}
+                {item.href === '/reflect' && pendingCount > 0 && (
+                  <span className={styles.badge} aria-label={`${pendingCount} mục chờ đúc kết`}>
+                    {pendingCount > 9 ? '9+' : pendingCount}
+                  </span>
+                )}
+              </Link>
+            ))}
           </div>
 
           {/* Spaces List */}
@@ -311,26 +254,13 @@ export default function Sidebar() {
             })}
           </div>
 
-          {/* Quick links: Inbox, Archive, Trash */}
           <div className={styles.navSection} style={{ marginTop: 'auto' }}>
-            <span className={styles.sectionTitle} style={{ padding: '4px 8px', marginBottom: '4px' }}>
-              Kho dữ liệu
-            </span>
-
             <Link
-              href="/archive"
-              className={`${styles.navLink} ${isActive('/archive') ? styles.navLinkActive : ''}`}
+              href="/settings"
+              className={`${styles.navLink} ${pathname.startsWith('/settings') || isActive('/profile') ? styles.navLinkActive : ''}`}
             >
-              <Archive size={18} />
-              <span>Kho lưu trữ</span>
-            </Link>
-
-            <Link
-              href="/trash"
-              className={`${styles.navLink} ${isActive('/trash') ? styles.navLinkActive : ''}`}
-            >
-              <Trash2 size={18} />
-              <span>Thùng rác</span>
+              <SettingsIcon size={18} />
+              <span>Cài đặt</span>
             </Link>
           </div>
         </div>
@@ -378,7 +308,7 @@ export default function Sidebar() {
       <ConfirmDialog
         isOpen={deleteDialog.isOpen}
         title={`Xoá Không gian "${deleteDialog.spaceName}"?`}
-        message="Các mục bên trong vẫn được giữ lại an toàn trong hệ thống. Những mục không thuộc Không gian khác sẽ được chuyển về Hộp nhận."
+        message="Các mục bên trong vẫn được giữ lại an toàn trong hệ thống. Những mục không thuộc Không gian khác sẽ chuyển sang «Chưa xếp»."
         confirmText="Xoá Không gian"
         cancelText="Giữ lại"
         variant="danger"

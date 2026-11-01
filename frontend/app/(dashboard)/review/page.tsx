@@ -1,0 +1,14 @@
+'use client';
+
+import React from 'react';
+import PageHead from '@/components/layout/PageHead';
+import StudyScreen from '../study/Screen';
+
+export default function ReviewPage() {
+  return (
+    <div>
+      <PageHead title="Ôn tập" sub="Ôn đúng lúc sắp quên; thẻ của ghi chú liên quan việc sắp tới được xếp trước." />
+      <StudyScreen embedded />
+    </div>
+  );
+}
