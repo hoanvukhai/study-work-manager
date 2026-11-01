@@ -116,3 +116,109 @@
 .danger {
   color: var(--danger);
 }
+
+.btn {
+  position: relative;
+}
+
+.btnOn {
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
+}
+
+.dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  border: 2px solid var(--surface);
+}
+
+/* Khung bên phải dùng chung (thông báo, tập trung) */
+.panel {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  right: 56px;
+  width: 380px;
+  background: var(--surface);
+  border-left: 1px solid var(--border-subtle);
+  z-index: 40;
+  display: flex;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.panelBody {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.panelHead h2 {
+  margin: 0;
+  flex: 1;
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+.panelScroll {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.panelFoot {
+  border-top: 1px solid var(--border-subtle);
+  padding: 10px 16px;
+  text-align: center;
+}
+
+.textBtn {
+  background: none;
+  border: 0;
+  color: var(--primary-blue);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.textBtn:hover {
+  text-decoration: underline;
+}
+
+.btnSm {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+}
+
+.btnSm:hover {
+  background: var(--surface-hover);
+}
+
+.emptyNote {
+  padding: 24px 16px;
+  color: var(--text-muted);
+  font-size: 14px;
+}

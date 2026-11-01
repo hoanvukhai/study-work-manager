@@ -54,6 +54,7 @@ import SpawnDialog from '@/components/loop/SpawnDialog';
 import AttachmentsSection from '@/components/objects/AttachmentsSection';
 import { AssigneePicker, CommentsSection } from '@/components/objects/CollabSection';
 import { useAuth } from '@/lib/auth-context';
+import { useLayout } from '@/lib/layout-context';
 import mdStyles from '@/components/knowledge/Markdown.module.css';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/ui/Toast';
@@ -119,6 +120,13 @@ export default function ObjectDetailDrawer({
   const { data: object, isLoading } = useObject(objectId || '');
   const { data: spaces = [] } = useSpaces();
   const { user: authUser } = useAuth();
+  const { isDesktop } = useLayout();
+  // Máy tính: khung gắn bên cạnh trang (không tối nền, nội dung co lại) nên vẫn bấm được việc khác
+  useEffect(() => {
+    if (!isDesktop || !objectId) return;
+    document.body.classList.add('dock-open');
+    return () => document.body.classList.remove('dock-open');
+  }, [isDesktop, objectId]);
   const { data: relations } = useObjectRelations(objectId || '');
   const { data: allObjects = [] } = useObjects({ lifecycle: 'ACTIVE' });
 
@@ -491,8 +499,8 @@ export default function ObjectDetailDrawer({
 
   return (
     <>
-      <div className={styles.overlay} onClick={() => void closeSafely()} />
-      <div className={styles.drawer} ref={drawerRef}>
+      {!isDesktop && <div className={styles.overlay} onClick={() => void closeSafely()} />}
+      <div className={`${styles.drawer} ${isDesktop ? styles.docked : ''}`} ref={drawerRef}>
         {/* Banner if TRASH or ARCHIVE */}
         {object?.lifecycle === 'TRASH' && (
           <div className={`${styles.lifecycleBanner} ${styles.bannerTrash}`}>

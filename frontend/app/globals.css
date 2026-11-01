@@ -252,3 +252,16 @@ button {
   background: var(--surface-hover);
   color: var(--text-primary);
 }
+
+/* Khung bên phải gắn vào trang (chi tiết việc, thông báo, tập trung): nội dung co lại, không phủ tối */
+@media (min-width: 769px) {
+  body.dock-open .main-wrapper {
+    margin-right: 420px;
+  }
+  body.panel-open .main-wrapper {
+    margin-right: 380px;
+  }
+  body.dock-open.panel-open .main-wrapper {
+    margin-right: 420px;
+  }
+}

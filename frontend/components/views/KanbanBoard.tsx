@@ -262,7 +262,7 @@ export default function KanbanBoard({
                               onTaskDeleted(task);
                             }}
                             title="Xoá"
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', padding: '2px' }}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', padding: '2px' }}
                           >
                             <Trash2 size={13} />
                           </button>

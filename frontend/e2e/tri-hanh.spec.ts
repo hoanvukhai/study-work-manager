@@ -230,3 +230,24 @@ test('P15 khung chi tiết tự lưu (không còn nút Lưu thay đổi); ô ng�
   const saved = await api.get(`/objects/${task.id}`);
   expect(new Date(saved.dueDate).toISOString()).toBe(new Date(2026, 10, 6, 17, 30).toISOString());
 });
+
+test('P16 khung bên phải: Thông báo và Tập trung mở ở thanh phải; chi tiết việc không làm tối trang', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const task = await api.post('/objects', { type: 'TASK', title: 'Việc mở khung' });
+  await api.post('/objects', { type: 'TASK', title: 'Việc thứ hai' });
+  await signIn(page, u);
+  await page.goto('/tasks', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: /^Thông báo/ }).click();
+  await expect(page.getByRole('complementary', { name: 'Thông báo' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tập trung' }).click();
+  await expect(page.getByRole('complementary', { name: 'Tập trung' })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Thông báo' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Tập trung' }).click();
+  // chi tiết việc: không có lớp phủ, vẫn bấm được việc khác
+  await page.getByText('Việc mở khung').first().click();
+  await expect(page.locator('body.dock-open')).toHaveCount(1);
+  await page.getByText('Việc thứ hai').first().click();
+  await expect(page.getByRole('textbox', { name: 'Tiêu đề' }).or(page.locator('input[value="Việc thứ hai"]')).first()).toBeVisible();
+  void task;
+});

@@ -1,7 +1,6 @@
 # Hướng thiết kế giao diện kiểu Google / Firebase cho Tri Hành
 
-> Ngày: 01/11/2026 · Trạng thái: **đã làm bước 1–2 và một phần bước 3** (người dùng cho phép làm theo đề xuất, sẽ test rồi sửa thêm)
-> Đã làm: bộ màu + nút tonal, bỏ thanh trên (thanh phải trên máy tính, thanh mỏng trên điện thoại), menu trái gập được, phông Noto Sans, bỏ bóng đổ và emoji trang trí. **Chưa làm:** khung bên phải dùng chung (Thông báo/Tập trung/Chi tiết việc), nút Tập trung ở thanh phải, bỏ nút xoá đỏ trên thẻ Kanban, dọn từng trang cũ theo khuôn §3.5.
+> Ngày: 01/11/2026 · Trạng thái: **đã làm xong phần chính** (khung hai thanh, tonal, bỏ emoji/bóng đổ, khung bên phải dùng chung cho Thông báo, Tập trung và Chi tiết việc, nút xoá Kanban trung tính). **Còn lại nhỏ:** khuôn trang thống nhất (khung lọc kiểu bảng) cho từng trang cũ, khung bên phải dạng tấm trượt trên điện thoại.
 > Tham chiếu: dự án ExamCraft (`F:\Workspace\Zazz\ExamCraft`) · Nền tảng: [spec/09](../spec/09_Giao_Dien_The_He_Moi.md) (điều hướng 5 mục đã làm)
 
 ---

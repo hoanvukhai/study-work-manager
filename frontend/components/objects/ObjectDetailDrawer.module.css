@@ -555,3 +555,12 @@
   color: var(--text-primary);
   cursor: pointer;
 }
+
+/* Gắn bên phải thanh công cụ (máy tính): không phủ tối, không bóng, thay chỗ cho nội dung */
+.docked {
+  right: 56px;
+  width: 420px;
+  z-index: 45;
+  box-shadow: none;
+  animation: none;
+}
