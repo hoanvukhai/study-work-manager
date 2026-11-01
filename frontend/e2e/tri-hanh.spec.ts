@@ -251,3 +251,21 @@ test('P16 khung bên phải: Thông báo và Tập trung mở ở thanh phải; 
   await expect(page.getByRole('textbox', { name: 'Tiêu đề' }).or(page.locator('input[value="Việc thứ hai"]')).first()).toBeVisible();
   void task;
 });
+
+test('P17 trang Việc có khung lọc: tìm, theo Không gian, chưa xếp', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án' });
+  await api.post('/objects', { type: 'TASK', title: 'Việc trong đồ án', spaceId: sp.id });
+  await api.post('/objects', { type: 'TASK', title: 'Việc lẻ chưa xếp' });
+  await signIn(page, u);
+  await page.goto('/tasks', { waitUntil: 'networkidle' });
+  await expect(page.getByText('Việc lẻ chưa xếp').first()).toBeVisible();
+  await page.getByLabel('Phạm vi').selectOption('unassigned');
+  await expect(page.getByText('Việc lẻ chưa xếp').first()).toBeVisible();
+  await expect(page.getByText('Việc trong đồ án')).toHaveCount(0);
+  await page.getByLabel('Phạm vi').selectOption('all');
+  await page.getByLabel('Tìm việc').fill('đồ án');
+  await expect(page.getByText('Việc trong đồ án').first()).toBeVisible();
+  await expect(page.getByText('Việc lẻ chưa xếp')).toHaveCount(0);
+});

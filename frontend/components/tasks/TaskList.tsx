@@ -25,8 +25,17 @@ const PRIORITY: Record<string, { label: string; cls: string }> = {
 const STATUS_TEXT: Record<string, string> = { IN_PROGRESS: 'Đang làm' };
 
 /** Danh sách việc nhóm theo hạn (cách xem mặc định của trang Việc). */
-export default function TaskList({ spaceId, onOpen }: { spaceId?: string; onOpen: (id: string) => void }) {
-  const { data: tasks = [], isLoading } = useObjects({ type: 'TASK', ...(spaceId && { spaceId }) });
+export type TaskScope = 'all' | 'mine' | 'unassigned';
+
+export default function TaskList({ spaceId, onOpen, scope = 'all', query = '' }: { spaceId?: string; onOpen: (id: string) => void; scope?: TaskScope; query?: string }) {
+  const { data: raw = [], isLoading } = useObjects({
+    type: 'TASK',
+    ...(spaceId && { spaceId }),
+    ...(scope === 'mine' && { assignedToMe: true }),
+    ...(scope === 'unassigned' && { unassigned: true }),
+  });
+  const q = query.trim().toLowerCase();
+  const tasks = q ? raw.filter((t) => t.title.toLowerCase().includes(q)) : raw;
   const { data: spaces = [] } = useSpaces();
   const blocked = useBlockedIds();
   const update = useUpdateObject();

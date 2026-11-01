@@ -265,3 +265,37 @@ button {
     margin-right: 420px;
   }
 }
+
+/* Khung lọc dùng chung đầu trang danh sách (khuôn trang: tiêu đề → khung lọc → nội dung) */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+.filter-input,
+.filter-select {
+  height: 38px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0 12px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  min-width: 0;
+}
+.filter-input {
+  flex: 1 1 200px;
+}
+.filter-input:focus,
+.filter-select:focus {
+  outline: none;
+  border-color: var(--primary-blue);
+  box-shadow: 0 0 0 1px var(--primary-blue);
+}

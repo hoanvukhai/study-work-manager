@@ -564,3 +564,24 @@
   box-shadow: none;
   animation: none;
 }
+
+@media (max-width: 768px) {
+  .drawer {
+    top: auto;
+    left: 0;
+    right: 0;
+    width: 100vw;
+    height: 92dvh;
+    border-left: 0;
+    border-radius: 16px 16px 0 0;
+    animation: sheetUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
