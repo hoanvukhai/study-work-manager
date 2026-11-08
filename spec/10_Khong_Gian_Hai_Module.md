@@ -4,6 +4,8 @@
 >
 > **Thay thế:** [09](09_Giao_Dien_The_He_Moi.md) §2–3 (điều hướng, Hôm nay), [03](03_Vong_Lap_Loi.md) L7 phần lăng kính Làm/Học, [05](05_Giao_Dien.md) phần Không gian. Phần còn lại của spec 01–09 giữ nguyên.
 
+>
+> **⚠ Cập nhật 08/11/2026 (QD-30):** cụm trường học đã bị gỡ. Các phần sau **hết hiệu lực**: phạm vi `?course=` (§4, §7.6), bảng `courses`, `grade_items`, cột `course_id`, `series_id` (§8), Môn học, Thời khoá biểu, Điểm, Học hôm nay (§9.1, §9.2, §9.5) và các endpoint môn/điểm/lịch học (§10). Điều hướng nay là một Sidebar duy nhất. Phần Không gian + công tắc, Cần học (§9.3), Mốc (§9.4) vẫn dùng. Xem [plan/10](../plan/10_Ban_Do_Sua_Code.md).
 ---
 
 ## 1. Mục tiêu và phạm vi

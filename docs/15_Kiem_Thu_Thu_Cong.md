@@ -125,40 +125,35 @@ Ký hiệu cột **Đã xem?**: ✅ = người viết đã tự xem trên trình
 | M-68 | **⋯ → Hoạt động gần đây** | Thấy ai thêm/xong/giao/bình luận/tham gia, mới nhất trên cùng | ⬜ |
 | M-69 | Trang Không gian chung mở ở hai trình duyệt | Thay đổi của bên này hiện bên kia trong ≤ 30 giây (không cần F5) | ⬜ |
 
-### 3.4 Không gian, môn học, học tập (spec/10)
+### 3.4 Không gian, công cụ, học tập (spec/10, đã cập nhật theo QD-30)
 
-Dùng `demo@example.com`. ⬜ = chưa ai xem bằng mắt (máy đã kiểm bằng Playwright P18–P24 và e2e `space-modules`).
+Dùng `demo@example.com`. ⬜ = chưa ai xem bằng mắt (máy đã kiểm bằng Playwright P18–P24 (P20–P22 đã viết lại theo QD-30) và e2e `space-modules`).
 
 | Mã | Bước | Kỳ vọng | Đã xem? |
 |---|---|---|---|
-| M-70 | Mở app lần đầu sau đăng nhập | Ô chọn đầu menu ghi **Tất cả**; menu có Hôm nay, Không gian, nhóm Công việc, nhóm Học tập, Đúc kết, Cài đặt | ✅ |
-| M-71 | Đang ở **Việc**, chọn Không gian *Đại học* trong ô | Vẫn ở trang Việc, danh sách chỉ còn việc của Đại học; có dòng *Đang xem: Đại học* | ✅ |
+| M-70 | Mở app lần đầu sau đăng nhập | Ô chọn đầu thanh bên ghi **Tất cả**; thanh bên có tìm kiếm, chuông, Hôm nay, Không gian, danh sách phẳng (Việc, Lịch, Ghi chú…), Đúc kết, Cài đặt, tài khoản; **không** có thanh phải và dòng *Đang xem* | ⬜ |
+| M-71 | Đang ở **Việc**, chọn một Không gian trong ô | Vẫn ở trang Việc, danh sách chỉ còn việc của Không gian đó; ô chọn ghi tên Không gian | ⬜ |
 | M-72 | Tải lại trang (F5) khi đang chọn | Vẫn giữ Không gian đã chọn | ⬜ |
-| M-73 | Bấm ✕ trên dòng *Đang xem* | Về Tất cả, dòng đó biến mất | ⬜ |
+| M-73 | Mở ô chọn, chọn **Tất cả** | Về Tất cả, danh sách đủ lại | ⬜ |
 | M-74 | Đóng hẳn trình duyệt, mở lại app | Luôn là **Tất cả** | ⬜ |
-| M-75 | Trong Đại học, chọn ô **Mọi môn → Cơ sở dữ liệu** | Tổng quan môn: việc, buổi học tiếp theo, lịch thi, ghi chú, 2 thẻ đến hạn, điểm 7,88 | ✅ |
-| M-76 | Ở môn đó mở **Việc**, **Ghi chú**, **Lịch** | Chỉ dữ liệu của môn; danh sách trống thì có chữ giải thích, không báo lỗi | ⬜ |
-| M-77 | Chọn Không gian *Việc Freelance* | Menu không có nhóm Học tập (chưa bật chức năng học nào) | ⬜ |
-| M-78 | Một Không gian → **Thêm chức năng** → bật **Mốc** | Mục *Mốc* hiện ngay trong menu; tắt đi thì mất, bật lại thì dữ liệu mốc còn | ⬜ (máy đã kiểm: P19) |
-| M-79 | Cùng trang: bật **Thời khoá biểu** khi **Môn học** đang tắt | Công tắc mờ, có chữ *Cần bật «Môn học» trước* | ⬜ |
-| M-80 | Ô chọn → **Tạo Không gian** → mẫu **Học tập** | Có sẵn 1 môn cùng tên, các chức năng học đã bật, Bảng tắt | ⬜ |
-| M-81 | **Môn học** → **＋ Thêm môn** chỉ nhập tên | Tạo được; mã môn, tín chỉ… để trống không báo lỗi. Nhập tín chỉ 31 thì báo lỗi | ⬜ |
-| M-82 | **Thời khoá biểu** → **＋ Thêm lịch học**: chọn môn, T2 + T4, từ 07/01/2030 đến 27/01/2030 | Hộp thoại báo *Sẽ tạo 6 buổi*; tạo xong hiện ở danh sách lịch và (tuần phù hợp) trên lưới | ⬜ (máy đã kiểm: P21) |
-| M-83 | Chọn khoảng ngày quá dài (hơn 60 buổi) | Báo lỗi rõ, không tạo | ⬜ |
-| M-84 | **Sửa** một lịch (đổi giờ) | Chỉ các buổi chưa diễn ra đổi; **Xoá** lịch thì buổi chưa diễn ra vào Thùng rác, buổi đã qua giữ | ⬜ |
-| M-85 | Buổi học vừa kết thúc, Không gian bật *Nhắc đúc kết* | Buổi học **không** vào *Chờ đúc kết*; Cài đặt → Thông báo có công tắc *Nhắc từng buổi học* (mặc định tắt) | ⬜ |
-| M-86 | Gõ tên môn vào ô tìm kiếm (Ctrl+K) | Mỗi lịch học chỉ hiện **một** buổi gần nhất, không ngập kết quả | ⬜ |
-| M-87 | **Điểm** → chọn môn *Cơ sở dữ liệu* | Có 3 thành phần; dòng *Để đạt mục tiêu 8 cần 8,1 điểm ở phần còn lại*; nhập điểm cuối kỳ 9 thì thành *Đã đạt mục tiêu* | ✅ |
-| M-88 | Thêm thành phần làm tổng trọng số vượt 100% | Báo lỗi; tổng khác 100% thì có nhắc nhẹ | ⬜ |
-| M-89 | **Học hôm nay** | Có: lịch học hôm nay, thẻ đến hạn, kỳ thi sắp tới (kèm *còn N ngày*), việc học sắp hạn, mục cần học | ✅ |
-| M-90 | Buổi học hôm nay → **Ghi chú buổi này** | Mở trang ghi chú mới, nằm cùng Không gian và môn | ⬜ |
+| M-76 | Trong một Không gian mở **Việc**, **Ghi chú**, **Lịch** | Chỉ dữ liệu của Không gian; danh sách trống thì có chữ giải thích, không báo lỗi | ⬜ |
+| M-77 | Chọn Không gian *Việc Freelance* | Menu không có Cần học, Ôn tập (chưa bật) | ⬜ |
+| M-78 | Một Không gian → **Chức năng** → bật **Mốc** | Mục *Mốc* hiện ngay trong menu; tắt đi thì mất, bật lại thì dữ liệu mốc còn | ⬜ (máy đã kiểm: P19) |
 | M-91 | Mở việc *Viết module…* ở Đồ án → **Cần học thêm**, tick *chờ học xong*, thêm | Việc hiện khoá (*đang chờ việc khác*); mục mới ở **Cần học**, có chip *Để làm: …* | ⬜ (máy đã kiểm: P23 (dựng bằng API)) |
 | M-92 | **Cần học** → **Đã học xong** | Hỏi *ghi lại điều vừa học*; việc gốc hết khoá, có thông báo mở khoá | ⬜ |
 | M-93 | Trong Không gian chung do người khác làm chủ, bấm **Cần học thêm** | Tạo được mục học riêng; ô *chờ học xong* bị khoá | ⬜ |
 | M-94 | **Mốc** (Đồ án): gắn một việc vào mốc bằng ô *Thuộc mốc* trong khung chi tiết | Tiến độ mốc tăng khi việc đó xong | ⬜ |
-| M-95 | Mời B (Biên tập) vào Không gian *Đại học* | B thấy **toàn bộ** môn, điểm, lịch học; ở Bảng/Ghi chú/Bản đồ thấy cả mục của A; B bấm Xoá môn thì bị từ chối | ⬜ |
+| M-95 | Mời B (Biên tập) vào một Không gian | B thấy toàn bộ việc, ghi chú, mốc của Không gian; ở Bảng/Ghi chú/Bản đồ thấy cả mục của A | ⬜ |
 | M-96 | Gõ địa chỉ cũ `/spaces/<mã>`, `/kanban`, `/library` | Tự chuyển sang trang mới tương ứng | ✅ |
-| M-97 | Điện thoại 390 px | Ô chọn Không gian ở thanh trên; thanh tab dưới: Hôm nay, Việc, ＋, Ghi chú, Học tập; vào được mọi chức năng qua menu | ⬜ |
+| M-97 | Điện thoại 390 px | Ô chọn Không gian ở thanh trên; thanh tab dưới: Hôm nay, Việc, ＋, Ghi chú, Học tập (hoặc Đúc kết); vào được mọi chức năng qua menu trượt, không có ô tìm kiếm trùng | ⬜ |
+| M-98 | Mở trang **Không gian** với 0, 1, 2 và 7 Không gian | Thẻ gọn, không kéo giãn khi chỉ có 1–2 thẻ; nền tối vẫn đọc rõ | ⬜ |
+| M-99 | Trang **Không gian**: gõ tên vào ô tìm, bấm lọc *Đã ghim* và *Chung nhóm* | Danh sách lọc đúng; không khớp thì có chữ giải thích | ⬜ |
+| M-100 | Bấm biểu tượng ghim ở một thẻ | Không gian xuất hiện mục *Đã ghim* ở thanh bên; tải lại vẫn còn; ghim quá 5 thì báo | ⬜ |
+| M-101 | **＋ Tạo Không gian**, bỏ tick *Lịch*, tick *Mốc*, đặt tên, tạo | Vào Không gian mới thấy Mốc, không thấy Lịch | ⬜ |
+| M-102 | Nhấn Ctrl+K trên máy tính | Mở đúng **một** hộp tìm kiếm; chuông mở danh sách không tràn khỏi màn hình | ⬜ |
+| M-103 | Tài khoản thường và tài khoản quản trị | Chỉ quản trị viên thấy mục **Quản trị** | ⬜ |
+| M-104 | Màn hình 1366×768 | Thanh bên không hiện thanh cuộn dọc, đủ chữ *Hôm nay* / *Tổng quan* | ⬜ |
+| M-105 | Gõ địa chỉ cũ `/courses`, `/timetable`, `/grades`, `/study` | Tự chuyển về Tổng quan, Lịch, Tổng quan, Ôn tập | ⬜ |
 
 ### 3.3 Kiểm tra chung (cả bản cũ lẫn mới)
 

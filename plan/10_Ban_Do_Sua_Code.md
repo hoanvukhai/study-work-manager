@@ -425,21 +425,21 @@ Sửa `app/(dashboard)/spaces/page.tsx`. Kiểu riêng của trang đặt ở `c
 
 | Mã | Nội dung | Bước | File chính | Trạng thái |
 |---|---|:---:|---|:---:|
-| **DEL-03** | Bỏ cụm trường học ở cả UI, API, CSDL | B1, B2 | xem B1, B2 | `[ ]` |
-| **BUG-05**, **BUG-06** | Lỗi trang Thời khoá biểu và trang Điểm | B2 | tự hết khi xoá trang | `[ ]` |
-| **BUG-01** | 3 khung đầu trang Hôm nay dính nhau, lệch cột | B3 | `TodayScreen.tsx`, `Today.module.css` | `[ ]` |
-| **DEL-01** | Bỏ khối `.empty` trùng ở Hôm nay | B3 | `TodayScreen.tsx` | `[ ]` |
-| **BUG-02** | Thẻ Không gian bị kéo hết chiều ngang | B3 | `components/ui/Page.module.css` | `[ ]` |
-| **BUG-03** | Tạo Không gian không chọn được công cụ; nút dùng class cũ | B3 (+B1.5) | `CreateSpaceModal.tsx`, `spaces.service.ts` | `[ ]` |
-| **DEL-02** | Bỏ ScopeBar và Rail | B4 | `layout.tsx`, `ScopeBar.tsx`, `Rail.tsx` | `[ ]` |
-| **MOD-02** | Gom điều hướng về một Sidebar | B4 | `Sidebar.tsx`, `AccountMenu.tsx`, `useCommandPalette.ts` | `[ ]` |
-| **MOD-03** | Menu phẳng, bỏ nhóm thu/mở | B2.4, B4 | `tools.ts`, `Sidebar.tsx` | `[ ]` |
-| **BUG-04** | Sidebar tràn dọc, hiện thanh cuộn | B4 | `Sidebar.module.css` | `[ ]` |
-| **ADD-01** | Đã ghim (Vừa dùng tuỳ chọn) | B4, B5 | `lib/pinned-spaces.ts`, `Sidebar.tsx`, `spaces/page.tsx` | `[ ]` |
-| **ADD-02** | Quản trị và Cài đặt Không gian (⋯) trên Sidebar | B4 | `Sidebar.tsx` | `[ ]` |
-| **MOD-01** | Trang Không gian dạng thẻ | B5 | `spaces/page.tsx`, `Spaces.module.css` | `[ ]` |
-| **MOD-04** | Mẫu Không gian và câu chữ theo hướng chung | B1.6, B2.5 | `backend/src/space/templates.ts`, các trang có phụ đề | `[ ]` |
-| **MOD-05** *(mới)* | Thanh dưới điện thoại và thông báo ôn tập trỏ `/review`; chuyển hướng 4 trang cũ | B2.5 | `MobileNav.tsx`, `NotificationBell.tsx`, `next.config.js` | `[ ]` |
+| **DEL-03** | Bỏ cụm trường học ở cả UI, API, CSDL | B1, B2 | xem B1, B2 | `[x]` |
+| **BUG-05**, **BUG-06** | Lỗi trang Thời khoá biểu và trang Điểm | B2 | tự hết khi xoá trang | `[x]` |
+| **BUG-01** | 3 khung đầu trang Hôm nay dính nhau, lệch cột | B3 | `TodayScreen.tsx`, `Today.module.css` | `[x]` |
+| **DEL-01** | Bỏ khối `.empty` trùng ở Hôm nay | B3 | `TodayScreen.tsx` | `[x]` |
+| **BUG-02** | Thẻ Không gian bị kéo hết chiều ngang | B3 | `components/ui/Page.module.css` | `[x]` |
+| **BUG-03** | Tạo Không gian không chọn được công cụ; nút dùng class cũ | B3 (+B1.5) | `CreateSpaceModal.tsx`, `spaces.service.ts` | `[x]` |
+| **DEL-02** | Bỏ ScopeBar và Rail | B4 | `layout.tsx`, `ScopeBar.tsx`, `Rail.tsx` | `[x]` |
+| **MOD-02** | Gom điều hướng về một Sidebar | B4 | `Sidebar.tsx`, `AccountMenu.tsx`, `useCommandPalette.ts` | `[x]` |
+| **MOD-03** | Menu phẳng, bỏ nhóm thu/mở | B2.4, B4 | `tools.ts`, `Sidebar.tsx` | `[x]` |
+| **BUG-04** | Sidebar tràn dọc, hiện thanh cuộn | B4 | `Sidebar.module.css` | `[x]` |
+| **ADD-01** | Đã ghim (Vừa dùng tuỳ chọn) | B4, B5 | `lib/pinned-spaces.ts`, `Sidebar.tsx`, `spaces/page.tsx` | `[x]` |
+| **ADD-02** | Quản trị và Cài đặt Không gian (⋯) trên Sidebar | B4 | `Sidebar.tsx` | `[x]` |
+| **MOD-01** | Trang Không gian dạng thẻ | B5 | `spaces/page.tsx`, `Spaces.module.css` | `[x]` |
+| **MOD-04** | Mẫu Không gian và câu chữ theo hướng chung | B1.6, B2.5 | `backend/src/space/templates.ts`, các trang có phụ đề | `[x]` |
+| **MOD-05** *(mới)* | Thanh dưới điện thoại và thông báo ôn tập trỏ `/review`; chuyển hướng 4 trang cũ | B2.5 | `MobileNav.tsx`, `NotificationBell.tsx`, `next.config.js` | `[x]` |
 | **TODO-01** | Bảo mật nâng cao cho đăng ký/đăng nhập | | `auth/` | Để sau |
 | **TECH-01** | Trang mở chậm lần đầu ở `npm run dev` | | | Đã rõ |
 
@@ -472,6 +472,11 @@ Những chỗ dưới đây plan 09 ghi chưa đúng với code. Không chép c�
 - Còn thiếu: toàn bộ phần backend/CSDL, `MobileNav.tsx`, link `/study` trong `NotificationBell`, chuyển hướng trang cũ, test e2e, tài liệu 14 và 15. Thiếu cả cảnh báo về những file không được xoá nguyên cụm (mục 3 ở trên).
 
 ---
+
+### Bổ sung sau khi thi công
+
+- `backend/src/share/share.service.ts` cũng dùng `NOT_CLASS`; đã gỡ ở B1 (bản đồ B1 không ghi file này).
+- Rail bị xoá nên đồng hồ Pomodoro chỉ còn ở trang Ôn tập.
 
 ## 8. Rủi ro và cách tránh
 

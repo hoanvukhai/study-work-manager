@@ -35,10 +35,11 @@
 | QD-23 | Cộng tác nhóm: có làm, xếp cuối (bậc C), không phá mô hình cá nhân | ✅ (31/10) |
 | QD-24 | Chỉ số vòng lặp chỉ đo theo hướng tích cực | ✅ (31/10) |
 | QD-25 | Tổ chức kiểu Firebase: Không gian ở ngoài, hai module Công việc và Học tập, bật tắt chức năng | ✅ (02/11) — [spec/10](../spec/10_Khong_Gian_Hai_Module.md) |
-| QD-26 | Một Không gian chứa được nhiều Môn học; mỗi mục thuộc tối đa một môn | ✅ (02/11) |
+| QD-26 | Một Không gian chứa được nhiều Môn học; mỗi mục thuộc tối đa một môn | ⛔ thay bằng QD-30 (08/11) |
 | QD-27 | Chia sẻ theo Không gian, cho quyền trên toàn bộ; quyền theo môn làm sau | ✅ (02/11) |
 | QD-28 | Phạm vi xem nằm trên đường dẫn, mặc định Tất cả | ✅ (02/11) |
-| QD-29 | Buổi học là từng Sự kiện tạo sẵn, không dùng luật lặp | ✅ (02/11) |
+| QD-29 | Buổi học là từng Sự kiện tạo sẵn, không dùng luật lặp | ⛔ thay bằng QD-30 (08/11) |
+| QD-30 | Bỏ cụm trường học (Môn học, Thời khoá biểu, Điểm, Học hôm nay); gom điều hướng về một Sidebar | ✅ (08/11) |
 
 > Từ 31/10/2026, chi tiết các quyết định QD-18…29 và toàn bộ đặc tả hướng mới nằm ở [`spec/`](../spec/README.md). Khi code, **spec/ được ưu tiên** hơn docs/.
 
@@ -278,3 +279,14 @@ Cần chọn một trong ba mức:
 - Chuyển từ `db push` sang **`prisma migrate`**: mỗi thay đổi CSDL là một file migration có tên rõ ràng → truy vết được, dễ deploy.
 - Seed viết bằng `seed.ts` với mật khẩu băm thật; có sẵn 1 tài khoản demo và 1 tài khoản admin.
 - Thêm các index còn thiếu (TECH-09).
+
+---
+
+## QD-30 — Bỏ cụm trường học; gom điều hướng về một Sidebar (08/11) ✅
+
+Môn học, Thời khoá biểu, Điểm và «Học hôm nay» chỉ phục vụ sinh viên đang đi học, trong khi sản phẩm hướng tới người tự học và làm việc nói chung. Cụm này bị gỡ ở cả giao diện, API và CSDL (migration `remove_school_cluster`: xoá bảng `courses`, `grade_items`, cột `course_id`, `series_id`, bỏ hai giá trị phân loại `CLASS` và `EXAM`; các mục buổi học cũ được đưa vào thùng rác). **Thay QD-26 và QD-29.**
+
+- Giữ lại: Không gian và công tắc công cụ (còn 8 khoá), Cần học, Mốc, Ôn tập (thẻ SM-2), Vòng Tri–Hành.
+- Điều hướng gom về **một Sidebar**: chọn Không gian kèm nút ⋯, tìm kiếm, chuông thông báo, Đã ghim, menu phẳng, Cài đặt, Quản trị, tài khoản. Bỏ thanh «Đang xem» và thanh phải.
+- Trang Không gian đổi sang dạng thẻ có tìm, lọc, ghim.
+- Bản thi công: [10_Ban_Do_Sua_Code.md](10_Ban_Do_Sua_Code.md). Nhánh `bo-cum-truong-hoc`; điểm khôi phục: tag `truoc-bo-truong-hoc`.

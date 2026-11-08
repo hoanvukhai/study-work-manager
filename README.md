@@ -13,7 +13,7 @@
 Ứng dụng hướng tới người học và người làm việc độc lập (sinh viên, freelancer, người tự học), giải quyết bài toán thông tin bị phân mảnh qua nhiều ứng dụng.
 
 **Nền tảng**
-- **Không gian (Space):** người dùng tự tạo theo chủ đề (Đồ án, Môn học, Freelance...), có mục tiêu, hạn chót, tiến độ, ghim, sắp xếp, và tự bật/tắt công cụ (Kanban, Lịch, Tiến độ). Có mẫu dựng sẵn.
+- **Không gian (Space):** người dùng tự tạo theo chủ đề (Đồ án, Học Docker, Freelance...), có mục tiêu, hạn chót, tiến độ, ghim, sắp xếp, và tự bật/tắt công cụ (Kanban, Lịch, Tiến độ). Có mẫu dựng sẵn.
 - **Mô hình Hạt nhân Đa hình (Object):** Task, Note (Markdown), Event, Reference là các thực thể độc lập có vòng đời riêng (Hoạt động → Lưu trữ → Thùng rác → Xoá vĩnh viễn).
 - **Gán đa ngữ cảnh:** một mục nằm ở nhiều Không gian cùng lúc mà không nhân bản dữ liệu.
 - **Nhiều góc nhìn:** danh sách, lưới, Kanban, Lịch tuần/tháng, Hộp nhận, bản đồ tri thức.

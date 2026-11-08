@@ -5,6 +5,8 @@
 >
 > File này đã được rà soát toàn bộ codebase (`frontend/`, `backend/`, `docs/`, `e2e/`) để lập **Bản đồ sửa code chi tiết tới từng file & từng dòng** giúp bạn dùng trực tiếp để phân tích, sửa code và viết lại bộ kịch bản kiểm thử một lần dứt điểm.
 
+>
+> **Cập nhật 08/11/2026:** các mã DEL-01…03, BUG-01…03, MOD-01…05, ADD-01/02 đã được thi công theo [plan/10](10_Ban_Do_Sua_Code.md) (QD-30); BUG-04 (Sidebar tràn) đã sửa ở B4. TODO-01 và TECH-01 vẫn để sau.
 ---
 
 ## 🚨 1. ĐỊNH HƯỚNG TRỌNG TÂM: TỪ "APP TRƯỜNG HỌC" SANG "QUẢN LÝ HỌC TẬP & CÔNG VIỆC CHUNG CHO MỌI NGƯỜI"

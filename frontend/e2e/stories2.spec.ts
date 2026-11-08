@@ -287,11 +287,10 @@ test('Câu chuyện 6 · Quản trị viên: khoá/mở khoá tài khoản, thô
   const vApi = client(request, victim);
   await vApi.post('/objects', { type: 'NOTE', title: 'Bí mật của nạn nhân ABC' });
 
-  await step(page, S, 'Quản trị viên đăng nhập, mở menu tài khoản → «Khu vực quản trị»', async () => {
+  await step(page, S, 'Quản trị viên đăng nhập, bấm «Quản trị» ở thanh bên', async () => {
     await login(page, 'admin@example.com', 'Admin12345!');
     await expect(nav(page)).toBeVisible();
-    await page.getByRole('button', { name: 'Menu tài khoản' }).click();
-    await page.getByRole('button', { name: /Khu vực quản trị/ }).click();
+    await nav(page).getByRole('link', { name: 'Quản trị', exact: true }).click();
     await expect(page).toHaveURL(/\/admin/);
   });
 

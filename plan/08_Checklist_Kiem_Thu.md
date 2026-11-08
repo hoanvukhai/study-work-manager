@@ -34,21 +34,23 @@
 - [x] **S1.01** | Đăng ký tài khoản mới bằng email riêng (ví dụ `lan@test.local`). Vào được app, ô chọn ở menu là **Tất cả**. | *Ghi chú:* Tạo nhanh; phần bảo mật chuyên sâu ghi nhận vào `TODO-01` để xử lý riêng sau. Phát hiện lỗi dính khung thông báo ở trang Hôm nay (`BUG-01`, `DEL-01`).
 - [x] **S1.02** | Menu bên trái chỉ có phần chung (**Công việc**), hoàn toàn **KHÔNG** có nhóm **Học tập**. | *Ghi chú:* Đạt; nhưng khi mới tạo Không gian trống dễ gây hiểu nhầm vì chưa có chỗ tick bật chức năng ngay (`BUG-03`). Đề xuất bỏ bớt dropdown thừa ở menu (`MOD-03`, `DEL-02`).
 - [x] **S1.03** | Bấm ô chọn ➔ **＋ Tạo Không gian** ➔ Đặt tên «Đại học» (để trống, không dùng mẫu). | *Ghi chú:* Đạt; thẻ Không gian đang bị kéo dài ngang 100% (`BUG-02`). Cần thiết kế lại thành khối thẻ trực quan & thanh điều hướng kết hợp Firebase + Figma + Canva (`MOD-01`, `MOD-02`, `ADD-02`).
-- [x] **S1.04** | Vào menu Không gian ➔ **Thêm chức năng**: Bật *Môn học, Thời khoá biểu, Điểm, Ôn tập*. Menu lập tức hiện nhóm **Học tập**. | *Ghi chú:* Đạt; cần thêm khu vực «Đã ghim (Pinned)» và «Vừa dùng (Recents)» trên Sidebar để tiện dùng khi nhiều chức năng (`ADD-01`).
-- [x] **S1.05** | Vào **Môn học** ➔ **＋ Thêm môn**: «Cơ sở dữ liệu», mã CSDL101, 3 tín chỉ, mục tiêu 8.0. Tạo thành công. | *Ghi chú:* Đạt về chức năng; tuy nhiên phát hiện vấn đề lớn về định hướng: tính năng Môn học (tín chỉ, giảng viên) quá đặc thù cho trường học, cần bỏ/chuyển về mô hình chung cho mọi người dùng (`DEL-03`, `MOD-04`).
-- [x] **S1.06** | Thử thêm môn thứ hai với tín chỉ **31**: Hệ thống từ chối và báo lỗi rõ ràng (tối đa 30 tín chỉ). | *Ghi chú:* Đạt (có chặn).
-- [!] **S1.07** | Vào **Thời khoá biểu** ➔ **＋ Thêm lịch học**: Môn CSDL, T2 + T4, 07:30–09:30, từ 07/01/2030 đến 27/01/2030. Hộp thoại báo trước *"Sẽ tạo 6 buổi"*; tạo thành công. | *Ghi chú:* Không thấy rõ dòng báo trước; tạo ra 9 buổi và bị lỗi lặp chữ `Cơ sở dữ liệu · Cơ sở dữ liệu`; lưới tuần cố định ở tuần hiện tại nên báo trống (`BUG-04`, `BUG-05`). Dự kiến bỏ trang Thời khoá biểu riêng, gộp vào `Lịch` chung (`DEL-03`).
-- [~] **S1.08** | *(Sẽ lược bỏ theo `DEL-03`)* Sửa lịch học trong Thời khoá biểu riêng. | *Ghi chú:* Gộp về trang `Lịch` chung (`/calendar`).
-- [x] **S1.09** | Vào **Điểm** ➔ Chọn môn CSDL ➔ Nhập Chuyên cần 10% (9 điểm), Giữa kỳ 30% (7.5 điểm). Hiển thị điểm cần để đạt mục tiêu. | *Ghi chú:* Chỉ báo chưa đủ 100%, câu gợi ý điểm mục tiêu không nổi bật (`BUG-06`). Dự kiến bỏ tính năng Điểm trường học (`DEL-03`).
-- [x] **S1.10** | Thử thêm thành phần mới với trọng số 70% (tổng thành 110%): Hệ thống chặn và báo lỗi vượt 100%. | *Ghi chú:* Đạt (có chặn vượt 100%).
-- [~] **S1.11** | *(Sẽ lược bỏ theo `DEL-03`)* Nhập thành phần Cuối kỳ 60% (9 điểm) trong trang Điểm. | *Ghi chú:* Bỏ tính năng Điểm trường đại học.
-- [~] **S1.12** | *(Sẽ lược bỏ theo `DEL-03`)* Sửa lại điểm Cuối kỳ thành 6.0 điểm. | *Ghi chú:* Bỏ tính năng Điểm trường đại học.
-- [~] **S1.13** | *(Sẽ lược bỏ theo `DEL-03`)* Xoá thành phần Cuối kỳ vừa nhập. | *Ghi chú:* Bỏ tính năng Điểm trường đại học.
-- [~] **S1.14** | *(Sẽ lược bỏ theo `DEL-02`, `DEL-03`)* Chọn môn CSDL trong ô «Mọi môn» trên thanh `ScopeBar`. | *Ghi chú:* Bỏ tầng lọc Môn học, chỉ dùng tầng Không gian.
+- [~] **S1.04** | *(Đã bỏ theo QD-30)* Vào menu Không gian ➔ **Thêm chức năng**: Bật *Môn học, Thời khoá biểu, Điểm, Ôn tập*. Menu lập tức hiện nhóm **Học tập**. | *Ghi chú:* Cụm trường học đã gỡ; thay bằng S1.19–S1.20.
+- [~] **S1.05** | *(Đã bỏ theo QD-30)* Vào **Môn học** ➔ **＋ Thêm môn**: «Cơ sở dữ liệu», mã CSDL101, 3 tín chỉ, mục tiêu 8.0. Tạo thành công. | *Ghi chú:* Cụm trường học đã gỡ; thay bằng S1.19–S1.20.
+- [~] **S1.06** | *(Đã bỏ theo QD-30)* Thử thêm môn thứ hai với tín chỉ **31**: Hệ thống từ chối và báo lỗi rõ ràng (tối đa 30 tín chỉ). | *Ghi chú:* Cụm trường học đã gỡ; thay bằng S1.19–S1.20.
+- [~] **S1.07** | *(Đã bỏ theo QD-30)* Vào **Thời khoá biểu** ➔ **＋ Thêm lịch học**: Môn CSDL, T2 + T4, 07:30–09:30, từ 07/01/2030 đến 27/01/2030. Hộp thoại báo trước *"Sẽ tạo 6 buổi"*; tạo thành công. | *Ghi chú:* Cụm trường học đã gỡ; thay bằng S1.19–S1.20.
+- [~] **S1.08** | *(Đã bỏ theo QD-30)* Sửa lịch học trong Thời khoá biểu riêng. | *Ghi chú:* Cụm trường học đã gỡ; thay bằng S1.19–S1.20.
+- [~] **S1.09** | *(Đã bỏ theo QD-30)* Vào **Điểm** ➔ Chọn môn CSDL ➔ Nhập Chuyên cần 10% (9 điểm), Giữa kỳ 30% (7.5 điểm). Hiển thị điểm cần để đạt mục tiêu. | *Ghi chú:* Cụm trường học đã gỡ; thay bằng S1.19–S1.20.
+- [~] **S1.10** | *(Đã bỏ theo QD-30)* Thử thêm thành phần mới với trọng số 70% (tổng thành 110%): Hệ thống chặn và báo lỗi vượt 100%. | *Ghi chú:* Cụm trường học đã gỡ; thay bằng S1.19–S1.20.
+- [~] **S1.11** | *(Đã bỏ theo QD-30)* Nhập thành phần Cuối kỳ 60% (9 điểm) trong trang Điểm. | *Ghi chú:* Cụm trường học đã gỡ; thay bằng S1.19–S1.20.
+- [~] **S1.12** | *(Đã bỏ theo QD-30)* Sửa lại điểm Cuối kỳ thành 6.0 điểm. | *Ghi chú:* Cụm trường học đã gỡ; thay bằng S1.19–S1.20.
+- [~] **S1.13** | *(Đã bỏ theo QD-30)* Xoá thành phần Cuối kỳ vừa nhập. | *Ghi chú:* Cụm trường học đã gỡ; thay bằng S1.19–S1.20.
+- [~] **S1.14** | *(Đã bỏ theo QD-30)* Chọn môn CSDL trong ô «Mọi môn» trên thanh `ScopeBar`. | *Ghi chú:* Cụm trường học đã gỡ; thay bằng S1.19–S1.20.
 - [ ] **S1.15** | Tạo việc mới trong Không gian ➔ Đánh dấu việc đã xong ➔ Bấm mở lại việc: Trạng thái cập nhật chính xác. | *Ghi chú:* (Giữ lại — Kiểm thử luồng Việc cốt lõi).
 - [ ] **S1.16** | Tạo Ghi chú mới có dòng `Câu hỏi kiểm tra :: Câu trả lời`; sửa nội dung và kiểm tra **tự lưu** (không cần nút Lưu). | *Ghi chú:* (Giữ lại — Kiểm thử Ghi chú & tự sinh thẻ ôn).
 - [ ] **S1.17** | Mở trang **Ôn tập**: Thấy thẻ vừa tạo xuất hiện trong lượt ôn; chấm thử nút **Nhớ** (phím 3). | *Ghi chú:* (Giữ lại — Kiểm thử Flashcard SM-2).
 - [ ] **S1.18** | Đổi bộ chọn Không gian về **Tất cả**: Phạm vi trở về **Tất cả**, hiển thị đầy đủ mọi mục. | *Ghi chú:* (Giữ lại — Kiểm thử chuyển phạm vi Không gian).
+- [ ] **S1.19** | Vào **Chức năng** ➔ bật *Mốc, Cần học, Ôn tập*: menu lập tức hiện thêm ba mục. | *Ghi chú:*
+- [ ] **S1.20** | Trang **Không gian** (dạng thẻ): tìm, lọc *Đã ghim*, ghim một Không gian ➔ hiện ở thanh bên, tải lại vẫn còn. | *Ghi chú:*
 
 ---
 
@@ -71,7 +73,7 @@
 
 ### Câu chuyện 3 · Phong (Làm freelance — Công việc, Thùng rác, Lưu trữ, Phiên làm việc)
 - [ ] **S3.01** | Phong đăng ký tài khoản ➔ Tạo Không gian «Khách hàng A» từ mẫu **Freelance**. | *Ghi chú:*
-- [ ] **S3.02** | Menu bên trái hoàn toàn tinh gọn: **KHÔNG** có Môn học, Học hôm nay, TKB, Điểm. | *Ghi chú:*
+- [ ] **S3.02** | Menu bên trái tinh gọn: **KHÔNG** có Cần học, Ôn tập (chưa bật). | *Ghi chú:*
 - [ ] **S3.03** | Nhập ô Thêm nhanh: `Gọi khách xác nhận báo giá mai 9h !cao ~30p`: Hạn, giờ, ưu tiên cao và 30p được trích xuất chính xác. | *Ghi chú:*
 - [ ] **S3.04** | Thêm sự kiện «Họp khách hàng» vào ngày mai 14:00. | *Ghi chú:*
 - [ ] **S3.05** | Chuyển sang tab **Bảng** (Kanban): Thấy thẻ việc nằm ở cột *Cần làm*. | *Ghi chú:*
@@ -91,7 +93,7 @@
 - [ ] **S4.04** | Đang ở trang **Việc**, đổi Không gian trong ô chọn: Trang giữ nguyên, dữ liệu lọc theo Không gian mượt mà. | *Ghi chú:*
 - [ ] **S4.05** | Mục *Mốc* chỉ xuất hiện khi chọn «Đồ án», tự ẩn khi chọn «Học kỳ 1». | *Ghi chú:*
 - [ ] **S4.06** | Bấm `Ctrl + K` ➔ Gõ tìm kiếm từ khoá ➔ Bấm vào kết quả: Khung chi tiết mở ngay lập tức. | *Ghi chú:*
-- [~] **S4.07** | *(Sẽ lược bỏ theo `DEL-03`)* Mở «Học hôm nay» và «Môn học» khi chưa có lịch học. | *Ghi chú:* Thay bằng kiểm tra trạng thái trống của `Cần học` và `Ôn tập`.
+- [ ] **S4.07** | Mở «Cần học» và «Ôn tập» khi còn trống: trang tải được, không lỗi. | *Ghi chú:*
 - [ ] **S4.08** | Bấm nút chuyển giao diện sang **Dark mode**: Tải lại trang (F5) vẫn ghi nhớ giao diện tối; độ tương phản chữ rõ ràng. | *Ghi chú:*
 - [ ] **S4.09** | Mở **Đúc kết**: Báo cáo tuần hiển thị số liệu và Bản đồ tri thức tải được sơ đồ liên kết, không crash. | *Ghi chú:*
 
@@ -99,9 +101,9 @@
 
 ### Câu chuyện 5 · Khách (Quyền Chỉ xem — Bảo mật & Giới hạn thao tác)
 - [ ] **S5.01** | Khách được mời vào Không gian «Lớp nhóm» với quyền **Chỉ xem**. Thấy biểu tượng *👥 Chung*. | *Ghi chú:*
-- [ ] **S5.02** | Khách thấy được danh sách việc và môn học của chủ phòng. | *Ghi chú:*
-- [ ] **S5.03** | Khách **KHÔNG** có nút ＋ Thêm việc, ＋ Thêm môn, và không có nút *Thêm chức năng*. | *Ghi chú:*
-- [~] **S5.04** | *(Sẽ lược bỏ theo `DEL-03`)* Khách xem bảng Điểm bị khoá. | *Ghi chú:* Thay bằng kiểm tra Khách không sửa được Ghi chú và không kéo được thẻ Kanban.
+- [ ] **S5.02** | Khách thấy được danh sách việc, Mốc và ghi chú của chủ phòng. | *Ghi chú:*
+- [ ] **S5.03** | Khách **KHÔNG** có nút ＋ Thêm việc và không có mục *Chức năng*. | *Ghi chú:*
+- [ ] **S5.04** | Khách mở ghi chú của chủ: chỉ xem, ô soạn bị khoá. | *Ghi chú:*
 - [ ] **S5.05** | Mở khung chi tiết việc: Xuất hiện biểu ngữ thông báo *"Chế độ chỉ xem"*; menu ⋯ chỉ có mục *Thành viên*. | *Ghi chú:*
 - [ ] **S5.06** | Chủ Không gian nâng quyền Khách thành **Biên tập viên**: Khách F5 lại trang ➔ Nút ＋ Thêm việc xuất hiện. | *Ghi chú:*
 - [ ] **S5.07** | Chủ bấm **Mời ra** với Khách: Khách F5 lại trang ➔ Không gian biến mất ngay, URL cũ báo 404/Không tìm thấy. | *Ghi chú:*

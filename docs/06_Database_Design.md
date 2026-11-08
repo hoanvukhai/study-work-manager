@@ -494,6 +494,8 @@ Prisma không tự sinh `CHECK`, nên các ràng buộc này được viết tay
 | 15 | `20261103000000_email_prefs` |
 | 16 | `20261104000000_attachments_ai_push_share` |
 | 17 | `20261105000000_collaboration` |
+| 18 | `20261106000000_space_modules` |
+| 19 | `20261108000000_remove_school_cluster` |
 
 ---
 

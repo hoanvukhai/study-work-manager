@@ -185,3 +185,10 @@
 - Phân tích UX → `design/Phan_Tich_UX_Va_Huong_Thiet_Ke_Lai.md`; bản mẫu HTML; người dùng chọn hướng B.
 - Đã làm: khung 5 mục, ＋ Thêm, trang Việc/Ghi chú/Đúc kết/Ôn tập/Cài đặt (tab), trang ghi chú riêng, Hôm nay gọn, Không gian chia thẻ, khung chi tiết tự lưu, ô ngày giờ kiểu Việt, phông Be Vietnam Pro; backend: tự tick checklist + tự thêm thẻ ôn. Xem `spec/09`.
 - Chưa xoá trang cũ (chờ người dùng test).
+
+## 08/11/2026 — Bỏ cụm trường học, gom về một Sidebar (QD-30)
+
+- Quyết định **QD-30**: gỡ Môn học, Thời khoá biểu, Điểm, Học hôm nay (UI, API, CSDL). Bản thi công: `plan/10_Ban_Do_Sua_Code.md`. Nhánh `bo-cum-truong-hoc`, điểm khôi phục: tag `truoc-bo-truong-hoc`.
+- B1 backend + migration `remove_school_cluster`; B2 frontend (chuyển hướng 4 đường dẫn cũ); B3 sửa lỗi giao diện nhỏ (Hôm nay, thẻ Không gian, chọn công cụ khi tạo Không gian); B4 một Sidebar duy nhất (bỏ ScopeBar, Rail; thêm Đã ghim); B5 trang Không gian dạng thẻ; B6 sửa Playwright; B7 tài liệu.
+- Lưu ý: bản thi công đã quên `share.service.ts` (còn dùng `NOT_CLASS`), phát hiện nhờ `tsc` và đã sửa. Đồng hồ Pomodoro không còn ở thanh phải, chỉ còn trong trang Ôn tập.
+- Chưa chạy được ở máy ảo: `prisma migrate`, e2e backend, Playwright, `npm run build`. Cần chạy trên máy của em.

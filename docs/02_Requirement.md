@@ -245,7 +245,7 @@
 | ---------- | ----------------------------------------------------------------------------------------------------- | ----------- |
 | FR-EXT-01  | Hệ thống xuất lịch `.ics` (địa chỉ riêng có token) để Google Calendar / điện thoại tự nhắc.           | Should have |
 | FR-EXT-02  | Hệ thống có báo cáo tuần (việc xong, đúng hạn, lượt ôn, phút tập trung, so với tuần trước).           | Should have |
-| FR-EXT-03  | Hệ thống tạo Không gian từ mẫu dựng sẵn (Môn học, Đồ án, Freelance).                                  | Could have  |
+| FR-EXT-03  | Hệ thống tạo Không gian từ mẫu dựng sẵn (Học một kỹ năng mới, Đồ án / Dự án, Freelance).                                  | Could have  |
 | FR-EXT-04  | Hệ thống cho tải toàn bộ dữ liệu cá nhân dạng JSON (không gồm mật khẩu/token).                        | Should have |
 
 ---
