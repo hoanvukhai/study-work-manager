@@ -23,6 +23,11 @@
   justify-content: center;
 }
 
+.dropdownLeft {
+  right: auto !important;
+  left: 0;
+}
+
 .dropdown {
   position: absolute;
   right: 0;

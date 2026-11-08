@@ -2,10 +2,11 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Archive, History, MoreHorizontal, Settings, SlidersHorizontal, Trash2, Users } from 'lucide-react';
+import { Archive, History, MoreHorizontal, Pin, PinOff, Settings, SlidersHorizontal, Trash2, Users } from 'lucide-react';
 import type { Space } from '@/lib/spaces-api';
 import { useDeleteSpace, useUpdateSpace } from '@/hooks/useSpaces';
 import { useScope } from '@/lib/scope-context';
+import { usePinnedSpaces } from '@/lib/pinned-spaces';
 import { useToast } from '@/components/ui/Toast';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
@@ -15,18 +16,27 @@ import SpaceSettingsDialog from './SpaceSettingsDialog';
 import styles from './SpaceActions.module.css';
 
 /** Nút ⋯ của một Không gian: chia sẻ, mục tiêu, chức năng, hoạt động, lưu trữ, xoá (spec/10 §6). */
-export default function SpaceActions({ space, courseCount = 0 }: { space: Space; courseCount?: number }) {
+export default function SpaceActions({ space }: { space: Space }) {
   const router = useRouter();
   const toast = useToast();
   const { href } = useScope();
   const update = useUpdateSpace();
   const del = useDeleteSpace();
+  const pins = usePinnedSpaces();
   const [dlg, setDlg] = useState<null | 'share' | 'activity' | 'settings' | 'delete'>(null);
 
   const isOwner = !space.role || space.role === 'OWNER';
   const shared = !!space.isShared || (!!space.role && space.role !== 'OWNER');
 
+  const pinned = pins.isPinned(space.id);
   const items = [
+    {
+      label: pinned ? 'Bỏ ghim khỏi menu' : 'Ghim lên menu',
+      icon: pinned ? <PinOff size={14} /> : <Pin size={14} />,
+      onClick: () => {
+        if (!pins.toggle(space.id)) toast.info('Chỉ ghim được tối đa 5 Không gian. Hãy bỏ ghim một cái trước.');
+      },
+    },
     { label: isOwner ? 'Chia sẻ & thành viên' : 'Thành viên', icon: <Users size={14} />, onClick: () => setDlg('share') },
     ...(shared ? [{ label: 'Hoạt động', icon: <History size={14} />, onClick: () => setDlg('activity') }] : []),
     ...(isOwner
@@ -69,7 +79,7 @@ export default function SpaceActions({ space, courseCount = 0 }: { space: Space;
       <ConfirmDialog
         open={dlg === 'delete'}
         title="Xoá Không gian?"
-        description={`Xoá «${space.name}»? ${courseCount > 0 ? `${courseCount} môn học cùng điểm và lịch học trong đó sẽ mất theo. ` : ''}Các mục bên trong không bị xoá, chúng chuyển sang «Chưa xếp». Muốn giữ lại thì chọn Lưu trữ.`}
+        description={`Xoá «${space.name}»? Các mục bên trong không bị xoá, chúng chuyển sang «Chưa xếp». Muốn giữ lại thì chọn Lưu trữ.`}
         confirmLabel="Xoá Không gian"
         variant="danger"
         onConfirm={() => {

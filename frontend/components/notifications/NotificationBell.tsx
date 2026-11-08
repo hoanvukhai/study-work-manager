@@ -28,7 +28,8 @@ export function destinationOf(n: AppNotification): { objectId?: string; href?: s
   return {};
 }
 
-export default function NotificationBell() {
+/** `align`: bên nào của nút thì khung thông báo bám vào (Sidebar dùng `left` để không tràn ra ngoài màn hình). */
+export default function NotificationBell({ align = 'right' }: { align?: 'left' | 'right' }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [drawerId, setDrawerId] = useState<string | null>(null);
@@ -81,7 +82,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className={styles.dropdown} role="dialog" aria-label="Danh sách thông báo">
+        <div className={`${styles.dropdown} ${align === 'left' ? styles.dropdownLeft : ''}`} role="dialog" aria-label="Danh sách thông báo">
           <div className={styles.dropHeader}>
             <span>Thông báo</span>
             {count > 0 && (

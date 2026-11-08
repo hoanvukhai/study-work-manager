@@ -6,31 +6,42 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   Calendar as CalendarIcon,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileText,
   Flag,
   LayoutGrid,
   Lightbulb,
+  Moon,
   Plus,
   RefreshCw,
+  Search,
   Settings as SettingsIcon,
+  Shield,
   SlidersHorizontal,
   Sparkles,
   Sun,
   X,
 } from 'lucide-react';
 import { useLayout } from '@/lib/layout-context';
+import { useAuth } from '@/lib/auth-context';
+import { useTheme } from '@/lib/theme-context';
 import { APP_NAME, APP_TAGLINE } from '@/lib/brand';
 import { useScope } from '@/lib/scope-context';
-import { visibleNav, type NavItem } from '@/lib/tools';
+import { usePinnedSpaces } from '@/lib/pinned-spaces';
+import { visibleNav } from '@/lib/tools';
 import { usePendingReflections } from '@/hooks/useLoop';
 import { useNotificationSettings } from '@/hooks/useNotifications';
 import { useStudyStats } from '@/hooks/useStudy';
 import { useCapture } from '@/components/capture/CaptureProvider';
+import NotificationBell from '@/components/notifications/NotificationBell';
+import SpaceActions from '@/components/spaces/SpaceActions';
+import ObjectDetailDrawer from '../objects/ObjectDetailDrawer';
 import CreateSpaceModal from '../spaces/CreateSpaceModal';
+import AccountMenu from './AccountMenu';
+import CommandPalette from './CommandPalette';
 import SpacePicker from './SpacePicker';
+import { useCommandPalette } from './useCommandPalette';
 import styles from './Sidebar.module.css';
 
 const ICONS: Record<string, React.ReactNode> = {
@@ -42,15 +53,18 @@ const ICONS: Record<string, React.ReactNode> = {
   review: <RefreshCw size={18} />,
 };
 
-const GROUPS_KEY = 'nav-groups-closed';
-
+/** Một thanh điều hướng duy nhất: chọn Không gian, tìm kiếm, thông báo, menu phẳng, cài đặt, tài khoản. */
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  const { user } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const { sidebarOpen, setSidebarOpen, collapsed, toggleCollapsed, isDesktop } = useLayout();
   const slim = collapsed && isDesktop;
-  const { spaces, space, spaceId, href } = useScope();
+  const { spaces, space, spaceId, select, href } = useScope();
   const capture = useCapture();
+  const pins = usePinnedSpaces();
+  const palette = useCommandPalette(isDesktop);
 
   const { data: notifSettings } = useNotificationSettings();
   const reflectOn = notifSettings ? notifSettings.enableReflect : true;
@@ -61,24 +75,7 @@ export default function Sidebar() {
   const dueCards = scopedStats?.dueNow ?? 0;
 
   const [showCreate, setShowCreate] = useState(false);
-  const [closed, setClosed] = useState<Record<string, boolean>>({});
-  useEffect(() => {
-    try {
-      setClosed(JSON.parse(localStorage.getItem(GROUPS_KEY) ?? '{}'));
-    } catch {
-      /* chế độ riêng tư */
-    }
-  }, []);
-  const toggleGroup = (g: string) =>
-    setClosed((c) => {
-      const next = { ...c, [g]: !c[g] };
-      try {
-        localStorage.setItem(GROUPS_KEY, JSON.stringify(next));
-      } catch {
-        /* bỏ qua */
-      }
-      return next;
-    });
+  const [openId, setOpenId] = useState<string | null>(null);
 
   // Tự đóng menu trượt trên điện thoại khi chuyển trang
   useEffect(() => {
@@ -86,35 +83,17 @@ export default function Sidebar() {
   }, [pathname, setSidebarOpen]);
 
   const nav = useMemo(() => visibleNav(spaces, space, (allStats?.totalCards ?? 0) > 0), [spaces, space, allStats?.totalCards]);
+  const pinned = useMemo(() => pins.ids.map((id) => spaces.find((s) => s.id === id && !s.archivedAt)).filter((s) => !!s), [pins.ids, spaces]);
   const isActive = (path: string) => (path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`));
   const isOwner = !!space && (!space.role || space.role === 'OWNER');
 
-  const link = (path: string, label: string, icon: React.ReactNode, extra?: React.ReactNode) => (
-    <Link key={path} href={href(path)} className={`${styles.navLink} ${isActive(path) ? styles.navLinkActive : ''}`} title={slim ? label : undefined}>
+  const link = (path: string, label: string, icon: React.ReactNode, extra?: React.ReactNode, plain = false) => (
+    <Link key={path} href={plain ? path : href(path)} className={`${styles.navLink} ${isActive(path) ? styles.navLinkActive : ''}`} title={slim ? label : undefined}>
       {icon}
       <span>{label}</span>
       {extra}
     </Link>
   );
-
-  const group = (id: string, title: string, items: NavItem[]) =>
-    items.length === 0 ? null : (
-      <div className={styles.navSection} key={id}>
-        <button type="button" className={styles.groupHead} onClick={() => toggleGroup(id)} aria-expanded={!closed[id]}>
-          <span className={styles.sectionTitle}>{title}</span>
-          <ChevronDown size={14} className={closed[id] ? styles.chevClosed : ''} />
-        </button>
-        {(!closed[id] || slim) &&
-          items.map((it) =>
-            link(
-              it.href,
-              it.label,
-              ICONS[it.id],
-              it.id === 'review' && dueCards > 0 ? <span className={styles.countMuted}>{dueCards}</span> : undefined,
-            ),
-          )}
-      </div>
-    );
 
   return (
     <>
@@ -129,6 +108,9 @@ export default function Sidebar() {
               <span className={styles.brandTagline}>{APP_TAGLINE}</span>
             </span>
           </Link>
+          <button type="button" className={styles.collapseBtn} onClick={toggleCollapsed} aria-label={slim ? 'Mở rộng menu' : 'Thu gọn menu'} title={slim ? 'Mở rộng menu' : 'Thu gọn menu'}>
+            {slim ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          </button>
           <button className={styles.closeMobileBtn} onClick={() => setSidebarOpen(false)} aria-label="Đóng thanh điều hướng">
             <X size={20} />
           </button>
@@ -137,7 +119,19 @@ export default function Sidebar() {
         <div className={styles.navContainer}>
           <div className={styles.picker}>
             <SpacePicker compact={slim} onCreate={() => setShowCreate(true)} />
+            {space && !slim && <SpaceActions space={space} />}
           </div>
+
+          {isDesktop && (
+            <div className={styles.toolsRow}>
+              <button type="button" className={styles.searchBtn} onClick={() => palette.setOpen(true)} aria-label="Tìm kiếm" title="Tìm kiếm (Ctrl + K)">
+                <Search size={16} />
+                <span>Tìm kiếm</span>
+                <kbd>Ctrl K</kbd>
+              </button>
+              <NotificationBell align="left" />
+            </div>
+          )}
 
           <div className={styles.navSection}>
             <button type="button" className={styles.addAction} onClick={() => capture.open()} title="Thêm mới (phím tắt: C)">
@@ -146,13 +140,31 @@ export default function Sidebar() {
               <kbd>C</kbd>
             </button>
             {link('/', space ? 'Tổng quan' : 'Hôm nay', <Sun size={18} />)}
-            {!space && link('/spaces', 'Không gian', <LayoutGrid size={18} />)}
+            {link('/spaces', 'Không gian', <LayoutGrid size={18} />, undefined, true)}
           </div>
 
-          {group('work', 'Công cụ', nav)}
+          {pinned.length > 0 && (
+            <div className={styles.navSection} aria-label="Đã ghim">
+              <span className={styles.sectionTitle} style={{ padding: '4px 12px' }}>Đã ghim</span>
+              {pinned.map((s) => (
+                <button
+                  key={s!.id}
+                  type="button"
+                  className={`${styles.navLink} ${s!.id === spaceId ? styles.navLinkActive : ''}`}
+                  onClick={() => select(s!.id)}
+                  title={s!.name}
+                >
+                  <span className={styles.pinIcon}>{s!.icon || '📁'}</span>
+                  <span className={styles.pinName}>{s!.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
-          <div className={styles.navSection} style={{ marginTop: 'auto' }}>
-            {isOwner && link('/tools', 'Thêm chức năng', <SlidersHorizontal size={18} />)}
+          <div className={styles.navSection}>
+            {nav.map((it) =>
+              link(it.href, it.label, ICONS[it.id], it.id === 'review' && dueCards > 0 ? <span className={styles.countMuted}>{dueCards}</span> : undefined),
+            )}
             {link(
               '/reflect',
               'Đúc kết',
@@ -163,17 +175,25 @@ export default function Sidebar() {
                 </span>
               ) : undefined,
             )}
-            {link('/settings', 'Cài đặt', <SettingsIcon size={18} />)}
+            {isOwner && link('/tools', 'Chức năng', <SlidersHorizontal size={18} />)}
+          </div>
+
+          <div className={`${styles.navSection} ${styles.bottomLinks}`}>
+            {link('/settings', 'Cài đặt', <SettingsIcon size={18} />, undefined, true)}
+            {user?.role === 'ADMIN' && link('/admin', 'Quản trị', <Shield size={18} />, undefined, true)}
           </div>
         </div>
 
         <div className={styles.footer}>
-          <span className={styles.footerText}>{APP_NAME}</span>
-          <button type="button" className={styles.collapseBtn} onClick={toggleCollapsed} aria-label={slim ? 'Mở rộng menu' : 'Thu gọn menu'} title={slim ? 'Mở rộng menu' : 'Thu gọn menu'}>
-            {slim ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          <AccountMenu showName={!slim} />
+          <button type="button" className={styles.themeBtn} onClick={toggleTheme} aria-label="Đổi giao diện sáng tối" title={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}>
+            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
           </button>
         </div>
       </aside>
+
+      {isDesktop && <CommandPalette isOpen={palette.open} onClose={() => palette.setOpen(false)} onSelectObject={setOpenId} onCreateObject={() => capture.open()} />}
+      {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={setOpenId} />}
 
       {showCreate && (
         <CreateSpaceModal

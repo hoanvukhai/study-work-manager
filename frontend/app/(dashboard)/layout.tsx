@@ -4,9 +4,7 @@ import React, { Suspense, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
-import Rail from '@/components/layout/Rail';
 import MobileNav from '@/components/layout/MobileNav';
-import ScopeBar from '@/components/layout/ScopeBar';
 import { ScopeProvider } from '@/lib/scope-context';
 import { useAuth } from '@/lib/auth-context';
 import { LayoutProvider, useLayout } from '@/lib/layout-context';
@@ -21,12 +19,10 @@ function Shell({ children }: { children: React.ReactNode }) {
       <div className="main-wrapper">
         {!isDesktop && <Header />}
         <main className="content-container">
-          <ScopeBar />
           {children}
         </main>
         <MobileNav />
       </div>
-      {isDesktop && <Rail />}
     </div>
   );
 }
