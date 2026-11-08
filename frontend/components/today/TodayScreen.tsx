@@ -7,9 +7,8 @@ import { useCalendar } from '@/hooks/useViews';
 import { useLearning } from '@/hooks/useLearning';
 import { useUpdateObject } from '@/hooks/useObjects';
 import { useStudyStats } from '@/hooks/useStudy';
-import { useLibrary } from '@/hooks/useLoop';
+import { useLibrary, usePendingReflections } from '@/hooks/useLoop';
 import { useDashboardSummary } from '@/hooks/useViews';
-import { useCapture } from '@/components/capture/CaptureProvider';
 import { useReflection } from '@/components/loop/ReflectionProvider';
 import TodayPlan from '@/components/planning/TodayPlan';
 import PendingCard from '@/components/loop/PendingCard';
@@ -27,7 +26,6 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** "Hôm nay": việc hôm nay, chờ đúc kết, ôn tập, ghi chú đang áp dụng — mỗi khối dẫn tới một hành động (spec/09 §4). */
 export default function TodayScreen() {
   const { user } = useAuth();
-  const capture = useCapture();
   const reflection = useReflection();
   const [openId, setOpenId] = useState<string | null>(null);
   const { data: summary } = useDashboardSummary();
@@ -35,6 +33,7 @@ export default function TodayScreen() {
   const { data: applying } = useLibrary({ has: 'applied', sort: 'updated', limit: 4 });
   const update = useUpdateObject();
   const { data: learning = [] } = useLearning({ status: 'open' });
+  const { data: pending } = usePendingReflections(1);
 
   const now = new Date();
   const today = localDateKey(now);
@@ -53,7 +52,8 @@ export default function TodayScreen() {
     [events, today],
   );
   const firstName = (user?.fullName ?? '').trim().split(/\s+/).pop() ?? '';
-  const empty = summary && summary.counts.spacesTotal === 0 && summary.counts.tasksTotal === 0;
+  // Không có gì để vẽ ở cột phải thì cột trái rộng hết khung
+  const hasSide = (pending?.total ?? 0) > 0 || learning.length > 0 || (stats?.dueNow ?? 0) > 0 || (applying?.items.length ?? 0) > 0;
   const hhmm = (iso: string | null) => (iso ? `${pad(new Date(iso).getHours())}:${pad(new Date(iso).getMinutes())}` : '');
 
   return (
@@ -62,21 +62,14 @@ export default function TodayScreen() {
         title={`Chào ${firstName}`}
         sub={`${WEEKDAY_LONG[now.getDay()]}, ${pad(now.getDate())}/${pad(now.getMonth() + 1)}`}
       />
-      <OnboardingCard />
-      <OpenFromUrl onOpen={setOpenId} onReflect={(id) => void reflection.openFor(id, 'REMINDER')} />
-      <InvitesCard />
-      <AssignedToMeCard onOpen={setOpenId} />
+      <div className={styles.stack}>
+        <OnboardingCard />
+        <OpenFromUrl onOpen={setOpenId} onReflect={(id) => void reflection.openFor(id, 'REMINDER')} />
+        <InvitesCard />
+        <AssignedToMeCard onOpen={setOpenId} />
+      </div>
 
-      {empty && (
-        <div className={styles.empty}>
-          <p>Bạn chưa có gì cả. Hãy thêm việc đầu tiên, hoặc tạo một Không gian từ mẫu (Học tập, Đồ án…) ở ô trên cùng của menu.</p>
-          <button type="button" className={styles.primary} onClick={() => capture.open({ type: 'TASK' })}>
-            ＋ Thêm việc đầu tiên
-          </button>
-        </div>
-      )}
-
-      <div className={styles.grid}>
+      <div className={`${styles.grid} ${hasSide ? '' : styles.gridSingle}`}>
         <div className={styles.col}>
           <TodayPlan onSelect={setOpenId} />
           {todayEvents.length > 0 && (
@@ -100,6 +93,7 @@ export default function TodayScreen() {
           )}
         </div>
 
+        {hasSide && (
         <div className={styles.col}>
           <PendingCard onOpenObject={setOpenId} />
 
@@ -169,6 +163,7 @@ export default function TodayScreen() {
             </section>
           )}
         </div>
+        )}
       </div>
 
       {summary && summary.counts.tasksTotal > 0 && (

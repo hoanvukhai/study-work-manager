@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { useCreateSpace, useCreateSpaceFromTemplate, useSpaceTemplates } from '@/hooks/useSpaces';
 import { useToast } from '@/components/ui/Toast';
 import { X, Check } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { TOOLS, TOOL_DEFAULTS, toolOn, type ToolKey } from '@/lib/tools';
 
 const PRESET_ICONS = ['📁', '📚', '💼', '🎯', '🚀', '🏠', '🎓', '💡', '📝', '🔬', '🎨', '🌿', '⚡', '🏗️', '🎮', '🔧'];
 const PRESET_COLORS = [
@@ -28,6 +30,8 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
   const fromTemplateMutation = useCreateSpaceFromTemplate();
   const { data: templates = [] } = useSpaceTemplates();
   const [templateId, setTemplateId] = useState<string | null>(null);
+  // Công cụ bật khi tạo: "Trống" theo mặc định, chọn mẫu thì điền sẵn theo mẫu
+  const [tools, setTools] = useState<Record<ToolKey, boolean>>({ ...TOOL_DEFAULTS });
 
   const pickTemplate = (id: string | null) => {
     setTemplateId(id);
@@ -38,6 +42,8 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
       setIcon(t.icon);
       setColor(t.color);
     }
+    const base = templates.find((x) => x.id === id)?.settings;
+    setTools(Object.fromEntries(TOOLS.map((k) => [k.key, toolOn(base, k.key)])) as Record<ToolKey, boolean>);
   };
   const toast = useToast();
 
@@ -57,12 +63,14 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
             description: description.trim() || undefined,
             icon,
             color,
+            settings: tools,
           })
         : await createSpaceMutation.mutateAsync({
             name: name.trim(),
             description: description.trim() || undefined,
             icon,
             color,
+            settings: tools,
           });
       toast.success(`Đã tạo Không gian "${created.name}" thành công`);
       onCreated(created);
@@ -268,6 +276,34 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
             />
           </div>
 
+          {/* Công cụ */}
+          <div style={{ marginBottom: '16px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>Công cụ</div>
+            <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>Việc luôn có. Bật tắt lại được sau trong «Chức năng».</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+              {TOOLS.filter((t) => t.group === 'tool').map((t) => (
+                <label
+                  key={t.key}
+                  title={t.hint}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '5px 10px',
+                    borderRadius: '999px',
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                    border: `1px solid ${tools[t.key] ? 'var(--primary-blue)' : 'var(--border-subtle)'}`,
+                    background: tools[t.key] ? 'var(--primary-blue-subtle)' : 'var(--surface)',
+                  }}
+                >
+                  <input type="checkbox" checked={tools[t.key]} onChange={(e) => setTools((s) => ({ ...s, [t.key]: e.target.checked }))} />
+                  {t.label}
+                </label>
+              ))}
+            </div>
+          </div>
+
           {/* Icon Picker */}
           <div style={{ marginBottom: '16px' }}>
             <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>
@@ -342,22 +378,12 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
 
           {/* Actions */}
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={createSpaceMutation.isPending}
-              className="btn-secondary"
-            >
+            <Button type="button" variant="secondary" onClick={onClose} disabled={createSpaceMutation.isPending || fromTemplateMutation.isPending}>
               Huỷ
-            </button>
-            <button
-              type="submit"
-              disabled={createSpaceMutation.isPending}
-              className="btn-primary"
-              style={{ background: color }}
-            >
-              {createSpaceMutation.isPending ? 'Đang tạo...' : 'Tạo Không gian'}
-            </button>
+            </Button>
+            <Button type="submit" variant="primary" loading={createSpaceMutation.isPending || fromTemplateMutation.isPending} style={{ background: color }}>
+              {createSpaceMutation.isPending || fromTemplateMutation.isPending ? 'Đang tạo...' : 'Tạo Không gian'}
+            </Button>
           </div>
         </form>
       </div>

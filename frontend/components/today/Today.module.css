@@ -172,13 +172,19 @@
   margin-left: auto;
 }
 
-.empty {
-  text-align: center;
-  padding: 28px 16px;
-  margin-bottom: 14px;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.stack:empty {
+  display: none;
+}
+
+.gridSingle {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 @media (max-width: 900px) {

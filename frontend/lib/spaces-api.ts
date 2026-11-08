@@ -92,6 +92,8 @@ export interface SpaceTemplateInfo {
   color: string;
   taskCount: number;
   noteCount: number;
+  /** Công cụ mẫu bật sẵn (chỉ các khoá hợp lệ). */
+  settings?: Record<string, boolean>;
 }
 
 export async function getSpaceTemplates() {
@@ -104,6 +106,7 @@ export async function createSpaceFromTemplate(payload: {
   icon?: string;
   color?: string;
   description?: string;
+  settings?: Record<string, boolean>;
 }) {
   return apiRequest<Space>('/spaces/from-template', { method: 'POST', body: JSON.stringify(payload) });
 }
