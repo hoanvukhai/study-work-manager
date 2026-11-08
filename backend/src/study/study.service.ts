@@ -9,11 +9,10 @@ import { Grade, previewMinutes, reviewCard } from './sm2';
 const CONTEXT_WINDOW_DAYS = 3;
 const DAY = 24 * 3600 * 1000;
 
-/** Lọc thẻ theo Không gian / môn của ghi chú chứa thẻ (spec/10). */
-function objectScope(scope: { spaceId?: string; courseId?: string }) {
+/** Lọc thẻ theo Không gian của ghi chú chứa thẻ. */
+function objectScope(scope: { spaceId?: string }) {
   return {
     ...(scope.spaceId && { spaceObjects: { some: { spaceId: scope.spaceId } } }),
-    ...(scope.courseId && { courseId: scope.courseId }),
   };
 }
 
@@ -73,7 +72,7 @@ export class StudyService {
    * Thẻ đến hạn ôn. Thẻ của Note đang liên kết với việc sắp đến hạn (trong 3 ngày) được xếp trước —
    * ví dụ sắp làm "Viết module Auth" thì ôn ghi chú JWT trước.
    */
-  async getDue(userId: string, limit = 20, now: Date = new Date(), noteIds?: string[], scope: { spaceId?: string; courseId?: string } = {}) {
+  async getDue(userId: string, limit = 20, now: Date = new Date(), noteIds?: string[], scope: { spaceId?: string } = {}) {
     const cards = await this.prisma.flashcard.findMany({
       where: {
         userId,
@@ -159,7 +158,7 @@ export class StudyService {
     });
   }
 
-  async getStats(userId: string, now: Date = new Date(), scope: { spaceId?: string; courseId?: string } = {}) {
+  async getStats(userId: string, now: Date = new Date(), scope: { spaceId?: string } = {}) {
     const since = startOfLocalDay(new Date(now.getTime() - 59 * DAY));
 
     const [reviews, sessions, dueNow, totalCards] = await Promise.all([

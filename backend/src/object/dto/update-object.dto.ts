@@ -69,12 +69,6 @@ export class UpdateObjectDto {
   @IsEnum(ObjectKind, { message: 'Phân loại không hợp lệ' })
   kind?: ObjectKind | null;
 
-  /** spec/10: môn học; null = bỏ khỏi môn. */
-  @IsOptional()
-  @ValidateIf((_o, v) => v !== null)
-  @IsUUID('4', { message: 'Mã môn học không hợp lệ' })
-  courseId?: string | null;
-
   @IsOptional()
   metadata?: any;
 }

@@ -3,7 +3,6 @@ import { ObjectLifecycle, Prisma, RelationType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseMentions } from './mentions';
 import { AccessService } from '../collab/access.service';
-import { NOT_CLASS } from '../common/kinds';
 
 /** Số nút tối đa trả về cho bản đồ (giữ giao diện mượt). */
 export const MAX_GRAPH_NODES = 400;
@@ -75,16 +74,14 @@ export class KnowledgeService {
   }
 
   /** Dữ liệu cho bản đồ tri thức: các mục đang hoạt động và liên kết giữa chúng. */
-  async getGraph(userId: string, spaceId?: string, courseId?: string) {
-    const sid = await this.access.resolveSpace(spaceId, courseId);
+  async getGraph(userId: string, spaceId?: string) {
+    const sid = spaceId;
     const raw = await this.prisma.object.findMany({
       where: {
         ...(await this.access.ownerFilter(userId, sid)),
         lifecycle: ObjectLifecycle.ACTIVE,
         deletedAt: null,
-        ...NOT_CLASS, // hàng chục buổi học làm rối bản đồ
         ...(sid && { spaceObjects: { some: { spaceId: sid } } }),
-        ...(courseId && { courseId }),
       },
       orderBy: { updatedAt: 'desc' },
       take: MAX_GRAPH_NODES + 1,

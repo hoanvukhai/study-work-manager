@@ -61,7 +61,7 @@ export class LoopController {
   // Khai báo trước ":id" để "pending" không bị hiểu là id
   @Get('reflections/pending')
   pending(@CurrentUser('id') userId: string, @Query() q: PendingQueryDto) {
-    return this.reflections.pending(userId, q.limit ?? 20, q.offset ?? 0, new Date(), { spaceId: q.spaceId, courseId: q.courseId });
+    return this.reflections.pending(userId, q.limit ?? 20, q.offset ?? 0, new Date(), { spaceId: q.spaceId });
   }
 
   @Get('reflections/export')

@@ -22,7 +22,7 @@ export class StudyController {
 
   @Get('due')
   getDue(@CurrentUser('id') userId: string, @Query() query: DueQueryDto) {
-    return this.studyService.getDue(userId, query.limit ?? 20, new Date(), query.noteIds, { spaceId: query.spaceId, courseId: query.courseId });
+    return this.studyService.getDue(userId, query.limit ?? 20, new Date(), query.noteIds, { spaceId: query.spaceId });
   }
 
   @HttpCode(HttpStatus.OK)

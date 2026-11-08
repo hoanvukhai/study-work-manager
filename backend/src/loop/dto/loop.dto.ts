@@ -66,19 +66,12 @@ export class NeedLearningDto {
   @IsBoolean()
   wait?: boolean;
 
-  @IsOptional()
-  @IsUUID('4', { message: 'Mã môn học không hợp lệ' })
-  courseId?: string;
 }
 
 export class LearningListQueryDto {
   @IsOptional()
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
-
-  @IsOptional()
-  @IsUUID('4', { message: 'Mã môn học không hợp lệ' })
-  courseId?: string;
 
   @IsOptional()
   @IsIn(['open', 'done'], { message: 'Trạng thái phải là open hoặc done' })
@@ -89,10 +82,6 @@ export class PendingQueryDto {
   @IsOptional()
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
-
-  @IsOptional()
-  @IsUUID('4', { message: 'Mã môn học không hợp lệ' })
-  courseId?: string;
 
   @IsOptional()
   @Type(() => Number)
@@ -126,10 +115,6 @@ export class PaginationDto {
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 export class ReflectionHistoryQueryDto {
-  @IsOptional()
-  @IsUUID('4', { message: 'Mã môn học không hợp lệ' })
-  courseId?: string;
-
   @IsOptional()
   @Matches(DAY_KEY, { message: 'Ngày bắt đầu phải có dạng YYYY-MM-DD' })
   from?: string;
@@ -168,10 +153,6 @@ export class ReflectionHistoryQueryDto {
 export class SpawnDto {
   @IsUUID('4', { message: 'Mã mục nguồn không hợp lệ' })
   sourceId: string;
-
-  @IsOptional()
-  @IsUUID('4', { message: 'Mã môn học không hợp lệ' })
-  courseId?: string;
 
   @IsOptional()
   @IsIn(['TASK', 'EVENT'], { message: 'Chỉ tạo được Việc hoặc Sự kiện từ ghi chú' })
@@ -237,10 +218,6 @@ export class SpawnBatchDto {
   @IsUUID('4', { message: 'Mã mục nguồn không hợp lệ' })
   sourceId: string;
 
-  @IsOptional()
-  @IsUUID('4', { message: 'Mã môn học không hợp lệ' })
-  courseId?: string;
-
   @IsArray()
   @ArrayMinSize(1, { message: 'Chọn ít nhất một dòng' })
   @ArrayMaxSize(20, { message: 'Tối đa 20 dòng một lần' })
@@ -280,10 +257,6 @@ export class LibraryQueryDto {
   @IsOptional()
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
-
-  @IsOptional()
-  @IsUUID('4', { message: 'Mã môn học không hợp lệ' })
-  courseId?: string;
 
   @IsOptional()
   @IsIn(['NOTE', 'REFERENCE'], { message: 'Loại phải là NOTE hoặc REFERENCE' })

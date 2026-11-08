@@ -22,8 +22,8 @@ export class ViewsService {
     private readonly access: AccessService,
   ) {}
 
-  async getKanban(userId: string, spaceId?: string, courseId?: string) {
-    const sid = await this.access.resolveSpace(spaceId, courseId);
+  async getKanban(userId: string, spaceId?: string) {
+    const sid = spaceId;
     const where: Prisma.ObjectWhereInput = {
       ...(await this.access.ownerFilter(userId, sid)),
       type: ObjectType.TASK,
@@ -31,7 +31,6 @@ export class ViewsService {
       deletedAt: null,
       ...NOT_MILESTONE,
       ...(sid && { spaceObjects: { some: { spaceId: sid } } }),
-      ...(courseId && { courseId }),
     };
 
     const rows = await this.prisma.object.findMany({
@@ -66,8 +65,8 @@ export class ViewsService {
     };
   }
 
-  async getCalendar(userId: string, from?: string, to?: string, spaceId?: string, courseId?: string, kinds?: string) {
-    const sid = await this.access.resolveSpace(spaceId, courseId);
+  async getCalendar(userId: string, from?: string, to?: string, spaceId?: string) {
+    const sid = spaceId;
     const fromDate = from ? new Date(from) : undefined;
     const toDate = to ? new Date(to) : undefined;
 
@@ -97,21 +96,12 @@ export class ViewsService {
       );
     }
 
-    const kindList = (kinds ?? '').split(',').map((k) => k.trim()).filter((k): k is ObjectKind => k in ObjectKind);
-    const kindFilter: Prisma.ObjectWhereInput =
-      kinds === 'plain'
-        ? { OR: [{ kind: null }, { kind: { notIn: [ObjectKind.CLASS, ObjectKind.EXAM] } }] }
-        : kindList.length
-          ? { kind: { in: kindList } }
-          : {};
-
     const where: Prisma.ObjectWhereInput = {
       ...(await this.access.ownerFilter(userId, sid)),
       lifecycle: ObjectLifecycle.ACTIVE,
       deletedAt: null,
-      AND: [{ OR: timeFilters }, kindFilter],
+      AND: [{ OR: timeFilters }],
       ...(sid && { spaceObjects: { some: { spaceId: sid } } }),
-      ...(courseId && { courseId }),
     };
 
     const rows = await this.prisma.object.findMany({

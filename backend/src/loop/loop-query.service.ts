@@ -6,7 +6,6 @@ import { plainExcerpt } from './excerpt';
 import { LibraryQueryDto } from './dto/loop.dto';
 import { eventEndedAt, ReflectionContextService } from './reflection-context.service';
 import { AccessService } from '../collab/access.service';
-import { NOT_CLASS } from '../common/kinds';
 
 const MIN = 60 * 1000;
 const DAY = 24 * 3600 * 1000;
@@ -234,14 +233,13 @@ export class LoopQueryService {
    * (bài học, tiến độ áp dụng, thẻ ôn). Nạp theo lô, lọc/sắp xếp/phân trang trong bộ nhớ (tối đa 1.000 mục).
    */
   async library(userId: string, q: LibraryQueryDto, now: Date = new Date()) {
-    const sid = await this.access.resolveSpace(q.spaceId, q.courseId);
+    const sid = q.spaceId;
     const where: Prisma.ObjectWhereInput = {
       ...(await this.access.ownerFilter(userId, sid)),
       lifecycle: ObjectLifecycle.ACTIVE,
       deletedAt: null,
       type: q.type ?? { in: [ObjectType.NOTE, ObjectType.REFERENCE] },
       ...(sid && { spaceObjects: { some: { spaceId: sid } } }),
-      ...(q.courseId && { courseId: q.courseId }),
       ...(q.search?.trim() && {
         OR: [
           { title: { contains: q.search.trim(), mode: 'insensitive' as Prisma.QueryMode } },

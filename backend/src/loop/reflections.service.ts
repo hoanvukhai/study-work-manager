@@ -52,7 +52,6 @@ export class ReflectionsService {
         title: true,
         description: true,
         lifecycle: true,
-        courseId: true,
         spaceObjects: { select: { spaceId: true } },
       },
     });
@@ -121,7 +120,7 @@ export class ReflectionsService {
         noteTitle = target.title;
       } else {
         const note = await tx.object.create({
-          data: { userId, type: ObjectType.NOTE, title: newTitle, description: nextDescription, lifecycle: ObjectLifecycle.ACTIVE, courseId: object.courseId },
+          data: { userId, type: ObjectType.NOTE, title: newTitle, description: nextDescription, lifecycle: ObjectLifecycle.ACTIVE },
         });
         const spaceIds = object.spaceObjects.map((s) => s.spaceId);
         if (spaceIds.length > 0) await tx.spaceObject.createMany({ data: spaceIds.map((spaceId) => ({ spaceId, objectId: note.id })) });
@@ -223,7 +222,7 @@ export class ReflectionsService {
   }
 
   /** Hàng chờ đúc kết (spec L3), kèm Không gian của từng mục. */
-  async pending(userId: string, limit = 20, offset = 0, now: Date = new Date(), scope: { spaceId?: string; courseId?: string } = {}) {
+  async pending(userId: string, limit = 20, offset = 0, now: Date = new Date(), scope: { spaceId?: string } = {}) {
     const { total, items } = await this.ctx.pending(userId, {
       sinceDays: PENDING_WINDOW_DAYS,
       cap: PENDING_CANDIDATE_CAP,
@@ -265,10 +264,9 @@ export class ReflectionsService {
       userId,
       createdAt: { gte: start, lt: end },
       ...(q.includeSkipped ? {} : { kind: { not: ReflectionKind.SKIPPED } }),
-      ...((q.objectType || q.spaceId || q.courseId) && {
+      ...((q.objectType || q.spaceId) && {
         object: {
           ...(q.objectType && { type: q.objectType }),
-          ...(q.courseId && { courseId: q.courseId }),
           ...(q.spaceId && { spaceObjects: { some: { spaceId: q.spaceId } } }),
         },
       }),

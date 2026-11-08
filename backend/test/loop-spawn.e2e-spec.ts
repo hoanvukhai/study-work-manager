@@ -210,7 +210,7 @@ describe('Vòng Tri–Hành — Áp dụng: tạo việc từ ghi chú (e2e)', (
     expect(spawned.every((r) => r.label?.startsWith('- [ ] Bước'))).toBe(true);
     expect(await prisma.objectRelation.count({ where: { relationType: 'DEPENDS_ON', fromObject: { spaceObjects: { some: { spaceId: sp.id } } } } })).toBe(2);
     // các mẫu cũ cũng bật nhắc đúc kết
-    const course = (await api.post(u.token, '/spaces/from-template', { templateId: 'course' }).expect(201)).body;
-    expect(course.settings.enableReflect).toBe(true);
+    const skill = (await api.post(u.token, '/spaces/from-template', { templateId: 'skill' }).expect(201)).body;
+    expect(skill.settings.enableReflect).toBe(true);
   });
 });

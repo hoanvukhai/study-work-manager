@@ -9,5 +9,3 @@ export function withoutKinds(...kinds: ObjectKind[]): Prisma.ObjectWhereInput {
 }
 
 export const NOT_MILESTONE = withoutKinds(ObjectKind.MILESTONE);
-export const NOT_CLASS = withoutKinds(ObjectKind.CLASS);
-export const NOT_MILESTONE_OR_CLASS = withoutKinds(ObjectKind.MILESTONE, ObjectKind.CLASS);

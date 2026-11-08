@@ -56,13 +56,6 @@ export class AccessService {
     return { userId };
   }
 
-  /** Có `courseId` mà thiếu `spaceId` thì lấy Không gian của môn (để áp VR1 đúng chỗ). */
-  async resolveSpace(spaceId?: string | null, courseId?: string | null): Promise<string | undefined> {
-    if (spaceId || !courseId) return spaceId ?? undefined;
-    const c = await this.prisma.course.findUnique({ where: { id: courseId }, select: { spaceId: true } });
-    return c?.spaceId;
-  }
-
   /** VR2: với mục của người khác chỉ giữ các Không gian mình có vai trò. */
   async redactSpaces<T extends { userId: string; spaceObjects: { spaceId?: string; space?: { id: string } }[] }>(viewerId: string, rows: T[]): Promise<T[]> {
     const foreign = rows.filter((o) => o.userId !== viewerId);

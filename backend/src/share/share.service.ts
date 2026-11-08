@@ -3,7 +3,6 @@ import { ObjectLifecycle } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { stripLessonSection } from '../loop/lesson';
-import { NOT_CLASS } from '../common/kinds';
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -51,7 +50,7 @@ export class ShareService {
     });
     if (!link || link.space.user.lockedAt || link.space.archivedAt) throw new NotFoundException('Liên kết không tồn tại hoặc đã bị thu hồi');
     const objects = await this.prisma.object.findMany({
-      where: { userId: link.space.userId, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, ...NOT_CLASS, spaceObjects: { some: { spaceId: link.spaceId } } },
+      where: { userId: link.space.userId, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, spaceObjects: { some: { spaceId: link.spaceId } } },
       orderBy: { createdAt: 'asc' },
       select: { id: true, type: true, title: true, description: true, status: true, priority: true, dueDate: true, startAt: true, endAt: true, url: true },
     });

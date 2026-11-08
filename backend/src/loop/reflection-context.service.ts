@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ObjectLifecycle, ObjectType, Prisma, RelationType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { NOT_CLASS } from '../common/kinds';
 import { eventEndedAt } from '../notifications/rules';
 import { EVENT_DEFAULT_MINUTES } from './constants';
 import {
@@ -179,7 +178,7 @@ export class ReflectionContextService {
    * Hàng chờ đúc kết (spec L3). Ứng viên: Việc xong / Sự kiện đã kết thúc trong cửa sổ `sinceDays`,
    * ACTIVE, chưa có dòng đúc kết nào, rồi lọc bằng luật "đáng đúc kết".
    */
-  async pending(userId: string, opts: { sinceDays: number; cap: number; limit?: number; offset?: number; now?: Date; spaceId?: string; courseId?: string }) {
+  async pending(userId: string, opts: { sinceDays: number; cap: number; limit?: number; offset?: number; now?: Date; spaceId?: string }) {
     const now = opts.now ?? new Date();
     const since = new Date(now.getTime() - opts.sinceDays * 24 * 3600 * 1000);
     const evMin = new Date(since.getTime() - EVENT_DEFAULT_MINUTES * MIN);
@@ -188,9 +187,7 @@ export class ReflectionContextService {
       lifecycle: ObjectLifecycle.ACTIVE,
       deletedAt: null,
       reflections: { none: {} },
-      ...NOT_CLASS, // buổi học không chiếm chỗ của mục thật trong giới hạn `cap`
       ...(opts.spaceId && { spaceObjects: { some: { spaceId: opts.spaceId } } }),
-      ...(opts.courseId && { courseId: opts.courseId }),
     };
 
     const [tasks, events] = await Promise.all([

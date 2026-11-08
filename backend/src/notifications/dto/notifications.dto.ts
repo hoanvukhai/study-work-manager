@@ -66,10 +66,6 @@ export class UpdateNotificationSettingsDto {
   @IsBoolean()
   enableReflect?: boolean;
 
-  @IsOptional()
-  @IsBoolean()
-  enableClass?: boolean;
-
   /** Gửi bản tin sáng qua email (cần cấu hình SMTP). */
   @IsOptional()
   @IsBoolean()

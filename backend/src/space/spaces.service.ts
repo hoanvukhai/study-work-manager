@@ -16,11 +16,8 @@ export const SPACE_TOOL_KEYS = [
   // spec/10 §5
   'enableNotes',
   'enableMilestones',
-  'enableCourses',
   'enableLearning',
-  'enableTimetable',
   'enableReview',
-  'enableGrades',
 ] as const;
 
 export function sanitizeSettings(input: unknown, current: unknown = {}): Record<string, boolean> {
@@ -61,6 +58,7 @@ export class SpacesService {
       description: t.description,
       icon: t.icon,
       color: t.color,
+      settings: sanitizeSettings(t.settings ?? {}),
       taskCount: t.items.filter((i) => i.type === 'TASK').length,
       noteCount: t.items.filter((i) => i.type === 'NOTE').length,
     }));
@@ -70,7 +68,7 @@ export class SpacesService {
   async createFromTemplate(
     userId: string,
     templateId: string,
-    overrides: { name?: string; icon?: string; color?: string; description?: string } = {},
+    overrides: { name?: string; icon?: string; color?: string; description?: string; settings?: unknown } = {},
   ) {
     const tpl = findTemplate(templateId);
     if (!tpl) throw new NotFoundException('Không tìm thấy mẫu Không gian');
@@ -84,14 +82,9 @@ export class SpacesService {
           icon: overrides.icon || tpl.icon,
           color: overrides.color || tpl.color,
           goal: tpl.goal ?? null,
-          settings: sanitizeSettings(tpl.settings ?? {}),
+          settings: sanitizeSettings(overrides.settings ?? {}, tpl.settings ?? {}),
         },
       });
-
-      // Mẫu học tập tạo sẵn một môn cùng tên Không gian; các mục của mẫu thuộc môn đó
-      const course = tpl.course
-        ? await tx.course.create({ data: { spaceId: space.id, createdById: userId, name: overrides.name?.trim() || tpl.name } })
-        : null;
 
       const idByKey = new Map<string, string>();
       for (const [position, item] of tpl.items.entries()) {
@@ -105,7 +98,6 @@ export class SpacesService {
             status: isTask ? TaskStatus.TODO : null,
             priority: isTask ? (item.priority ?? 'MEDIUM') : null,
             estimatedMinutes: isTask ? (item.estimatedMinutes ?? null) : null,
-            ...(course && { courseId: course.id }),
           },
         });
         idByKey.set(item.key, obj.id);

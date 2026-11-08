@@ -56,4 +56,8 @@ export class CreateFromTemplateDto {
   @IsOptional()
   @IsString()
   description?: string;
+
+  /** Công cụ bật/tắt chọn lúc tạo; khoá không nêu thì theo mẫu. */
+  @IsOptional()
+  settings?: any;
 }

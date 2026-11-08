@@ -23,49 +23,12 @@ export interface SpaceTemplate {
   goal?: string;
   /** Công cụ bật/tắt sẵn (khoá không nêu thì theo mặc định). */
   settings?: Partial<Record<(typeof import('./spaces.service'))['SPACE_TOOL_KEYS'][number], boolean>>;
-  /** Tạo sẵn một môn học trong Không gian (mẫu học tập). */
-  course?: boolean;
   items: TemplateItem[];
   /** [a, b] = việc a phụ thuộc việc b (b phải xong trước). */
   dependencies: [string, string][];
 }
 
 export const SPACE_TEMPLATES: SpaceTemplate[] = [
-  {
-    id: 'course',
-    name: 'Học tập',
-    description: 'Môn học có ghi chú bài giảng, thẻ ôn tập, thời khoá biểu, bài tập, điểm và kế hoạch ôn thi.',
-    icon: '📚',
-    color: '#1a73e8',
-    goal: 'Hoàn thành môn học với kết quả tốt',
-    course: true,
-    settings: {
-      enableCourses: true,
-      enableTimetable: true,
-      enableGrades: true,
-      enableReview: true,
-      enableLearning: true,
-      enableReflect: true,
-      enableKanban: false,
-    },
-    items: [
-      {
-        key: 'notes',
-        type: 'NOTE',
-        title: 'Ghi chú bài giảng',
-        description:
-          'Ghi nhanh các ý chính của buổi học ở đây.\n\nMẹo: mỗi thẻ ôn tập viết trên một dòng theo dạng "Câu hỏi :: Trả lời", rồi bấm "Tạo thẻ ôn tập":\n\nKhái niệm chính của chương 1 là gì? :: Viết định nghĩa ngắn gọn của bạn ở đây',
-      },
-      { key: 'read', type: 'TASK', title: 'Đọc giáo trình chương 1', priority: 'MEDIUM', estimatedMinutes: 90 },
-      { key: 'exercise', type: 'TASK', title: 'Làm bài tập chương 1', priority: 'MEDIUM', estimatedMinutes: 120 },
-      { key: 'midterm', type: 'TASK', title: 'Ôn tập giữa kỳ', priority: 'HIGH', estimatedMinutes: 240 },
-      { key: 'final', type: 'TASK', title: 'Chuẩn bị thi cuối kỳ', priority: 'HIGH', estimatedMinutes: 480 },
-    ],
-    dependencies: [
-      ['exercise', 'read'],
-      ['final', 'midterm'],
-    ],
-  },
   {
     id: 'project',
     name: 'Đồ án / Dự án',

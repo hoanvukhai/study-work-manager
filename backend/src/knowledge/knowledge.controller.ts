@@ -9,9 +9,6 @@ class GraphQueryDto {
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
 
-  @IsOptional()
-  @IsUUID('4', { message: 'Mã môn học không hợp lệ' })
-  courseId?: string;
 }
 
 @Controller('knowledge')
@@ -21,6 +18,6 @@ export class KnowledgeController {
 
   @Get('graph')
   getGraph(@CurrentUser('id') userId: string, @Query() query: GraphQueryDto) {
-    return this.knowledgeService.getGraph(userId, query.spaceId, query.courseId);
+    return this.knowledgeService.getGraph(userId, query.spaceId);
   }
 }

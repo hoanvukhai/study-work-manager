@@ -71,8 +71,8 @@ describe('Mẫu Không gian (e2e)', () => {
   });
 
   it('đặt tên riêng; tạo nhiều lần không trùng dữ liệu; dữ liệu thuộc đúng người tạo', async () => {
-    const a = (await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'course', name: '  Giải tích 1  ' }).expect(201)).body;
-    const b = (await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'course', name: 'Giải tích 2' }).expect(201)).body;
+    const a = (await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'skill', name: '  Giải tích 1  ' }).expect(201)).body;
+    const b = (await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'skill', name: 'Giải tích 2' }).expect(201)).body;
     expect(a.name).toBe('Giải tích 1');
     expect(a.id).not.toBe(b.id);
 
@@ -87,7 +87,7 @@ describe('Mẫu Không gian (e2e)', () => {
   it('mẫu không tồn tại → 404; thiếu mã mẫu hoặc tên quá dài → 400; mục Note không có trạng thái', async () => {
     await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'khong-co' }).expect(404);
     await http.post('/api/v1/spaces/from-template').set(auth(token)).send({}).expect(400);
-    await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'course', name: 'x'.repeat(101) }).expect(400);
+    await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'skill', name: 'x'.repeat(101) }).expect(400);
 
     const space = (await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'freelance' }).expect(201)).body;
     const objs = (await http.get(`/api/v1/objects?spaceId=${space.id}`).set(auth(token)).expect(200)).body;

@@ -57,11 +57,9 @@ enum RelationType {
   LEARN_FOR // from = Việc cần học (kind LEARNING); to = Việc cần nó ("học để làm")
 }
 
-/// Phân loại thêm cho Việc/Sự kiện (spec/10): LEARNING, MILESTONE là Việc; CLASS, EXAM là Sự kiện
+/// Phân loại thêm cho Việc: LEARNING (mục Cần học), MILESTONE (Mốc)
 enum ObjectKind {
   LEARNING
-  CLASS
-  EXAM
   MILESTONE
 }
 
@@ -101,7 +99,6 @@ model User {
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   spaces               Space[]
-  coursesCreated       Course[]
   objects              Object[]
   notifications        Notification[]
   flashcards           Flashcard[]
@@ -145,7 +142,6 @@ model Space {
   members      SpaceMember[]
   invites      SpaceInvite[]
   activities   Activity[]
-  courses      Course[]
   // C1: true khi đã có người được mời vào (hiện huy hiệu 'chung' trên danh sách)
   isShared     Boolean          @default(false) @map("is_shared")
 
@@ -175,10 +171,8 @@ model Object {
   boardRank         Float?          @map("board_rank")
   // C1: người được giao (chỉ Việc; phải là thành viên Không gian chung chứa việc)
   assigneeId        String?         @map("assignee_id") @db.Uuid
-  // spec/10: phân loại thêm, môn học và nhóm các buổi của một lịch học
+  // Phân loại thêm cho Việc (Cần học, Mốc)
   kind              ObjectKind?
-  courseId          String?         @map("course_id") @db.Uuid
-  seriesId          String?         @map("series_id") @db.Uuid
   metadata          Json            @default("{}")
   archivedAt        DateTime?       @map("archived_at") @db.Timestamptz
   deletedAt         DateTime?       @map("deleted_at") @db.Timestamptz
@@ -187,8 +181,6 @@ model Object {
 
   user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   assignee      User?            @relation("ObjectAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  course        Course?          @relation(fields: [courseId], references: [id], onDelete: SetNull)
-  gradeItems    GradeItem[]
   comments      Comment[]
   activities    Activity[]
   spaceObjects  SpaceObject[]
@@ -207,56 +199,12 @@ model Object {
   @@index([userId, startAt])
   @@index([userId, status, boardRank])
   @@index([assigneeId])
-  @@index([courseId])
-  @@index([seriesId])
   @@index([userId, kind])
   @@map("objects")
 }
 
 /// Môn học: thuộc đúng một Không gian (spec/10 QD-26). Mọi thông tin ngoài tên đều không bắt buộc.
-model Course {
-  id          String    @id @default(uuid()) @db.Uuid
-  spaceId     String    @map("space_id") @db.Uuid
-  createdById String?   @map("created_by_id") @db.Uuid
-  name        String    @db.VarChar(100)
-  code        String?   @db.VarChar(30)
-  teacher     String?   @db.VarChar(100)
-  credits     Int?
-  semester    String?   @db.VarChar(30)
-  targetGrade Decimal?  @map("target_grade") @db.Decimal(4, 2)
-  archivedAt  DateTime? @map("archived_at") @db.Timestamptz
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
-
-  space      Space       @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  createdBy  User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  objects    Object[]
-  gradeItems GradeItem[]
-
-  @@index([spaceId, archivedAt])
-  @@map("courses")
-}
-
 /// Thành phần điểm của môn (chuyên cần, giữa kỳ, cuối kỳ...). Điểm tổng kết không lưu, luôn tính ra.
-model GradeItem {
-  id        String   @id @default(uuid()) @db.Uuid
-  courseId  String   @map("course_id") @db.Uuid
-  name      String   @db.VarChar(100)
-  weight    Decimal  @db.Decimal(5, 2)
-  score     Decimal? @db.Decimal(5, 2)
-  maxScore  Decimal  @default(10) @map("max_score") @db.Decimal(5, 2)
-  objectId  String?  @map("object_id") @db.Uuid
-  position  Int      @default(0)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
-
-  course Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  object Object? @relation(fields: [objectId], references: [id], onDelete: SetNull)
-
-  @@index([courseId])
-  @@map("grade_items")
-}
-
 model SpaceObject {
   id       String   @id @default(uuid()) @db.Uuid
   spaceId  String   @map("space_id") @db.Uuid
@@ -387,8 +335,6 @@ model NotificationSettings {
   enableStudy         Boolean @default(true) @map("enable_study")
   enableUnblocked     Boolean @default(true) @map("enable_unblocked")
   enableReflect       Boolean @default(true) @map("enable_reflect")
-  // spec/10: nhắc buổi học (mặc định tắt vì thời khoá biểu có rất nhiều buổi)
-  enableClass         Boolean @default(false) @map("enable_class")
   emailDigest         Boolean @default(false) @map("email_digest")
   emailWeekly         Boolean @default(false) @map("email_weekly")
 

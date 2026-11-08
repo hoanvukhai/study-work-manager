@@ -62,11 +62,6 @@ export class CreateObjectDto {
   @IsEnum(ObjectKind, { message: 'Phân loại không hợp lệ' })
   kind?: ObjectKind;
 
-  /** Môn học (phải thuộc một Không gian mà bạn có quyền sửa). */
-  @IsOptional()
-  @IsUUID('4', { message: 'Mã môn học không hợp lệ' })
-  courseId?: string;
-
   /** Luật lặp lại (chỉ Task có hạn chót / Event có giờ bắt đầu). null = bỏ lặp. */
   @IsOptional()
   @ValidateNested()

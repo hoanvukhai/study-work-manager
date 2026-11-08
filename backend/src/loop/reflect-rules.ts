@@ -5,7 +5,7 @@ import { BIG_TASK_MINUTES, FOCUS_MINUTES, MIN_SUBTASKS, REASON_TITLE_MAX, TITLE_
 export type ObjType = 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE';
 export type PrefValue = 'AUTO' | 'ALWAYS' | 'NEVER';
 export type KindValue = 'APPEND_SOURCE' | 'APPEND_OTHER' | 'NEW_NOTE' | 'SKIPPED';
-export type ObjKind = 'LEARNING' | 'CLASS' | 'EXAM' | 'MILESTONE';
+export type ObjKind = 'LEARNING' | 'MILESTONE';
 
 export interface ReflectContext {
   type: ObjType;
@@ -25,7 +25,7 @@ export interface ReflectContext {
   /** Không gian chứa mục có settings.enableReflect === true. */
   reflectSpaces: { id: string; name: string }[];
   focusMinutes: number;
-  /** spec/10: phân loại thêm. Buổi học (CLASS) không tự đáng đúc kết. */
+  /** Phân loại thêm (Cần học, Mốc). */
   kind?: ObjKind | null;
   /** LEARN_FOR đi ra: việc mà mục cần học này phục vụ. */
   learnFor?: { id: string; title: string }[];
@@ -39,7 +39,7 @@ export interface ReflectReason {
 export interface Eligibility {
   eligible: boolean;
   reasons: ReflectReason[];
-  suppressedBy?: 'DAILY' | 'CHILD' | 'CLASS';
+  suppressedBy?: 'DAILY' | 'CHILD';
 }
 
 export type ReflectionState = 'REFLECTED' | 'SKIPPED' | 'NOT_YET' | 'PENDING' | 'NOT_NEEDED';
@@ -95,7 +95,6 @@ export function evaluateReflection(c: ReflectContext): Eligibility {
   if (c.type === 'TASK' && c.status !== 'DONE') return none;
   if (c.type === 'EVENT' && !c.ended) return none;
   if (c.pref === 'NEVER') return none;
-  if (c.kind === 'CLASS' && c.pref !== 'ALWAYS') return { eligible: false, reasons: [], suppressedBy: 'CLASS' };
 
   const codes = new Set<ReasonCode>();
   if (c.pref === 'ALWAYS') codes.add('ALWAYS');

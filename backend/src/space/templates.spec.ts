@@ -49,6 +49,6 @@ describe('Mẫu "Học một kỹ năng mới" (vòng Tri–Hành)', () => {
     }
   });
   it('các mẫu cũ cũng bật nhắc đúc kết', () => {
-    for (const id of ['course', 'project', 'freelance']) expect(findTemplate(id)?.settings?.enableReflect).toBe(true);
+    for (const id of ['project', 'freelance', 'skill']) expect(findTemplate(id)?.settings?.enableReflect).toBe(true);
   });
 });

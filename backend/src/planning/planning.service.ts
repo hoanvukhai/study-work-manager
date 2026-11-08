@@ -148,7 +148,7 @@ export class PlanningService {
     const ids = [...new Set(blocks.map((b) => b.taskId))];
     const tasks = await this.prisma.object.findMany({
       where: { id: { in: ids }, userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
-      select: { id: true, title: true, courseId: true, spaceObjects: { select: { spaceId: true } } },
+      select: { id: true, title: true, spaceObjects: { select: { spaceId: true } } },
     });
     if (tasks.length !== ids.length) throw new BadRequestException('Có việc không tồn tại hoặc không phải của bạn');
     for (const b of blocks) {
@@ -160,7 +160,7 @@ export class PlanningService {
       for (const b of blocks) {
         const t = byId.get(b.taskId)!;
         const ev = await tx.object.create({
-          data: { userId, type: ObjectType.EVENT, title: `⏱ ${t.title}`.slice(0, 255), startAt: new Date(b.start), endAt: new Date(b.end), priority: Priority.MEDIUM, lifecycle: ObjectLifecycle.ACTIVE, metadata: { blockFor: t.id }, ...(t.courseId && { courseId: t.courseId }) },
+          data: { userId, type: ObjectType.EVENT, title: `⏱ ${t.title}`.slice(0, 255), startAt: new Date(b.start), endAt: new Date(b.end), priority: Priority.MEDIUM, lifecycle: ObjectLifecycle.ACTIVE, metadata: { blockFor: t.id } },
         });
         if (t.spaceObjects.length) await tx.spaceObject.createMany({ data: t.spaceObjects.map((s) => ({ spaceId: s.spaceId, objectId: ev.id })) });
         await tx.objectRelation.create({ data: { fromObjectId: ev.id, toObjectId: t.id, relationType: RelationType.RELATES_TO } });

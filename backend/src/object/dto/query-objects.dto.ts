@@ -8,10 +8,6 @@ export class QueryObjectsDto {
   spaceId?: string;
 
   @IsOptional()
-  @IsUUID('4', { message: 'Mã môn học không hợp lệ' })
-  courseId?: string;
-
-  @IsOptional()
   @IsEnum(ObjectKind, { message: 'Phân loại không hợp lệ' })
   kind?: ObjectKind;
 
