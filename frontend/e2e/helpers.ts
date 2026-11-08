@@ -6,7 +6,7 @@ let n = 0;
 
 export interface TestUser {
   token: string;
-  user: unknown;
+  user: { id: string; [key: string]: unknown };
   email: string;
 }
 

@@ -44,13 +44,22 @@ export async function openTask(page: Page, title: string) {
 
 export const nav = (page: Page) => page.locator('aside').first();
 
+/** Ô chọn Không gian ở đầu Sidebar: chữ trong ô là Không gian đang xem (hoặc «Tất cả»). */
+export const scopePicker = (page: Page) => nav(page).getByRole('button', { name: 'Chọn Không gian' });
+
+/** Bỏ chọn Không gian, về xem Tất cả. */
+export async function viewAll(page: Page) {
+  await scopePicker(page).click();
+  await page.getByRole('option', { name: 'Tất cả' }).click();
+}
+
 export async function createSpace(page: Page, name: string, template?: string | RegExp) {
   await nav(page).getByRole('button', { name: 'Chọn Không gian' }).click();
   await page.getByRole('button', { name: 'Tạo Không gian', exact: true }).click();
   if (template) await page.locator('form', { hasText: 'Bắt đầu từ' }).getByRole('button', { name: template }).click();
   await page.getByPlaceholder('VD: Đồ án tốt nghiệp, Việc Freelance...').fill(name);
   await page.getByRole('button', { name: 'Tạo Không gian', exact: true }).last().click();
-  await expect(page.getByRole('status', { name: 'Phạm vi đang xem' })).toContainText(name);
+  await expect(scopePicker(page)).toContainText(name);
 }
 
 export async function quickAdd(page: Page, type: 'Việc' | 'Ghi chú' | 'Sự kiện', text: string) {
