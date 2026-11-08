@@ -1,60 +1,133 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Users } from 'lucide-react';
+import { Pin, PinOff, Search, Users } from 'lucide-react';
 import PageHead from '@/components/layout/PageHead';
 import CreateSpaceModal from '@/components/spaces/CreateSpaceModal';
-import { useScope } from '@/lib/scope-context';
-import { TOOLS, toolOn } from '@/lib/tools';
+import SpaceActions from '@/components/spaces/SpaceActions';
+import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
-import styles from '@/components/ui/Page.module.css';
+import { useToast } from '@/components/ui/Toast';
+import { useScope } from '@/lib/scope-context';
+import { usePinnedSpaces } from '@/lib/pinned-spaces';
+import { TOOLS, toolOn } from '@/lib/tools';
+import styles from '@/components/spaces/Spaces.module.css';
 
-/** Danh sách Không gian (spec/10 §7.3): mỗi thẻ ghi các chức năng đang bật; bấm để xem Tổng quan. */
+type Filter = 'all' | 'pinned' | 'shared';
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: 'all', label: 'Tất cả' },
+  { value: 'pinned', label: 'Đã ghim' },
+  { value: 'shared', label: 'Chung nhóm' },
+];
+
+/** Danh sách Không gian dạng thẻ: tìm, lọc, ghim; bấm thẻ để vào Tổng quan Không gian. */
 export default function SpacesPage() {
   const router = useRouter();
+  const toast = useToast();
   const { spaces, select } = useScope();
+  const pins = usePinnedSpaces();
   const [creating, setCreating] = useState(false);
-  const list = spaces.filter((s) => !s.archivedAt);
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+
+  const all = useMemo(() => spaces.filter((s) => !s.archivedAt), [spaces]);
+  const isShared = (s: (typeof all)[number]) => !!s.isShared || (!!s.role && s.role !== 'OWNER');
+  const list = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return all.filter((s) => {
+      if (t && !s.name.toLowerCase().includes(t) && !(s.goal ?? '').toLowerCase().includes(t)) return false;
+      if (filter === 'pinned') return pins.ids.includes(s.id);
+      if (filter === 'shared') return isShared(s);
+      return true;
+    });
+  }, [all, q, filter, pins.ids]);
+
+  const togglePin = (id: string) => {
+    if (!pins.toggle(id)) toast.info('Chỉ ghim được tối đa 5 Không gian. Hãy bỏ ghim một cái trước.');
+  };
 
   return (
     <div>
-      <PageHead title="Không gian" sub="Mỗi môn, mỗi dự án hay mảng việc của bạn là một Không gian. Bên trong tự bật những chức năng cần dùng.">
-        <button type="button" className={styles.primary} onClick={() => setCreating(true)}>
+      <PageHead title="Không gian" sub="Mỗi dự án, mảng việc hay chủ đề của bạn là một Không gian. Bên trong tự bật những chức năng cần dùng.">
+        <Button variant="primary" onClick={() => setCreating(true)}>
           ＋ Tạo Không gian
-        </button>
+        </Button>
       </PageHead>
 
-      {list.length === 0 ? (
+      {all.length > 0 && (
+        <div className={styles.bar}>
+          <label className={styles.search}>
+            <Search size={15} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm Không gian…" aria-label="Tìm Không gian" />
+          </label>
+          <div className={styles.filters} role="group" aria-label="Lọc Không gian">
+            {FILTERS.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                className={`${styles.filter} ${filter === f.value ? styles.filterOn : ''}`}
+                aria-pressed={filter === f.value}
+                onClick={() => setFilter(f.value)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {all.length === 0 ? (
         <div className={styles.empty}>
           <p>Bạn chưa có Không gian nào.</p>
-          <button type="button" className={styles.primary} onClick={() => setCreating(true)}>
+          <Button variant="primary" onClick={() => setCreating(true)}>
             ＋ Tạo Không gian đầu tiên
-          </button>
+          </Button>
+        </div>
+      ) : list.length === 0 ? (
+        <div className={styles.empty}>
+          <p>{filter === 'pinned' && !q ? 'Chưa ghim Không gian nào. Bấm biểu tượng ghim ở chân thẻ.' : 'Không có Không gian nào khớp.'}</p>
         </div>
       ) : (
         <div className={styles.grid}>
           {list.map((s) => {
             const tools = TOOLS.filter((t) => t.group === 'tool' && toolOn(s.settings, t.key));
-            const shared = s.isShared || (s.role && s.role !== 'OWNER');
+            const color = s.color || '#1a73e8';
+            const pinned = pins.ids.includes(s.id);
             return (
-              <button key={s.id} type="button" className={`${styles.card} ${styles.cardBtn}`} onClick={() => select(s.id)} style={{ textAlign: 'left', cursor: 'pointer' }}>
-                <div className={styles.cardHead}>
-                  <h2>
-                    {s.icon} {s.name}
-                  </h2>
-                  {shared && (
-                    <span className={`${styles.chip} ${styles.chipGrey}`}>
-                      <Users size={11} /> Chung
+              <article key={s.id} className={styles.card}>
+                <div className={styles.strip} style={{ background: color }} />
+                <button type="button" className={styles.open} onClick={() => select(s.id)} aria-label={`Mở Không gian ${s.name}`}>
+                  <span className={styles.head}>
+                    <span className={styles.icon} style={{ background: `${color}22` }}>
+                      {s.icon || '📁'}
                     </span>
-                  )}
+                    <h2 className={styles.name}>{s.name}</h2>
+                    {isShared(s) && (
+                      <span className={styles.shared}>
+                        <Users size={11} /> Chung
+                      </span>
+                    )}
+                  </span>
+                  {s.goal && <span className={styles.goal}>Mục tiêu: {s.goal}</span>}
+                  <span className={styles.chips}>
+                    {tools.length === 0 ? <span className={styles.chip}>Chỉ có Việc</span> : tools.map((t) => (
+                      <span key={t.key} className={styles.chip}>
+                        {t.label}
+                      </span>
+                    ))}
+                  </span>
+                </button>
+                <div className={styles.foot}>
+                  <span>{s._count?.spaceObjects ?? 0} mục</span>
+                  <span className={styles.footBtns}>
+                    <button type="button" className={`${styles.pin} ${pinned ? styles.pinOn : ''}`} onClick={() => togglePin(s.id)} aria-pressed={pinned} aria-label={pinned ? 'Bỏ ghim' : 'Ghim lên menu'} title={pinned ? 'Bỏ ghim' : 'Ghim lên menu'}>
+                      {pinned ? <PinOff size={15} /> : <Pin size={15} />}
+                    </button>
+                    <SpaceActions space={s} />
+                  </span>
                 </div>
-                {s.goal && <div className={styles.sub}>Mục tiêu: {s.goal}</div>}
-                <div className={styles.sub} style={{ marginTop: 8 }}>
-                  {tools.map((t) => t.label).join(' · ') || 'Chỉ có Việc'}
-                </div>
-                <div className={styles.sub}>{s._count?.spaceObjects ?? 0} mục</div>
-              </button>
+              </article>
             );
           })}
         </div>
