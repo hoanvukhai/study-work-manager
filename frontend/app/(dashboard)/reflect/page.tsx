@@ -4,8 +4,8 @@ import React, { Suspense } from 'react';
 import PageHead from '@/components/layout/PageHead';
 import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
-import ReportsScreen from '../reports/Screen';
-import ReflectionsScreen from '../reflections/Screen';
+import ReportsScreen from '@/components/screens/ReportsScreen';
+import ReflectionsScreen from '@/components/screens/ReflectionsScreen';
 
 const VIEWS = [
   { value: 'week', label: 'Tuần này' },

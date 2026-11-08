@@ -100,6 +100,8 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
           borderRadius: 'var(--radius-lg)',
           width: '480px',
           maxWidth: '100%',
+          maxHeight: '92vh',
+          overflowY: 'auto',
           boxShadow: 'var(--shadow-lg)',
           animation: 'slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
         }}

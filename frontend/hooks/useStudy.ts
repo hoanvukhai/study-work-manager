@@ -9,19 +9,20 @@ import {
   reviewCard,
   syncNoteCards,
   Grade,
+  type StudyScope,
 } from '@/lib/study-api';
 
 export const STUDY_QUERY_KEY = ['study'];
 
-export function useDueCards(limit = 20, noteIds?: string[]) {
+export function useDueCards(limit = 20, noteIds?: string[], scope?: StudyScope) {
   return useQuery({
-    queryKey: [...STUDY_QUERY_KEY, 'due', limit, noteIds ?? null],
-    queryFn: () => getDueCards(limit, noteIds),
+    queryKey: [...STUDY_QUERY_KEY, 'due', limit, noteIds ?? null, scope?.spaceId ?? null, scope?.courseId ?? null],
+    queryFn: () => getDueCards(limit, noteIds, scope),
   });
 }
 
-export function useStudyStats() {
-  return useQuery({ queryKey: [...STUDY_QUERY_KEY, 'stats'], queryFn: getStudyStats });
+export function useStudyStats(scope?: StudyScope) {
+  return useQuery({ queryKey: [...STUDY_QUERY_KEY, 'stats', scope?.spaceId ?? null, scope?.courseId ?? null], queryFn: () => getStudyStats(scope) });
 }
 
 export function useNoteCards(objectId: string | null | undefined, enabled = true) {

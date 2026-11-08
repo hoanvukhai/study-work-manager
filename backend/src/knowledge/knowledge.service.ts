@@ -2,13 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { ObjectLifecycle, Prisma, RelationType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseMentions } from './mentions';
+import { AccessService } from '../collab/access.service';
+import { NOT_CLASS } from '../common/kinds';
 
 /** Số nút tối đa trả về cho bản đồ (giữ giao diện mượt). */
 export const MAX_GRAPH_NODES = 400;
 
 @Injectable()
 export class KnowledgeService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly access: AccessService) {}
 
   /**
    * Đồng bộ liên kết tự động từ các nhắc `[[Tiêu đề]]` trong nội dung của một mục:
@@ -73,24 +75,29 @@ export class KnowledgeService {
   }
 
   /** Dữ liệu cho bản đồ tri thức: các mục đang hoạt động và liên kết giữa chúng. */
-  async getGraph(userId: string, spaceId?: string) {
-    const objects = await this.prisma.object.findMany({
+  async getGraph(userId: string, spaceId?: string, courseId?: string) {
+    const sid = await this.access.resolveSpace(spaceId, courseId);
+    const raw = await this.prisma.object.findMany({
       where: {
-        userId,
+        ...(await this.access.ownerFilter(userId, sid)),
         lifecycle: ObjectLifecycle.ACTIVE,
         deletedAt: null,
-        ...(spaceId && { spaceObjects: { some: { spaceId } } }),
+        ...NOT_CLASS, // hàng chục buổi học làm rối bản đồ
+        ...(sid && { spaceObjects: { some: { spaceId: sid } } }),
+        ...(courseId && { courseId }),
       },
       orderBy: { updatedAt: 'desc' },
       take: MAX_GRAPH_NODES + 1,
       select: {
         id: true,
+        userId: true,
         type: true,
         title: true,
         status: true,
         spaceObjects: { select: { spaceId: true } },
       },
     });
+    const objects = await this.access.redactSpaces(userId, raw);
 
     const truncated = objects.length > MAX_GRAPH_NODES;
     const nodes = objects.slice(0, MAX_GRAPH_NODES);

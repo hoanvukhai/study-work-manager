@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { ValidateNested, IsInt, Min, Max, IsString, IsOptional, IsEnum, MaxLength, IsDateString, IsUUID, ValidateIf } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecurrenceDto } from './recurrence.dto';
-import { ObjectType, TaskStatus, Priority, ObjectLifecycle, ReflectPref } from '@prisma/client';
+import { ObjectType, TaskStatus, Priority, ObjectLifecycle, ReflectPref, ObjectKind } from '@prisma/client';
 
 export class UpdateObjectDto {
   @IsOptional()
@@ -62,6 +62,18 @@ export class UpdateObjectDto {
   @ValidateIf((_o, v) => v !== null)
   @IsUUID(undefined, { message: 'Mã người được giao không hợp lệ' })
   assigneeId?: string | null;
+
+  /** spec/10: đổi phân loại (LEARNING, EXAM, MILESTONE); null = bỏ. Không đổi được từ hay sang CLASS. */
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsEnum(ObjectKind, { message: 'Phân loại không hợp lệ' })
+  kind?: ObjectKind | null;
+
+  /** spec/10: môn học; null = bỏ khỏi môn. */
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsUUID('4', { message: 'Mã môn học không hợp lệ' })
+  courseId?: string | null;
 
   @IsOptional()
   metadata?: any;

@@ -1,6 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { ObjectType, TaskStatus, ObjectLifecycle, Prisma } from '@prisma/client';
+import { ObjectType, TaskStatus, ObjectLifecycle, ObjectKind, Prisma } from '@prisma/client';
+import { AccessService } from '../collab/access.service';
+import { NOT_MILESTONE } from '../common/kinds';
 import { ObjectsService } from '../object/objects.service';
 import { MoveCardDto } from './dto/move-card.dto';
 import { computeRank, renumber } from './rank';
@@ -17,22 +19,22 @@ export class ViewsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly objects: ObjectsService,
+    private readonly access: AccessService,
   ) {}
 
-  async getKanban(userId: string, spaceId?: string) {
+  async getKanban(userId: string, spaceId?: string, courseId?: string) {
+    const sid = await this.access.resolveSpace(spaceId, courseId);
     const where: Prisma.ObjectWhereInput = {
-      userId,
+      ...(await this.access.ownerFilter(userId, sid)),
       type: ObjectType.TASK,
       lifecycle: ObjectLifecycle.ACTIVE,
       deletedAt: null,
-      ...(spaceId && {
-        spaceObjects: {
-          some: { spaceId },
-        },
-      }),
+      ...NOT_MILESTONE,
+      ...(sid && { spaceObjects: { some: { spaceId: sid } } }),
+      ...(courseId && { courseId }),
     };
 
-    const tasks = await this.prisma.object.findMany({
+    const rows = await this.prisma.object.findMany({
       where,
       // Thẻ đã được kéo thả có thứ hạng riêng (tăng dần); thẻ chưa sắp xếp theo ưu tiên rồi ngày tạo, nằm sau
       orderBy: [{ boardRank: { sort: 'asc', nulls: 'last' } }, { priority: 'desc' }, { createdAt: 'desc' }],
@@ -43,6 +45,7 @@ export class ViewsService {
       },
     });
 
+    const tasks = await this.access.redactSpaces(userId, rows);
     const todo = tasks.filter(t => t.status === TaskStatus.TODO);
     const inProgress = tasks.filter(t => t.status === TaskStatus.IN_PROGRESS);
     const done = tasks.filter(t => t.status === TaskStatus.DONE);
@@ -63,7 +66,8 @@ export class ViewsService {
     };
   }
 
-  async getCalendar(userId: string, from?: string, to?: string, spaceId?: string) {
+  async getCalendar(userId: string, from?: string, to?: string, spaceId?: string, courseId?: string, kinds?: string) {
+    const sid = await this.access.resolveSpace(spaceId, courseId);
     const fromDate = from ? new Date(from) : undefined;
     const toDate = to ? new Date(to) : undefined;
 
@@ -93,19 +97,24 @@ export class ViewsService {
       );
     }
 
+    const kindList = (kinds ?? '').split(',').map((k) => k.trim()).filter((k): k is ObjectKind => k in ObjectKind);
+    const kindFilter: Prisma.ObjectWhereInput =
+      kinds === 'plain'
+        ? { OR: [{ kind: null }, { kind: { notIn: [ObjectKind.CLASS, ObjectKind.EXAM] } }] }
+        : kindList.length
+          ? { kind: { in: kindList } }
+          : {};
+
     const where: Prisma.ObjectWhereInput = {
-      userId,
+      ...(await this.access.ownerFilter(userId, sid)),
       lifecycle: ObjectLifecycle.ACTIVE,
       deletedAt: null,
-      OR: timeFilters,
-      ...(spaceId && {
-        spaceObjects: {
-          some: { spaceId },
-        },
-      }),
+      AND: [{ OR: timeFilters }, kindFilter],
+      ...(sid && { spaceObjects: { some: { spaceId: sid } } }),
+      ...(courseId && { courseId }),
     };
 
-    return this.prisma.object.findMany({
+    const rows = await this.prisma.object.findMany({
       where,
       orderBy: [{ dueDate: 'asc' }, { startAt: 'asc' }],
       include: {
@@ -114,6 +123,7 @@ export class ViewsService {
         },
       },
     });
+    return this.access.redactSpaces(userId, rows);
   }
 
   async getDashboardSummary(userId: string) {
@@ -254,11 +264,16 @@ export class ViewsService {
    * Phản hồi có cùng hình dạng với PATCH /objects/:id.
    */
   async moveCard(userId: string, dto: MoveCardDto) {
-    const card = await this.prisma.object.findFirst({
-      where: { id: dto.objectId, userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
-      select: { id: true, status: true },
-    });
-    if (!card) throw new NotFoundException('Không tìm thấy công việc');
+    const acc = await this.access.objectAccess(userId, dto.objectId);
+    const card = acc
+      ? await this.prisma.object.findFirst({
+          where: { id: dto.objectId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
+          select: { id: true, status: true },
+        })
+      : null;
+    if (!card || !acc) throw new NotFoundException('Không tìm thấy công việc');
+    if (!acc.canEdit) throw new ForbiddenException('Bạn chỉ có quyền xem việc này');
+    const ownerId = acc.object.userId;
     if (dto.beforeId === dto.objectId || dto.afterId === dto.objectId) {
       throw new BadRequestException('Thẻ lân cận không được là chính thẻ đang kéo');
     }
@@ -268,13 +283,13 @@ export class ViewsService {
     if (card.status !== dto.status) {
       result = (await this.objects.update(userId, card.id, { status: dto.status })) as unknown as Record<string, unknown>;
     } else {
-      result = (await this.objects.findOne(userId, card.id)) as unknown as Record<string, unknown>;
+      result = (await this.objects.findOne(ownerId, card.id)) as unknown as Record<string, unknown>;
     }
 
     const neighborIds = [dto.beforeId, dto.afterId].filter((x): x is string => !!x);
     const neighbors = neighborIds.length
       ? await this.prisma.object.findMany({
-          where: { id: { in: neighborIds }, userId, type: ObjectType.TASK, status: dto.status, deletedAt: null },
+          where: { id: { in: neighborIds }, userId: ownerId, type: ObjectType.TASK, status: dto.status, deletedAt: null },
           select: { id: true, boardRank: true },
         })
       : [];
@@ -288,7 +303,7 @@ export class ViewsService {
     if (calc.needsRenumber) {
       // Đánh số lại cả cột theo thứ tự hiển thị hiện tại (không tính thẻ đang kéo), rồi tính lại
       const column = await this.prisma.object.findMany({
-        where: { userId, type: ObjectType.TASK, status: dto.status, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, id: { not: card.id } },
+        where: { userId: ownerId, type: ObjectType.TASK, status: dto.status, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, id: { not: card.id } },
         orderBy: [{ boardRank: { sort: 'asc', nulls: 'last' } }, { priority: 'desc' }, { createdAt: 'desc' }],
         select: { id: true },
       });

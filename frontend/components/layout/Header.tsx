@@ -10,6 +10,8 @@ import NotificationBell from '@/components/notifications/NotificationBell';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import ObjectDetailDrawer from '../objects/ObjectDetailDrawer';
 import CommandPalette from './CommandPalette';
+import SpacePicker from './SpacePicker';
+import CreateSpaceModal from '../spaces/CreateSpaceModal';
 import styles from './Header.module.css';
 
 export default function Header() {
@@ -21,6 +23,7 @@ export default function Header() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const capture = useCapture();
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [createSpace, setCreateSpace] = useState(false);
   const [drawerObjectId, setDrawerObjectId] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -70,6 +73,10 @@ export default function Header() {
         >
           <Menu size={20} />
         </button>
+
+        <div className={styles.picker}>
+          <SpacePicker onCreate={() => setCreateSpace(true)} />
+        </div>
 
         <div
           className={styles.searchBar}
@@ -154,7 +161,7 @@ export default function Header() {
                 className={styles.dropdownItem}
                 onClick={() => {
                   setDropdownOpen(false);
-                  router.push('/profile');
+                  router.push('/settings');
                 }}
               >
                 <UserIcon size={16} />
@@ -211,6 +218,15 @@ export default function Header() {
           objectId={drawerObjectId}
           onClose={() => setDrawerObjectId(null)}
           onSelectObject={(id) => setDrawerObjectId(id)}
+        />
+      )}
+      {createSpace && (
+        <CreateSpaceModal
+          onClose={() => setCreateSpace(false)}
+          onCreated={(created) => {
+            setCreateSpace(false);
+            router.push(`/?space=${created.id}`);
+          }}
         />
       )}
     </header>

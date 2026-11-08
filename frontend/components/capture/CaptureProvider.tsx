@@ -5,15 +5,21 @@ import { useRouter } from 'next/navigation';
 import { Dialog, useToast } from '@/components/ui';
 import { useCreateObject } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
+import { useCourses } from '@/hooks/useCourses';
+import { useScope } from '@/lib/scope-context';
 import { quickAddPreview, type QuickAddParsed } from '@/lib/planning-api';
 import { isoToLocalInput, localInputToIso } from '@/lib/datetime';
-import type { ObjectType, Priority } from '@/lib/objects-api';
+import type { ObjectKind, ObjectType, Priority } from '@/lib/objects-api';
 import styles from './Capture.module.css';
 import DateTimeInput from '@/components/ui/DateTimeInput';
 
 export interface CaptureOptions {
   type?: ObjectType;
   spaceId?: string;
+  /** Môn học điền sẵn (phải thuộc Không gian đã chọn). */
+  courseId?: string;
+  /** Thêm như một Mốc, mục Cần học hoặc Lịch thi (chỉ có tác dụng với đúng loại mục). */
+  kind?: ObjectKind;
   /** Điền sẵn ô gõ (ví dụ "Nộp chương 2 thứ 6 17h"). */
   text?: string;
   /** Hạn (ISO) điền sẵn, ví dụ khi bấm "+" ở một ngày trên Lịch. */
@@ -79,10 +85,14 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
   const toast = useToast();
   const router = useRouter();
   const { data: spaces = [] } = useSpaces();
+  const scope = useScope();
   const create = useCreateObject();
   const [type, setType] = useState<ObjectType>(initial.type ?? 'TASK');
   const [text, setText] = useState(initial.text ?? '');
-  const [spaceId, setSpaceId] = useState(initial.spaceId ?? '');
+  // Mặc định theo phạm vi đang xem (spec/10 §7.7); đổi được
+  const [spaceId, setSpaceId] = useState(initial.spaceId ?? scope.spaceId ?? '');
+  const [courseId, setCourseId] = useState(initial.courseId ?? (initial.spaceId && initial.spaceId !== scope.spaceId ? '' : (scope.courseId ?? '')));
+  const { data: courses = [] } = useCourses(spaceId || undefined, false, !!spaceId);
   const [due, setDue] = useState(isoToLocalInput(initial.dueDate));
   const [priority, setPriority] = useState<Priority | ''>('');
   const [estimate, setEstimate] = useState('');
@@ -92,7 +102,7 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
   const [more, setMore] = useState(false);
   const [parsed, setParsed] = useState<QuickAddParsed | null>(null);
   // Ô nào người dùng đã tự chỉnh thì không bị phân tích ghi đè nữa
-  const touched = useRef({ due: !!initial.dueDate, space: !!initial.spaceId, priority: false, estimate: false });
+  const touched = useRef({ due: !!initial.dueDate, space: !!initial.spaceId || !!scope.spaceId, priority: false, estimate: false });
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -124,6 +134,11 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
     };
   }, [text, type]);
 
+  const kind = initial.kind &&
+    (((initial.kind === 'LEARNING' || initial.kind === 'MILESTONE') && type === 'TASK') || (initial.kind === 'EXAM' && type === 'EVENT'))
+      ? initial.kind
+      : undefined;
+  const validCourse = courseId && courses.some((c) => c.id === courseId) ? courseId : '';
   const title = type === 'TASK' && parsed?.title ? parsed.title : text.trim();
   const needsUrl = type === 'REFERENCE';
   const needsStart = type === 'EVENT';
@@ -138,6 +153,8 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
         title,
         ...(desc.trim() && { description: desc.trim() }),
         ...(spaceId && { spaceId }),
+        ...(validCourse && { courseId: validCourse }),
+        ...(kind && { kind }),
         ...(type === 'TASK' && dueIso && { dueDate: dueIso }),
         ...(type === 'TASK' && priority && { priority }),
         ...(type === 'TASK' && estimate && Number(estimate) > 0 && { estimatedMinutes: Number(estimate) }),
@@ -245,6 +262,19 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
                 ))}
             </select>
           </label>
+          {courses.length > 0 && (
+            <label className={styles.field}>
+              <span>Môn học</span>
+              <select value={validCourse} onChange={(e) => setCourseId(e.target.value)} aria-label="Môn học">
+                <option value="">Không thuộc môn nào</option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {type === 'TASK' && (
             <label className={styles.field}>
               <span>Ưu tiên</span>
@@ -265,6 +295,9 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
             </label>
           )}
         </div>
+        {kind && (
+          <p className={styles.hint}>Sẽ được thêm như {kind === 'MILESTONE' ? 'một Mốc' : kind === 'LEARNING' ? 'một mục Cần học' : 'một Lịch thi'}.</p>
+        )}
         {type === 'TASK' && (
           <p className={styles.hint}>
             Gõ tự nhiên: «thứ 6 17h», «mai», «!cao», «~2h», «@Đồ_án» — hệ thống tự điền các ô trên, bạn chỉnh lại được.

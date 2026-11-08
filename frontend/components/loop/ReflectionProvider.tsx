@@ -140,7 +140,7 @@ export function ReflectionProvider({ children }: { children: React.ReactNode }) 
           type: 'info',
           message: 'Có nhiều việc vừa xong đang chờ đúc kết',
           undoText: 'Xem',
-          onUndo: () => router.push('/reports#duc-ket'),
+          onUndo: () => router.push('/reflect'),
           duration: OFFER_MS,
         });
         return;

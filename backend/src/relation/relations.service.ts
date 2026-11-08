@@ -45,7 +45,9 @@ export class RelationsService {
       throw new BadRequestException(
         dto.relationType === RelationType.SPAWNED_FROM
           ? 'Liên kết «Sinh từ» chỉ nối từ Việc/Sự kiện tới Ghi chú/Tài liệu'
-          : 'Liên kết «Rút ra từ» chỉ nối từ Ghi chú tới Việc/Sự kiện/Tài liệu',
+          : dto.relationType === RelationType.LEARN_FOR
+            ? 'Liên kết «Học để làm» chỉ nối giữa hai Việc'
+            : 'Liên kết «Rút ra từ» chỉ nối từ Ghi chú tới Việc/Sự kiện/Tài liệu',
       );
     }
 

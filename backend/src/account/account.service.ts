@@ -9,7 +9,7 @@ export class AccountService {
   constructor(private readonly prisma: PrismaService) {}
 
   async exportData(userId: string) {
-    const [user, spaces, objects, spaceObjects, relations, flashcards, reviews, sessions, notifications, settings, reflections] = await Promise.all([
+    const [user, spaces, objects, spaceObjects, relations, flashcards, reviews, sessions, notifications, settings, reflections, courses, gradeItems] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: { email: true, fullName: true, avatarUrl: true, createdAt: true },
@@ -24,6 +24,8 @@ export class AccountService {
       this.prisma.notification.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
       this.prisma.notificationSettings.findUnique({ where: { userId } }),
       this.prisma.reflection.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.course.findMany({ where: { space: { userId } }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.gradeItem.findMany({ where: { course: { space: { userId } } }, orderBy: { createdAt: 'asc' } }),
     ]);
 
     return {
@@ -37,8 +39,12 @@ export class AccountService {
         relations: relations.length,
         flashcards: flashcards.length,
         reflections: reflections.length,
+        courses: courses.length,
+        gradeItems: gradeItems.length,
       },
       spaces,
+      courses,
+      gradeItems,
       objects,
       placements: spaceObjects,
       relations,

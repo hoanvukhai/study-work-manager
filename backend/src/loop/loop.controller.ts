@@ -6,12 +6,16 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ReflectionsService } from './reflections.service';
 import { SpawnService } from './spawn.service';
 import { LoopQueryService } from './loop-query.service';
+import { LearningService } from './learning.service';
 import {
   BadgesQueryDto,
   CreateReflectionDto,
   ExportQueryDto,
+  LearningListQueryDto,
   LibraryQueryDto,
+  NeedLearningDto,
   PaginationDto,
+  PendingQueryDto,
   ReflectionHistoryQueryDto,
   SpawnBatchDto,
   SpawnDto,
@@ -25,7 +29,18 @@ export class LoopController {
     private readonly reflections: ReflectionsService,
     private readonly spawnService: SpawnService,
     private readonly query: LoopQueryService,
+    private readonly learning: LearningService,
   ) {}
+
+  @Post('need-learning')
+  needLearning(@CurrentUser('id') userId: string, @Body() dto: NeedLearningDto) {
+    return this.learning.needLearning(userId, dto);
+  }
+
+  @Get('learning')
+  learningList(@CurrentUser('id') userId: string, @Query() q: LearningListQueryDto) {
+    return this.learning.list(userId, q);
+  }
 
   @Get('objects/:id')
   objectInfo(@CurrentUser('id') userId: string, @Param('id', ParseUUIDPipe) id: string) {
@@ -45,8 +60,8 @@ export class LoopController {
 
   // Khai báo trước ":id" để "pending" không bị hiểu là id
   @Get('reflections/pending')
-  pending(@CurrentUser('id') userId: string, @Query() q: PaginationDto) {
-    return this.reflections.pending(userId, q.limit ?? 20, q.offset ?? 0);
+  pending(@CurrentUser('id') userId: string, @Query() q: PendingQueryDto) {
+    return this.reflections.pending(userId, q.limit ?? 20, q.offset ?? 0, new Date(), { spaceId: q.spaceId, courseId: q.courseId });
   }
 
   @Get('reflections/export')

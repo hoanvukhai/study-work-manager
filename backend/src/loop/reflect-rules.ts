@@ -5,6 +5,7 @@ import { BIG_TASK_MINUTES, FOCUS_MINUTES, MIN_SUBTASKS, REASON_TITLE_MAX, TITLE_
 export type ObjType = 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE';
 export type PrefValue = 'AUTO' | 'ALWAYS' | 'NEVER';
 export type KindValue = 'APPEND_SOURCE' | 'APPEND_OTHER' | 'NEW_NOTE' | 'SKIPPED';
+export type ObjKind = 'LEARNING' | 'CLASS' | 'EXAM' | 'MILESTONE';
 
 export interface ReflectContext {
   type: ObjType;
@@ -24,9 +25,13 @@ export interface ReflectContext {
   /** Không gian chứa mục có settings.enableReflect === true. */
   reflectSpaces: { id: string; name: string }[];
   focusMinutes: number;
+  /** spec/10: phân loại thêm. Buổi học (CLASS) không tự đáng đúc kết. */
+  kind?: ObjKind | null;
+  /** LEARN_FOR đi ra: việc mà mục cần học này phục vụ. */
+  learnFor?: { id: string; title: string }[];
 }
 
-export type ReasonCode = 'ALWAYS' | 'SPAWNED' | 'LINKED' | 'SPACE' | 'BIG' | 'SUBTASKS' | 'FOCUS';
+export type ReasonCode = 'ALWAYS' | 'LEARN_FOR' | 'SPAWNED' | 'LINKED' | 'SPACE' | 'BIG' | 'SUBTASKS' | 'FOCUS';
 export interface ReflectReason {
   code: ReasonCode;
   text: string;
@@ -34,7 +39,7 @@ export interface ReflectReason {
 export interface Eligibility {
   eligible: boolean;
   reasons: ReflectReason[];
-  suppressedBy?: 'DAILY' | 'CHILD';
+  suppressedBy?: 'DAILY' | 'CHILD' | 'CLASS';
 }
 
 export type ReflectionState = 'REFLECTED' | 'SKIPPED' | 'NOT_YET' | 'PENDING' | 'NOT_NEEDED';
@@ -56,13 +61,15 @@ export function formatMinutes(m: number): string {
   return r === 0 ? `${h} giờ` : `${h} giờ ${r} phút`;
 }
 
-const ORDER: ReasonCode[] = ['ALWAYS', 'SPAWNED', 'LINKED', 'SPACE', 'BIG', 'SUBTASKS', 'FOCUS'];
+const ORDER: ReasonCode[] = ['ALWAYS', 'LEARN_FOR', 'SPAWNED', 'LINKED', 'SPACE', 'BIG', 'SUBTASKS', 'FOCUS'];
 
 function reasonText(code: ReasonCode, c: ReflectContext): string {
   const t = (s: string) => truncate(s, REASON_TITLE_MAX);
   switch (code) {
     case 'ALWAYS':
       return 'Bạn đã chọn luôn đúc kết cho mục này';
+    case 'LEARN_FOR':
+      return `Bạn vừa học để làm «${t((c.learnFor ?? [])[0]?.title ?? '')}». Ghi lại điều vừa học nhé`;
     case 'SPAWNED': {
       const s = c.sources[0];
       return `Sinh ra từ ${s.type === 'NOTE' ? 'ghi chú' : 'tài liệu'} «${t(s.title)}»`;
@@ -88,9 +95,11 @@ export function evaluateReflection(c: ReflectContext): Eligibility {
   if (c.type === 'TASK' && c.status !== 'DONE') return none;
   if (c.type === 'EVENT' && !c.ended) return none;
   if (c.pref === 'NEVER') return none;
+  if (c.kind === 'CLASS' && c.pref !== 'ALWAYS') return { eligible: false, reasons: [], suppressedBy: 'CLASS' };
 
   const codes = new Set<ReasonCode>();
   if (c.pref === 'ALWAYS') codes.add('ALWAYS');
+  if ((c.learnFor ?? []).length > 0) codes.add('LEARN_FOR');
   if (c.sources.length > 0) codes.add('SPAWNED');
   if (c.linkedNotes.length > 0) codes.add('LINKED');
   if (c.reflectSpaces.length > 0) codes.add('SPACE');

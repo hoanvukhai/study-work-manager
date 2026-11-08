@@ -1,0 +1,351 @@
+/* Kiểu chung cho các trang Học tập, Môn học, Không gian, Chức năng (spec/10 §7) */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+.grid .card {
+  margin-bottom: 0;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cardHead h2,
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.cardHead h2 {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 14px;
+  text-align: left;
+}
+.row:first-of-type {
+  border-top: 0;
+}
+button.row,
+a.row {
+  cursor: pointer;
+}
+button.row:hover,
+a.row:hover {
+  background: var(--surface-hover);
+}
+
+.main {
+  min-width: 0;
+  flex: 1;
+}
+.title {
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.sub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+.muted {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-size: 12px;
+}
+.chipGreen {
+  background: var(--success-subtle);
+  color: var(--success);
+}
+.chipWarn {
+  background: var(--warning-subtle);
+  color: #b06000;
+}
+.chipRed {
+  background: var(--danger-subtle);
+  color: var(--danger);
+}
+.chipGrey {
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+}
+
+.bar {
+  display: inline-block;
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-active);
+  overflow: hidden;
+  vertical-align: middle;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--primary-blue);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.empty {
+  text-align: center;
+  padding: 36px 16px;
+  color: var(--text-secondary);
+}
+.empty p {
+  margin: 0 0 12px;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.primary:hover {
+  background: var(--primary-fill-hover);
+}
+.primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.textBtn {
+  border: 0;
+  background: transparent;
+  color: var(--primary-blue);
+  font-size: 13px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.textBtn:hover {
+  background: var(--surface-hover);
+}
+.danger {
+  color: var(--danger);
+}
+
+.link {
+  font-size: 13px;
+  color: var(--primary-blue);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.fields2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.input,
+.select {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-family: inherit;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.error {
+  color: var(--danger);
+  font-size: 13px;
+}
+.hint {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.weekdays {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.weekday {
+  min-width: 40px;
+  height: 34px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.weekdayOn {
+  background: var(--primary-fill);
+  border-color: var(--primary-fill);
+  color: var(--on-primary-fill);
+  font-weight: 500;
+}
+
+.stat {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.callout {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--primary-blue-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.gridWeek {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.dayCol {
+  min-width: 0;
+}
+.dayHead {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+  padding-bottom: 4px;
+}
+.slot {
+  margin-bottom: 4px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--success-subtle);
+  color: var(--success);
+  font-size: 12px;
+  line-height: 1.35;
+  word-break: break-word;
+}
+.slotExam {
+  background: var(--warning-subtle);
+  color: #b06000;
+}
+
+.toolRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.toolRow:first-of-type {
+  border-top: 0;
+}
+
+.switch {
+  appearance: none;
+  position: relative;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.switch:checked {
+  background: var(--primary-blue);
+}
+.switch:checked::after {
+  transform: translateX(18px);
+}
+.switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 640px) {
+  .fields2 {
+    grid-template-columns: 1fr;
+  }
+  .gridWeek {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

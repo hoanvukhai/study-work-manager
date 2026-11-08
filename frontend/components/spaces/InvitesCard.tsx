@@ -32,7 +32,7 @@ export default function InvitesCard() {
                 {
                   onSuccess: (r) => {
                     toast.success('Đã tham gia Không gian');
-                    router.push(`/spaces/${r.spaceId}`);
+                    router.push(`/?space=${r.spaceId}`);
                   },
                   onError: (e) => toast.error(e instanceof Error ? e.message : 'Không chấp nhận được'),
                 },

@@ -3,7 +3,9 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import { useObjects } from '@/hooks/useObjects';
+import { useCalendar } from '@/hooks/useViews';
+import { useLearning } from '@/hooks/useCourses';
+import { useUpdateObject } from '@/hooks/useObjects';
 import { useStudyStats } from '@/hooks/useStudy';
 import { useLibrary } from '@/hooks/useLoop';
 import { useDashboardSummary } from '@/hooks/useViews';
@@ -31,14 +33,22 @@ export default function TodayScreen() {
   const { data: summary } = useDashboardSummary();
   const { data: stats } = useStudyStats();
   const { data: applying } = useLibrary({ has: 'applied', sort: 'updated', limit: 4 });
-  const { data: events = [] } = useObjects({ type: 'EVENT' });
+  const update = useUpdateObject();
+  const { data: learning = [] } = useLearning({ status: 'open' });
 
   const now = new Date();
   const today = localDateKey(now);
+  // Lấy theo ngày thay vì mọi sự kiện: danh sách mục bị cắt ở 500, mà thời khoá biểu có hàng trăm buổi
+  const day = useMemo(() => {
+    const s = new Date();
+    s.setHours(0, 0, 0, 0);
+    return { from: s.toISOString(), to: new Date(s.getTime() + 24 * 3600 * 1000 - 1).toISOString() };
+  }, []);
+  const { data: events = [] } = useCalendar(day);
   const todayEvents = useMemo(
     () =>
       events
-        .filter((e) => e.startAt && localDateKey(new Date(e.startAt)) === today)
+        .filter((e) => e.type === 'EVENT' && e.startAt && localDateKey(new Date(e.startAt)) === today)
         .sort((a, b) => (a.startAt ?? '').localeCompare(b.startAt ?? '')),
     [events, today],
   );
@@ -59,7 +69,7 @@ export default function TodayScreen() {
 
       {empty && (
         <div className={styles.empty}>
-          <p>Bạn chưa có gì cả. Hãy thêm việc đầu tiên, hoặc tạo Không gian mẫu để xem vòng Tri–Hành hoạt động.</p>
+          <p>Bạn chưa có gì cả. Hãy thêm việc đầu tiên, hoặc tạo một Không gian từ mẫu (Học tập, Đồ án…) ở ô trên cùng của menu.</p>
           <button type="button" className={styles.primary} onClick={() => capture.open({ type: 'TASK' })}>
             ＋ Thêm việc đầu tiên
           </button>
@@ -73,7 +83,7 @@ export default function TodayScreen() {
             <section className={styles.card} aria-label="Lịch hôm nay">
               <div className={styles.cardHead}>
                 <h2>Lịch hôm nay</h2>
-                <Link href="/tasks?view=cal" className={styles.link}>
+                <Link href="/calendar" className={styles.link}>
                   Xem lịch tuần →
                 </Link>
               </div>
@@ -92,6 +102,30 @@ export default function TodayScreen() {
 
         <div className={styles.col}>
           <PendingCard onOpenObject={setOpenId} />
+
+          {learning.length > 0 && (
+            <section className={styles.card} aria-label="Cần học">
+              <div className={styles.cardHead}>
+                <h2>
+                  <span className={`${styles.dot} ${styles.dotPurple}`} /> Cần học
+                </h2>
+                <Link href="/learning" className={styles.link}>
+                  Xem tất cả →
+                </Link>
+              </div>
+              {learning.slice(0, 4).map((it) => (
+                <div key={it.id} className={styles.slot}>
+                  <button type="button" style={{ flex: 1, border: 0, background: 'transparent', textAlign: 'left', padding: 0, cursor: 'pointer', color: 'inherit' }} onClick={() => setOpenId(it.id)}>
+                    {it.title}
+                    {it.learnFor.length > 0 && <span style={{ color: 'var(--text-secondary)' }}> · để làm: {it.learnFor[0].title}</span>}
+                  </button>
+                  <button type="button" className={styles.link} style={{ border: 0, background: 'transparent', cursor: 'pointer' }} onClick={() => update.mutate({ id: it.id, payload: { status: 'DONE' } })}>
+                    Đã học xong
+                  </button>
+                </div>
+              ))}
+            </section>
+          )}
 
           {stats && stats.dueNow > 0 && (
             <section className={styles.card} aria-label="Ôn tập">

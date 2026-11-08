@@ -17,7 +17,17 @@ export class CreateSessionDto {
   objectId?: string;
 }
 
-export class DueQueryDto {
+export class StudyScopeDto {
+  @IsOptional()
+  @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
+  spaceId?: string;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'Mã môn học không hợp lệ' })
+  courseId?: string;
+}
+
+export class DueQueryDto extends StudyScopeDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()

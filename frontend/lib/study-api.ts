@@ -47,9 +47,15 @@ export interface SyncResult {
   total: number;
 }
 
-export const getDueCards = (limit = 20, noteIds?: string[]) =>
-  apiRequest<DueResponse>(`/study/due?limit=${limit}${noteIds?.length ? `&noteIds=${noteIds.join(',')}` : ''}`);
-export const getStudyStats = () => apiRequest<StudyStats>('/study/stats');
+export interface StudyScope {
+  spaceId?: string;
+  courseId?: string;
+}
+const scopeQs = (s?: StudyScope) => `${s?.spaceId ? `&spaceId=${s.spaceId}` : ''}${s?.courseId ? `&courseId=${s.courseId}` : ''}`;
+
+export const getDueCards = (limit = 20, noteIds?: string[], scope?: StudyScope) =>
+  apiRequest<DueResponse>(`/study/due?limit=${limit}${noteIds?.length ? `&noteIds=${noteIds.join(',')}` : ''}${scopeQs(scope)}`);
+export const getStudyStats = (scope?: StudyScope) => apiRequest<StudyStats>(`/study/stats?${scopeQs(scope).slice(1)}`);
 export const getNoteCards = (objectId: string) => apiRequest<NoteCard[]>(`/study/notes/${objectId}/cards`);
 export const syncNoteCards = (objectId: string) =>
   apiRequest<SyncResult>(`/study/notes/${objectId}/sync-cards`, { method: 'POST' });

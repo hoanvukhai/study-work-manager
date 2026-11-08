@@ -1,11 +1,27 @@
 import { IsOptional, IsEnum, IsUUID, IsString, IsInt, Min, Max } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ObjectType, TaskStatus, Priority, ObjectLifecycle } from '@prisma/client';
+import { ObjectType, TaskStatus, Priority, ObjectLifecycle, ObjectKind } from '@prisma/client';
 
 export class QueryObjectsDto {
   @IsOptional()
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'Mã môn học không hợp lệ' })
+  courseId?: string;
+
+  @IsOptional()
+  @IsEnum(ObjectKind, { message: 'Phân loại không hợp lệ' })
+  kind?: ObjectKind;
+
+  /** `true` = bỏ Mốc và buổi học (danh sách Việc, Ghi chú thông thường). */
+  @IsOptional()
+  plain?: any;
+
+  /** `true` = chỉ những mục tạo từ ghi chú (cách xem "Từ việc học"). */
+  @IsOptional()
+  spawned?: any;
 
   @IsOptional()
   @IsEnum(ObjectType, { message: 'Loại đối tượng không hợp lệ' })

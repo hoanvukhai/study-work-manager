@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import Rail from '@/components/layout/Rail';
 import MobileNav from '@/components/layout/MobileNav';
+import ScopeBar from '@/components/layout/ScopeBar';
+import { ScopeProvider } from '@/lib/scope-context';
 import { useAuth } from '@/lib/auth-context';
 import { LayoutProvider, useLayout } from '@/lib/layout-context';
 import { ReflectionProvider } from '@/components/loop/ReflectionProvider';
@@ -18,7 +20,10 @@ function Shell({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className="main-wrapper">
         {!isDesktop && <Header />}
-        <main className="content-container">{children}</main>
+        <main className="content-container">
+          <ScopeBar />
+          {children}
+        </main>
         <MobileNav />
       </div>
       {isDesktop && <Rail />}
@@ -78,9 +83,13 @@ export default function DashboardLayout({
   return (
     <LayoutProvider>
       <ReflectionProvider>
-      <CaptureProvider>
-      <Shell>{children}</Shell>
-      </CaptureProvider>
+      <Suspense fallback={null}>
+        <ScopeProvider>
+          <CaptureProvider>
+            <Shell>{children}</Shell>
+          </CaptureProvider>
+        </ScopeProvider>
+      </Suspense>
       </ReflectionProvider>
     </LayoutProvider>
   );

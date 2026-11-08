@@ -44,6 +44,7 @@ import {
   useDeleteRelation,
   useUpdateRelationLabel,
 } from '@/hooks/useRelations';
+import StudyFields from './StudyFields';
 import { RelationType, RELATION_LABELS, ObjectRelationItem } from '@/lib/relations-api';
 import NoteCards from '@/components/study/NoteCards';
 import LinkTextarea from '@/components/knowledge/LinkTextarea';
@@ -682,6 +683,8 @@ export default function ObjectDetailDrawer({
               </div>
             </div>
 
+            <StudyFields object={object} readOnly={viewOnly} onSelectObject={onSelectObject} />
+
             {/* Properties Grid based on Object Type */}
             <div className={styles.propsGrid}>
               {object.type === 'TASK' && (
@@ -1005,7 +1008,7 @@ export default function ObjectDetailDrawer({
                 </button>
                 <button
                   className={styles.addSpaceBtn}
-                  onClick={() => router.push(`/graph?focus=${object.id}`)}
+                  onClick={() => router.push(`/notes?view=map&focus=${object.id}`)}
                   title="Xem các mục quanh mục này trên bản đồ tri thức"
                 >
                   Xem trên bản đồ

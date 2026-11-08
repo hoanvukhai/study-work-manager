@@ -7,7 +7,7 @@ export type ReflectPref = 'AUTO' | 'ALWAYS' | 'NEVER';
 export type ReflectionState = 'REFLECTED' | 'SKIPPED' | 'NOT_YET' | 'PENDING' | 'NOT_NEEDED';
 
 export interface ReflectReason {
-  code: 'ALWAYS' | 'SPAWNED' | 'LINKED' | 'SPACE' | 'BIG' | 'SUBTASKS' | 'FOCUS';
+  code: 'ALWAYS' | 'LEARN_FOR' | 'SPAWNED' | 'LINKED' | 'SPACE' | 'BIG' | 'SUBTASKS' | 'FOCUS';
   text: string;
 }
 
@@ -43,9 +43,12 @@ export interface SpawnedItem {
 export interface LoopExperience {
   state: ReflectionState;
   reflectPref: ReflectPref;
-  eligibility: { eligible: boolean; reasons: ReflectReason[]; suppressedBy: 'DAILY' | 'CHILD' | null };
+  eligibility: { eligible: boolean; reasons: ReflectReason[]; suppressedBy: 'DAILY' | 'CHILD' | 'CLASS' | null };
   suggestion: Suggestion;
   spawnedFrom: { relationId: string; label: string | null; object: LoopObjectRef }[];
+  /** spec/10: việc mà mục cần học này phục vụ, và các mục cần học đang phục vụ việc này. */
+  learnFor?: { id: string; title: string }[];
+  learners?: { id: string; title: string; status: string | null }[];
   lessons: {
     reflectionId: string;
     kind: ReflectionKind;
@@ -138,8 +141,10 @@ export const createReflection = (payload: CreateReflectionPayload) =>
 export const undoReflection = (id: string) =>
   apiRequest<UndoReflectionResult>(`/loop/reflections/${id}/undo`, { method: 'POST' });
 
-export const getPendingReflections = (limit = 20, offset = 0) =>
-  apiRequest<{ total: number; items: PendingItem[] }>(`/loop/reflections/pending?limit=${limit}&offset=${offset}`);
+export const getPendingReflections = (limit = 20, offset = 0, scope?: { spaceId?: string; courseId?: string }) =>
+  apiRequest<{ total: number; items: PendingItem[] }>(
+    `/loop/reflections/pending?limit=${limit}&offset=${offset}${scope?.spaceId ? `&spaceId=${scope.spaceId}` : ''}${scope?.courseId ? `&courseId=${scope.courseId}` : ''}`,
+  );
 
 export interface HistoryParams {
   from?: string;
@@ -148,6 +153,7 @@ export interface HistoryParams {
   offset?: number;
   includeSkipped?: boolean;
   spaceId?: string;
+  courseId?: string;
   objectType?: 'TASK' | 'EVENT' | 'REFERENCE';
 }
 
@@ -192,6 +198,7 @@ export interface LibraryItem {
 }
 export interface LibraryParams {
   spaceId?: string;
+  courseId?: string;
   type?: 'NOTE' | 'REFERENCE';
   has?: 'lessons' | 'applied' | 'cards';
   sort?: 'updated' | 'lessons' | 'recentLesson' | 'title';
@@ -227,3 +234,21 @@ export async function downloadReflectionsMarkdown(from?: string, to?: string): P
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+// ---- spec/10: Cần học thêm ----
+export interface NeedLearningPayload {
+  sourceId: string;
+  title: string;
+  /** true = việc gốc chờ học xong. */
+  wait?: boolean;
+  courseId?: string;
+}
+export const needLearning = (payload: NeedLearningPayload) =>
+  apiRequest<import('./objects-api').AppObject & { waiting: boolean }>('/loop/need-learning', { method: 'POST', body: JSON.stringify(payload) });
+
+export type LearningItem = import('./objects-api').AppObject & { learnFor: { id: string; title: string; status: string | null }[] };
+export const getLearning = (p: { spaceId?: string; courseId?: string; status?: 'open' | 'done' } = {}) => {
+  const q = new URLSearchParams();
+  Object.entries(p).forEach(([k, v]) => v !== undefined && v !== '' && q.set(k, String(v)));
+  return apiRequest<LearningItem[]>(`/loop/learning${q.toString() ? `?${q}` : ''}`);
+};

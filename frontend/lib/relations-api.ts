@@ -1,6 +1,6 @@
 import { apiRequest } from './api';
 
-export type RelationType = 'RELATES_TO' | 'DEPENDS_ON' | 'REFERENCES' | 'PARENT_OF' | 'SPAWNED_FROM' | 'LEARNED_FROM';
+export type RelationType = 'RELATES_TO' | 'DEPENDS_ON' | 'REFERENCES' | 'PARENT_OF' | 'SPAWNED_FROM' | 'LEARNED_FROM' | 'LEARN_FOR';
 
 export const RELATION_LABELS: Record<RelationType, string> = {
   RELATES_TO: 'Liên quan đến',
@@ -9,6 +9,7 @@ export const RELATION_LABELS: Record<RelationType, string> = {
   PARENT_OF: 'Mục cha của',
   SPAWNED_FROM: 'Sinh từ',
   LEARNED_FROM: 'Rút ra từ',
+  LEARN_FOR: 'Học để làm',
 };
 
 export interface RelatedObjectSummary {

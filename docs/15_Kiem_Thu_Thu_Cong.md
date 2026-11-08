@@ -13,7 +13,7 @@ docker compose up -d
 
 # 2) Backend  → http://localhost:3001   (Swagger: /api/docs)
 cd backend
-npx prisma migrate reset --force      # xoá sạch CSDL dev, áp 16 migration, nạp dữ liệu mẫu
+npx prisma migrate reset --force      # xoá sạch CSDL dev, áp toàn bộ migration, nạp dữ liệu mẫu
 npm run start:dev                     # hoặc: npx nest build && node dist/main.js  (bản build thật)
 
 # 3) Frontend → http://localhost:3000
@@ -35,11 +35,13 @@ npm run dev
 
 ```bash
 cd backend
-npm test                 # unit test: 202 — hàm thuần, không cần CSDL
-npm run test:e2e         # API trên PostgreSQL thật: 229 — cần `docker compose up -d`
+npm test                 # unit test: 224 — hàm thuần, không cần CSDL
+npm run test:e2e         # API trên PostgreSQL thật: 273 (2 ca `reports` tuần trước có thể đỏ vào đầu tuần, phụ thuộc ngày chạy) — cần `docker compose up -d`
 npm run build && npm run check:build   # build thật + dựng Swagger từ dist/ (bắt lỗi plugin mà test không thấy)
 npx tsc --noEmit         # kiểm tra kiểu (cả backend và frontend)
 cd ../frontend && npx next build    # bản production: bắt lỗi kiểu + lint
+# Giao diện (cần backend chạy với THROTTLE_AUTH_LIMIT=1000 và `next start`; chỉ chạy MỘT tiến trình next):
+npx playwright test      # 24 kịch bản P1–P24
 ```
 Kỳ vọng: tất cả đạt, 0 lỗi. Chạy sau **mỗi** thay đổi. *(Bài học 31/10: test xanh vẫn có thể có lỗi chỉ lộ khi chạy bản build — luôn chạy thật `node dist/main.js` và mở `/api/docs` ít nhất một lần sau khi sửa DTO.)*
 
@@ -52,6 +54,8 @@ Máy **chưa** kiểm được (cần mắt người, xem mục 3): bố cục, 
 ## 3. Kiểm thử thủ công — danh sách việc
 
 Ký hiệu cột **Đã xem?**: ✅ = người viết đã tự xem trên trình duyệt (cỡ 800×600, giao diện tối); ⬜ = **chưa ai xem bằng mắt**, cần bạn kiểm.
+
+> **Lưu ý (02/11/2026):** các mục M-01…M-69 bên dưới viết theo menu cũ (Tổng quan, Kanban, Hộp nhận, Kho tri thức…). Đối chiếu tên mới ở đầu [14_Huong_Dan_Su_Dung.md](14_Huong_Dan_Su_Dung.md). Phần mới của đợt Không gian và hai module nằm ở **3.4 (M-70…M-95)**. Dữ liệu mẫu có thêm Không gian **Đại học** (2 môn: Cơ sở dữ liệu, Toán rời rạc) và, ở **Đồ án tốt nghiệp**, một mốc và một mục cần học.
 
 ### 3.1 Vòng lặp lõi
 
@@ -120,6 +124,41 @@ Ký hiệu cột **Đã xem?**: ✅ = người viết đã tự xem trên trình
 | M-67 | A bấm **Mời ra** (hoặc B bấm **Rời nhóm**) | B mất quyền ngay: tải lại thì Không gian biến mất, mở lại mục báo không tìm thấy | ⬜ |
 | M-68 | **⋯ → Hoạt động gần đây** | Thấy ai thêm/xong/giao/bình luận/tham gia, mới nhất trên cùng | ⬜ |
 | M-69 | Trang Không gian chung mở ở hai trình duyệt | Thay đổi của bên này hiện bên kia trong ≤ 30 giây (không cần F5) | ⬜ |
+
+### 3.4 Không gian, môn học, học tập (spec/10)
+
+Dùng `demo@example.com`. ⬜ = chưa ai xem bằng mắt (máy đã kiểm bằng Playwright P18–P24 và e2e `space-modules`).
+
+| Mã | Bước | Kỳ vọng | Đã xem? |
+|---|---|---|---|
+| M-70 | Mở app lần đầu sau đăng nhập | Ô chọn đầu menu ghi **Tất cả**; menu có Hôm nay, Không gian, nhóm Công việc, nhóm Học tập, Đúc kết, Cài đặt | ✅ |
+| M-71 | Đang ở **Việc**, chọn Không gian *Đại học* trong ô | Vẫn ở trang Việc, danh sách chỉ còn việc của Đại học; có dòng *Đang xem: Đại học* | ✅ |
+| M-72 | Tải lại trang (F5) khi đang chọn | Vẫn giữ Không gian đã chọn | ⬜ |
+| M-73 | Bấm ✕ trên dòng *Đang xem* | Về Tất cả, dòng đó biến mất | ⬜ |
+| M-74 | Đóng hẳn trình duyệt, mở lại app | Luôn là **Tất cả** | ⬜ |
+| M-75 | Trong Đại học, chọn ô **Mọi môn → Cơ sở dữ liệu** | Tổng quan môn: việc, buổi học tiếp theo, lịch thi, ghi chú, 2 thẻ đến hạn, điểm 7,88 | ✅ |
+| M-76 | Ở môn đó mở **Việc**, **Ghi chú**, **Lịch** | Chỉ dữ liệu của môn; danh sách trống thì có chữ giải thích, không báo lỗi | ⬜ |
+| M-77 | Chọn Không gian *Việc Freelance* | Menu không có nhóm Học tập (chưa bật chức năng học nào) | ⬜ |
+| M-78 | Một Không gian → **Thêm chức năng** → bật **Mốc** | Mục *Mốc* hiện ngay trong menu; tắt đi thì mất, bật lại thì dữ liệu mốc còn | ⬜ (máy đã kiểm: P19) |
+| M-79 | Cùng trang: bật **Thời khoá biểu** khi **Môn học** đang tắt | Công tắc mờ, có chữ *Cần bật «Môn học» trước* | ⬜ |
+| M-80 | Ô chọn → **Tạo Không gian** → mẫu **Học tập** | Có sẵn 1 môn cùng tên, các chức năng học đã bật, Bảng tắt | ⬜ |
+| M-81 | **Môn học** → **＋ Thêm môn** chỉ nhập tên | Tạo được; mã môn, tín chỉ… để trống không báo lỗi. Nhập tín chỉ 31 thì báo lỗi | ⬜ |
+| M-82 | **Thời khoá biểu** → **＋ Thêm lịch học**: chọn môn, T2 + T4, từ 07/01/2030 đến 27/01/2030 | Hộp thoại báo *Sẽ tạo 6 buổi*; tạo xong hiện ở danh sách lịch và (tuần phù hợp) trên lưới | ⬜ (máy đã kiểm: P21) |
+| M-83 | Chọn khoảng ngày quá dài (hơn 60 buổi) | Báo lỗi rõ, không tạo | ⬜ |
+| M-84 | **Sửa** một lịch (đổi giờ) | Chỉ các buổi chưa diễn ra đổi; **Xoá** lịch thì buổi chưa diễn ra vào Thùng rác, buổi đã qua giữ | ⬜ |
+| M-85 | Buổi học vừa kết thúc, Không gian bật *Nhắc đúc kết* | Buổi học **không** vào *Chờ đúc kết*; Cài đặt → Thông báo có công tắc *Nhắc từng buổi học* (mặc định tắt) | ⬜ |
+| M-86 | Gõ tên môn vào ô tìm kiếm (Ctrl+K) | Mỗi lịch học chỉ hiện **một** buổi gần nhất, không ngập kết quả | ⬜ |
+| M-87 | **Điểm** → chọn môn *Cơ sở dữ liệu* | Có 3 thành phần; dòng *Để đạt mục tiêu 8 cần 8,1 điểm ở phần còn lại*; nhập điểm cuối kỳ 9 thì thành *Đã đạt mục tiêu* | ✅ |
+| M-88 | Thêm thành phần làm tổng trọng số vượt 100% | Báo lỗi; tổng khác 100% thì có nhắc nhẹ | ⬜ |
+| M-89 | **Học hôm nay** | Có: lịch học hôm nay, thẻ đến hạn, kỳ thi sắp tới (kèm *còn N ngày*), việc học sắp hạn, mục cần học | ✅ |
+| M-90 | Buổi học hôm nay → **Ghi chú buổi này** | Mở trang ghi chú mới, nằm cùng Không gian và môn | ⬜ |
+| M-91 | Mở việc *Viết module…* ở Đồ án → **Cần học thêm**, tick *chờ học xong*, thêm | Việc hiện khoá (*đang chờ việc khác*); mục mới ở **Cần học**, có chip *Để làm: …* | ⬜ (máy đã kiểm: P23 (dựng bằng API)) |
+| M-92 | **Cần học** → **Đã học xong** | Hỏi *ghi lại điều vừa học*; việc gốc hết khoá, có thông báo mở khoá | ⬜ |
+| M-93 | Trong Không gian chung do người khác làm chủ, bấm **Cần học thêm** | Tạo được mục học riêng; ô *chờ học xong* bị khoá | ⬜ |
+| M-94 | **Mốc** (Đồ án): gắn một việc vào mốc bằng ô *Thuộc mốc* trong khung chi tiết | Tiến độ mốc tăng khi việc đó xong | ⬜ |
+| M-95 | Mời B (Biên tập) vào Không gian *Đại học* | B thấy **toàn bộ** môn, điểm, lịch học; ở Bảng/Ghi chú/Bản đồ thấy cả mục của A; B bấm Xoá môn thì bị từ chối | ⬜ |
+| M-96 | Gõ địa chỉ cũ `/spaces/<mã>`, `/kanban`, `/library` | Tự chuyển sang trang mới tương ứng | ✅ |
+| M-97 | Điện thoại 390 px | Ô chọn Không gian ở thanh trên; thanh tab dưới: Hôm nay, Việc, ＋, Ghi chú, Học tập; vào được mọi chức năng qua menu | ⬜ |
 
 ### 3.3 Kiểm tra chung (cả bản cũ lẫn mới)
 

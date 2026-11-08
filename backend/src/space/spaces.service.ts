@@ -8,7 +8,20 @@ import { findTemplate, SPACE_TEMPLATES } from './templates';
 import { AccessService } from '../collab/access.service';
 
 /** Công cụ bật/tắt theo từng Không gian (QD-03). Khoá lạ bị bỏ, giá trị không phải boolean bị bỏ. */
-export const SPACE_TOOL_KEYS = ['enableKanban', 'enableCalendar', 'enableProgress', 'enableReflect'] as const;
+export const SPACE_TOOL_KEYS = [
+  'enableKanban',
+  'enableCalendar',
+  'enableProgress',
+  'enableReflect',
+  // spec/10 §5
+  'enableNotes',
+  'enableMilestones',
+  'enableCourses',
+  'enableLearning',
+  'enableTimetable',
+  'enableReview',
+  'enableGrades',
+] as const;
 
 export function sanitizeSettings(input: unknown, current: unknown = {}): Record<string, boolean> {
   const base = current && typeof current === 'object' ? (current as Record<string, unknown>) : {};
@@ -75,6 +88,11 @@ export class SpacesService {
         },
       });
 
+      // Mẫu học tập tạo sẵn một môn cùng tên Không gian; các mục của mẫu thuộc môn đó
+      const course = tpl.course
+        ? await tx.course.create({ data: { spaceId: space.id, createdById: userId, name: overrides.name?.trim() || tpl.name } })
+        : null;
+
       const idByKey = new Map<string, string>();
       for (const [position, item] of tpl.items.entries()) {
         const isTask = item.type === 'TASK';
@@ -87,6 +105,7 @@ export class SpacesService {
             status: isTask ? TaskStatus.TODO : null,
             priority: isTask ? (item.priority ?? 'MEDIUM') : null,
             estimatedMinutes: isTask ? (item.estimatedMinutes ?? null) : null,
+            ...(course && { courseId: course.id }),
           },
         });
         idByKey.set(item.key, obj.id);
@@ -232,6 +251,7 @@ export class SpacesService {
 
   async remove(userId: string, id: string) {
     await this.findOne(userId, id);
+    // DR5: môn học và điểm xoá theo Không gian (mục vẫn giữ lại)
     // QD-04: Xoá Space chỉ gỡ Object ra khỏi Space (thông qua CASCADE của space_objects), Object không bị xoá
     await this.prisma.space.delete({ where: { id } });
     return { message: 'Đã xoá Không gian thành công. Các mục bên trong vẫn được lưu giữ an toàn.' };

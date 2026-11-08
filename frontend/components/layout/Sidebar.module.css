@@ -407,3 +407,36 @@
     display: none;
   }
 }
+
+/* spec/10: ô chọn Không gian và tiêu đề nhóm */
+.picker {
+  margin: 0 0 10px;
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 12px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.groupHead .sectionTitle {
+  padding: 0;
+}
+
+.chevClosed {
+  transform: rotate(-90deg);
+}
+
+.slim .picker {
+  margin-bottom: 6px;
+}
+
+.slim .groupHead {
+  display: none;
+}

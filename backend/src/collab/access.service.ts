@@ -47,6 +47,31 @@ export class AccessService {
     return out;
   }
 
+  /**
+   * Điều kiện lọc chủ mục cho các trang xem theo Không gian (Bảng, Lịch, Ghi chú, Bản đồ): đang xem một Không gian
+   * mình có vai trò thì thấy mục của cả nhóm (VR1), ngược lại chỉ thấy mục của mình.
+   */
+  async ownerFilter(userId: string, spaceId?: string | null): Promise<{ userId?: string }> {
+    if (spaceId && (await this.spaceRole(userId, spaceId)) !== null) return {};
+    return { userId };
+  }
+
+  /** Có `courseId` mà thiếu `spaceId` thì lấy Không gian của môn (để áp VR1 đúng chỗ). */
+  async resolveSpace(spaceId?: string | null, courseId?: string | null): Promise<string | undefined> {
+    if (spaceId || !courseId) return spaceId ?? undefined;
+    const c = await this.prisma.course.findUnique({ where: { id: courseId }, select: { spaceId: true } });
+    return c?.spaceId;
+  }
+
+  /** VR2: với mục của người khác chỉ giữ các Không gian mình có vai trò. */
+  async redactSpaces<T extends { userId: string; spaceObjects: { spaceId?: string; space?: { id: string } }[] }>(viewerId: string, rows: T[]): Promise<T[]> {
+    const foreign = rows.filter((o) => o.userId !== viewerId);
+    if (foreign.length === 0) return rows;
+    const idOf = (x: { spaceId?: string; space?: { id: string } }) => (x.spaceId ?? x.space?.id) as string;
+    const roles = await this.rolesIn(viewerId, [...new Set(foreign.flatMap((o) => o.spaceObjects.map(idOf)))]);
+    return rows.map((o) => (o.userId === viewerId ? o : { ...o, spaceObjects: o.spaceObjects.filter((x) => roles.has(idOf(x))) }));
+  }
+
   /** Quyền của người dùng với một mục (null = không thấy: trả 404, không lộ sự tồn tại). */
   async objectAccess(userId: string, objectId: string): Promise<ObjectAccessResult | null> {
     const object = await this.prisma.object.findUnique({

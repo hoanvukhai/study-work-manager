@@ -22,7 +22,9 @@ export interface SpaceTemplate {
   color: string;
   goal?: string;
   /** Công cụ bật/tắt sẵn (khoá không nêu thì theo mặc định). */
-  settings?: Partial<Record<'enableKanban' | 'enableCalendar' | 'enableProgress' | 'enableReflect', boolean>>;
+  settings?: Partial<Record<(typeof import('./spaces.service'))['SPACE_TOOL_KEYS'][number], boolean>>;
+  /** Tạo sẵn một môn học trong Không gian (mẫu học tập). */
+  course?: boolean;
   items: TemplateItem[];
   /** [a, b] = việc a phụ thuộc việc b (b phải xong trước). */
   dependencies: [string, string][];
@@ -31,12 +33,21 @@ export interface SpaceTemplate {
 export const SPACE_TEMPLATES: SpaceTemplate[] = [
   {
     id: 'course',
-    name: 'Môn học',
-    description: 'Ghi chú bài giảng có thẻ ôn tập, bài tập và kế hoạch ôn thi.',
+    name: 'Học tập',
+    description: 'Môn học có ghi chú bài giảng, thẻ ôn tập, thời khoá biểu, bài tập, điểm và kế hoạch ôn thi.',
     icon: '📚',
     color: '#1a73e8',
     goal: 'Hoàn thành môn học với kết quả tốt',
-    settings: { enableReflect: true },
+    course: true,
+    settings: {
+      enableCourses: true,
+      enableTimetable: true,
+      enableGrades: true,
+      enableReview: true,
+      enableLearning: true,
+      enableReflect: true,
+      enableKanban: false,
+    },
     items: [
       {
         key: 'notes',
@@ -62,7 +73,7 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
     icon: '🎓',
     color: '#8b5cf6',
     goal: 'Hoàn thành dự án đúng hạn',
-    settings: { enableReflect: true },
+    settings: { enableReflect: true, enableMilestones: true, enableLearning: true },
     items: [
       { key: 'log', type: 'NOTE', title: 'Nhật ký làm việc', description: 'Ghi lại quyết định, vấn đề gặp phải và cách giải quyết — sẽ rất hữu ích khi viết báo cáo.' },
       { key: 'survey', type: 'TASK', title: 'Khảo sát và xác định yêu cầu', priority: 'HIGH', estimatedMinutes: 480 },
@@ -107,7 +118,7 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
     icon: '🎯',
     color: '#8b5cf6',
     goal: 'Làm được một dự án nhỏ bằng kỹ năng mới',
-    settings: { enableKanban: true, enableCalendar: false, enableProgress: true, enableReflect: true },
+    settings: { enableKanban: true, enableCalendar: false, enableProgress: true, enableReflect: true, enableReview: true, enableLearning: true },
     items: [
       {
         key: 'roadmap',

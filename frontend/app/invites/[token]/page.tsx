@@ -56,7 +56,7 @@ export default function InviteAcceptPage() {
         <>
           <p>Bạn đã tham gia Không gian.</p>
           <p>
-            <Link href={`/spaces/${spaceId}`}>Mở Không gian</Link>
+            <Link href={`/?space=${spaceId}`}>Mở Không gian</Link>
           </p>
         </>
       )}

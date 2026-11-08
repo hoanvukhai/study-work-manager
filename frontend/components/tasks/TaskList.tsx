@@ -27,10 +27,28 @@ const STATUS_TEXT: Record<string, string> = { IN_PROGRESS: 'Đang làm' };
 /** Danh sách việc nhóm theo hạn (cách xem mặc định của trang Việc). */
 export type TaskScope = 'all' | 'mine' | 'unassigned';
 
-export default function TaskList({ spaceId, onOpen, scope = 'all', query = '' }: { spaceId?: string; onOpen: (id: string) => void; scope?: TaskScope; query?: string }) {
+export default function TaskList({
+  spaceId,
+  courseId,
+  onOpen,
+  scope = 'all',
+  query = '',
+  spawned = false,
+}: {
+  spaceId?: string;
+  courseId?: string;
+  onOpen: (id: string) => void;
+  scope?: TaskScope;
+  query?: string;
+  /** Chỉ những việc tạo từ ghi chú (cách xem "Từ việc học"). */
+  spawned?: boolean;
+}) {
   const { data: raw = [], isLoading } = useObjects({
     type: 'TASK',
+    plain: true, // Mốc có trang riêng
     ...(spaceId && { spaceId }),
+    ...(courseId && { courseId }),
+    ...(spawned && { spawned: true }),
     ...(scope === 'mine' && { assignedToMe: true }),
     ...(scope === 'unassigned' && { unassigned: true }),
   });
@@ -63,8 +81,8 @@ export default function TaskList({ spaceId, onOpen, scope = 'all', query = '' }:
   if (tasks.length === 0) {
     return (
       <div className={styles.empty}>
-        <p>Chưa có việc nào.</p>
-        <button type="button" className={styles.primary} onClick={() => capture.open({ type: 'TASK', spaceId })}>
+        <p>{spaceId || courseId ? 'Trong phạm vi đang xem chưa có việc nào.' : 'Chưa có việc nào.'}</p>
+        <button type="button" className={styles.primary} onClick={() => capture.open({ type: 'TASK', spaceId, courseId })}>
           ＋ Thêm việc đầu tiên
         </button>
       </div>
@@ -88,6 +106,8 @@ export default function TaskList({ spaceId, onOpen, scope = 'all', query = '' }:
           <span className={styles.meta}>
             {t.status && STATUS_TEXT[t.status] && <span className={`${styles.chip} ${styles.chipBlue}`}>{STATUS_TEXT[t.status]}</span>}
             {pr && <span className={`${styles.chip} ${pr.cls}`}>{pr.label}</span>}
+            {t.kind === 'LEARNING' && <span className={`${styles.chip} ${styles.chipBlue}`}>Cần học</span>}
+            {t.course && !courseId && <span className={styles.muted}>{t.course.name}</span>}
             {isBlocked && <span className={styles.muted}>đang chờ việc khác</span>}
             {t.estimatedMinutes ? <span className={styles.muted}>{formatMinutes(t.estimatedMinutes)}</span> : null}
           </span>
@@ -98,7 +118,7 @@ export default function TaskList({ spaceId, onOpen, scope = 'all', query = '' }:
               {formatDue(t.dueDate)}
             </span>
           )}
-          {firstSpace && <span className={styles.space}>{spaceIcon.get(firstSpace) ?? '📁'}</span>}
+          {firstSpace && !spaceId && <span className={styles.space}>{spaceIcon.get(firstSpace) ?? '📁'}</span>}
         </span>
       </li>
     );

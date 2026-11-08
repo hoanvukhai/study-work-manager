@@ -9,14 +9,14 @@ import {
   moveKanbanCard,
 } from '@/lib/views-api';
 
-export function useKanban(spaceId?: string) {
+export function useKanban(spaceId?: string, courseId?: string) {
   return useQuery({
-    queryKey: ['kanban', spaceId],
-    queryFn: () => getKanbanView(spaceId),
+    queryKey: ['kanban', spaceId, courseId],
+    queryFn: () => getKanbanView(spaceId, courseId),
   });
 }
 
-export function useCalendar(params?: { from?: string; to?: string; spaceId?: string }) {
+export function useCalendar(params?: { from?: string; to?: string; spaceId?: string; courseId?: string; kinds?: string }) {
   return useQuery({
     queryKey: ['calendar', params],
     queryFn: () => getCalendarView(params),

@@ -9,6 +9,7 @@ import { ReflectionContextService } from '../loop/reflection-context.service';
 import { MailService } from '../mail/mail.service';
 import { PushService, urlForNotification } from '../push/push.service';
 import { EVENT_DEFAULT_MINUTES, EVENT_REMINDER_WINDOW_HOURS, PENDING_CANDIDATE_CAP, PENDING_WINDOW_DAYS } from '../loop/constants';
+import { NOT_CLASS } from '../common/kinds';
 import { UpdateNotificationSettingsDto } from './dto/notifications.dto';
 
 export const NOTIFICATION_TYPES = {
@@ -35,6 +36,7 @@ const DEFAULT_SETTINGS = {
   enableDeadline: true,
   enableOverdue: true,
   enableEvent: true,
+  enableClass: false,
   enableDigest: true,
   enableStudy: true,
   enableUnblocked: true,
@@ -274,6 +276,8 @@ export class NotificationsService {
           ...active,
           type: ObjectType.EVENT,
           startAt: { gt: now, lte: new Date(now.getTime() + s.remindBeforeMinutes * 60000) },
+          // spec/10 §9.2: buổi học lặp hằng tuần chỉ nhắc khi người dùng bật
+          ...(s.enableClass ? {} : NOT_CLASS),
         },
         select: { id: true, title: true, startAt: true },
       });

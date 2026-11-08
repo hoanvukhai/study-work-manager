@@ -17,7 +17,7 @@ export class SpawnService {
   async spawn(userId: string, dto: SpawnDto) {
     const source = await this.prisma.object.findFirst({
       where: { id: dto.sourceId, userId },
-      select: { id: true, type: true, lifecycle: true, spaceObjects: { select: { spaceId: true } } },
+      select: { id: true, type: true, lifecycle: true, courseId: true, course: { select: { spaceId: true } }, spaceObjects: { select: { spaceId: true } } },
     });
     if (!source) throw new NotFoundException('Không tìm thấy mục');
     if (source.type !== ObjectType.NOTE && source.type !== ObjectType.REFERENCE) {
@@ -33,12 +33,15 @@ export class SpawnService {
     const type = dto.type === 'EVENT' ? ObjectType.EVENT : ObjectType.TASK;
     const spaceIds = dto.spaceIds == null ? source.spaceObjects.map((s) => s.spaceId) : dto.spaceIds;
     const label = dto.excerpt ? normalizeExcerpt(dto.excerpt) : null;
+    // Việc kế thừa môn của nguồn khi vẫn nằm trong Không gian của môn đó (spec/10 §9.5)
+    const courseId = dto.courseId ?? (source.courseId && source.course && spaceIds.includes(source.course.spaceId) ? source.courseId : undefined);
 
     const createDto = {
       type,
       title,
       priority: dto.priority,
       reflectPref: dto.reflectPref,
+      ...(courseId && { courseId }),
       ...(type === ObjectType.TASK && { dueDate: dto.dueDate, estimatedMinutes: dto.estimatedMinutes }),
       ...(type === ObjectType.EVENT && { startAt: dto.startAt, endAt: dto.endAt }),
     } as CreateObjectDto;
@@ -59,7 +62,7 @@ export class SpawnService {
   async spawnBatch(userId: string, dto: SpawnBatchDto) {
     const source = await this.prisma.object.findFirst({
       where: { id: dto.sourceId, userId },
-      select: { id: true, type: true, lifecycle: true, spaceObjects: { select: { spaceId: true } } },
+      select: { id: true, type: true, lifecycle: true, courseId: true, course: { select: { spaceId: true } }, spaceObjects: { select: { spaceId: true } } },
     });
     if (!source) throw new NotFoundException('Không tìm thấy mục');
     if (source.type !== ObjectType.NOTE && source.type !== ObjectType.REFERENCE) {
@@ -81,6 +84,7 @@ export class SpawnService {
       if (found !== new Set(spaceIds).size) throw new NotFoundException('Không tìm thấy Không gian được chọn');
     }
 
+    const courseId = dto.courseId ?? (source.courseId && source.course && spaceIds.includes(source.course.spaceId) ? source.courseId : undefined);
     const created = await this.prisma.$transaction(async (tx) => {
       const out: { id: string; title: string; relationId: string }[] = [];
       for (const p of prepared) {
@@ -93,6 +97,7 @@ export class SpawnService {
             priority: Priority.MEDIUM,
             dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
             lifecycle: ObjectLifecycle.ACTIVE,
+            ...(courseId && { courseId }),
           },
         });
         if (spaceIds.length > 0) {

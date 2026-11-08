@@ -2,7 +2,7 @@
 
 import React from 'react';
 import PageHead from '@/components/layout/PageHead';
-import StudyScreen from '../study/Screen';
+import StudyScreen from '@/components/screens/StudyScreen';
 
 export default function ReviewPage() {
   return (

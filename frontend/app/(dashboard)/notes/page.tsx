@@ -6,8 +6,8 @@ import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
-import LibraryScreen from '../library/Screen';
-import GraphScreen from '../graph/Screen';
+import LibraryScreen from '@/components/screens/LibraryScreen';
+import GraphScreen from '@/components/screens/GraphScreen';
 
 const VIEWS = [
   { value: 'cards', label: 'Thẻ' },

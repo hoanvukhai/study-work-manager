@@ -34,8 +34,13 @@
 | QD-22 | Tên sản phẩm **Tri Hành**, giữ nguyên tên đề tài | ✅ (31/10) |
 | QD-23 | Cộng tác nhóm: có làm, xếp cuối (bậc C), không phá mô hình cá nhân | ✅ (31/10) |
 | QD-24 | Chỉ số vòng lặp chỉ đo theo hướng tích cực | ✅ (31/10) |
+| QD-25 | Tổ chức kiểu Firebase: Không gian ở ngoài, hai module Công việc và Học tập, bật tắt chức năng | ✅ (02/11) — [spec/10](../spec/10_Khong_Gian_Hai_Module.md) |
+| QD-26 | Một Không gian chứa được nhiều Môn học; mỗi mục thuộc tối đa một môn | ✅ (02/11) |
+| QD-27 | Chia sẻ theo Không gian, cho quyền trên toàn bộ; quyền theo môn làm sau | ✅ (02/11) |
+| QD-28 | Phạm vi xem nằm trên đường dẫn, mặc định Tất cả | ✅ (02/11) |
+| QD-29 | Buổi học là từng Sự kiện tạo sẵn, không dùng luật lặp | ✅ (02/11) |
 
-> Từ 31/10/2026, chi tiết các quyết định QD-18…24 và toàn bộ đặc tả hướng mới nằm ở [`spec/`](../spec/README.md). Khi code, **spec/ được ưu tiên** hơn docs/.
+> Từ 31/10/2026, chi tiết các quyết định QD-18…29 và toàn bộ đặc tả hướng mới nằm ở [`spec/`](../spec/README.md). Khi code, **spec/ được ưu tiên** hơn docs/.
 
 ---
 

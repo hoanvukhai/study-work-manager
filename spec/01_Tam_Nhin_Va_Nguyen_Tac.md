@@ -164,6 +164,21 @@ Xem §1.
 ### QD-24 — Chỉ số vòng lặp chỉ đo theo hướng tích cực ✅
 Đo tỉ lệ đúc kết, số bài học, số việc sinh từ ghi chú. **Không** đo "ghi chú không sinh việc nào", vì nhiều ghi chú vốn chỉ để tra cứu và đếm như vậy dễ bị hiểu nhầm là lỗi của người dùng.
 
+### QD-25 — Tổ chức kiểu Firebase: Không gian ở ngoài, hai module bên trong (02/11) ✅
+Người dùng tạo Không gian. Trong mỗi Không gian có hai nhóm chức năng là Công việc và Học tập, bật tắt theo nhu cầu. Đây là QD-03 hiện thành menu. Đã cân nhắc và bỏ hướng hai khu Học/Làm riêng có nút chuyển: mỗi mục phải chọn một bên, Hôm nay và lịch bị tách, cần thêm khái niệm "đẩy", và đo trên mã thì nền tảng chung chiếm khoảng 70% backend, riêng học tập 9%. Module chỉ là nhóm trong menu, không có cột dữ liệu. Chi tiết ở [10](10_Khong_Gian_Hai_Module.md).
+
+### QD-26 — Một Không gian chứa được nhiều Môn học (02/11) ✅
+Môn học là thực thể riêng (`courses`), thuộc đúng một Không gian. Mỗi mục thuộc tối đa một môn (`objects.course_id`). Không dùng không gian lồng nhau, để phần quyền và lọc theo không gian giữ nguyên. Đổi lại phải có thêm tầng chọn môn.
+
+### QD-27 — Chia sẻ theo Không gian, chưa có quyền theo môn (02/11) ✅
+Chia sẻ một Không gian là cho quyền trên toàn bộ không gian đó, kể cả điểm và lịch học. Muốn tách thì tạo Không gian khác. Quyền theo từng môn đưa vào hướng phát triển.
+
+### QD-28 — Phạm vi xem nằm trên đường dẫn, mặc định Tất cả (02/11) ✅
+`?space=` và `?course=`. Mở app mới luôn về Tất cả, tải lại thì giữ. Khác Firebase ở chỗ có "Tất cả", vì Hôm nay phải xem được mọi thứ.
+
+### QD-29 — Buổi học là từng Sự kiện tạo sẵn, không dùng luật lặp (02/11) ✅
+Lịch, thông báo, xuất `.ics` và gắn ghi chú từng buổi chạy được mà không phải sửa. Đổi lại phải chặn buổi học khỏi hàng chờ đúc kết, nhắc lịch mặc định và kết quả tìm kiếm.
+
 ---
 
 ## 8. Những gì spec này thay thế trong tài liệu cũ

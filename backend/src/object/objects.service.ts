@@ -14,7 +14,8 @@ import { ActivityService } from '../collab/activity.service';
 import { NOTIFICATION_TYPES } from '../notifications/notifications.service';
 import { syncChecklistLine } from '../loop/spawn-text';
 import { parseCards } from '../study/cards';
-import { ObjectLifecycle, ObjectType, TaskStatus, Priority, RelationType, ReflectPref } from '@prisma/client';
+import { ObjectKind, ObjectLifecycle, ObjectType, TaskStatus, Priority, RelationType, ReflectPref } from '@prisma/client';
+import { NOT_MILESTONE_OR_CLASS } from '../common/kinds';
 
 /** Giới hạn cứng số mục trả về một lần (chống truy vấn quá nặng). */
 export const MAX_PAGE_SIZE = 500;
@@ -24,10 +25,22 @@ export function isLoopLinkAllowed(rel: RelationType, fromType: ObjectType, toTyp
   if (rel === RelationType.SPAWNED_FROM) {
     return (fromType === ObjectType.TASK || fromType === ObjectType.EVENT) && (toType === ObjectType.NOTE || toType === ObjectType.REFERENCE);
   }
+  if (rel === RelationType.LEARN_FOR) {
+    return fromType === ObjectType.TASK && toType === ObjectType.TASK;
+  }
   if (rel === RelationType.LEARNED_FROM) {
     return fromType === ObjectType.NOTE && (toType === ObjectType.TASK || toType === ObjectType.EVENT || toType === ObjectType.REFERENCE);
   }
   return true;
+}
+
+/** `kind` phải khớp loại mục (CHECK objects_kind_type); báo lỗi tiếng Việt thay vì lỗi CSDL. */
+export function assertKindFits(type: ObjectType, kind: ObjectKind | null | undefined) {
+  if (!kind) return;
+  const ok =
+    ((kind === ObjectKind.LEARNING || kind === ObjectKind.MILESTONE) && type === ObjectType.TASK) ||
+    ((kind === ObjectKind.CLASS || kind === ObjectKind.EXAM) && type === ObjectType.EVENT);
+  if (!ok) throw new BadRequestException('Phân loại này không dùng được cho loại mục đã chọn');
 }
 
 @Injectable()
@@ -53,6 +66,14 @@ export class ObjectsService {
     opts?: { spaceIds?: string[]; spawnedFrom?: { sourceId: string; label: string | null } },
   ) {
     const spaceIds = [...new Set([...(dto.spaceId ? [dto.spaceId] : []), ...(opts?.spaceIds ?? [])])];
+    if (dto.kind === ObjectKind.CLASS) throw new BadRequestException('Buổi học chỉ tạo được từ Thời khoá biểu');
+    assertKindFits(dto.type, dto.kind);
+    if (dto.courseId) {
+      // DR2: mục thuộc môn thì nằm trong Không gian của môn
+      const course = await this.prisma.course.findUnique({ where: { id: dto.courseId }, select: { spaceId: true } });
+      if (!course) throw new NotFoundException('Không tìm thấy môn học');
+      if (!spaceIds.includes(course.spaceId)) spaceIds.push(course.spaceId);
+    }
     if (spaceIds.length > 0) {
       // Chủ Không gian hoặc EDITOR của Không gian chung mới được tạo mục vào đó (VR5)
       const roles = await this.access.rolesIn(userId, spaceIds);
@@ -112,6 +133,8 @@ export class ObjectsService {
           completedAt: defaultStatus === TaskStatus.DONE ? new Date() : null,
           metadata: dto.metadata ?? {},
           lifecycle: ObjectLifecycle.ACTIVE,
+          ...(dto.kind && { kind: dto.kind }),
+          ...(dto.courseId && { courseId: dto.courseId }),
         },
       });
 
@@ -182,6 +205,10 @@ export class ObjectsService {
       deletedAt: query.lifecycle === ObjectLifecycle.TRASH ? { not: null } : null,
       ...(query.lifecycle ? { lifecycle: query.lifecycle } : { lifecycle: ObjectLifecycle.ACTIVE }),
       ...(query.type && { type: query.type }),
+      ...(query.kind && { kind: query.kind }),
+      ...(query.courseId && { courseId: query.courseId }),
+      ...(query.plain === true || query.plain === 'true' ? NOT_MILESTONE_OR_CLASS : {}),
+      ...(query.spawned === true || query.spawned === 'true' ? { outgoingRel: { some: { relationType: RelationType.SPAWNED_FROM } } } : {}),
       ...(query.status && { status: query.status }),
       ...(query.priority && { priority: query.priority }),
       ...(query.spaceId && {
@@ -208,8 +235,10 @@ export class ObjectsService {
   /** Tổng số mục khớp bộ lọc (không tính giới hạn) — trả qua header X-Total-Count. */
   /** Có đang xem một Không gian mình có vai trò (chủ hoặc thành viên) — chỉ với mục đang hoạt động. */
   private async isSharedView(userId: string, query: QueryObjectsDto): Promise<boolean> {
-    if (!query.spaceId || (query.lifecycle && query.lifecycle !== ObjectLifecycle.ACTIVE)) return false;
-    return (await this.access.spaceRole(userId, query.spaceId)) !== null;
+    if (query.lifecycle && query.lifecycle !== ObjectLifecycle.ACTIVE) return false;
+    const sid = await this.access.resolveSpace(query.spaceId, query.courseId);
+    if (!sid) return false;
+    return (await this.access.spaceRole(userId, sid)) !== null;
   }
 
   async countAll(userId: string, query: QueryObjectsDto) {
@@ -237,6 +266,7 @@ export class ObjectsService {
         },
         user: { select: { id: true, fullName: true } },
         assignee: { select: { id: true, fullName: true } },
+        course: { select: { id: true, name: true } },
       },
     });
   }
@@ -259,6 +289,7 @@ export class ObjectsService {
         spaceObjects: { include: { space: { select: { id: true, name: true, icon: true, color: true } } } },
         user: { select: { id: true, fullName: true } },
         assignee: { select: { id: true, fullName: true } },
+        course: { select: { id: true, name: true } },
       },
     });
     const [safe] = await this.redactSpaces(userId, [object]);
@@ -276,6 +307,7 @@ export class ObjectsService {
             },
           },
         },
+        course: { select: { id: true, name: true } },
       },
     });
 
@@ -303,6 +335,22 @@ export class ObjectsService {
     if (dto.assigneeId) {
       const ok = await this.access.isMemberOfAnyOf(dto.assigneeId, existing.spaceObjects.map((s) => s.spaceId));
       if (!ok) throw new BadRequestException('Người được giao phải là thành viên của Không gian chứa việc này');
+    }
+
+    // spec/10: phân loại và môn học
+    if (dto.kind !== undefined) {
+      if ((dto.kind === ObjectKind.CLASS) !== (existing.kind === ObjectKind.CLASS) || existing.kind === ObjectKind.CLASS) {
+        if (dto.kind !== existing.kind) throw new BadRequestException('Buổi học chỉ đổi qua Thời khoá biểu');
+      }
+      assertKindFits(existing.type, dto.kind);
+    }
+    let courseSpaceToAdd: string | null = null;
+    if (dto.courseId) {
+      const course = await this.prisma.course.findUnique({ where: { id: dto.courseId }, select: { spaceId: true } });
+      if (!course) throw new NotFoundException('Không tìm thấy môn học');
+      const role = (await this.access.rolesIn(userId, [course.spaceId])).get(course.spaceId);
+      if (role !== 'OWNER' && role !== 'EDITOR') throw new NotFoundException('Không tìm thấy môn học');
+      if (!existing.spaceObjects.some((s) => s.spaceId === course.spaceId)) courseSpaceToAdd = course.spaceId;
     }
 
     // Kiểm tra ràng buộc thời gian sự kiện (SEC-06)
@@ -358,6 +406,8 @@ export class ObjectsService {
         ...(dto.estimatedMinutes !== undefined && existing.type === ObjectType.TASK && { estimatedMinutes: dto.estimatedMinutes }),
         ...(dto.metadata !== undefined && { metadata: dto.metadata }),
         ...(dto.assigneeId !== undefined && { assigneeId: dto.assigneeId }),
+        ...(dto.kind !== undefined && { kind: dto.kind }),
+        ...(dto.courseId !== undefined && { courseId: dto.courseId }),
         ...(dto.reflectPref !== undefined && (existing.type === ObjectType.TASK || existing.type === ObjectType.EVENT) && { reflectPref: dto.reflectPref }),
         // Chỉ ghi khi luật thật sự đổi — Drawer gửi lại nguyên luật mỗi lần lưu, không được làm "quên" việc đã sinh lần kế tiếp
         ...(ruleChanged && {
@@ -366,6 +416,14 @@ export class ObjectsService {
         }),
       },
     });
+
+    if (courseSpaceToAdd) {
+      await this.prisma.spaceObject.upsert({
+        where: { spaceId_objectId: { spaceId: courseSpaceToAdd, objectId: id } },
+        update: {},
+        create: { spaceId: courseSpaceToAdd, objectId: id },
+      });
+    }
 
     // Task vừa xong/huỷ → dọn nhắc hạn và báo các việc được mở khoá
     if (
@@ -513,9 +571,11 @@ export class ObjectsService {
       throw new NotFoundException('Mục không nằm trong Không gian này');
     }
 
-    await this.prisma.spaceObject.delete({
-      where: { spaceId_objectId: { spaceId, objectId } },
-    });
+    await this.prisma.$transaction([
+      this.prisma.spaceObject.delete({ where: { spaceId_objectId: { spaceId, objectId } } }),
+      // DR3: gỡ khỏi Không gian của môn thì cũng rời môn
+      this.prisma.object.updateMany({ where: { id: objectId, course: { spaceId } }, data: { courseId: null } }),
+    ]);
 
     return { message: 'Đã gỡ mục khỏi Không gian' };
   }
@@ -580,6 +640,8 @@ export class ObjectsService {
         recurrence: Prisma.DbNull,
         recurrenceSpawned: false,
         completedAt: null,
+        kind: null, // DR6: phân loại gắn với loại mục cũ
+        seriesId: null,
       },
     });
 

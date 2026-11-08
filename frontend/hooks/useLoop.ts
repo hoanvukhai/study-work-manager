@@ -25,10 +25,10 @@ export function useLoopInfo(id: string | null | undefined, enabled = true) {
   });
 }
 
-export function usePendingReflections(limit = 20, offset = 0, enabled = true) {
+export function usePendingReflections(limit = 20, offset = 0, enabled = true, scope?: { spaceId?: string; courseId?: string }) {
   return useQuery({
-    queryKey: ['loop', 'pending', limit, offset],
-    queryFn: () => getPendingReflections(limit, offset),
+    queryKey: ['loop', 'pending', limit, offset, scope?.spaceId ?? null, scope?.courseId ?? null],
+    queryFn: () => getPendingReflections(limit, offset, scope),
     enabled,
   });
 }

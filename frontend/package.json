@@ -9,7 +9,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "stories": "playwright test stories",
+    "stories:watch": "playwright test stories --headed"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.104.2",

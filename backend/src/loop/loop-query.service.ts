@@ -5,6 +5,8 @@ import { QUICK_REVIEW_WINDOW_DAYS, UNDO_WINDOW_MINUTES } from './constants';
 import { plainExcerpt } from './excerpt';
 import { LibraryQueryDto } from './dto/loop.dto';
 import { eventEndedAt, ReflectionContextService } from './reflection-context.service';
+import { AccessService } from '../collab/access.service';
+import { NOT_CLASS } from '../common/kinds';
 
 const MIN = 60 * 1000;
 const DAY = 24 * 3600 * 1000;
@@ -40,6 +42,7 @@ export class LoopQueryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly ctx: ReflectionContextService,
+    private readonly access: AccessService,
   ) {}
 
   /** Thông tin vòng lặp của một mục, cho khung chi tiết (spec/04 §2.1). */
@@ -59,7 +62,7 @@ export class LoopQueryService {
   private async experience(userId: string, obj: { id: string; type: ObjectType; status: TaskStatus | null; dueDate: Date | null }, now: Date) {
     const loaded = (await this.ctx.loadContexts(userId, [obj.id], now)).get(obj.id)!;
 
-    const [spawnedFrom, lessons, latest] = await Promise.all([
+    const [spawnedFrom, lessons, latest, learners] = await Promise.all([
       this.prisma.objectRelation.findMany({
         where: { fromObjectId: obj.id, relationType: RelationType.SPAWNED_FROM, toObject: alive },
         orderBy: { createdAt: 'desc' },
@@ -71,6 +74,11 @@ export class LoopQueryService {
         include: { note: { select: { id: true, title: true } } },
       }),
       this.prisma.reflection.findFirst({ where: { objectId: obj.id, userId }, orderBy: { createdAt: 'desc' }, select: { id: true, createdAt: true } }),
+      // Các mục cần học đang phục vụ việc này (LEARN_FOR đi vào)
+      this.prisma.objectRelation.findMany({
+        where: { toObjectId: obj.id, relationType: RelationType.LEARN_FOR, fromObject: { ...alive } },
+        select: { fromObject: { select: { id: true, title: true, status: true } } },
+      }),
     ]);
 
     const undo =
@@ -84,6 +92,8 @@ export class LoopQueryService {
       eligibility: { ...loaded.eligibility, suppressedBy: loaded.eligibility.suppressedBy ?? null },
       suggestion: loaded.suggestion,
       spawnedFrom: spawnedFrom.map((r) => ({ relationId: r.id, object: r.toObject, label: r.label })),
+      learnFor: loaded.ctx.learnFor ?? [],
+      learners: learners.map((r) => r.fromObject),
       lessons: lessons.map((l) => ({
         reflectionId: l.id,
         kind: l.kind,
@@ -224,12 +234,14 @@ export class LoopQueryService {
    * (bài học, tiến độ áp dụng, thẻ ôn). Nạp theo lô, lọc/sắp xếp/phân trang trong bộ nhớ (tối đa 1.000 mục).
    */
   async library(userId: string, q: LibraryQueryDto, now: Date = new Date()) {
+    const sid = await this.access.resolveSpace(q.spaceId, q.courseId);
     const where: Prisma.ObjectWhereInput = {
-      userId,
+      ...(await this.access.ownerFilter(userId, sid)),
       lifecycle: ObjectLifecycle.ACTIVE,
       deletedAt: null,
       type: q.type ?? { in: [ObjectType.NOTE, ObjectType.REFERENCE] },
-      ...(q.spaceId && { spaceObjects: { some: { spaceId: q.spaceId } } }),
+      ...(sid && { spaceObjects: { some: { spaceId: sid } } }),
+      ...(q.courseId && { courseId: q.courseId }),
       ...(q.search?.trim() && {
         OR: [
           { title: { contains: q.search.trim(), mode: 'insensitive' as Prisma.QueryMode } },
@@ -237,12 +249,13 @@ export class LoopQueryService {
         ],
       }),
     };
-    const base = await this.prisma.object.findMany({
+    const baseRaw = await this.prisma.object.findMany({
       where,
       orderBy: { updatedAt: 'desc' },
       take: 1000,
       select: {
         id: true,
+        userId: true,
         type: true,
         title: true,
         description: true,
@@ -250,6 +263,7 @@ export class LoopQueryService {
         spaceObjects: { select: { space: { select: { id: true, name: true, icon: true } } } },
       },
     });
+    const base = await this.access.redactSpaces(userId, baseRaw);
     const ids = base.map((o) => o.id);
 
     const [lessonGroups, spawnRows, cardTotals, cardDue] = ids.length

@@ -134,7 +134,7 @@ export default function NotePage() {
         {firstSpace && (
           <>
             <span>›</span>
-            <Link href={`/spaces/${firstSpace.id}`}>
+            <Link href={`/?space=${firstSpace.id}`}>
               {firstSpace.icon} {firstSpace.name}
             </Link>
           </>

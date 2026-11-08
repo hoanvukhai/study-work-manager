@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { StudyService } from './study.service';
-import { CreateSessionDto, DueQueryDto, ReviewCardDto } from './dto/study.dto';
+import { CreateSessionDto, DueQueryDto, ReviewCardDto, StudyScopeDto } from './dto/study.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
@@ -22,7 +22,7 @@ export class StudyController {
 
   @Get('due')
   getDue(@CurrentUser('id') userId: string, @Query() query: DueQueryDto) {
-    return this.studyService.getDue(userId, query.limit ?? 20, new Date(), query.noteIds);
+    return this.studyService.getDue(userId, query.limit ?? 20, new Date(), query.noteIds, { spaceId: query.spaceId, courseId: query.courseId });
   }
 
   @HttpCode(HttpStatus.OK)
@@ -41,7 +41,7 @@ export class StudyController {
   }
 
   @Get('stats')
-  getStats(@CurrentUser('id') userId: string) {
-    return this.studyService.getStats(userId);
+  getStats(@CurrentUser('id') userId: string, @Query() query: StudyScopeDto) {
+    return this.studyService.getStats(userId, new Date(), query);
   }
 }

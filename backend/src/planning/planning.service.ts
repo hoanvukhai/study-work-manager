@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ObjectLifecycle, ObjectType, Priority, RelationType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { NOT_MILESTONE } from '../common/kinds';
 import { buildOverview, PlanOverview, PlanTask } from './scoring';
 import { ObjectsService } from '../object/objects.service';
 import { CreateObjectDto } from '../object/dto/create-object.dto';
@@ -45,6 +46,7 @@ export class PlanningService {
         lifecycle: ObjectLifecycle.ACTIVE,
         deletedAt: null,
         status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] },
+        ...NOT_MILESTONE,
       },
       select: {
         id: true,
@@ -108,7 +110,7 @@ export class PlanningService {
 
     const [tasks, events, blockedRows] = await Promise.all([
       this.prisma.object.findMany({
-        where: { userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] }, estimatedMinutes: { not: null } },
+        where: { userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] }, estimatedMinutes: { not: null }, ...NOT_MILESTONE },
         select: { id: true, title: true, estimatedMinutes: true, dueDate: true, priority: true },
       }),
       this.prisma.object.findMany({
@@ -146,7 +148,7 @@ export class PlanningService {
     const ids = [...new Set(blocks.map((b) => b.taskId))];
     const tasks = await this.prisma.object.findMany({
       where: { id: { in: ids }, userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
-      select: { id: true, title: true, spaceObjects: { select: { spaceId: true } } },
+      select: { id: true, title: true, courseId: true, spaceObjects: { select: { spaceId: true } } },
     });
     if (tasks.length !== ids.length) throw new BadRequestException('Có việc không tồn tại hoặc không phải của bạn');
     for (const b of blocks) {
@@ -158,7 +160,7 @@ export class PlanningService {
       for (const b of blocks) {
         const t = byId.get(b.taskId)!;
         const ev = await tx.object.create({
-          data: { userId, type: ObjectType.EVENT, title: `⏱ ${t.title}`.slice(0, 255), startAt: new Date(b.start), endAt: new Date(b.end), priority: Priority.MEDIUM, lifecycle: ObjectLifecycle.ACTIVE, metadata: { blockFor: t.id } },
+          data: { userId, type: ObjectType.EVENT, title: `⏱ ${t.title}`.slice(0, 255), startAt: new Date(b.start), endAt: new Date(b.end), priority: Priority.MEDIUM, lifecycle: ObjectLifecycle.ACTIVE, metadata: { blockFor: t.id }, ...(t.courseId && { courseId: t.courseId }) },
         });
         if (t.spaceObjects.length) await tx.spaceObject.createMany({ data: t.spaceObjects.map((s) => ({ spaceId: s.spaceId, objectId: ev.id })) });
         await tx.objectRelation.create({ data: { fromObjectId: ev.id, toObjectId: t.id, relationType: RelationType.RELATES_TO } });

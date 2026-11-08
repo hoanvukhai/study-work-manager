@@ -9,6 +9,14 @@ import { Grade, previewMinutes, reviewCard } from './sm2';
 const CONTEXT_WINDOW_DAYS = 3;
 const DAY = 24 * 3600 * 1000;
 
+/** Lọc thẻ theo Không gian / môn của ghi chú chứa thẻ (spec/10). */
+function objectScope(scope: { spaceId?: string; courseId?: string }) {
+  return {
+    ...(scope.spaceId && { spaceObjects: { some: { spaceId: scope.spaceId } } }),
+    ...(scope.courseId && { courseId: scope.courseId }),
+  };
+}
+
 @Injectable()
 export class StudyService {
   constructor(private readonly prisma: PrismaService) {}
@@ -65,13 +73,13 @@ export class StudyService {
    * Thẻ đến hạn ôn. Thẻ của Note đang liên kết với việc sắp đến hạn (trong 3 ngày) được xếp trước —
    * ví dụ sắp làm "Viết module Auth" thì ôn ghi chú JWT trước.
    */
-  async getDue(userId: string, limit = 20, now: Date = new Date(), noteIds?: string[]) {
+  async getDue(userId: string, limit = 20, now: Date = new Date(), noteIds?: string[], scope: { spaceId?: string; courseId?: string } = {}) {
     const cards = await this.prisma.flashcard.findMany({
       where: {
         userId,
         dueAt: { lte: now },
         ...(noteIds && noteIds.length > 0 && { objectId: { in: noteIds } }),
-        object: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
+        object: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, ...objectScope(scope) },
       },
       orderBy: { dueAt: 'asc' },
       take: 200,
@@ -99,7 +107,7 @@ export class StudyService {
       return a.dueAt.getTime() - b.dueAt.getTime();
     });
 
-    const totalCards = await this.prisma.flashcard.count({ where: { userId } });
+    const totalCards = await this.prisma.flashcard.count({ where: { userId, object: objectScope(scope) } });
     return { dueCount: cards.length, totalCards, cards: decorated.slice(0, limit) };
   }
 
@@ -151,16 +159,16 @@ export class StudyService {
     });
   }
 
-  async getStats(userId: string, now: Date = new Date()) {
+  async getStats(userId: string, now: Date = new Date(), scope: { spaceId?: string; courseId?: string } = {}) {
     const since = startOfLocalDay(new Date(now.getTime() - 59 * DAY));
 
     const [reviews, sessions, dueNow, totalCards] = await Promise.all([
       this.prisma.flashcardReview.findMany({ where: { userId, reviewedAt: { gte: since } }, select: { reviewedAt: true } }),
       this.prisma.studySession.findMany({ where: { userId, createdAt: { gte: since } }, select: { createdAt: true, minutes: true } }),
       this.prisma.flashcard.count({
-        where: { userId, dueAt: { lte: now }, object: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null } },
+        where: { userId, dueAt: { lte: now }, object: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, ...objectScope(scope) } },
       }),
-      this.prisma.flashcard.count({ where: { userId } }),
+      this.prisma.flashcard.count({ where: { userId, object: objectScope(scope) } }),
     ]);
 
     const reviewsByDay = new Map<string, number>();

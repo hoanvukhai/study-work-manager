@@ -61,7 +61,7 @@ export default function OnboardingCard() {
       qc.invalidateQueries({ queryKey: ['objects'] });
       toast.success('Đã tạo Không gian «Học một kỹ năng mới» — mở ghi chú Lộ trình để bắt đầu');
       setVisible(false);
-      router.push(`/spaces/${space.id}`);
+      router.push(`/?space=${space.id}`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Không tạo được Không gian mẫu');
     } finally {

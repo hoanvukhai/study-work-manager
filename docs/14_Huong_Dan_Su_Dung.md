@@ -5,7 +5,7 @@
 
 ---
 
-> **Giao diện mới (01/11/2026).** Menu rút gọn còn **Hôm nay · Việc · Ghi chú · Ôn tập · Đúc kết** (+ Không gian, Cài đặt). Tên cũ trong tài liệu này chuyển như sau — Tổng quan → **Hôm nay**; Bảng Kanban, Lịch trình, Hộp nhận → **Việc** (tab Danh sách / Bảng / Lịch; mục chưa xếp ở danh sách Không gian "Chưa xếp"); Kho tri thức, Bản đồ tri thức → **Ghi chú** (tab Thẻ / Bản đồ); Học tập → **Ôn tập**; Báo cáo tuần, Nhật ký bài học → **Đúc kết**; Hồ sơ, Kho lưu trữ, Thùng rác → **Cài đặt**. Nút **＋ Thêm** (hoặc phím C) là cách duy nhất để tạo mục; ghi chú mở thành trang riêng và mọi thay đổi **tự lưu**. Chi tiết: [spec/09](../spec/09_Giao_Dien_The_He_Moi.md).
+> **Giao diện mới (02/11/2026): Không gian và hai nhóm chức năng.** Ô chọn **Không gian** nằm ở đầu menu trái (mặc định **Tất cả**). Bên dưới là hai nhóm chức năng: **Công việc** (Việc, Lịch, Ghi chú, Mốc) và **Học tập** (Học hôm nay, Môn học, Cần học, Thời khoá biểu, Ôn tập, Điểm), cuối là **Đúc kết** và **Cài đặt**. Mỗi Không gian tự bật những chức năng cần dùng (xem 4.5). Tên cũ chuyển như sau: Tổng quan → **Hôm nay** (chọn một Không gian thì thành **Tổng quan** của nó); Bảng Kanban → tab **Bảng** trong **Việc**; Lịch trình → **Lịch**; Hộp nhận → **Việc**, ô *Chưa xếp vào Không gian*; Kho tri thức, Bản đồ → **Ghi chú** (tab Thẻ / Bản đồ); Học tập → **Học hôm nay** và **Ôn tập**; Báo cáo tuần, Nhật ký bài học → **Đúc kết**; Hồ sơ, Lưu trữ, Thùng rác → **Cài đặt**. Nút **＋ Thêm** (phím C) là cách duy nhất để tạo mục; ghi chú mở thành trang riêng và mọi thay đổi **tự lưu**. Chi tiết: [spec/10](../spec/10_Khong_Gian_Hai_Module.md).
 
 ## 1. Tri Hành là gì, giải thích đơn giản
 
@@ -34,14 +34,16 @@ Tri Hành nối ba thứ đó thành **một vòng**:
 
 1. Đăng ký hoặc đăng nhập. Quên mật khẩu: bấm **Quên mật khẩu?** (email chứa liên kết đặt lại; ở chế độ phát triển liên kết được ghi vào log máy chủ).
 2. Lần đầu vào **Tổng quan** có thẻ *"Làm quen với Tri Hành trong 30 giây"*. Bấm **Tạo Không gian mẫu «Học một kỹ năng mới»** để có sẵn ghi chú lộ trình và 3 việc nối tiếp. Muốn xem lại: **Hồ sơ → Xem lại hướng dẫn**.
-3. Thanh bên trái chia ba nhóm theo vòng lặp: **LÀM** (Tổng quan, Kanban, Lịch, Hộp nhận), **HỌC** (Học tập, Bản đồ tri thức, Kho tri thức), **ĐÚC KẾT** (Báo cáo tuần, Nhật ký bài học). Con số vàng cạnh *Báo cáo tuần* là số việc đang chờ đúc kết.
+3. Thanh bên trái: **ô chọn Không gian** (đang là *Tất cả*), nút **＋ Thêm**, **Hôm nay**, rồi hai nhóm **Công việc** và **Học tập** (chỉ hiện chức năng đã bật; người chưa dùng học tập sẽ không thấy nhóm Học tập). Con số cạnh *Đúc kết* là số việc đang chờ đúc kết.
 
 ## 3. Các khái niệm
 
 | Từ | Nghĩa |
 |---|---|
 | **Mục** | Thẻ dữ liệu. Có 4 loại: **Việc**, **Ghi chú**, **Sự kiện**, **Tài liệu** (đường dẫn) |
-| **Không gian** | Nhóm theo chủ đề do bạn tự tạo (Đồ án, Môn học, Freelance…). Một mục nằm được ở nhiều Không gian cùng lúc, không bị nhân bản |
+| **Không gian** | Nơi chứa công việc và việc học theo chủ đề do bạn tự tạo (Đại học, Đồ án, Freelance…). Mỗi Không gian tự bật chức năng cần dùng. Một mục nằm được ở nhiều Không gian cùng lúc, không bị nhân bản |
+| **Môn học** | Nằm trong một Không gian (ví dụ Không gian *Đại học* có nhiều môn). Có việc, ghi chú, lịch học, thẻ ôn và điểm riêng |
+| **Phạm vi** | Đang xem gì: *Tất cả*, một Không gian, hoặc một môn. Nằm trên đường dẫn nên tải lại vẫn giữ; mở lại ứng dụng thì về *Tất cả* |
 | **Liên kết** | Dây nối giữa hai mục. 6 loại: Liên quan, Phụ thuộc, Tham chiếu, Mục cha, **Sinh từ**, **Rút ra từ** |
 | **Đúc kết** | Ghi lại điều rút ra sau khi làm xong (hoặc *giữa chừng*, bất cứ lúc nào) |
 | **Bài học** | Đoạn bạn viết khi đúc kết; nằm trong mục **Bài học thực hành** của một ghi chú |
@@ -73,6 +75,12 @@ Thẻ trên Tổng quan xếp tối đa 5 việc nên làm, **kèm lý do** (h�
 
 ### 4.4 Việc phụ thuộc và việc con
 Trong khung chi tiết của một việc, mục **Liên kết** cho nối *"phải làm trước"* (hệ thống **không cho nối vòng tròn**) và *việc con* (tiến độ việc cha tự tính). Dời hạn một việc làm các việc đang chờ nó bị trễ thì có cảnh báo.
+
+### 4.5 Không gian, phạm vi và chức năng
+- **Chọn phạm vi:** bấm ô ở đầu menu, chọn một Không gian; trang đang xem **giữ nguyên**, chỉ dữ liệu đổi theo. Trên cùng trang có dòng *Đang xem: …* kèm ô **Mọi môn** (nếu Không gian có môn), nút ⋯ (chia sẻ, mục tiêu, hoạt động, lưu trữ, xoá) và ✕ để về *Tất cả*. Báo cáo tuần và Tìm kiếm luôn tính trên toàn bộ.
+- **Tạo Không gian:** *＋ Tạo Không gian* trong ô chọn, có thể bắt đầu từ mẫu (Học tập, Đồ án / Dự án, Freelance, Học một kỹ năng mới) hoặc để trống.
+- **Thêm / bỏ chức năng:** vào **Thêm chức năng** (menu) trong một Không gian, bật hoặc tắt từng mục (Bảng, Lịch, Ghi chú, Mốc, Môn học, Cần học, Thời khoá biểu, Ôn tập, Điểm). **Tắt chỉ ẩn đi, dữ liệu vẫn giữ.** Thời khoá biểu và Điểm cần bật Môn học trước.
+- **Chia sẻ** một Không gian là cho xem và sửa toàn bộ Không gian đó (kể cả điểm và lịch học). Muốn tách riêng thì tạo Không gian khác.
 
 ---
 
@@ -117,10 +125,18 @@ Muốn đúc kết một mục bất kỳ lúc nào (kể cả việc chưa xong
 - **Ôn nhanh trước khi làm:** trong khung chi tiết của việc sắp đến hạn (≤ 3 ngày), nếu ghi chú liên quan có thẻ đến lúc ôn, hiện thẻ *"Ôn nhanh N thẻ từ «…» trước khi làm"* → **Ôn ngay**.
 - Thẻ tạo từ ghi chú: mở ghi chú → *Thẻ ôn tập* → **Đồng bộ thẻ ôn tập** (đã tự chạy khi bạn ghi bài học).
 
+## 7b. Học tập: môn, thời khoá biểu, điểm, cần học
+- **Môn học:** thêm môn trong Không gian đã bật *Môn học* (chỉ cần tên; mã môn, tín chỉ, giảng viên, học kỳ, điểm mục tiêu để trống được). Bấm vào môn để xem **Tổng quan của môn**: việc, buổi học tiếp theo, lịch thi, ghi chú, thẻ đến hạn, điểm.
+- **Thời khoá biểu:** *＋ Thêm lịch học* → chọn môn, các thứ trong tuần, giờ, từ ngày đến ngày (tối đa 60 buổi; hộp thoại báo trước *Sẽ tạo N buổi*). Mỗi buổi là một sự kiện riêng nên nghỉ một buổi thì xoá riêng buổi đó. Sửa hoặc xoá lịch chỉ đụng các buổi **chưa diễn ra**. Buổi học mặc định **không nhắc lịch** và **không hỏi đúc kết** (bật nhắc ở Cài đặt → Thông báo). *＋ Thêm lịch thi* để thêm kỳ thi.
+- **Học hôm nay:** lịch học hôm nay (nút *Ghi chú buổi này* tạo ghi chú gắn với buổi), thẻ đến hạn, kỳ thi sắp tới kèm số thẻ chưa thuộc, việc học sắp hạn, mục cần học.
+- **Điểm:** nhập các thành phần (ví dụ Chuyên cần 10%, Giữa kỳ 30%, Cuối kỳ 60%); điểm môn tự tính, kèm câu như *"Để đạt mục tiêu 8,0 cần 8,1 điểm ở phần còn lại"*. Tổng trọng số không được quá 100%. Trung bình học kỳ tính theo tín chỉ trên các môn đã đủ điểm.
+- **Cần học thêm:** đang làm một việc mà thiếu kiến thức → mở việc → **Cần học thêm**, đặt tên điều cần học. Có thể chọn *Việc này chờ học xong mới làm* (chỉ chủ của việc đặt được). Mục học nằm ở **Cần học**; bấm **Đã học xong** thì app hỏi *"Ghi lại điều vừa học?"* và việc chờ nó được mở khoá.
+- **Mốc:** việc đánh dấu là mốc của dự án (bật chức năng *Mốc*); gắn việc vào mốc ở ô *Thuộc mốc* trong khung chi tiết, tiến độ mốc là số việc con đã xong.
+
 ## 8. Xem lại và tìm kiến thức
 | Màn hình | Dùng để |
 |---|---|
-| **Không gian → Tất cả / Làm / Học** | *Làm* = Việc + Sự kiện; *Học* = Ghi chú + Tài liệu. Ghi chú hiện chip *📚 n bài học*, *→ x/y đã áp dụng* |
+| **Tổng quan Không gian** | Chọn một Không gian ở đầu menu: việc tiếp theo, mốc, lịch sắp tới, ghi chú, môn học, thẻ đến hạn (chỉ khối của chức năng đang bật) |
 | **Kho tri thức** | Duyệt mọi ghi chú/tài liệu kèm số bài học, tiến độ áp dụng, thẻ cần ôn; lọc, tìm kiếm, sắp xếp |
 | **Nhật ký bài học** | Dòng thời gian mọi bài học; lọc theo ngày và Không gian; **Xuất Markdown** để lưu hoặc đưa vào báo cáo |
 | **Bản đồ tri thức** | Chấm = mục, đường = liên kết. Tím có mũi tên = *Áp dụng* (ghi chú → việc); xanh lá = *Đúc kết* (việc → ghi chú). Bật **Chỉ vòng Tri–Hành** để chỉ thấy vòng lặp |

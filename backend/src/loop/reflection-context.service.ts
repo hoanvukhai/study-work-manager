@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ObjectLifecycle, ObjectType, Prisma, RelationType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { NOT_CLASS } from '../common/kinds';
 import { eventEndedAt } from '../notifications/rules';
 import { EVENT_DEFAULT_MINUTES } from './constants';
 import {
@@ -65,6 +66,7 @@ export class ReflectionContextService {
           completedAt: true,
           estimatedMinutes: true,
           recurrence: true,
+          kind: true,
           spaceObjects: { select: { space: { select: { id: true, name: true, settings: true } } } },
         },
       }),
@@ -95,11 +97,11 @@ export class ReflectionContextService {
       kindsBy.set(r.objectId, list);
     }
 
-    type Counter = { child: number; isChild: boolean; sources: ReflectContext['sources']; linked: Map<string, { id: string; title: string; at: number }> };
+    type Counter = { child: number; isChild: boolean; sources: ReflectContext['sources']; linked: Map<string, { id: string; title: string; at: number }>; learnFor: { id: string; title: string }[] };
     const by = new Map<string, Counter>();
     const get = (id: string): Counter => {
       let c = by.get(id);
-      if (!c) by.set(id, (c = { child: 0, isChild: false, sources: [], linked: new Map() }));
+      if (!c) by.set(id, (c = { child: 0, isChild: false, sources: [], linked: new Map(), learnFor: [] }));
       return c;
     };
     const idSet = new Set(ids);
@@ -116,6 +118,8 @@ export class ReflectionContextService {
         if (idSet.has(from.id) && isAlive(to) && (to.type === ObjectType.NOTE || to.type === ObjectType.REFERENCE)) {
           get(from.id).sources.push({ id: to.id, type: to.type, title: to.title }); // rels đã sắp mới nhất trước
         }
+      } else if (r.relationType === RelationType.LEARN_FOR) {
+        if (idSet.has(from.id) && isAlive(to)) get(from.id).learnFor.push({ id: to.id, title: to.title });
       } else if (r.relationType === RelationType.RELATES_TO || r.relationType === RelationType.REFERENCES) {
         const pairs: [typeof from, typeof to][] = [[from, to], [to, from]];
         for (const [self, other] of pairs) {
@@ -144,6 +148,8 @@ export class ReflectionContextService {
         linkedNotes: [...c.linked.values()].sort((a, b) => b.at - a.at).map(({ id, title }) => ({ id, title })),
         reflectSpaces: o.spaceObjects.filter((so) => reflectEnabled(so.space.settings)).map((so) => ({ id: so.space.id, name: so.space.name })),
         focusMinutes: focus.get(o.id) ?? 0,
+        kind: o.kind,
+        learnFor: c.learnFor,
       };
       const kinds = kindsBy.get(o.id) ?? [];
       out.set(o.id, {
@@ -173,11 +179,19 @@ export class ReflectionContextService {
    * Hàng chờ đúc kết (spec L3). Ứng viên: Việc xong / Sự kiện đã kết thúc trong cửa sổ `sinceDays`,
    * ACTIVE, chưa có dòng đúc kết nào, rồi lọc bằng luật "đáng đúc kết".
    */
-  async pending(userId: string, opts: { sinceDays: number; cap: number; limit?: number; offset?: number; now?: Date }) {
+  async pending(userId: string, opts: { sinceDays: number; cap: number; limit?: number; offset?: number; now?: Date; spaceId?: string; courseId?: string }) {
     const now = opts.now ?? new Date();
     const since = new Date(now.getTime() - opts.sinceDays * 24 * 3600 * 1000);
     const evMin = new Date(since.getTime() - EVENT_DEFAULT_MINUTES * MIN);
-    const base: Prisma.ObjectWhereInput = { userId, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, reflections: { none: {} } };
+    const base: Prisma.ObjectWhereInput = {
+      userId,
+      lifecycle: ObjectLifecycle.ACTIVE,
+      deletedAt: null,
+      reflections: { none: {} },
+      ...NOT_CLASS, // buổi học không chiếm chỗ của mục thật trong giới hạn `cap`
+      ...(opts.spaceId && { spaceObjects: { some: { spaceId: opts.spaceId } } }),
+      ...(opts.courseId && { courseId: opts.courseId }),
+    };
 
     const [tasks, events] = await Promise.all([
       this.prisma.object.findMany({

@@ -9,7 +9,9 @@ import {
   RelationType,
   ReflectionKind,
   ReflectionSource,
+  ObjectKind,
 } from '@prisma/client';
+import { buildSessions, vnDateKey } from '../src/study/timetable';
 
 const prisma = new PrismaClient();
 
@@ -421,6 +423,87 @@ async function main() {
     },
   });
   console.log('[Seed] Đã tạo Không gian "Học Docker" và buổi "Họp GVHD" minh hoạ vòng Tri–Hành');
+
+  // 6d. spec/10: Không gian "Đại học" có hai môn (thời khoá biểu, thi, điểm, thẻ ôn) + mốc và mục cần học ở Đồ án
+  await prisma.space.update({
+    where: { id: dockerSpace.id },
+    data: { settings: { enableKanban: true, enableCalendar: false, enableProgress: true, enableReflect: true, enableReview: true, enableLearning: true } },
+  });
+  const uni = await prisma.space.create({
+    data: {
+      userId: demoUser.id,
+      name: 'Đại học',
+      icon: '🎓',
+      color: '#1a73e8',
+      description: 'Các môn học trong học kỳ này',
+      settings: { enableCourses: true, enableTimetable: true, enableGrades: true, enableReview: true, enableLearning: true, enableKanban: false },
+    },
+  });
+  const mkCourse = (name: string, code: string, teacher: string, targetGrade: number) =>
+    prisma.course.create({ data: { spaceId: uni.id, createdById: demoUser.id, name, code, teacher, credits: 3, semester: 'HK1 2026-2027', targetGrade } });
+  const csdl = await mkCourse('Cơ sở dữ liệu', 'CSDL101', 'Cô Lan', 8);
+  const trr = await mkCourse('Toán rời rạc', 'TRR201', 'Thầy Minh', 7.5);
+  const grade = (courseId: string, name: string, weight: number, score: number | null, position: number) =>
+    prisma.gradeItem.create({ data: { courseId, name, weight, score, position } });
+  await grade(csdl.id, 'Chuyên cần', 10, 9, 0);
+  await grade(csdl.id, 'Giữa kỳ', 30, 7.5, 1);
+  await grade(csdl.id, 'Cuối kỳ', 60, null, 2);
+  await grade(trr.id, 'Giữa kỳ', 40, 7.5, 0);
+  await grade(trr.id, 'Cuối kỳ', 60, 8, 1);
+
+  const series = async (course: { id: string; name: string }, weekday: number, start: string, end: string, location: string) => {
+    const seriesId = crypto.randomUUID();
+    const plan = buildSessions({
+      weekdays: [weekday],
+      startTime: start,
+      endTime: end,
+      fromDate: vnDateKey(new Date(now - 14 * DAYMS)),
+      toDate: vnDateKey(new Date(now + 70 * DAYMS)),
+    });
+    for (const s of plan) {
+      const ev = await prisma.object.create({
+        data: {
+          userId: demoUser.id, type: ObjectType.EVENT, kind: ObjectKind.CLASS, title: course.name, priority: Priority.MEDIUM,
+          startAt: s.startAt, endAt: s.endAt, courseId: course.id, seriesId, lifecycle: ObjectLifecycle.ACTIVE,
+          metadata: { sessionNo: s.no, location },
+        },
+      });
+      await prisma.spaceObject.create({ data: { spaceId: uni.id, objectId: ev.id } });
+    }
+  };
+  await series(csdl, 1, '07:30', '09:30', 'A2-101');
+  await series(trr, 3, '13:00', '15:00', 'B1-204');
+
+  const inUni = async (data: Record<string, unknown>, courseId: string) => {
+    const o = await prisma.object.create({ data: { userId: demoUser.id, lifecycle: ObjectLifecycle.ACTIVE, courseId, ...data } as never });
+    await prisma.spaceObject.create({ data: { spaceId: uni.id, objectId: o.id } });
+    return o;
+  };
+  await inUni({ type: ObjectType.EVENT, kind: ObjectKind.EXAM, title: 'Thi giữa kỳ Toán rời rạc', priority: Priority.HIGH, startAt: new Date(now + 5 * DAYMS), endAt: new Date(now + 5 * DAYMS + 2 * 3600000) }, trr.id);
+  await inUni({ type: ObjectType.EVENT, kind: ObjectKind.EXAM, title: 'Thi giữa kỳ Cơ sở dữ liệu', priority: Priority.HIGH, startAt: new Date(now + 18 * DAYMS), endAt: new Date(now + 18 * DAYMS + 2 * 3600000) }, csdl.id);
+  await inUni({ type: ObjectType.TASK, title: 'Bài tập chương 3', status: TaskStatus.TODO, priority: Priority.MEDIUM, dueDate: new Date(now + 3 * DAYMS), estimatedMinutes: 90 }, csdl.id);
+  await inUni({ type: ObjectType.TASK, title: 'Đọc giáo trình chương 4', status: TaskStatus.TODO, priority: Priority.LOW }, csdl.id);
+  await inUni({ type: ObjectType.TASK, title: 'Làm đề cương giữa kỳ', status: TaskStatus.IN_PROGRESS, priority: Priority.HIGH, dueDate: new Date(now + 2 * DAYMS) }, trr.id);
+  const noteNf = await inUni({ type: ObjectType.NOTE, title: 'Chuẩn hoá 3NF', description: 'Dạng chuẩn 3 loại bỏ phụ thuộc bắc cầu.\n\nDạng chuẩn 3NF yêu cầu gì? :: Mọi thuộc tính không khoá chỉ phụ thuộc trực tiếp vào khoá.\nPhụ thuộc bắc cầu là gì? :: A→B và B→C thì A→C là phụ thuộc bắc cầu.' }, csdl.id);
+  await prisma.flashcard.createMany({
+    data: [
+      { userId: demoUser.id, objectId: noteNf.id, front: 'Dạng chuẩn 3NF yêu cầu gì?', back: 'Mọi thuộc tính không khoá chỉ phụ thuộc trực tiếp vào khoá.' },
+      { userId: demoUser.id, objectId: noteNf.id, front: 'Phụ thuộc bắc cầu là gì?', back: 'A→B và B→C thì A→C là phụ thuộc bắc cầu.' },
+    ],
+  });
+
+  await prisma.space.update({ where: { id: thesisSpace.id }, data: { settings: { enableMilestones: true, enableLearning: true, enableReflect: true } } });
+  const milestone = await prisma.object.create({
+    data: { userId: demoUser.id, type: ObjectType.TASK, kind: ObjectKind.MILESTONE, title: 'Xong backend', status: TaskStatus.TODO, priority: Priority.HIGH, dueDate: new Date(now + 20 * DAYMS), lifecycle: ObjectLifecycle.ACTIVE },
+  });
+  await prisma.spaceObject.create({ data: { spaceId: thesisSpace.id, objectId: milestone.id } });
+  await prisma.objectRelation.create({ data: { fromObjectId: milestone.id, toObjectId: taskSeed.id, relationType: RelationType.PARENT_OF } });
+  const learnPrisma = await prisma.object.create({
+    data: { userId: demoUser.id, type: ObjectType.TASK, kind: ObjectKind.LEARNING, title: 'Học quan hệ trong Prisma', status: TaskStatus.TODO, priority: Priority.MEDIUM, lifecycle: ObjectLifecycle.ACTIVE },
+  });
+  await prisma.spaceObject.create({ data: { spaceId: thesisSpace.id, objectId: learnPrisma.id } });
+  await prisma.objectRelation.create({ data: { fromObjectId: learnPrisma.id, toObjectId: taskSeed.id, relationType: RelationType.LEARN_FOR } });
+  console.log('[Seed] Đã tạo Không gian "Đại học" (2 môn, thời khoá biểu, thi, điểm), mốc và mục cần học');
 
   // 7. Tạo Thông báo mẫu
   await prisma.notification.create({

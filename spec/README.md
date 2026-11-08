@@ -25,7 +25,7 @@ spec/  >  mã nguồn hiện có  >  docs/ (01–13)  >  report/
 
 | File | Nội dung | Đọc khi |
 |---|---|---|
-| [01_Tam_Nhin_Va_Nguyen_Tac.md](01_Tam_Nhin_Va_Nguyen_Tac.md) | Tên, định vị, vòng Tri–Hành, thuật ngữ, nguyên tắc, phạm vi, quyết định mới QD-18…24, cơ sở lý thuyết | Cần hiểu "vì sao" |
+| [01_Tam_Nhin_Va_Nguyen_Tac.md](01_Tam_Nhin_Va_Nguyen_Tac.md) | Tên, định vị, vòng Tri–Hành, thuật ngữ, nguyên tắc, phạm vi, quyết định mới QD-18…29, cơ sở lý thuyết | Cần hiểu "vì sao" |
 | [02_Mo_Hinh_Du_Lieu.md](02_Mo_Hinh_Du_Lieu.md) | Thay đổi CSDL: enum, cột, bảng `reflections`, CHECK, ma trận liên kết, migration 13, seed | Code migration / backend |
 | [03_Vong_Lap_Loi.md](03_Vong_Lap_Loi.md) | 8 chức năng lõi L1–L8: luồng, luật, hàm thuần, trường hợp biên, tiêu chí nghiệm thu | Code nghiệp vụ |
 | [04_API.md](04_API.md) | Endpoint mới và endpoint đổi: request, response, lỗi | Code controller / `lib/*-api.ts` |
@@ -33,7 +33,8 @@ spec/  >  mã nguồn hiện có  >  docs/ (01–13)  >  report/
 | [06_Mo_Rong.md](06_Mo_Rong.md) | Mở rộng bậc A (nên làm), B (chọn làm), C (hướng phát triển) | Sau khi lõi xong |
 | [07_Kiem_Thu_Va_Danh_Gia.md](07_Kiem_Thu_Va_Danh_Gia.md) | Unit/e2e test, checklist thủ công, kịch bản demo, khảo sát người dùng (SUS) | Test và chuẩn bị bảo vệ |
 | [08_Lo_Trinh_Va_Tai_Lieu.md](08_Lo_Trinh_Va_Tai_Lieu.md) | Lịch theo đợt, điều kiện "xong", sửa docs/báo cáo, rủi ro | Lên kế hoạch |
-| [09_Giao_Dien_The_He_Moi.md](09_Giao_Dien_The_He_Moi.md) | Giao diện mới (5 mục, ＋ Thêm, trang ghi chú, tự lưu) — **thay spec/05 phần điều hướng** | Code frontend |
+| [09_Giao_Dien_The_He_Moi.md](09_Giao_Dien_The_He_Moi.md) | Giao diện mới (5 mục, ＋ Thêm, trang ghi chú, tự lưu) — **thay spec/05 phần điều hướng**; §2–3 bị 10 thay | Code frontend |
+| [10_Khong_Gian_Hai_Module.md](10_Khong_Gian_Hai_Module.md) | Tổ chức lại kiểu Firebase: Không gian ở ngoài, hai module Công việc và Học tập, bật tắt chức năng, môn học, thời khoá biểu, điểm, cần học | Code đợt tiếp theo |
 
 ## 3. Quy ước mã
 
@@ -91,5 +92,7 @@ spec/  >  mã nguồn hiện có  >  docs/ (01–13)  >  report/
 **Mở rộng bậc B (làm dần)** — ✅ xong 01/11/2026 trừ B6 (cần tải Chromium): B1, B2, B3, B4, B5, B7; kèm C1-lite chia sẻ chỉ xem (xem [progress/GD9_Dot_2_Bac_B.md](../progress/GD9_Dot_2_Bac_B.md)) — B1 Trợ lý AI có duyệt · B2 PWA + thông báo đẩy · B3 Tệp đính kèm · B4 Gợi ý xếp lịch · B5 Email · B6 Test giao diện Playwright (✅ 31/10: `frontend/e2e`, 6 luồng P1–P6, chạy `npm run test:e2e`) · B7 Nhập Markdown/Obsidian
 
 **Mở rộng bậc C (lớn — làm sau cùng nếu còn thời gian)** — C1 Cộng tác nhóm (✅ 31/10/2026, bản 1: thành viên + lời mời, 3 vai trò, giao việc, bình luận `@Tên`, nhật ký hoạt động, thông báo, tự tải lại 30 giây; chưa có SSE, thẻ ôn riêng từng người, VR6 — xem [progress/GD9_Dot_3_C1.md](../progress/GD9_Dot_3_C1.md)) · C2 Thuộc tính tuỳ biến · C3 Bảo mật nâng cao · C4 FSRS · C5 Hỏi đáp trên dữ liệu của mình (AI) · C6 Dùng ngoại tuyến. Phần nào không kịp làm thì đưa vào Chương 5 (Hướng phát triển) — đặc tả đã đủ để viết.
+
+**Tổ chức lại theo Không gian ([10](10_Khong_Gian_Hai_Module.md))** — ✅ đã hiện thực 02/11/2026 (xem [progress/GD10](../progress/GD10_Khong_Gian_Hai_Module.md))
 
 > Quyết định ngày 31/10/2026 (bạn trả lời): theo hướng vòng lặp; dùng tên sản phẩm **Tri Hành**, giữ tên đề tài; ngày nộp chính xác chưa có (lịch ở 08 tạm giả định); **làm cả các phần mở rộng, kể cả cộng tác nhóm, làm dần theo thứ tự A → B → C**.

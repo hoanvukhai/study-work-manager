@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { ValidateNested, IsInt, Min, Max, IsString, IsNotEmpty, IsOptional, IsEnum, MaxLength, IsUUID, IsDateString } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecurrenceDto } from './recurrence.dto';
-import { ObjectType, TaskStatus, Priority, ReflectPref } from '@prisma/client';
+import { ObjectType, TaskStatus, Priority, ReflectPref, ObjectKind } from '@prisma/client';
 
 export class CreateObjectDto {
   @IsEnum(ObjectType, { message: 'Loại đối tượng phải là TASK, NOTE, EVENT hoặc REFERENCE' })
@@ -56,6 +56,16 @@ export class CreateObjectDto {
   @IsOptional()
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
+
+  /** spec/10: phân loại thêm (LEARNING, EXAM, MILESTONE). CLASS chỉ tạo qua thời khoá biểu. */
+  @IsOptional()
+  @IsEnum(ObjectKind, { message: 'Phân loại không hợp lệ' })
+  kind?: ObjectKind;
+
+  /** Môn học (phải thuộc một Không gian mà bạn có quyền sửa). */
+  @IsOptional()
+  @IsUUID('4', { message: 'Mã môn học không hợp lệ' })
+  courseId?: string;
 
   /** Luật lặp lại (chỉ Task có hạn chót / Event có giờ bắt đầu). null = bỏ lặp. */
   @IsOptional()
