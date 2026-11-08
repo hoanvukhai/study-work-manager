@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { Dialog, useToast } from '@/components/ui';
 import { useCreateObject } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
-import { useCourses } from '@/hooks/useCourses';
 import { useScope } from '@/lib/scope-context';
 import { quickAddPreview, type QuickAddParsed } from '@/lib/planning-api';
 import { isoToLocalInput, localInputToIso } from '@/lib/datetime';
@@ -16,9 +15,7 @@ import DateTimeInput from '@/components/ui/DateTimeInput';
 export interface CaptureOptions {
   type?: ObjectType;
   spaceId?: string;
-  /** Môn học điền sẵn (phải thuộc Không gian đã chọn). */
-  courseId?: string;
-  /** Thêm như một Mốc, mục Cần học hoặc Lịch thi (chỉ có tác dụng với đúng loại mục). */
+  /** Thêm như một Mốc hoặc mục Cần học (chỉ có tác dụng với việc). */
   kind?: ObjectKind;
   /** Điền sẵn ô gõ (ví dụ "Nộp chương 2 thứ 6 17h"). */
   text?: string;
@@ -91,8 +88,6 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
   const [text, setText] = useState(initial.text ?? '');
   // Mặc định theo phạm vi đang xem (spec/10 §7.7); đổi được
   const [spaceId, setSpaceId] = useState(initial.spaceId ?? scope.spaceId ?? '');
-  const [courseId, setCourseId] = useState(initial.courseId ?? (initial.spaceId && initial.spaceId !== scope.spaceId ? '' : (scope.courseId ?? '')));
-  const { data: courses = [] } = useCourses(spaceId || undefined, false, !!spaceId);
   const [due, setDue] = useState(isoToLocalInput(initial.dueDate));
   const [priority, setPriority] = useState<Priority | ''>('');
   const [estimate, setEstimate] = useState('');
@@ -135,10 +130,9 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
   }, [text, type]);
 
   const kind = initial.kind &&
-    (((initial.kind === 'LEARNING' || initial.kind === 'MILESTONE') && type === 'TASK') || (initial.kind === 'EXAM' && type === 'EVENT'))
+    (initial.kind === 'LEARNING' || initial.kind === 'MILESTONE') && type === 'TASK'
       ? initial.kind
       : undefined;
-  const validCourse = courseId && courses.some((c) => c.id === courseId) ? courseId : '';
   const title = type === 'TASK' && parsed?.title ? parsed.title : text.trim();
   const needsUrl = type === 'REFERENCE';
   const needsStart = type === 'EVENT';
@@ -153,7 +147,6 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
         title,
         ...(desc.trim() && { description: desc.trim() }),
         ...(spaceId && { spaceId }),
-        ...(validCourse && { courseId: validCourse }),
         ...(kind && { kind }),
         ...(type === 'TASK' && dueIso && { dueDate: dueIso }),
         ...(type === 'TASK' && priority && { priority }),
@@ -262,19 +255,6 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
                 ))}
             </select>
           </label>
-          {courses.length > 0 && (
-            <label className={styles.field}>
-              <span>Môn học</span>
-              <select value={validCourse} onChange={(e) => setCourseId(e.target.value)} aria-label="Môn học">
-                <option value="">Không thuộc môn nào</option>
-                {courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
           {type === 'TASK' && (
             <label className={styles.field}>
               <span>Ưu tiên</span>

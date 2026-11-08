@@ -52,19 +52,7 @@ export default function CommandPalette({
     search: query.trim() || undefined,
     lifecycle: 'ACTIVE',
   });
-  // spec/10 §9.2: hàng chục buổi học cùng tên làm ngập kết quả, nên chỉ giữ buổi gần hôm nay nhất của mỗi lịch
-  const objects = React.useMemo(() => {
-    const classes = new Map<string, (typeof found)[number]>();
-    const rest: typeof found = [];
-    const gap = (o: (typeof found)[number]) => Math.abs(new Date(o.startAt ?? 0).getTime() - Date.now());
-    for (const o of found) {
-      if (o.kind === 'CLASS' && o.seriesId) {
-        const cur = classes.get(o.seriesId);
-        if (!cur || gap(o) < gap(cur)) classes.set(o.seriesId, o);
-      } else rest.push(o);
-    }
-    return [...rest, ...Array.from(classes.values())];
-  }, [found]);
+  const objects = found;
 
   useEffect(() => {
     if (isOpen) {

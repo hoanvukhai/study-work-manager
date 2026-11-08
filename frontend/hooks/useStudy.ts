@@ -16,13 +16,13 @@ export const STUDY_QUERY_KEY = ['study'];
 
 export function useDueCards(limit = 20, noteIds?: string[], scope?: StudyScope) {
   return useQuery({
-    queryKey: [...STUDY_QUERY_KEY, 'due', limit, noteIds ?? null, scope?.spaceId ?? null, scope?.courseId ?? null],
+    queryKey: [...STUDY_QUERY_KEY, 'due', limit, noteIds ?? null, scope?.spaceId ?? null],
     queryFn: () => getDueCards(limit, noteIds, scope),
   });
 }
 
 export function useStudyStats(scope?: StudyScope) {
-  return useQuery({ queryKey: [...STUDY_QUERY_KEY, 'stats', scope?.spaceId ?? null, scope?.courseId ?? null], queryFn: () => getStudyStats(scope) });
+  return useQuery({ queryKey: [...STUDY_QUERY_KEY, 'stats', scope?.spaceId ?? null], queryFn: () => getStudyStats(scope) });
 }
 
 export function useNoteCards(objectId: string | null | undefined, enabled = true) {

@@ -16,16 +16,15 @@ export default function MobileNav() {
   const capture = useCapture();
   const { spaces, space, href } = useScope();
   const { data: stats } = useStudyStats();
-  const hasStudy = visibleNav(spaces, space, (stats?.totalCards ?? 0) > 0).study.length > 0;
-
-  const study = ['/study', '/courses', '/learning', '/timetable', '/review', '/grades'];
+  const studyItem = visibleNav(spaces, space, (stats?.totalCards ?? 0) > 0).find((n) => n.id === 'learning' || n.id === 'review');
+  const study = ['/learning', '/review'];
   const ITEMS = [
     { label: space ? 'Tổng quan' : 'Hôm nay', path: '/', icon: <Sun size={20} />, active: pathname === '/' },
     { label: 'Việc', path: '/tasks', icon: <CheckCircle2 size={20} />, active: pathname.startsWith('/tasks') },
     null,
     { label: 'Ghi chú', path: '/notes', icon: <FileText size={20} />, active: pathname.startsWith('/notes') },
-    hasStudy
-      ? { label: 'Học tập', path: '/study', icon: <GraduationCap size={20} />, active: study.some((p) => pathname.startsWith(p)) }
+    studyItem
+      ? { label: 'Học tập', path: studyItem.href, icon: <GraduationCap size={20} />, active: study.some((p) => pathname.startsWith(p)) }
       : { label: 'Đúc kết', path: '/reflect', icon: <Sparkles size={20} />, active: pathname.startsWith('/reflect') },
   ];
 

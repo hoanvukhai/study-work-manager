@@ -22,8 +22,8 @@ export default function KanbanScreen({ embedded = false }: { embedded?: boolean 
   const queryClient = useQueryClient();
   const { addToast } = useToast();
 
-  // spec/10: phạm vi (Không gian, môn) lấy từ ô chọn ở menu, không còn ô lọc riêng
-  const { spaceId: selectedSpaceId, courseId } = useScope();
+  // spec/10: phạm vi (Không gian) lấy từ ô chọn ở menu, không còn ô lọc riêng
+  const { spaceId: selectedSpaceId } = useScope();
   const [showCancelled, setShowCancelled] = useState(false);
   const blockedIds = useBlockedIds();
   const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);
@@ -33,7 +33,6 @@ export default function KanbanScreen({ embedded = false }: { embedded?: boolean 
     type: 'TASK',
     plain: true,
     spaceId: selectedSpaceId,
-    courseId,
   });
 
   // Kéo thẻ: đổi cột + giữ thứ tự; sang cột Xong chỉ hiện toast mời đúc kết, không bật hộp thoại chắn màn hình

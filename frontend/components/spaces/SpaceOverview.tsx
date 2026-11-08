@@ -8,7 +8,6 @@ import { useActivity } from '@/hooks/useCollab';
 import { useCalendar } from '@/hooks/useViews';
 import { useStudyStats } from '@/hooks/useStudy';
 import { useSpace } from '@/hooks/useSpaces';
-import { useCourses } from '@/hooks/useCourses';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import { useScope } from '@/lib/scope-context';
 import { toolOn } from '@/lib/tools';
@@ -32,7 +31,6 @@ export default function SpaceOverview() {
   const { data: stats } = useStudyStats({ spaceId });
   const range = React.useMemo(() => ({ from: new Date().toISOString(), to: new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString() }), []);
   const { data: events = [] } = useCalendar({ ...range, spaceId });
-  const { data: courses = [] } = useCourses(spaceId, false, !!space && toolOn(space.settings, 'enableCourses'));
 
   if (isLoading || !space) return <Skeleton height={300} />;
   const on = (k: Parameters<typeof toolOn>[1]) => toolOn(space.settings, k);
@@ -158,29 +156,6 @@ export default function SpaceOverview() {
               )}
               <Link href={href('/notes')} className={styles.link}>
                 Xem tất cả →
-              </Link>
-            </div>
-          </section>
-        )}
-
-        {on('enableCourses') && (
-          <section className={styles.card} aria-label="Môn học">
-            <h2>Môn học</h2>
-            {courses.length === 0 ? (
-              <p className={styles.muted}>Chưa có môn nào.</p>
-            ) : (
-              courses.slice(0, 4).map((c) => (
-                <Link key={c.id} href={href('/', { spaceId: c.spaceId, courseId: c.id })} className={styles.row}>
-                  <span>{c.name}</span>
-                  <span className={styles.muted}>
-                    {c.tasks.done}/{c.tasks.total} việc
-                  </span>
-                </Link>
-              ))
-            )}
-            <div className={styles.cardFoot}>
-              <Link href={href('/courses')} className={styles.link}>
-                Quản lý môn →
               </Link>
             </div>
           </section>

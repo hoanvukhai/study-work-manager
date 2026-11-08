@@ -20,7 +20,7 @@ export default function CalendarScreen({ embedded = false }: { embedded?: boolea
   const queryClient = useQueryClient();
   const { addToast } = useToast();
 
-  const { spaceId: selectedSpaceId, courseId } = useScope();
+  const { spaceId: selectedSpaceId } = useScope();
   const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);
 
   // Lấy theo khoảng ngày (±1 năm) thay vì mọi mục: danh sách mục bị cắt ở 500 nên thời khoá biểu cả kỳ sẽ mất buổi cũ
@@ -30,7 +30,7 @@ export default function CalendarScreen({ embedded = false }: { embedded?: boolea
     base.setHours(0, 0, 0, 0);
     return { from: new Date(base.getTime() - 180 * day).toISOString(), to: new Date(base.getTime() + 365 * day).toISOString() };
   }, []);
-  const { data: objects = [], isLoading } = useCalendar({ ...range, spaceId: selectedSpaceId, courseId });
+  const { data: objects = [], isLoading } = useCalendar({ ...range, spaceId: selectedSpaceId });
 
   const updateObjectMutation = useUpdateObject();
 
@@ -113,7 +113,6 @@ export default function CalendarScreen({ embedded = false }: { embedded?: boolea
       {showCreateModal && (
         <CreateObjectModal
           spaceId={selectedSpaceId}
-          courseId={courseId}
           initialDueDate={targetDateStr || undefined}
           initialType="TASK"
           onClose={() => setShowCreateModal(false)}

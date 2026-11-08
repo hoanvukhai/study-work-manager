@@ -28,6 +28,12 @@ const nextConfig = {
       { source: '/inbox', destination: '/tasks', permanent: false },
       { source: '/unassigned', destination: '/tasks', permanent: false },
       { source: '/overview-old', destination: '/', permanent: false },
+      // Cụm trường học đã gỡ (plan/10)
+      { source: '/courses', destination: '/', permanent: false },
+      { source: '/courses/:path*', destination: '/', permanent: false },
+      { source: '/timetable', destination: '/calendar', permanent: false },
+      { source: '/grades', destination: '/', permanent: false },
+      { source: '/study', destination: '/review', permanent: false },
     ];
   },
 };

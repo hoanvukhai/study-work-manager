@@ -24,7 +24,7 @@ function GraphPageInner({ embedded = false }: { embedded?: boolean }) {
   const params = useSearchParams();
   const focusId = params.get('focus');
 
-  const { spaceId, courseId } = useScope();
+  const { spaceId } = useScope();
   const [types, setTypes] = useState<Set<string>>(new Set(TYPES.map((t) => t.value)));
   const [hideIsolated, setHideIsolated] = useState(true);
   const [loopOnly, setLoopOnly] = useState(false);
@@ -32,7 +32,7 @@ function GraphPageInner({ embedded = false }: { embedded?: boolean }) {
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const { data, isLoading, isError } = useKnowledgeGraph(spaceId, courseId);
+  const { data, isLoading, isError } = useKnowledgeGraph(spaceId);
 
   const { nodes, edges } = useMemo(() => {
     if (!data) return { nodes: [], edges: [] };

@@ -9,7 +9,7 @@ import { useObjectRelations } from '@/hooks/useRelations';
 import { useScope } from '@/lib/scope-context';
 import { formatDue } from '@/lib/datetime';
 import { Skeleton } from '@/components/ui/Skeleton';
-import styles from '@/components/courses/Courses.module.css';
+import styles from '@/components/ui/Page.module.css';
 
 /** Tiến độ mốc = số việc con (PARENT_OF) đã xong trên tổng số (spec/10 §9.4). */
 function Progress({ id }: { id: string }) {

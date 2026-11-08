@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import KanbanScreen from '@/components/screens/KanbanScreen';
 
 function TasksInner() {
-  const { space, spaceId, courseId } = useScope();
+  const { space, spaceId } = useScope();
   const boardOn = !space || toolOn(space.settings, 'enableKanban');
   const views = [
     { value: 'list', label: 'Danh sách' },
@@ -32,7 +32,7 @@ function TasksInner() {
       <PageHead title="Việc" sub="Mọi việc cần làm, kể cả bài tập của môn học.">
         <ViewTabs options={views} value={view} onChange={setView} label="Cách xem" />
         {canAdd && (
-          <Button variant="primary" onClick={() => capture.open({ type: 'TASK', spaceId, courseId })}>
+          <Button variant="primary" onClick={() => capture.open({ type: 'TASK', spaceId })}>
             ＋ Thêm việc
           </Button>
         )}
@@ -47,7 +47,7 @@ function TasksInner() {
               {!spaceId && <option value="unassigned">Chưa xếp vào Không gian</option>}
             </select>
           </div>
-          <TaskList onOpen={setOpenId} spaceId={spaceId} courseId={courseId} scope={scope} query={q} spawned={view === 'spawned'} />
+          <TaskList onOpen={setOpenId} spaceId={spaceId} scope={scope} query={q} spawned={view === 'spawned'} />
         </>
       )}
       {view === 'board' && <KanbanScreen embedded />}

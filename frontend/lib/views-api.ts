@@ -30,10 +30,9 @@ export interface DashboardSummaryResponse {
   recentTasks: AppObject[];
 }
 
-export async function getKanbanView(spaceId?: string, courseId?: string): Promise<KanbanResponse> {
+export async function getKanbanView(spaceId?: string): Promise<KanbanResponse> {
   const q = new URLSearchParams();
   if (spaceId) q.set('spaceId', spaceId);
-  if (courseId) q.set('courseId', courseId);
   const qs = q.toString();
   return apiRequest<KanbanResponse>(`/views/kanban${qs ? `?${qs}` : ''}`);
 }
@@ -42,16 +41,11 @@ export async function getCalendarView(params?: {
   from?: string;
   to?: string;
   spaceId?: string;
-  courseId?: string;
-  /** CLASS,EXAM (thời khoá biểu) hoặc `plain` (bỏ buổi học và thi). */
-  kinds?: string;
 }): Promise<AppObject[]> {
   const query = new URLSearchParams();
   if (params?.from) query.set('from', params.from);
   if (params?.to) query.set('to', params.to);
   if (params?.spaceId) query.set('spaceId', params.spaceId);
-  if (params?.courseId) query.set('courseId', params.courseId);
-  if (params?.kinds) query.set('kinds', params.kinds);
 
   const qs = query.toString();
   return apiRequest<AppObject[]>(`/views/calendar${qs ? `?${qs}` : ''}`);

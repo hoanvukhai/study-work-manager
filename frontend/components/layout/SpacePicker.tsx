@@ -34,7 +34,7 @@ export default function SpacePicker({ onCreate, compact = false }: { onCreate: (
   const pick = (id?: string) => {
     setOpen(false);
     setQ('');
-    select(id, undefined);
+    select(id);
   };
 
   return (

@@ -49,9 +49,8 @@ export interface SyncResult {
 
 export interface StudyScope {
   spaceId?: string;
-  courseId?: string;
 }
-const scopeQs = (s?: StudyScope) => `${s?.spaceId ? `&spaceId=${s.spaceId}` : ''}${s?.courseId ? `&courseId=${s.courseId}` : ''}`;
+const scopeQs = (s?: StudyScope) => `${s?.spaceId ? `&spaceId=${s.spaceId}` : ''}`;
 
 export const getDueCards = (limit = 20, noteIds?: string[], scope?: StudyScope) =>
   apiRequest<DueResponse>(`/study/due?limit=${limit}${noteIds?.length ? `&noteIds=${noteIds.join(',')}` : ''}${scopeQs(scope)}`);

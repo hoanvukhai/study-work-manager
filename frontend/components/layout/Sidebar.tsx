@@ -4,9 +4,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Award,
-  BookOpen,
-  CalendarClock,
   Calendar as CalendarIcon,
   CheckCircle2,
   ChevronDown,
@@ -14,7 +11,6 @@ import {
   ChevronRight,
   FileText,
   Flag,
-  GraduationCap,
   LayoutGrid,
   Lightbulb,
   Plus,
@@ -42,12 +38,8 @@ const ICONS: Record<string, React.ReactNode> = {
   calendar: <CalendarIcon size={18} />,
   notes: <FileText size={18} />,
   milestones: <Flag size={18} />,
-  study: <GraduationCap size={18} />,
-  courses: <BookOpen size={18} />,
   learning: <Lightbulb size={18} />,
-  timetable: <CalendarClock size={18} />,
   review: <RefreshCw size={18} />,
-  grades: <Award size={18} />,
 };
 
 const GROUPS_KEY = 'nav-groups-closed';
@@ -57,15 +49,15 @@ export default function Sidebar() {
   const router = useRouter();
   const { sidebarOpen, setSidebarOpen, collapsed, toggleCollapsed, isDesktop } = useLayout();
   const slim = collapsed && isDesktop;
-  const { spaces, space, spaceId, courseId, href } = useScope();
+  const { spaces, space, spaceId, href } = useScope();
   const capture = useCapture();
 
   const { data: notifSettings } = useNotificationSettings();
   const reflectOn = notifSettings ? notifSettings.enableReflect : true;
-  const { data: pending } = usePendingReflections(1, 0, reflectOn, { spaceId, courseId });
+  const { data: pending } = usePendingReflections(1, 0, reflectOn, { spaceId });
   const pendingCount = reflectOn ? (pending?.total ?? 0) : 0;
   const { data: allStats } = useStudyStats();
-  const { data: scopedStats } = useStudyStats({ spaceId, courseId });
+  const { data: scopedStats } = useStudyStats({ spaceId });
   const dueCards = scopedStats?.dueNow ?? 0;
 
   const [showCreate, setShowCreate] = useState(false);
@@ -105,7 +97,7 @@ export default function Sidebar() {
     </Link>
   );
 
-  const group = (id: 'work' | 'study', title: string, items: NavItem[]) =>
+  const group = (id: string, title: string, items: NavItem[]) =>
     items.length === 0 ? null : (
       <div className={styles.navSection} key={id}>
         <button type="button" className={styles.groupHead} onClick={() => toggleGroup(id)} aria-expanded={!closed[id]}>
@@ -157,8 +149,7 @@ export default function Sidebar() {
             {!space && link('/spaces', 'Không gian', <LayoutGrid size={18} />)}
           </div>
 
-          {group('work', 'Công việc', nav.work)}
-          {group('study', 'Học tập', nav.study)}
+          {group('work', 'Công cụ', nav)}
 
           <div className={styles.navSection} style={{ marginTop: 'auto' }}>
             {isOwner && link('/tools', 'Thêm chức năng', <SlidersHorizontal size={18} />)}

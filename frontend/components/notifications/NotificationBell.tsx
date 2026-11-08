@@ -18,12 +18,12 @@ import { useReflection } from '@/components/loop/ReflectionProvider';
 import headerStyles from '../layout/Header.module.css';
 import styles from './Notifications.module.css';
 
-/** Mở nơi liên quan tới thông báo: mục cụ thể → khung chi tiết; ôn tập → /study; còn lại → Tổng quan. */
+/** Mở nơi liên quan tới thông báo: mục cụ thể → khung chi tiết; ôn tập → /review; còn lại → Tổng quan. */
 export function destinationOf(n: AppNotification): { objectId?: string; href?: string; reflectId?: string } {
   if (n.data?.action === 'reflect' && n.data.objectId) return { reflectId: n.data.objectId };
   if (n.data?.action === 'open' && n.data.href) return { href: n.data.href };
   if (n.objectId) return { objectId: n.objectId };
-  if (n.type === 'STUDY_DUE') return { href: '/study' };
+  if (n.type === 'STUDY_DUE') return { href: '/review' };
   if (n.type === 'DAILY_DIGEST') return { href: '/' };
   return {};
 }

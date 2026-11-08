@@ -43,7 +43,7 @@ export interface SpawnedItem {
 export interface LoopExperience {
   state: ReflectionState;
   reflectPref: ReflectPref;
-  eligibility: { eligible: boolean; reasons: ReflectReason[]; suppressedBy: 'DAILY' | 'CHILD' | 'CLASS' | null };
+  eligibility: { eligible: boolean; reasons: ReflectReason[]; suppressedBy: 'DAILY' | 'CHILD' | null };
   suggestion: Suggestion;
   spawnedFrom: { relationId: string; label: string | null; object: LoopObjectRef }[];
   /** spec/10: việc mà mục cần học này phục vụ, và các mục cần học đang phục vụ việc này. */
@@ -141,9 +141,9 @@ export const createReflection = (payload: CreateReflectionPayload) =>
 export const undoReflection = (id: string) =>
   apiRequest<UndoReflectionResult>(`/loop/reflections/${id}/undo`, { method: 'POST' });
 
-export const getPendingReflections = (limit = 20, offset = 0, scope?: { spaceId?: string; courseId?: string }) =>
+export const getPendingReflections = (limit = 20, offset = 0, scope?: { spaceId?: string }) =>
   apiRequest<{ total: number; items: PendingItem[] }>(
-    `/loop/reflections/pending?limit=${limit}&offset=${offset}${scope?.spaceId ? `&spaceId=${scope.spaceId}` : ''}${scope?.courseId ? `&courseId=${scope.courseId}` : ''}`,
+    `/loop/reflections/pending?limit=${limit}&offset=${offset}${scope?.spaceId ? `&spaceId=${scope.spaceId}` : ''}`,
   );
 
 export interface HistoryParams {
@@ -153,7 +153,6 @@ export interface HistoryParams {
   offset?: number;
   includeSkipped?: boolean;
   spaceId?: string;
-  courseId?: string;
   objectType?: 'TASK' | 'EVENT' | 'REFERENCE';
 }
 
@@ -198,7 +197,6 @@ export interface LibraryItem {
 }
 export interface LibraryParams {
   spaceId?: string;
-  courseId?: string;
   type?: 'NOTE' | 'REFERENCE';
   has?: 'lessons' | 'applied' | 'cards';
   sort?: 'updated' | 'lessons' | 'recentLesson' | 'title';
@@ -241,13 +239,12 @@ export interface NeedLearningPayload {
   title: string;
   /** true = việc gốc chờ học xong. */
   wait?: boolean;
-  courseId?: string;
 }
 export const needLearning = (payload: NeedLearningPayload) =>
   apiRequest<import('./objects-api').AppObject & { waiting: boolean }>('/loop/need-learning', { method: 'POST', body: JSON.stringify(payload) });
 
 export type LearningItem = import('./objects-api').AppObject & { learnFor: { id: string; title: string; status: string | null }[] };
-export const getLearning = (p: { spaceId?: string; courseId?: string; status?: 'open' | 'done' } = {}) => {
+export const getLearning = (p: { spaceId?: string; status?: 'open' | 'done' } = {}) => {
   const q = new URLSearchParams();
   Object.entries(p).forEach(([k, v]) => v !== undefined && v !== '' && q.set(k, String(v)));
   return apiRequest<LearningItem[]>(`/loop/learning${q.toString() ? `?${q}` : ''}`);

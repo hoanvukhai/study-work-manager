@@ -29,14 +29,12 @@ export type TaskScope = 'all' | 'mine' | 'unassigned';
 
 export default function TaskList({
   spaceId,
-  courseId,
   onOpen,
   scope = 'all',
   query = '',
   spawned = false,
 }: {
   spaceId?: string;
-  courseId?: string;
   onOpen: (id: string) => void;
   scope?: TaskScope;
   query?: string;
@@ -47,7 +45,6 @@ export default function TaskList({
     type: 'TASK',
     plain: true, // Mốc có trang riêng
     ...(spaceId && { spaceId }),
-    ...(courseId && { courseId }),
     ...(spawned && { spawned: true }),
     ...(scope === 'mine' && { assignedToMe: true }),
     ...(scope === 'unassigned' && { unassigned: true }),
@@ -81,8 +78,8 @@ export default function TaskList({
   if (tasks.length === 0) {
     return (
       <div className={styles.empty}>
-        <p>{spaceId || courseId ? 'Trong phạm vi đang xem chưa có việc nào.' : 'Chưa có việc nào.'}</p>
-        <button type="button" className={styles.primary} onClick={() => capture.open({ type: 'TASK', spaceId, courseId })}>
+        <p>{spaceId ? 'Trong phạm vi đang xem chưa có việc nào.' : 'Chưa có việc nào.'}</p>
+        <button type="button" className={styles.primary} onClick={() => capture.open({ type: 'TASK', spaceId })}>
           ＋ Thêm việc đầu tiên
         </button>
       </div>
@@ -107,7 +104,6 @@ export default function TaskList({
             {t.status && STATUS_TEXT[t.status] && <span className={`${styles.chip} ${styles.chipBlue}`}>{STATUS_TEXT[t.status]}</span>}
             {pr && <span className={`${styles.chip} ${pr.cls}`}>{pr.label}</span>}
             {t.kind === 'LEARNING' && <span className={`${styles.chip} ${styles.chipBlue}`}>Cần học</span>}
-            {t.course && !courseId && <span className={styles.muted}>{t.course.name}</span>}
             {isBlocked && <span className={styles.muted}>đang chờ việc khác</span>}
             {t.estimatedMinutes ? <span className={styles.muted}>{formatMinutes(t.estimatedMinutes)}</span> : null}
           </span>

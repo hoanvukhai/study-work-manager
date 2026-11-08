@@ -5,12 +5,12 @@ import PageHead from '@/components/layout/PageHead';
 import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { useCapture } from '@/components/capture/CaptureProvider';
-import { useLearning } from '@/hooks/useCourses';
+import { useLearning } from '@/hooks/useLearning';
 import { useUpdateObject } from '@/hooks/useObjects';
 import { useScope } from '@/lib/scope-context';
 import { formatDue } from '@/lib/datetime';
 import { Skeleton } from '@/components/ui/Skeleton';
-import styles from '@/components/courses/Courses.module.css';
+import styles from '@/components/ui/Page.module.css';
 
 const VIEWS = [
   { value: 'open', label: 'Đang cần học' },
@@ -18,12 +18,12 @@ const VIEWS = [
 ];
 
 function LearningInner() {
-  const { spaceId, courseId, space } = useScope();
+  const { spaceId, space } = useScope();
   const capture = useCapture();
   const update = useUpdateObject();
   const [view, setView] = useViewParam(VIEWS);
   const [openId, setOpenId] = useState<string | null>(null);
-  const { data = [], isLoading } = useLearning({ spaceId, courseId, status: view === 'done' ? 'done' : 'open' });
+  const { data = [], isLoading } = useLearning({ spaceId, status: view === 'done' ? 'done' : 'open' });
   const canAdd = !space || space.role !== 'VIEWER';
 
   return (
@@ -31,7 +31,7 @@ function LearningInner() {
       <PageHead title="Cần học" sub="Những thứ cần học để làm tốt việc đang có. Học xong, việc chờ nó sẽ được mở khoá.">
         <ViewTabs options={VIEWS} value={view} onChange={setView} label="Trạng thái" />
         {canAdd && (
-          <button type="button" className={styles.primary} onClick={() => capture.open({ type: 'TASK', spaceId, courseId, kind: 'LEARNING' })}>
+          <button type="button" className={styles.primary} onClick={() => capture.open({ type: 'TASK', spaceId, kind: 'LEARNING' })}>
             ＋ Thêm mục cần học
           </button>
         )}
@@ -51,7 +51,6 @@ function LearningInner() {
                 <div className={styles.title}>{it.title}</div>
                 <div className={styles.sub}>
                   {it.learnFor.length > 0 ? `Để làm: ${it.learnFor.map((x) => x.title).join(', ')}` : 'Học độc lập'}
-                  {it.course ? ` · ${it.course.name}` : ''}
                   {it.dueDate ? ` · hạn ${formatDue(it.dueDate)}` : ''}
                 </div>
               </button>

@@ -2,10 +2,8 @@
 
 import React from 'react';
 import { Flame } from 'lucide-react';
-import Link from 'next/link';
 import { useStudyStats } from '@/hooks/useStudy';
 import { useScope } from '@/lib/scope-context';
-import { useCourses } from '@/hooks/useCourses';
 import ReviewSession from '@/components/study/ReviewSession';
 import Pomodoro from '@/components/study/Pomodoro';
 import styles from '@/components/study/Study.module.css';
@@ -18,10 +16,8 @@ function weekdayOf(dateKey: string): string {
 }
 
 export default function StudyScreen({ embedded = false }: { embedded?: boolean }) {
-  const { spaceId, courseId, href } = useScope();
-  const { data: stats } = useStudyStats({ spaceId, courseId });
-  const { data: courses = [] } = useCourses(spaceId, false, !courseId);
-  const byCourse = courses.filter((c) => c.dueCards > 0);
+  const { spaceId } = useScope();
+  const { data: stats } = useStudyStats({ spaceId });
   const maxActivity = Math.max(1, ...(stats?.last7Days ?? []).map((d) => d.reviews + d.minutes));
 
   return (
@@ -55,23 +51,9 @@ export default function StudyScreen({ embedded = false }: { embedded?: boolean }
       </div>
 
       <div className={styles.mainGrid}>
-        <ReviewSession spaceId={spaceId} courseId={courseId} />
+        <ReviewSession spaceId={spaceId} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <Pomodoro />
-          {!courseId && byCourse.length > 0 && (
-            <section className={styles.panel} aria-label="Ôn theo môn">
-              <div className={styles.panelTitle}>Ôn theo môn</div>
-              {byCourse.map((c) => (
-                <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '6px 0', fontSize: 13 }}>
-                  <span>
-                    {c.name}
-                    <span style={{ color: 'var(--text-secondary)' }}> · {c.dueCards} thẻ</span>
-                  </span>
-                  <Link href={href('/review', { spaceId: c.spaceId, courseId: c.id })}>Ôn</Link>
-                </div>
-              ))}
-            </section>
-          )}
           <section className={styles.panel} aria-label="Hoạt động 7 ngày">
             <div className={styles.panelTitle}>7 ngày gần nhất</div>
             <div className={styles.bars}>

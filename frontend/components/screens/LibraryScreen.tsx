@@ -28,7 +28,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '2
 /** Kho tri thức: mọi Ghi chú và Tài liệu kèm tình trạng "đang sống" của chúng (bài học, áp dụng, thẻ ôn). */
 export default function LibraryScreen({ embedded = false }: { embedded?: boolean }) {
   const [search, setSearch] = useState('');
-  const { spaceId, courseId } = useScope();
+  const { spaceId } = useScope();
   const [type, setType] = useState<'' | 'NOTE' | 'REFERENCE'>('');
   const [has, setHas] = useState<'' | 'lessons' | 'applied' | 'cards'>('');
   const [sort, setSort] = useState<NonNullable<LibraryParams['sort']>>('updated');
@@ -40,14 +40,13 @@ export default function LibraryScreen({ embedded = false }: { embedded?: boolean
   const { data, isLoading } = useLibrary({
     search: q || undefined,
     spaceId,
-    courseId,
     type: type || undefined,
     has: has || undefined,
     sort,
     limit: PAGE,
     offset: page * PAGE,
   });
-  useEffect(() => setPage(0), [q, spaceId, courseId, type, has, sort]);
+  useEffect(() => setPage(0), [q, spaceId, type, has, sort]);
 
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE)) : 1;
 

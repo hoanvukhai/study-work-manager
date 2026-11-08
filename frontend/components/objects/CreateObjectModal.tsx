@@ -18,7 +18,6 @@ import { useToast } from '@/components/ui/Toast';
 interface Props {
   initialSpaceId?: string;
   spaceId?: string;
-  courseId?: string;
   initialType?: ObjectType;
   initialStatus?: TaskStatus;
   initialDueDate?: string;
@@ -36,7 +35,6 @@ const PRIORITIES: { value: Priority; label: string; color: string; bg: string }[
 export default function CreateObjectModal({
   initialSpaceId,
   spaceId: propSpaceId,
-  courseId,
   initialType = 'TASK',
   initialStatus,
   initialDueDate = '',
@@ -102,7 +100,6 @@ export default function CreateObjectModal({
           url: url.trim() || undefined,
         }),
         spaceId: spaceId || undefined,
-        ...(courseId && { courseId }),
       };
 
       const created = await createObjectMutation.mutateAsync(payload);

@@ -6,7 +6,7 @@ export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 export type ObjectLifecycle = 'ACTIVE' | 'ARCHIVED' | 'TRASH';
 /** spec/10: phân loại thêm — LEARNING, MILESTONE là Việc; CLASS, EXAM là Sự kiện. */
-export type ObjectKind = 'LEARNING' | 'CLASS' | 'EXAM' | 'MILESTONE';
+export type ObjectKind = 'LEARNING' | 'MILESTONE';
 
 export interface SpaceBadge {
   id: string;
@@ -52,9 +52,6 @@ export interface AppObject {
   /** Chỉ có trong phản hồi khi sửa: các việc phía sau có thể bị trễ do dời hạn. */
   planningWarnings?: { id: string; title: string; dueDate: string | null }[];
   kind?: ObjectKind | null;
-  courseId?: string | null;
-  seriesId?: string | null;
-  course?: { id: string; name: string } | null;
   metadata: any;
   archivedAt: string | null;
   deletedAt: string | null;
@@ -81,7 +78,6 @@ export interface CreateObjectPayload {
   endAt?: string;
   url?: string;
   spaceId?: string;
-  courseId?: string;
   kind?: ObjectKind;
   estimatedMinutes?: number;
   reflectPref?: ReflectPref;
@@ -104,7 +100,6 @@ export interface UpdateObjectPayload {
   /** C1: người được giao (null = bỏ giao). */
   assigneeId?: string | null;
   kind?: ObjectKind | null;
-  courseId?: string | null;
 }
 
 export interface QueryObjectsParams {
@@ -117,9 +112,8 @@ export interface QueryObjectsParams {
   unassigned?: boolean;
   /** C1: chỉ các việc được giao cho tôi. */
   assignedToMe?: boolean;
-  courseId?: string;
   kind?: ObjectKind;
-  /** Bỏ Mốc và buổi học (danh sách Việc, Ghi chú thông thường). */
+  /** Bỏ Mốc và mục Cần học (danh sách Việc, Ghi chú thông thường). */
   plain?: boolean;
   /** Chỉ những mục tạo từ ghi chú (cách xem "Từ việc học"). */
   spawned?: boolean;
@@ -135,7 +129,6 @@ export async function getObjects(params?: QueryObjectsParams): Promise<AppObject
   if (params?.search) query.set('search', params.search);
   if (params?.unassigned) query.set('unassigned', 'true');
   if (params?.assignedToMe) query.set('assignedToMe', 'true');
-  if (params?.courseId) query.set('courseId', params.courseId);
   if (params?.kind) query.set('kind', params.kind);
   if (params?.plain) query.set('plain', 'true');
   if (params?.spawned) query.set('spawned', 'true');

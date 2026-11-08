@@ -7,7 +7,7 @@ import { useScope } from '@/lib/scope-context';
 import { useUpdateSpace } from '@/hooks/useSpaces';
 import { useToast } from '@/components/ui/Toast';
 import { TOOLS, toolOn, type ToolInfo } from '@/lib/tools';
-import styles from '@/components/courses/Courses.module.css';
+import styles from '@/components/ui/Page.module.css';
 
 /** Thêm hoặc bỏ chức năng của một Không gian (spec/10 §7.4). Tắt chỉ ẩn đi, dữ liệu vẫn giữ. */
 export default function ToolsPage() {
@@ -36,7 +36,7 @@ export default function ToolsPage() {
   const group = (title: string, g: ToolInfo['group']) => (
     <section className={styles.card} aria-label={title}>
       <h2>{title}</h2>
-      {g === 'work' && (
+      {g === 'tool' && (
         <div className={styles.toolRow}>
           <div className={styles.main}>
             <div className={styles.title}>Việc</div>
@@ -73,9 +73,8 @@ export default function ToolsPage() {
     <div>
       <PageHead title={`Chức năng của «${space.name}»`} sub="Bật những gì bạn cần dùng. Tắt chỉ ẩn đi, dữ liệu vẫn được giữ." />
       {!owner && <p className={styles.hint}>Chỉ chủ Không gian mới đổi được chức năng.</p>}
-      {group('Công việc', 'work')}
-      {group('Học tập', 'study')}
-      {group('Dùng chung', 'common')}
+      {group('Công cụ', 'tool')}
+      {group('Tuỳ chọn', 'option')}
     </div>
   );
 }

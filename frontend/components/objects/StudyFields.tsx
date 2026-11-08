@@ -1,33 +1,27 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import type { AppObject } from '@/lib/objects-api';
 import { createRelation, deleteRelation } from '@/lib/relations-api';
-import { createSessionNote } from '@/lib/session-note';
-import { useCourses, useNeedLearning } from '@/hooks/useCourses';
+import { useNeedLearning } from '@/hooks/useLearning';
 import { useLoopInfo } from '@/hooks/useLoop';
 import { useObjectRelations } from '@/hooks/useRelations';
-import { useObjects, useUpdateObject } from '@/hooks/useObjects';
+import { useObjects } from '@/hooks/useObjects';
 import { useToast } from '@/components/ui/Toast';
-import styles from '@/components/courses/Courses.module.css';
+import styles from '@/components/ui/Page.module.css';
 
-const KIND_LABEL: Record<string, string> = { LEARNING: 'Cần học', MILESTONE: 'Mốc', CLASS: 'Buổi học', EXAM: 'Thi' };
+const KIND_LABEL: Record<string, string> = { LEARNING: 'Cần học', MILESTONE: 'Mốc' };
 
 /**
- * Phần học tập trong khung chi tiết (spec/10 §7.8): phân loại, môn học, Cần học thêm, Thuộc mốc, Ghi chú buổi này.
+ * Phần học tập trong khung chi tiết (spec/10 §7.8): phân loại, Cần học thêm, Thuộc mốc.
  * Chỉ hiện những ô có nghĩa với mục đang mở.
  */
 export default function StudyFields({ object, readOnly, onSelectObject }: { object: AppObject; readOnly: boolean; onSelectObject?: (id: string) => void }) {
-  const router = useRouter();
   const toast = useToast();
   const qc = useQueryClient();
-  const update = useUpdateObject({ reflectionMode: 'none' });
   const needLearning = useNeedLearning();
   const spaceIds = useMemo(() => (object.spaceObjects ?? []).map((s) => s.spaceId), [object.spaceObjects]);
-  const { data: allCourses = [] } = useCourses(undefined);
-  const courses = allCourses.filter((c) => spaceIds.includes(c.spaceId));
   const { data: loop } = useLoopInfo(object.id, object.type === 'TASK');
   const isTask = object.type === 'TASK';
   const isMilestone = object.kind === 'MILESTONE';
@@ -39,15 +33,11 @@ export default function StudyFields({ object, readOnly, onSelectObject }: { obje
   const [lTitle, setLTitle] = useState('');
   const [wait, setWait] = useState(false);
 
-  const showCourse = courses.length > 0 || !!object.courseId;
   const canNeed = isTask && !isMilestone && object.kind !== 'LEARNING' && object.status !== 'DONE' && object.status !== 'CANCELLED' && object.lifecycle === 'ACTIVE' && object.canEdit !== false;
   const learnFor = loop?.experience?.learnFor ?? [];
   const learners = loop?.experience?.learners ?? [];
 
-  if (!object.kind && !showCourse && !canNeed && !(isTask && !isMilestone && milestones.length > 0) && learners.length === 0) return null;
-
-  const setCourse = (courseId: string) =>
-    update.mutate({ id: object.id, payload: { courseId: courseId || null } }, { onError: (e) => toast.error(e instanceof Error ? e.message : 'Không đổi được môn học') });
+  if (!object.kind && !canNeed && !(isTask && !isMilestone && milestones.length > 0) && learners.length === 0) return null;
 
   const setMilestone = async (milestoneId: string) => {
     try {
@@ -79,21 +69,10 @@ export default function StudyFields({ object, readOnly, onSelectObject }: { obje
     );
   };
 
-  const sessionNote = async () => {
-    try {
-      const n = await createSessionNote(object);
-      router.push(`/notes/${n.id}`);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Không tạo được ghi chú');
-    }
-  };
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: '4px 0 12px' }} aria-label="Học tập">
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         {object.kind && <span className={`${styles.chip} ${object.kind === 'MILESTONE' ? styles.chipWarn : object.kind === 'LEARNING' ? '' : styles.chipGreen}`}>{KIND_LABEL[object.kind]}</span>}
-        {object.kind === 'CLASS' && (object.metadata as { sessionNo?: number } | null)?.sessionNo ? <span className={styles.muted}>Buổi {(object.metadata as { sessionNo: number }).sessionNo}</span> : null}
-        {object.kind === 'CLASS' && (object.metadata as { location?: string } | null)?.location ? <span className={styles.muted}>{(object.metadata as { location: string }).location}</span> : null}
         {learnFor.map((x) => (
           <button key={x.id} type="button" className={styles.chip} style={{ border: 0, cursor: 'pointer' }} onClick={() => onSelectObject?.(x.id)}>
             Để làm: {x.title}
@@ -104,11 +83,6 @@ export default function StudyFields({ object, readOnly, onSelectObject }: { obje
             {x.status === 'DONE' ? 'Đã học' : 'Đang chờ học'}: {x.title}
           </button>
         ))}
-        {object.kind === 'CLASS' && object.canEdit !== false && (
-          <button type="button" className={styles.textBtn} onClick={sessionNote}>
-            Ghi chú buổi này
-          </button>
-        )}
         {canNeed && !learning && (
           <button type="button" className={styles.textBtn} onClick={() => setLearning(true)}>
             Cần học thêm
@@ -135,21 +109,6 @@ export default function StudyFields({ object, readOnly, onSelectObject }: { obje
             </button>
           </div>
         </form>
-      )}
-
-      {showCourse && (
-        <label className={styles.field}>
-          Môn học
-          <select className={styles.select} value={object.courseId ?? ''} disabled={readOnly || update.isPending} onChange={(e) => setCourse(e.target.value)} aria-label="Môn học của mục này">
-            <option value="">Không thuộc môn nào</option>
-            {courses.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-            {object.courseId && !courses.some((c) => c.id === object.courseId) && <option value={object.courseId}>{object.course?.name ?? 'Môn khác'}</option>}
-          </select>
-        </label>
       )}
 
       {isTask && !isMilestone && milestones.length > 0 && (

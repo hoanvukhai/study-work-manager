@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { useCalendar } from '@/hooks/useViews';
-import { useLearning } from '@/hooks/useCourses';
+import { useLearning } from '@/hooks/useLearning';
 import { useUpdateObject } from '@/hooks/useObjects';
 import { useStudyStats } from '@/hooks/useStudy';
 import { useLibrary } from '@/hooks/useLoop';

@@ -8,7 +8,7 @@ import CreateSpaceModal from '@/components/spaces/CreateSpaceModal';
 import { useScope } from '@/lib/scope-context';
 import { TOOLS, toolOn } from '@/lib/tools';
 import { Skeleton } from '@/components/ui/Skeleton';
-import styles from '@/components/courses/Courses.module.css';
+import styles from '@/components/ui/Page.module.css';
 
 /** Danh sách Không gian (spec/10 §7.3): mỗi thẻ ghi các chức năng đang bật; bấm để xem Tổng quan. */
 export default function SpacesPage() {
@@ -35,10 +35,10 @@ export default function SpacesPage() {
       ) : (
         <div className={styles.grid}>
           {list.map((s) => {
-            const tools = TOOLS.filter((t) => t.group !== 'common' && toolOn(s.settings, t.key));
+            const tools = TOOLS.filter((t) => t.group === 'tool' && toolOn(s.settings, t.key));
             const shared = s.isShared || (s.role && s.role !== 'OWNER');
             return (
-              <button key={s.id} type="button" className={`${styles.card} ${styles.cardBtn}`} onClick={() => select(s.id, undefined)} style={{ textAlign: 'left', cursor: 'pointer' }}>
+              <button key={s.id} type="button" className={`${styles.card} ${styles.cardBtn}`} onClick={() => select(s.id)} style={{ textAlign: 'left', cursor: 'pointer' }}>
                 <div className={styles.cardHead}>
                   <h2>
                     {s.icon} {s.name}
