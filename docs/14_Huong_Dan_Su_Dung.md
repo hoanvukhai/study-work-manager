@@ -33,7 +33,7 @@ Tri Hành nối ba thứ đó thành **một vòng**:
 ## 2. Bắt đầu
 
 1. Đăng ký hoặc đăng nhập. Quên mật khẩu: bấm **Quên mật khẩu?** (email chứa liên kết đặt lại; ở chế độ phát triển liên kết được ghi vào log máy chủ).
-2. Lần đầu vào **Tổng quan** có thẻ *"Làm quen với Tri Hành trong 30 giây"*. Bấm **Tạo Không gian mẫu «Học một kỹ năng mới»** để có sẵn ghi chú lộ trình và 3 việc nối tiếp. Muốn xem lại: **Hồ sơ → Xem lại hướng dẫn**.
+2. Lần đầu vào **Hôm nay** có thẻ *"Làm quen với Tri Hành trong 30 giây"*. Bấm **Tạo Không gian mẫu «Học một kỹ năng mới»** để có sẵn ghi chú lộ trình và 3 việc nối tiếp. Muốn xem lại: **Hồ sơ → Xem lại hướng dẫn**.
 3. Thanh bên trái: **ô chọn Không gian** (đang là *Tất cả*), tìm kiếm và chuông, nút **＋ Thêm**, **Hôm nay**, **Không gian**, rồi các mục Việc, Lịch, Ghi chú… (chỉ hiện công cụ đã bật). Con số cạnh *Đúc kết* là số việc đang chờ đúc kết.
 
 ## 3. Các khái niệm
@@ -52,8 +52,8 @@ Tri Hành nối ba thứ đó thành **một vòng**:
 
 ## 4. Làm việc hằng ngày
 
-### 4.1 Thêm việc nhanh bằng câu thường (Tổng quan)
-Gõ vào ô **Thêm nhanh** rồi Enter. Hệ thống tự hiểu ngày, giờ, ưu tiên, Không gian, ước lượng; bên dưới ô hiện các *chip xem trước* trước khi bạn tạo.
+### 4.1 Thêm việc nhanh bằng câu thường («＋ Thêm», phím C)
+Bấm **＋ Thêm** (hoặc phím C), chọn **Việc**, gõ câu rồi Enter. Hệ thống tự hiểu ngày, giờ, ưu tiên, Không gian, ước lượng; bên dưới ô hiện các *chip xem trước* trước khi bạn tạo.
 
 | Gõ | Hiểu là |
 |---|---|
@@ -66,7 +66,7 @@ Gõ vào ô **Thêm nhanh** rồi Enter. Hệ thống tự hiểu ngày, giờ, 
 Ví dụ: `Nộp chương 2 thứ 6 17h !cao @Đồ_án ~2h`. Ngày có mà không có giờ thì hạn là cuối ngày (23:59). Có giờ mà không có ngày: hôm nay (nếu giờ chưa qua) hoặc ngày mai.
 
 ### 4.2 Hôm nay làm gì?
-Thẻ trên Tổng quan xếp tối đa 5 việc nên làm, **kèm lý do** (hạn gần, ưu tiên cao, đang làm dở, mở khoá việc khác…). Việc bị chặn (đang chờ việc khác) có biểu tượng 🔒.
+Thẻ trên trang Hôm nay xếp tối đa 5 việc nên làm, **kèm lý do** (hạn gần, ưu tiên cao, đang làm dở, mở khoá việc khác…). Việc bị chặn (đang chờ việc khác) có biểu tượng 🔒.
 
 ### 4.3 Kanban và Lịch
 - **Kanban:** kéo thẻ giữa các cột; **kéo lên/xuống trong cùng cột để sắp xếp**, thứ tự được nhớ. Kéo sang **Hoàn thành** mà việc đáng đúc kết thì hiện thông báo nhỏ *"Rút kinh nghiệm luôn? [Đúc kết] [Bỏ qua]"* (không chắn màn hình).
@@ -111,10 +111,10 @@ Muốn đúc kết một mục bất kỳ lúc nào (kể cả việc chưa xong
 |---|---|---|
 | Từng việc/sự kiện | Khung chi tiết → *Nhắc đúc kết khi xong*: Tự động / Luôn hỏi / Không hỏi | Riêng mục đó (việc lặp giữ cho các lần sau) |
 | Từng Không gian | Menu Không gian → Cài đặt → **Nhắc đúc kết** (mặc định *tắt*) | Mọi việc/sự kiện trong Không gian |
-| Cả tài khoản | Hồ sơ → Cài đặt thông báo → **Nhắc đúc kết** | Tắt khung hỏi và thông báo nhắc |
+| Cả tài khoản | Cài đặt → Thông báo → **Nhắc đúc kết** | Tắt khung hỏi và thông báo nhắc |
 
 ### 6.4 Hàng chờ, nhắc nhở
-- Việc chưa đúc kết xuất hiện ở thẻ **Chờ đúc kết** (Tổng quan) và mục **Đúc kết tuần** (Báo cáo tuần).
+- Việc chưa đúc kết xuất hiện ở thẻ **Chờ đúc kết** (Hôm nay) và trang **Đúc kết** (tab *Tuần này*).
 - Sau buổi học/họp (Sự kiện đáng đúc kết) hệ thống gửi thông báo *"Ghi lại điều rút ra?"*; tối Chủ nhật 20:00 có thông báo *"Đúc kết tuần"* nếu hàng chờ còn mục. Bấm thông báo mở thẳng khung đúc kết.
 
 ---
@@ -132,10 +132,10 @@ Muốn đúc kết một mục bất kỳ lúc nào (kể cả việc chưa xong
 | Màn hình | Dùng để |
 |---|---|
 | **Tổng quan Không gian** | Chọn một Không gian ở đầu thanh bên: việc tiếp theo, mốc, lịch sắp tới, ghi chú, thẻ đến hạn (chỉ khối của công cụ đang bật) |
-| **Kho tri thức** | Duyệt mọi ghi chú/tài liệu kèm số bài học, tiến độ áp dụng, thẻ cần ôn; lọc, tìm kiếm, sắp xếp |
+| **Ghi chú, tab Thẻ** | Duyệt mọi ghi chú/tài liệu kèm số bài học, tiến độ áp dụng, thẻ cần ôn; lọc, tìm kiếm, sắp xếp |
 | **Nhật ký bài học** | Dòng thời gian mọi bài học; lọc theo ngày và Không gian; **Xuất Markdown** để lưu hoặc đưa vào báo cáo |
-| **Bản đồ tri thức** | Chấm = mục, đường = liên kết. Tím có mũi tên = *Áp dụng* (ghi chú → việc); xanh lá = *Đúc kết* (việc → ghi chú). Bật **Chỉ vòng Tri–Hành** để chỉ thấy vòng lặp |
-| **Báo cáo tuần** | Việc xong, đúng hạn, ôn tập, và thẻ **Vòng Tri–Hành tuần này** (tỉ lệ đúc kết, số bài học, ghi chú "lớn lên" nhiều nhất) |
+| **Ghi chú, tab Bản đồ** | Chấm = mục, đường = liên kết. Tím có mũi tên = *Áp dụng* (ghi chú → việc); xanh lá = *Đúc kết* (việc → ghi chú). Bật **Chỉ vòng Tri–Hành** để chỉ thấy vòng lặp |
+| **Đúc kết, tab Tuần này** | Việc xong, đúng hạn, ôn tập, và thẻ **Vòng Tri–Hành tuần này** (tỉ lệ đúc kết, số bài học, ghi chú "lớn lên" nhiều nhất) |
 
 Mỗi liên kết tạo tay có thể ghi **nhãn "vì sao nối"**: ở mục *Liên kết liên quan* bấm *＋ nhãn*.
 
@@ -143,8 +143,8 @@ Mỗi liên kết tạo tay có thể ghi **nhãn "vì sao nối"**: ở mục *
 
 ## 9. Thông báo, lịch, dữ liệu cá nhân
 - **Chuông thông báo:** sắp đến hạn, quá hạn, sự kiện sắp diễn ra, bản tin sáng 07:00, đến lúc ôn, việc được mở khoá, nhắc đúc kết. Có **giờ yên lặng** và công tắc từng loại (Hồ sơ).
-- **Lịch Google/điện thoại:** Hồ sơ → *Đồng bộ lịch* cho địa chỉ `.ics` riêng (có thể tạo lại nếu lộ).
-- **Tải dữ liệu của bạn:** Hồ sơ → *Xuất dữ liệu* (JSON, không có mật khẩu/token).
+- **Lịch Google/điện thoại:** Cài đặt → *Kết nối* cho địa chỉ `.ics` riêng (có thể tạo lại nếu lộ).
+- **Tải dữ liệu của bạn:** Cài đặt → *Dữ liệu* → *Xuất dữ liệu* (JSON, không có mật khẩu/token).
 - **Quản trị viên** (`admin@example.com / Admin12345!`): quản lý tài khoản, xem thống kê tổng hợp, gửi thông báo hệ thống. **Không** đọc được nội dung cá nhân của bất kỳ ai.
 
 ---
@@ -155,10 +155,10 @@ Mỗi liên kết tạo tay có thể ghi **nhãn "vì sao nối"**: ở mục *
 |---|---|---|
 | **Tệp đính kèm** | Khung chi tiết của mọi mục → *Tệp đính kèm* | Kéo tệp vào vùng nét đứt hoặc **Thêm tệp**. Nhận pdf, ảnh, docx, xlsx, pptx, txt, md, csv, zip; tối đa 10 MB/tệp, 20 tệp/mục, 200 MB/người. Ảnh và pdf có nút 👁 xem ngay; tất cả có nút tải. Hệ thống kiểm tra nội dung thật của tệp (không tin đuôi tên). Xoá vĩnh viễn mục thì tệp cũng bị xoá |
 | **Gợi ý xếp lịch** | **Lịch trình** → *Gợi ý xếp lịch* | Bấm **Gợi ý cho 7 ngày tới**: hệ thống đặt các việc có *ước lượng thời gian* vào chỗ trống 08:00–22:00, trước hạn chót, bỏ qua việc đang bị chặn; chia khối 25–120 phút, nghỉ 10 phút. Tick khối nào muốn → **Nhận** để tạo sự kiện "⏱ tên việc" |
-| **Trợ lý AI có duyệt** | Khung *Đúc kết* (✨ Gợi ý), thẻ ôn của ghi chú (✨ Đề xuất thẻ ôn), Báo cáo tuần (✨ Tóm tắt) | **Mặc định tắt** — chỉ hiện khi quản trị cấu hình AI. AI chỉ soạn **bản nháp**; bạn đọc, sửa rồi mới lưu, không có gì tự lưu. Có giới hạn lượt mỗi ngày. Báo cáo tuần chỉ gửi *số liệu*, không gửi nội dung bài học hay tiêu đề |
-| **Thông báo đẩy + cài ứng dụng** | **Hồ sơ → Thông báo đẩy trên thiết bị này** | Bấm **Bật thông báo đẩy** để nhận nhắc hạn, nhắc đúc kết khi không mở web. Cài như ứng dụng: menu trình duyệt → *Cài đặt Tri Hành* (iPhone: Safari → Chia sẻ → Thêm vào Màn hình chính) |
-| **Email** | **Hồ sơ → Cài đặt thông báo** | Bật *Gửi bản tin buổi sáng qua email* / *Nhắc Đúc kết tuần*. Cần máy chủ đã cấu hình SMTP; chưa cấu hình thì chỉ ghi log |
-| **Nhập Markdown / Obsidian** | **Hồ sơ → Nhập ghi chú từ Markdown** | Chọn nhiều tệp `.md` hoặc một `.zip` (ví dụ nén thư mục Obsidian). Tiêu đề lấy từ `#` đầu tiên hoặc tên tệp; `[[liên kết]]` giữa các tệp tự nối; `Hỏi :: Đáp` thành thẻ ôn; bỏ qua tệp ẩn (`.obsidian/`) |
+| **Trợ lý AI có duyệt** | Khung *Đúc kết* (✨ Gợi ý), thẻ ôn của ghi chú (✨ Đề xuất thẻ ôn), trang Đúc kết, tab Tuần này (✨ Tóm tắt) | **Mặc định tắt** — chỉ hiện khi quản trị cấu hình AI. AI chỉ soạn **bản nháp**; bạn đọc, sửa rồi mới lưu, không có gì tự lưu. Có giới hạn lượt mỗi ngày. Báo cáo tuần chỉ gửi *số liệu*, không gửi nội dung bài học hay tiêu đề |
+| **Thông báo đẩy + cài ứng dụng** | **Cài đặt → Thông báo → Thông báo đẩy trên thiết bị này** | Bấm **Bật thông báo đẩy** để nhận nhắc hạn, nhắc đúc kết khi không mở web. Cài như ứng dụng: menu trình duyệt → *Cài đặt Tri Hành* (iPhone: Safari → Chia sẻ → Thêm vào Màn hình chính) |
+| **Email** | **Cài đặt → Thông báo** | Bật *Gửi bản tin buổi sáng qua email* / *Nhắc Đúc kết tuần*. Cần máy chủ đã cấu hình SMTP; chưa cấu hình thì chỉ ghi log |
+| **Nhập Markdown / Obsidian** | **Cài đặt → Dữ liệu → Nhập ghi chú từ Markdown** | Chọn nhiều tệp `.md` hoặc một `.zip` (ví dụ nén thư mục Obsidian). Tiêu đề lấy từ `#` đầu tiên hoặc tên tệp; `[[liên kết]]` giữa các tệp tự nối; `Hỏi :: Đáp` thành thẻ ôn; bỏ qua tệp ẩn (`.obsidian/`) |
 | **Chia sẻ chỉ xem** | Trang Không gian → menu **⋯ → Chia sẻ & thành viên** (mục *Liên kết chỉ xem*) | Tạo liên kết bí mật; ai có liên kết xem được các mục đang hoạt động của Không gian (không cần đăng nhập, không sửa được). **Không** chia sẻ bài học đúc kết, thẻ ôn, tài khoản. Tạo liên kết mới sẽ thu hồi liên kết cũ; có nút **Thu hồi** |
 
 ## 9c. Cùng làm trong một Không gian (nhóm đồ án, lớp)
@@ -168,7 +168,7 @@ Không gian của bạn vẫn **riêng tư** cho tới khi bạn mời ai đó.
 | Việc cần làm | Cách làm |
 |---|---|
 | **Mời bạn cùng nhóm** | Trang Không gian → **⋯ → Chia sẻ & thành viên** → nhập email, chọn vai trò → **Mời**. Hệ thống gửi email (hoặc hiện liên kết để bạn gửi) có hiệu lực 7 ngày |
-| **Nhận lời mời** | Đăng nhập bằng **đúng email được mời** → thẻ *Lời mời cùng làm* ở **Tổng quan** → **Chấp nhận** (hoặc mở liên kết trong email) |
+| **Nhận lời mời** | Đăng nhập bằng **đúng email được mời** → thẻ *Lời mời cùng làm* ở **Hôm nay** → **Chấp nhận** (hoặc mở liên kết trong email) |
 | **Vai trò** | *Chủ*: mọi quyền. *Biên tập viên*: xem, thêm mục, sửa mọi mục trong Không gian, giao việc, bình luận. *Chỉ xem*: xem và bình luận |
 | **Giao việc** | Mở một việc trong Không gian chung → **Người được giao**. Người đó nhận thông báo và thấy thẻ *Việc được giao cho tôi* ở Tổng quan |
 | **Bình luận** | Khung chi tiết → *Bình luận*. Gõ `@Tên` để nhắc một thành viên. Chỉ tác giả sửa/xoá bình luận của mình |
@@ -177,12 +177,12 @@ Không gian của bạn vẫn **riêng tư** cho tới khi bạn mời ai đó.
 
 **Cái gì là chung, cái gì vẫn riêng?**
 - Chung: các mục nằm trong Không gian chung (cả nhóm thấy, người có quyền sửa được), bình luận, nhật ký hoạt động.
-- Vẫn riêng: Tổng quan "Hôm nay làm gì?", báo cáo tuần, thẻ ôn và lượt ôn, thông báo, nhật ký đúc kết. Việc người khác bấm *Xong* **không** hiện khung đúc kết cho họ — chỉ chủ việc được hỏi.
+- Vẫn riêng: "Hôm nay làm gì?", báo cáo tuần, thẻ ôn và lượt ôn, thông báo, nhật ký đúc kết. Việc người khác bấm *Xong* **không** hiện khung đúc kết cho họ — chỉ chủ việc được hỏi.
 - Mục của bạn nằm thêm trong Không gian riêng khác: nhóm chỉ thấy phần nằm trong Không gian chung.
 - **Lưu ý:** bài học bạn ghi vào *ghi chú đang chia sẻ* thì cả nhóm đọc được.
 - Chỉ chủ mục được lưu trữ, bỏ vào Thùng rác, đổi loại hoặc xoá mục. Mục vào Thùng rác thì nhóm không còn thấy.
 - Người chỉ xem vẫn mở được khung chi tiết nhưng bị từ chối khi lưu (có biểu ngữ báo).
-- Các màn hình chung (Kanban, Lịch, Tổng quan) chỉ hiện việc của bạn và việc được giao cho bạn. Muốn xem mục của cả nhóm hãy vào trang Không gian.
+- Các màn hình chung (Kanban, Lịch, Hôm nay) chỉ hiện việc của bạn và việc được giao cho bạn. Muốn xem mục của cả nhóm hãy vào trang Không gian.
 
 ## 10. Phím tắt
 | Phím | Việc |

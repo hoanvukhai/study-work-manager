@@ -39,6 +39,9 @@
 | FR-AUTH-08  | Hệ thống cho phép người dùng yêu cầu đặt lại mật khẩu khi quên (gửi link xác nhận qua email). | Base Requirement | Should have |
 | FR-AUTH-09  | Hệ thống cho phép người dùng đặt lại mật khẩu thông qua liên kết được gửi về email.        | Base Requirement | Should have |
 | FR-AUTH-10  | Hệ thống khoá đăng nhập tạm 15 phút sau 5 lần sai liên tiếp và giới hạn tần suất gọi API. | Base Requirement | Should have |
+| FR-AUTH-11  | Hệ thống gửi liên kết xác thực email khi đăng ký; chưa xác thực thì không nhận lời mời vào Không gian. | NFR-SEC | Should have (chưa làm) |
+| FR-AUTH-12  | Đổi hoặc đặt lại mật khẩu thì các phiên đăng nhập cũ hết hiệu lực; có nút đăng xuất khỏi mọi thiết bị. | NFR-SEC | Should have (chưa làm) |
+| FR-AUTH-13  | Người dùng tự xoá tài khoản (nhập lại mật khẩu để xác nhận); quản trị viên xoá được tài khoản. | Luật 91/2025/QH15 | Should have (chưa làm) |
 
 ---
 
@@ -50,8 +53,8 @@
 | FR-SPACE-02 | Hệ thống cho phép người dùng xem danh sách Space của mình.                             | OBJ-01           | Must have  |
 | FR-SPACE-03 | Hệ thống cho phép người dùng xem toàn bộ nội dung bên trong một Space.                 | OBJ-01           | Must have  |
 | FR-SPACE-04 | Hệ thống cho phép người dùng cập nhật thông tin Space (đổi tên).                       | OBJ-01           | Must have  |
-| FR-SPACE-05 | Hệ thống cho phép xoá Space; các Object bên trong **không bị xoá** (Object không còn ở Space nào thì về Hộp nhận). | OBJ-01           | Must have  |
-| FR-SPACE-06 | Hệ thống chỉ hiển thị Space thuộc về người dùng hiện tại.                              | Base Requirement | Must have  |
+| FR-SPACE-05 | Hệ thống cho phép xoá Space; các Object bên trong **không bị xoá** (Object không còn ở Space nào thì hiện ở bộ lọc «Chưa xếp» của trang Việc). | OBJ-01           | Must have  |
+| FR-SPACE-06 | Hệ thống chỉ hiển thị Space của người dùng hiện tại và các Space chung mà người đó là thành viên. | Base Requirement | Must have  |
 
 ---
 
@@ -231,11 +234,11 @@
 | FR-LOOP-10 | Ghi chú hiện việc đã sinh và tiến độ áp dụng; việc hiện ghi chú gốc và bài học. | Must have |
 | FR-LOOP-11 | Chỉ số vòng lặp trong Báo cáo tuần (đo theo hướng tích cực). | Must have |
 | FR-LOOP-12 | Nhắc đúc kết sau sự kiện và tối Chủ nhật. | Should have |
-| FR-LOOP-13 | Lăng kính Làm / Học trong Không gian. | Should have |
+| FR-LOOP-13 | ~~Lăng kính Làm / Học trong Không gian.~~ Đã thay bằng công tắc công cụ theo Không gian (FR-TOOL-01). | — |
 | FR-LOOP-14 | Bản đồ hiện hai loại liên kết vòng lặp, lọc "Chỉ vòng Tri–Hành". | Should have |
 | FR-LOOP-15 | Ôn nhanh thẻ của ghi chú liên quan trước khi làm việc sắp hạn. | Should have |
 | FR-LOOP-16 | Mẫu Không gian "Học một kỹ năng mới" và dữ liệu mẫu minh hoạ. | Should have |
-| FR-LOOP-17 | Tên sản phẩm, khẩu hiệu, điều hướng nhóm Làm / Học / Đúc kết. | Could have |
+| FR-LOOP-17 | Tên sản phẩm, khẩu hiệu; điều hướng một Sidebar với menu phẳng (QD-30, thay cho nhóm Làm / Học / Đúc kết). | Could have |
 | FR-LOOP-18 | Luật nối cho hai loại liên kết `SPAWNED_FROM`, `LEARNED_FROM`. | Must have |
 | FR-LOOP-19 | Kho tri thức (A2), Nhật ký bài học + xuất Markdown (A3), nhãn liên kết (A4), Kanban giữ thứ tự (A7), thêm nhanh bằng câu thường (A8), hướng dẫn lần đầu (A6), thống kê Admin (A5). | Should have |
 
@@ -247,6 +250,40 @@
 | FR-EXT-02  | Hệ thống có báo cáo tuần (việc xong, đúng hạn, lượt ôn, phút tập trung, so với tuần trước).           | Should have |
 | FR-EXT-03  | Hệ thống tạo Không gian từ mẫu dựng sẵn (Học một kỹ năng mới, Đồ án / Dự án, Freelance).                                  | Could have  |
 | FR-EXT-04  | Hệ thống cho tải toàn bộ dữ liệu cá nhân dạng JSON (không gồm mật khẩu/token).                        | Should have |
+
+### 1.17 Collab — Làm nhóm và chia sẻ (spec/06 C1)
+
+| ID | Yêu cầu | Độ ưu tiên |
+| --- | --- | --- |
+| FR-COLLAB-01 | Chủ Không gian mời người khác qua email với vai trò Biên tập viên hoặc Người xem; lời mời hết hạn sau 7 ngày. | Must have |
+| FR-COLLAB-02 | Người được mời thấy lời mời ở trang Hôm nay hoặc qua liên kết trong email, và chấp nhận được. | Must have |
+| FR-COLLAB-03 | Quyền theo vai trò: Người xem chỉ xem; Biên tập viên sửa và tạo mục; chỉ chủ mục được lưu trữ, bỏ vào Thùng rác, đổi loại, xoá. | Must have |
+| FR-COLLAB-04 | Giao việc cho một thành viên; người được giao nhận thông báo và lọc được "được giao cho tôi". | Should have |
+| FR-COLLAB-05 | Bình luận trên mục của Không gian chung, nhắc tên bằng `@`; chỉ tác giả sửa hoặc xoá bình luận. | Should have |
+| FR-COLLAB-06 | Nhật ký hoạt động của Không gian chung, chỉ thành viên xem được. | Should have |
+| FR-COLLAB-07 | Thành viên rời nhóm, chủ mời thành viên ra; mất quyền ngay lập tức. | Must have |
+| FR-COLLAB-08 | Tạo liên kết chỉ xem công khai cho một Không gian; thu hồi được; bài học đúc kết không hiện trên trang chia sẻ. | Could have |
+
+### 1.18 Tool — Công cụ theo Không gian, Cần học, Mốc (spec/10, QD-30)
+
+| ID | Yêu cầu | Độ ưu tiên |
+| --- | --- | --- |
+| FR-TOOL-01 | Mỗi Không gian bật tắt công cụ: Bảng Kanban, Lịch, Ghi chú, Mốc, Cần học, Ôn tập, thanh tiến độ, nhắc đúc kết. Tắt chỉ ẩn, dữ liệu vẫn giữ. | Must have |
+| FR-TOOL-02 | Chọn công cụ ngay khi tạo Không gian; chọn mẫu thì công cụ được điền sẵn theo mẫu. | Should have |
+| FR-TOOL-03 | Từ một việc, thêm mục Cần học; có thể đặt việc chờ học xong mới làm; học xong thì việc được mở khoá và người dùng được hỏi đúc kết. | Should have |
+| FR-TOOL-04 | Đánh dấu một việc là Mốc, gắn việc khác vào Mốc, xem tiến độ Mốc theo số việc con đã xong. | Should have |
+| FR-TOOL-05 | Trang Không gian dạng thẻ có tìm kiếm và lọc; ghim tối đa 5 Không gian lên menu. | Could have |
+
+### 1.19 Assist — Tiện ích mở rộng
+
+| ID | Yêu cầu | Độ ưu tiên |
+| --- | --- | --- |
+| FR-ASSIST-01 | Đính kèm tệp cho mọi mục: tối đa 10 MB mỗi tệp, 20 tệp mỗi mục, 200 MB mỗi người. | Should have |
+| FR-ASSIST-02 | Thông báo đẩy trên trình duyệt (Web Push) khi người dùng cho phép. | Could have |
+| FR-ASSIST-03 | Nhập ghi chú từ tệp Markdown hoặc tệp `.zip` (ví dụ thư mục Obsidian). | Could have |
+| FR-ASSIST-04 | Trợ lý AI tuỳ chọn: nháp bài học, tạo thẻ ôn, tóm tắt tuần; người dùng duyệt trước khi lưu; giới hạn lượt mỗi ngày; tắt thì ẩn mọi nút AI. | Could have |
+| FR-ASSIST-05 | Gửi bản tin buổi sáng và nhắc đúc kết tuần qua email (người dùng tự bật). | Could have |
+| FR-ASSIST-06 | Tìm kiếm không phân biệt có dấu hay không dấu. | Should have (chưa làm) |
 
 ---
 
