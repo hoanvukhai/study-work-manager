@@ -187,11 +187,27 @@ doc06.append('Prisma không tự sinh `CHECK`, nên các ràng buộc này đư�
 doc06.append('')
 doc06.append('| Bảng | Tên ràng buộc | Điều kiện |')
 doc06.append('|---|---|---|')
+# Đọc các migration theo thứ tự, áp cả lệnh xoá (DROP CONSTRAINT, DROP TABLE) để chỉ liệt kê ràng buộc còn hiệu lực
+checks = {}  # (bảng, tên) -> điều kiện; dict giữ thứ tự thêm vào
+stmt_re = re.compile(
+    r'ALTER TABLE "(?P<at>\w+)" ADD CONSTRAINT "(?P<an>\w+)"\s+CHECK \((?P<cond>.*?)\);[ \t]*(?:\n|$)'
+    r'|ALTER TABLE "(?P<dt>\w+)" DROP CONSTRAINT (?:IF EXISTS )?"(?P<dn>\w+)"'
+    r'|DROP TABLE (?:IF EXISTS )?"(?P<tt>\w+)"',
+    re.S,
+)
 for path in sorted(glob.glob('backend/prisma/migrations/*/migration.sql')):
-    # Cho phép ràng buộc viết nhiều dòng; điều kiện kết thúc ở ");" cuối câu lệnh
-    for m in re.finditer(r'ALTER TABLE "(\w+)" ADD CONSTRAINT "(\w+)"\s+CHECK \((.*?)\);[ \t]*(?:\n|$)', read(path), re.S):
-        cond = re.sub(r'\s+', ' ', m.group(3)).strip()
-        doc06.append(f'| `{m.group(1)}` | `{m.group(2)}` | `{cond}` |')
+    for m in stmt_re.finditer(read(path)):
+        if m.group('at'):
+            key = (m.group('at'), m.group('an'))
+            checks.pop(key, None)  # thêm lại cùng tên thì đưa xuống cuối
+            checks[key] = re.sub(r'\s+', ' ', m.group('cond')).strip()
+        elif m.group('dt'):
+            checks.pop((m.group('dt'), m.group('dn')), None)
+        else:
+            for key in [k for k in checks if k[0] == m.group('tt')]:
+                del checks[key]
+for (table, name), cond in checks.items():
+    doc06.append(f'| `{table}` | `{name}` | `{cond}` |')
 
 doc06.append('')
 doc06.append('## 6. Lịch sử migration')

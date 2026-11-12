@@ -10,7 +10,7 @@
 ## 1. Tổng quan
 
 - Hệ quản trị: **PostgreSQL 16**, truy cập qua **Prisma ORM 5**; lược đồ thay đổi bằng **migration** có đánh số (`prisma/migrations/`), không dùng `db push`.
-- **21 bảng**, **11 kiểu liệt kê (enum)**. Quy ước: tên bảng/cột `snake_case`, khoá chính UUID, thời gian `TIMESTAMPTZ`.
+- **21 bảng**, **12 kiểu liệt kê (enum)**. Quy ước: tên bảng/cột `snake_case`, khoá chính UUID, thời gian `TIMESTAMPTZ`.
 - Nguyên tắc cốt lõi: **Object** là bảng dùng chung cho 4 loại nội dung (Task, Note, Event, Reference) — xem Decision Log trong doc 04. **Space** không sở hữu Object; quan hệ nhiều–nhiều qua `space_objects`.
 - Dữ liệu của mỗi người dùng luôn gắn với `user_id`; mọi truy vấn ở backend đều lọc theo người dùng hiện tại (kiểm thử bằng test cách ly dữ liệu, xem doc 10).
 
@@ -124,6 +124,7 @@ erDiagram
 | `reflect_pref` | ENUM `ReflectPref` |  | `AUTO` |  |
 | `board_rank` | DOUBLE PRECISION | ✓ | — |  |
 | `assignee_id` | UUID | ✓ | — | FK → `users.id` (đặt NULL) |
+| `kind` | ENUM `ObjectKind` | ✓ | — |  |
 | `metadata` | JSONB |  | `{}` |  |
 | `archived_at` | TIMESTAMPTZ | ✓ | — |  |
 | `deleted_at` | TIMESTAMPTZ | ✓ | — |  |
@@ -136,6 +137,7 @@ erDiagram
 - Chỉ mục: (user_id, start_at)
 - Chỉ mục: (user_id, status, board_rank)
 - Chỉ mục: (assignee_id)
+- Chỉ mục: (user_id, kind)
 
 ### 3.4. Bảng `space_objects`
 
@@ -438,7 +440,8 @@ Chỉ lưu BĂM của token (không lưu token gốc) → lộ CSDL cũng không
 | `Priority` | `LOW`, `MEDIUM`, `HIGH`, `URGENT` |
 | `ObjectLifecycle` | `ACTIVE`, `ARCHIVED`, `TRASH` |
 | `ReviewGrade` | `AGAIN`, `HARD`, `GOOD`, `EASY` |
-| `RelationType` | `RELATES_TO`, `DEPENDS_ON`, `REFERENCES`, `PARENT_OF`, `SPAWNED_FROM // from = Việc/Sự kiện mới; to = Ghi chú/Tài liệu nguồn ("được tạo từ")`, `LEARNED_FROM // from = Ghi chú chứa bài học; to = Việc/Sự kiện/Tài liệu ("rút ra từ")` |
+| `RelationType` | `RELATES_TO`, `DEPENDS_ON`, `REFERENCES`, `PARENT_OF`, `SPAWNED_FROM // from = Việc/Sự kiện mới; to = Ghi chú/Tài liệu nguồn ("được tạo từ")`, `LEARNED_FROM // from = Ghi chú chứa bài học; to = Việc/Sự kiện/Tài liệu ("rút ra từ")`, `LEARN_FOR // from = Việc cần học (kind LEARNING); to = Việc cần nó ("học để làm")` |
+| `ObjectKind` | `LEARNING`, `MILESTONE` |
 | `ReflectPref` | `AUTO`, `ALWAYS`, `NEVER` |
 | `ReflectionKind` | `APPEND_SOURCE`, `APPEND_OTHER`, `NEW_NOTE`, `SKIPPED` |
 | `ReflectionSource` | `PROMPT`, `QUEUE`, `MANUAL`, `REMINDER` |
@@ -472,6 +475,7 @@ Prisma không tự sinh `CHECK`, nên các ràng buộc này được viết tay
 | `objects` | `objects_assignee_task_only` | `"assignee_id" IS NULL OR "type" = 'TASK'` |
 | `comments` | `comments_content_len` | `char_length("content") BETWEEN 1 AND 5000` |
 | `space_invites` | `space_invites_role_not_owner` | `"role" <> 'OWNER'` |
+| `objects` | `objects_kind_type` | `"kind" IS NULL OR "type" = 'TASK'` |
 
 ## 6. Lịch sử migration
 

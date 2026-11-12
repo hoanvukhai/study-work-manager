@@ -4,6 +4,8 @@
 > Tài liệu sau: [11_Deployment.md](11_Deployment.md)
 >
 > Số liệu và danh sách bên dưới được sinh từ **kết quả chạy thật** của bộ test (không viết tay).
+>
+> ⚠ **Số liệu hiện tại là của lần chạy 31/10/2026**, trước QD-30. Chạy lại test rồi chạy `python tools/gen_docs.py` để cập nhật (cách chạy ở mục 2).
 
 ---
 

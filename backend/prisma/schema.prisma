@@ -203,8 +203,6 @@ model Object {
   @@map("objects")
 }
 
-/// Môn học: thuộc đúng một Không gian (spec/10 QD-26). Mọi thông tin ngoài tên đều không bắt buộc.
-/// Thành phần điểm của môn (chuyên cần, giữa kỳ, cuối kỳ...). Điểm tổng kết không lưu, luôn tính ra.
 model SpaceObject {
   id       String   @id @default(uuid()) @db.Uuid
   spaceId  String   @map("space_id") @db.Uuid
