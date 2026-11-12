@@ -80,10 +80,45 @@ Tệp `.env` không bao giờ được đưa lên Git (đã nằm trong `.gitign
 - **Email:** cần cấu hình SMTP thật thì tính năng quên mật khẩu mới gửi được thư.
 - Bộ quét thông báo và sinh việc lặp chạy **trong tiến trình backend** (cron) — chỉ chạy **một bản sao** backend, nếu chạy nhiều bản sao thì cần tách tác vụ nền riêng.
 
-## 6. Hạn chế đã biết
+## 6. Trước khi đưa lên mạng
 
-- Token lưu ở `localStorage` (đơn giản, phù hợp quy mô đồ án); hướng phát triển: cookie `HttpOnly` + refresh token.
-- Chưa có tệp đính kèm, đồng bộ hai chiều với dịch vụ ngoài, thông báo đẩy.
+- [ ] `JWT_SECRET` là chuỗi ngẫu nhiên mới (ví dụ `openssl rand -hex 32`), không dùng lại giá trị trong file mẫu; `POSTGRES_PASSWORD` mạnh.
+- [ ] Không chạy `prisma db seed` trên máy chủ thật: seed tạo `admin@example.com` với mật khẩu nằm sẵn trong repo. Tạo admin theo mục 3.
+- [ ] Có HTTPS (reverse proxy như Caddy hoặc Nginx, hoặc nền tảng đám mây). Đặt `CORS_ORIGIN`, `APP_URL`, `NEXT_PUBLIC_API_URL` đúng tên miền.
+- [ ] Cấu hình SMTP nếu cần quên mật khẩu và lời mời qua email. Gmail cần bật xác minh 2 bước và dùng mật khẩu ứng dụng.
+- [ ] Tạo khoá VAPID nếu cần thông báo đẩy (chỉ chạy trên HTTPS hoặc localhost).
+- [ ] Bật AI thì đặt `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`. Gói miễn phí của Gemini dùng nội dung gửi lên để cải thiện sản phẩm, nên chỉ demo bằng dữ liệu mẫu.
+- [ ] Swagger `/api/docs` luôn bật: chặn đường dẫn này ở reverse proxy nếu không muốn công khai danh sách API.
+- [ ] Chỉ chạy **một** bản backend (cron chạy trong tiến trình).
+- [ ] Đặt lịch sao lưu (mục 7).
+
+## 7. Sao lưu và khôi phục
+
+Cần sao lưu hai thứ: CSDL và thư mục tệp đính kèm (volume `uploads`).
+
+```bash
+# Sao lưu CSDL (định dạng nén của pg_dump)
+docker compose -f docker-compose.prod.yml exec -T db pg_dump -U postgres -d study_work_db -Fc > backup_$(date +%F).dump
+
+# Sao lưu tệp đính kèm
+docker compose -f docker-compose.prod.yml exec -T backend tar czf - -C /app/uploads . > uploads_$(date +%F).tgz
+
+# Khôi phục CSDL (ghi đè dữ liệu hiện có)
+docker compose -f docker-compose.prod.yml exec -T db pg_restore -U postgres -d study_work_db --clean --if-exists < backup_2026-11-12.dump
+
+# Khôi phục tệp đính kèm
+docker compose -f docker-compose.prod.yml exec -T backend tar xzf - -C /app/uploads < uploads_2026-11-12.tgz
+```
+
+Chạy hai lệnh sao lưu hằng ngày bằng cron của máy chủ và giữ bản sao ở nơi khác máy chủ. Trước khi chạy migration mới trên dữ liệu thật, luôn sao lưu CSDL trước.
+
+## 8. Hạn chế đã biết
+
+- Token lưu ở `localStorage`, sống 7 ngày, không có refresh token. Hướng phát triển: cookie `HttpOnly` kèm refresh token.
+- Chưa xác thực email khi đăng ký; đổi mật khẩu không huỷ các phiên đăng nhập cũ; chưa có chức năng xoá tài khoản.
+- Tệp đính kèm lưu trên đĩa của máy chủ: chạy trên dịch vụ có đĩa tạm thì tệp mất khi khởi động lại.
+- Bộ quét thông báo và sinh việc lặp chạy trong tiến trình backend, nên chưa chạy được nhiều bản backend.
+- Chưa có CI tự chạy test khi push.
 
 ---
 

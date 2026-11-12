@@ -176,7 +176,7 @@ Dùng `demo@example.com`. ⬜ = chưa ai xem bằng mắt (máy đã kiểm bằ
 3. **Hành** — Kéo việc sang Xong → toast *"Rút kinh nghiệm luôn?"* → **Đúc kết**.
 4. **② Đúc kết** — Viết 1 bài học + 1 dòng `Hỏi :: Đáp` → lưu → toast *+1 thẻ ôn*.
 5. Mở lại ghi chú: *Bài học thực hành* lớn thêm, *Đã áp dụng 3/3*.
-6. **③ Ghi nhớ** — Trang *Học tập*: thẻ mới nằm trong lượt ôn.
+6. **③ Ghi nhớ** — Trang *Ôn tập*: thẻ mới nằm trong lượt ôn.
 7. **④ Gợi nhớ** — Mở một việc sắp hạn: thẻ *Ôn nhanh*.
 8. **Bản đồ** — bật *Chỉ vòng Tri–Hành*: thấy vòng tím → xanh lá.
 9. **Báo cáo tuần** — tỉ lệ đúc kết, ghi chú "lớn lên" nhiều nhất.

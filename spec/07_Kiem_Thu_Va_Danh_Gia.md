@@ -145,7 +145,7 @@ Tệp mới trong `backend/test/`. Dùng các hàm trợ giúp sẵn có để t
 3. **(Hành)** Kéo việc sang Xong → toast "Rút kinh nghiệm luôn?" → `Đúc kết`.
 4. **(② Đúc kết)** Viết: *"Phải chờ CSDL sẵn sàng rồi mới chạy migrate."* và *"Vì sao backend lỗi khi compose up? :: CSDL chưa sẵn sàng; dùng healthcheck + depends_on."* → lưu vào ghi chú gốc → toast `+1 thẻ ôn`.
 5. Mở lại ghi chú: mục "Bài học thực hành" lớn thêm; "Đã áp dụng 3/3".
-6. **(③ Ghi nhớ)** Trang Học tập: thẻ mới có trong lượt ôn.
+6. **(③ Ghi nhớ)** Trang Ôn tập: thẻ mới có trong lượt ôn.
 7. **(④ Gợi nhớ đúng lúc)** Mở một việc sắp hạn: thẻ "Ôn nhanh 3 thẻ trước khi làm".
 8. **Bản đồ** → bật "Chỉ vòng Tri–Hành": thấy rõ các vòng tím → xanh lá.
 9. **Báo cáo tuần:** tỉ lệ đúc kết, số bài học, ghi chú "lớn lên" nhiều nhất.
@@ -170,7 +170,7 @@ Tệp mới trong `backend/test/`. Dùng các hàm trợ giúp sẵn có để t
 | T1 | Tạo Không gian từ mẫu "Học một kỹ năng mới" cho một kỹ năng bạn thích |
 | T2 | Viết vào ghi chú "Lộ trình" một dòng mới rồi tạo việc từ dòng đó |
 | T3 | Đánh dấu Xong một việc và ghi một bài học (có một dòng `Hỏi :: Đáp`) vào ghi chú gốc |
-| T4 | Ôn thẻ vừa tạo ở trang Học tập |
+| T4 | Ôn thẻ vừa tạo ở trang Ôn tập |
 | T5 | Mở bản đồ tri thức, chỉ xem vòng Tri–Hành |
 | T6 | Xem báo cáo tuần và cho biết tỉ lệ đúc kết của mình |
 

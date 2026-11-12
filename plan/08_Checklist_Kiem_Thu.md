@@ -30,7 +30,7 @@
 
 > *Kiểm tra trải nghiệm người dùng thực tế từ lúc đăng ký tài khoản mới tinh.*
 
-### Câu chuyện 1 · Lan (Sinh viên năm 2 — Khởi dựng học kỳ từ con số 0)
+### Câu chuyện 1 · Lan (Tự học Docker — dựng Không gian từ con số 0, bật dần công cụ)
 - [x] **S1.01** | Đăng ký tài khoản mới bằng email riêng (ví dụ `lan@test.local`). Vào được app, ô chọn ở menu là **Tất cả**. | *Ghi chú:* Tạo nhanh; phần bảo mật chuyên sâu ghi nhận vào `TODO-01` để xử lý riêng sau. Phát hiện lỗi dính khung thông báo ở trang Hôm nay (`BUG-01`, `DEL-01`).
 - [x] **S1.02** | Menu bên trái chỉ có phần chung (**Công việc**), hoàn toàn **KHÔNG** có nhóm **Học tập**. | *Ghi chú:* Đạt; nhưng khi mới tạo Không gian trống dễ gây hiểu nhầm vì chưa có chỗ tick bật chức năng ngay (`BUG-03`). Đề xuất bỏ bớt dropdown thừa ở menu (`MOD-03`, `DEL-02`).
 - [x] **S1.03** | Bấm ô chọn ➔ **＋ Tạo Không gian** ➔ Đặt tên «Đại học» (để trống, không dùng mẫu). | *Ghi chú:* Đạt; thẻ Không gian đang bị kéo dài ngang 100% (`BUG-02`). Cần thiết kế lại thành khối thẻ trực quan & thanh điều hướng kết hợp Firebase + Figma + Canva (`MOD-01`, `MOD-02`, `ADD-02`).
@@ -87,11 +87,11 @@
 ---
 
 ### Câu chuyện 4 · Bình (Người dùng nâng cao — Đa Không gian, Tìm kiếm, Dark Mode, Báo cáo)
-- [ ] **S4.01** | Tạo 2 Không gian: «Học kỳ 1» (mẫu Học tập) và «Đồ án tốt nghiệp» (mẫu Đồ án). | *Ghi chú:*
-- [ ] **S4.02** | Ở phạm vi **Tất cả**, menu hiển thị đầy đủ cả nhóm Công việc lẫn Học tập. | *Ghi chú:*
-- [ ] **S4.03** | Mở trang **Không gian**: Liệt kê 2 thẻ Không gian kèm danh sách chức năng đang bật của từng bên. | *Ghi chú:*
+- [ ] **S4.01** | Tạo 2 Không gian: «Học Docker» (mẫu Học một kỹ năng mới) và «Đồ án tốt nghiệp» (mẫu Đồ án / Dự án). | *Ghi chú:*
+- [ ] **S4.02** | Ở phạm vi **Tất cả**, menu là một danh sách phẳng, có đủ Mốc, Cần học, Ôn tập của cả hai Không gian. | *Ghi chú:*
+- [ ] **S4.03** | Mở trang **Không gian**: Liệt kê 2 thẻ Không gian kèm các công cụ đang bật của từng bên. | *Ghi chú:*
 - [ ] **S4.04** | Đang ở trang **Việc**, đổi Không gian trong ô chọn: Trang giữ nguyên, dữ liệu lọc theo Không gian mượt mà. | *Ghi chú:*
-- [ ] **S4.05** | Mục *Mốc* chỉ xuất hiện khi chọn «Đồ án», tự ẩn khi chọn «Học kỳ 1». | *Ghi chú:*
+- [ ] **S4.05** | Mục *Mốc* chỉ xuất hiện khi chọn «Đồ án tốt nghiệp», tự ẩn khi chọn «Học Docker». | *Ghi chú:*
 - [ ] **S4.06** | Bấm `Ctrl + K` ➔ Gõ tìm kiếm từ khoá ➔ Bấm vào kết quả: Khung chi tiết mở ngay lập tức. | *Ghi chú:*
 - [ ] **S4.07** | Mở «Cần học» và «Ôn tập» khi còn trống: trang tải được, không lỗi. | *Ghi chú:*
 - [ ] **S4.08** | Bấm nút chuyển giao diện sang **Dark mode**: Tải lại trang (F5) vẫn ghi nhớ giao diện tối; độ tương phản chữ rõ ràng. | *Ghi chú:*
