@@ -76,10 +76,10 @@ Thẻ trên trang Hôm nay xếp tối đa 5 việc nên làm, **kèm lý do** (
 Trong khung chi tiết của một việc, mục **Liên kết** cho nối *"phải làm trước"* (hệ thống **không cho nối vòng tròn**) và *việc con* (tiến độ việc cha tự tính). Dời hạn một việc làm các việc đang chờ nó bị trễ thì có cảnh báo.
 
 ### 4.5 Không gian, phạm vi và chức năng
-- **Chọn phạm vi:** bấm ô ở đầu thanh bên, chọn một Không gian; trang đang xem **giữ nguyên**, chỉ dữ liệu đổi theo. Nút ⋯ cạnh ô chọn mở chia sẻ, mục tiêu, hoạt động, ghim, lưu trữ, xoá. Muốn về *Tất cả* thì chọn *Tất cả* trong ô. Báo cáo tuần và Tìm kiếm luôn tính trên toàn bộ.
+- **Chọn phạm vi:** bấm ô ở đầu thanh bên, chọn một Không gian; trang đang xem **giữ nguyên**, chỉ dữ liệu đổi theo. Nút ⋯ cạnh ô chọn mở chia sẻ, mục tiêu, hoạt động, ghim, lưu trữ, xoá. Muốn về *Tất cả* thì chọn *Tất cả* trong ô. *Đúc kết → Tuần này* và Tìm kiếm luôn tính trên toàn bộ.
 - **Tạo Không gian:** *＋ Tạo Không gian* trong ô chọn hoặc ở trang **Không gian**. Chọn mẫu (Đồ án / Dự án, Freelance, Học một kỹ năng mới) hoặc để trống, rồi bật tắt các **công cụ** ngay lúc tạo.
 - **Thêm / bỏ chức năng:** vào **Chức năng** (thanh bên) trong một Không gian, bật hoặc tắt từng mục (Bảng Kanban, Lịch, Ghi chú, Mốc, Cần học, Ôn tập, thanh tiến độ, nhắc đúc kết). **Tắt chỉ ẩn đi, dữ liệu vẫn giữ.**
-- **Chia sẻ** một Không gian là cho xem và sửa toàn bộ Không gian đó (kể cả điểm và lịch học). Muốn tách riêng thì tạo Không gian khác.
+- **Chia sẻ** một Không gian là cho người được mời vào toàn bộ Không gian đó (việc, ghi chú, sự kiện, Mốc, Cần học), xem hay sửa tuỳ vai trò (mục 9c). Muốn tách riêng thì tạo Không gian khác.
 
 ---
 
@@ -170,19 +170,19 @@ Không gian của bạn vẫn **riêng tư** cho tới khi bạn mời ai đó.
 | **Mời bạn cùng nhóm** | Trang Không gian → **⋯ → Chia sẻ & thành viên** → nhập email, chọn vai trò → **Mời**. Hệ thống gửi email (hoặc hiện liên kết để bạn gửi) có hiệu lực 7 ngày |
 | **Nhận lời mời** | Đăng nhập bằng **đúng email được mời** → thẻ *Lời mời cùng làm* ở **Hôm nay** → **Chấp nhận** (hoặc mở liên kết trong email) |
 | **Vai trò** | *Chủ*: mọi quyền. *Biên tập viên*: xem, thêm mục, sửa mọi mục trong Không gian, giao việc, bình luận. *Chỉ xem*: xem và bình luận |
-| **Giao việc** | Mở một việc trong Không gian chung → **Người được giao**. Người đó nhận thông báo và thấy thẻ *Việc được giao cho tôi* ở Tổng quan |
+| **Giao việc** | Mở một việc trong Không gian chung → **Người được giao**. Người đó nhận thông báo, thấy thẻ *Việc được giao cho tôi* ở **Hôm nay** và lọc được ở **Việc → Được giao cho tôi** |
 | **Bình luận** | Khung chi tiết → *Bình luận*. Gõ `@Tên` để nhắc một thành viên. Chỉ tác giả sửa/xoá bình luận của mình |
-| **Xem ai làm gì** | **⋯ → Hoạt động gần đây** |
-| **Rời nhóm / mời ra** | Thành viên: **Chia sẻ · thành viên → Rời nhóm**. Chủ: nút **Mời ra** cạnh tên. Mất quyền ngay lập tức |
+| **Xem ai làm gì** | **⋯ → Hoạt động**, hoặc thẻ *Hoạt động gần đây* ở Tổng quan Không gian |
+| **Rời nhóm / mời ra** | Thành viên: **⋯ → Thành viên → Rời nhóm**. Chủ: nút **Mời ra** cạnh tên. Mất quyền ngay lập tức |
 
 **Cái gì là chung, cái gì vẫn riêng?**
 - Chung: các mục nằm trong Không gian chung (cả nhóm thấy, người có quyền sửa được), bình luận, nhật ký hoạt động.
-- Vẫn riêng: "Hôm nay làm gì?", báo cáo tuần, thẻ ôn và lượt ôn, thông báo, nhật ký đúc kết. Việc người khác bấm *Xong* **không** hiện khung đúc kết cho họ — chỉ chủ việc được hỏi.
+- Vẫn riêng: "Hôm nay làm gì?", *Đúc kết → Tuần này*, thẻ ôn và lượt ôn, thông báo, nhật ký đúc kết. Việc người khác bấm *Xong* **không** hiện khung đúc kết cho họ — chỉ chủ việc được hỏi.
 - Mục của bạn nằm thêm trong Không gian riêng khác: nhóm chỉ thấy phần nằm trong Không gian chung.
 - **Lưu ý:** bài học bạn ghi vào *ghi chú đang chia sẻ* thì cả nhóm đọc được.
 - Chỉ chủ mục được lưu trữ, bỏ vào Thùng rác, đổi loại hoặc xoá mục. Mục vào Thùng rác thì nhóm không còn thấy.
 - Người chỉ xem vẫn mở được khung chi tiết nhưng bị từ chối khi lưu (có biểu ngữ báo).
-- Các màn hình chung (Kanban, Lịch, Hôm nay) chỉ hiện việc của bạn và việc được giao cho bạn. Muốn xem mục của cả nhóm hãy vào trang Không gian.
+- Ở phạm vi *Tất cả*, các trang Việc, Kanban, Lịch và Hôm nay chỉ hiện mục của bạn (việc người khác giao cho bạn nằm ở thẻ *Việc được giao cho tôi* và bộ lọc *Được giao cho tôi*). Muốn xem mục của cả nhóm, chọn Không gian chung ở ô đầu thanh bên: Việc, Kanban, Lịch hiện mọi mục trong Không gian đó, còn trang chủ thành Tổng quan Không gian.
 
 ## 10. Phím tắt
 | Phím | Việc |

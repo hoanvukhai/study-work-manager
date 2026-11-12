@@ -34,7 +34,7 @@ spec/  >  mã nguồn hiện có  >  docs/ (01–13)  >  report/
 | [07_Kiem_Thu_Va_Danh_Gia.md](07_Kiem_Thu_Va_Danh_Gia.md) | Unit/e2e test, checklist thủ công, kịch bản demo, khảo sát người dùng (SUS) | Test và chuẩn bị bảo vệ |
 | [08_Lo_Trinh_Va_Tai_Lieu.md](08_Lo_Trinh_Va_Tai_Lieu.md) | Lịch theo đợt, điều kiện "xong", sửa docs/báo cáo, rủi ro | Lên kế hoạch |
 | [09_Giao_Dien_The_He_Moi.md](09_Giao_Dien_The_He_Moi.md) | Giao diện mới (5 mục, ＋ Thêm, trang ghi chú, tự lưu) — **thay spec/05 phần điều hướng**; §2–3 bị 10 thay | Code frontend |
-| [10_Khong_Gian_Hai_Module.md](10_Khong_Gian_Hai_Module.md) | Tổ chức lại kiểu Firebase: Không gian ở ngoài, hai module Công việc và Học tập, bật tắt chức năng, môn học, thời khoá biểu, điểm, cần học | Code đợt tiếp theo |
+| [10_Khong_Gian_Hai_Module.md](10_Khong_Gian_Hai_Module.md) | Tổ chức lại kiểu Firebase: Không gian ở ngoài, hai module Công việc và Học tập, bật tắt chức năng, môn học, thời khoá biểu, điểm, cần học — **phần môn học, thời khoá biểu, điểm đã gỡ theo QD-30 (08/11)** | Đã hiện thực, một phần hết hiệu lực |
 
 ## 3. Quy ước mã
 

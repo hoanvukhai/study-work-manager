@@ -153,7 +153,7 @@ Dùng `demo@example.com`. ⬜ = chưa ai xem bằng mắt (máy đã kiểm bằ
 | M-102 | Nhấn Ctrl+K trên máy tính | Mở đúng **một** hộp tìm kiếm; chuông mở danh sách không tràn khỏi màn hình | ⬜ |
 | M-103 | Tài khoản thường và tài khoản quản trị | Chỉ quản trị viên thấy mục **Quản trị** | ⬜ |
 | M-104 | Màn hình 1366×768 | Thanh bên không hiện thanh cuộn dọc, đủ chữ *Hôm nay* / *Tổng quan* | ⬜ |
-| M-105 | Gõ địa chỉ cũ `/courses`, `/timetable`, `/grades`, `/study` | Tự chuyển về Tổng quan, Lịch, Tổng quan, Ôn tập | ⬜ |
+| M-105 | Gõ địa chỉ cũ `/courses`, `/timetable`, `/grades`, `/study` | Tự chuyển về Hôm nay, Lịch, Hôm nay, Ôn tập (địa chỉ có `?space=` thì giữ phạm vi Không gian đó) | ⬜ |
 
 ### 3.3 Kiểm tra chung (cả bản cũ lẫn mới)
 
