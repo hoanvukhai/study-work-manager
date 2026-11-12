@@ -199,3 +199,4 @@
 - Sửa nốt phần QD-30 còn sót: công tắc «Nhắc từng buổi học» gửi trường đã xoá nên API từ chối; chữ còn nhắc môn học, buổi học, lịch thi; menu thả xuống của chuông bị vùng cuộn Sidebar cắt mất.
 - Tài liệu: sinh lại docs/06, 07 (bộ sinh bỏ ràng buộc đã xoá); viết lại docs/08, 12; cập nhật docs/01, 02, 03, 04, 05, 09, 11, 14, README.
 - Phát hiện khi đọc code: thành viên Không gian chung không xem được tệp đính kèm, liên kết, thẻ ôn, vòng Tri–Hành của mục do người khác tạo (các service chỉ lọc theo chủ mục); spec/06 VR6 về liên kết chưa làm. File xuất dữ liệu chưa có tệp đính kèm và bình luận.
+- Sơ đồ sinh từ mã nguồn bằng `tools/gen_diagrams.py` (Graphviz): ERD tổng quan 21 bảng và 4 ERD chi tiết, kiến trúc triển khai, vòng Tri–Hành (thay bản draw.io cũ 8 bảng). Dàn ý 5 chương báo cáo viết lại theo bản hiện tại, Chương 2 thêm cơ sở lý thuyết, bổ sung tài liệu tham khảo. Sửa docs/14 phần làm nhóm (thẻ «Việc được giao cho tôi» ở Hôm nay, phạm vi Không gian chung).
