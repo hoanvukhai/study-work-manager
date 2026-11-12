@@ -192,3 +192,10 @@
 - B1 backend + migration `remove_school_cluster`; B2 frontend (chuyển hướng 4 đường dẫn cũ); B3 sửa lỗi giao diện nhỏ (Hôm nay, thẻ Không gian, chọn công cụ khi tạo Không gian); B4 một Sidebar duy nhất (bỏ ScopeBar, Rail; thêm Đã ghim); B5 trang Không gian dạng thẻ; B6 sửa Playwright; B7 tài liệu.
 - Lưu ý: bản thi công đã quên `share.service.ts` (còn dùng `NOT_CLASS`), phát hiện nhờ `tsc` và đã sửa. Đồng hồ Pomodoro không còn ở thanh phải, chỉ còn trong trang Ôn tập.
 - Chưa chạy được ở máy ảo: `prisma migrate`, e2e backend, Playwright, `npm run build`. Cần chạy trên máy của em.
+
+## 12/11/2026 — Phân tích việc còn lại, sửa tài liệu
+
+- Phân tích toàn bộ code và tài liệu, ghi thành tài liệu «Tri Hành: việc còn thiếu, chỗ cần sửa và hướng phát triển» (claude.ai). Việc nên làm trước: xác thực email, huỷ phiên cũ khi đổi mật khẩu, xoá tài khoản, tìm không dấu, đo hiệu năng, khảo sát SUS, viết báo cáo.
+- Sửa nốt phần QD-30 còn sót: công tắc «Nhắc từng buổi học» gửi trường đã xoá nên API từ chối; chữ còn nhắc môn học, buổi học, lịch thi; menu thả xuống của chuông bị vùng cuộn Sidebar cắt mất.
+- Tài liệu: sinh lại docs/06, 07 (bộ sinh bỏ ràng buộc đã xoá); viết lại docs/08, 12; cập nhật docs/01, 02, 03, 04, 05, 09, 11, 14, README.
+- Phát hiện khi đọc code: thành viên Không gian chung không xem được tệp đính kèm, liên kết, thẻ ôn, vòng Tri–Hành của mục do người khác tạo (các service chỉ lọc theo chủ mục); spec/06 VR6 về liên kết chưa làm. File xuất dữ liệu chưa có tệp đính kèm và bình luận.

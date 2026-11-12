@@ -475,6 +475,7 @@ Những chỗ dưới đây plan 09 ghi chưa đúng với code. Không chép c�
 
 ### Bổ sung sau khi thi công
 
+- 12/11: commit «B2/B4 bổ sung» gỡ công tắc `enableClass` còn sót ở `NotificationSettingsCard.tsx` (API đã bỏ trường này), sửa chữ còn nhắc môn học, buổi học, lịch thi, và đưa phần đầu Sidebar ra ngoài vùng cuộn để khung thông báo không bị cắt.
 - `backend/src/share/share.service.ts` cũng dùng `NOT_CLASS`; đã gỡ ở B1 (bản đồ B1 không ghi file này).
 - Rail bị xoá nên đồng hồ Pomodoro chỉ còn ở trang Ôn tập.
 

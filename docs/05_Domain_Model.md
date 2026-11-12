@@ -26,20 +26,25 @@ Mọi nội dung là một Object thuộc một trong 4 loại:
 | `REFERENCE` | Tài liệu tham khảo | URL |
 
 Thuộc tính chung: tiêu đề, mô tả, **vòng đời** (`ACTIVE`, `ARCHIVED`, `TRASH`).
+
+Việc có thêm **phân loại** (`kind`) tuỳ chọn: `LEARNING` (mục Cần học) hoặc `MILESTONE` (Mốc), và **người được giao** (`assignee`) khi nằm trong Không gian chung. Ràng buộc `objects_kind_type` ở CSDL bảo đảm chỉ Việc mới có phân loại.
 Một loại có thể **chuyển** sang loại khác bằng thao tác riêng (ví dụ Note → Task); các trường không còn ý nghĩa bị bỏ.
 
 ### SpaceObject (Vị trí gán)
-Một Object có thể nằm ở **nhiều** Space cùng lúc (không nhân bản dữ liệu), hoặc không ở Space nào (Hộp nhận). Mỗi vị trí có thứ tự (`position`) và cờ **ghim** riêng cho từng Space.
+Một Object có thể nằm ở **nhiều** Space cùng lúc (không nhân bản dữ liệu), hoặc không ở Space nào (hiện ở bộ lọc «Chưa xếp» của trang Việc). Mỗi vị trí có thứ tự (`position`) và cờ **ghim** riêng cho từng Space.
 
 ### ObjectRelation (Liên kết)
-Liên kết **có hướng** giữa hai Object của cùng một người dùng, hiển thị được cả hai chiều (backlink):
+Liên kết **có hướng** giữa hai Object, hiển thị được cả hai chiều (backlink):
 
 | Loại | Ý nghĩa | Hệ thống làm gì với nó |
 |---|---|---|
 | `RELATES_TO` | Liên quan | Hiển thị, vẽ trên bản đồ tri thức |
 | `REFERENCES` | Tham khảo | Hiển thị; ôn tập ưu tiên Note được tham khảo bởi việc sắp đến hạn |
 | `DEPENDS_ON` | A phụ thuộc B (B phải xong trước) | Khoá 🔒 việc bị chặn, cấm vòng, gợi ý kế hoạch, báo "được mở khoá" |
-| `PARENT_OF` | Việc cha – việc con | Tiến độ việc cha, một việc chỉ một cha |
+| `PARENT_OF` | Việc cha – việc con (dùng cho Mốc) | Tiến độ việc cha hoặc Mốc, một việc chỉ một cha |
+| `SPAWNED_FROM` | Việc/Sự kiện được tạo từ Ghi chú/Tài liệu | Ghi chú hiện tiến độ áp dụng; việc xong thì gợi ý ghi bài học vào đúng ghi chú gốc |
+| `LEARNED_FROM` | Ghi chú chứa bài học rút ra từ một Việc/Sự kiện/Tài liệu | Nhật ký bài học, chỉ số vòng Tri–Hành, bản đồ |
+| `LEARN_FOR` | Mục Cần học phục vụ một Việc | Việc có thể chờ tới khi học xong; học xong thì việc được mở khoá |
 
 Liên kết có cờ **auto** nếu do hệ thống sinh từ `[[Tiêu đề]]` trong nội dung (tự xoá khi không còn được nhắc).
 
@@ -55,11 +60,28 @@ Thông báo do hệ thống sinh (sắp hạn, quá hạn, sự kiện, bản ti
 ### PasswordReset và AdminAuditLog
 Token đặt lại mật khẩu (chỉ lưu băm, hết hạn, dùng một lần) và nhật ký hành động quản trị (không chứa nội dung cá nhân).
 
+### Reflection (Đúc kết)
+Một lần đúc kết của người dùng cho một Việc, Sự kiện hoặc Tài liệu: ghi bài học vào ghi chú gốc, vào ghi chú khác, vào ghi chú mới, hoặc bỏ qua. Lưu nguồn (hỏi tự động, hàng chờ, tự làm, nhắc) để tính chỉ số vòng Tri–Hành. Nội dung bài học nằm trong ghi chú; bản ghi này là nhật ký.
+
+### SpaceMember, SpaceInvite (Làm nhóm)
+Thành viên của một Không gian chung với vai trò `OWNER`, `EDITOR` hoặc `VIEWER`. Lời mời gửi theo email, chỉ lưu băm của token, hết hạn sau 7 ngày, chỉ đúng email được mời mới chấp nhận được. Mục vẫn thuộc người tạo ra nó.
+
+### Comment, Activity
+Bình luận trên một mục của Không gian chung (có nhắc tên), và nhật ký hoạt động của Không gian chung (ai làm gì, lúc nào).
+
+### SpaceShareLink
+Liên kết chỉ xem công khai của một Không gian: chỉ lưu băm token, thu hồi được.
+
+### Attachment, PushSubscription, AiUsage
+Tệp đính kèm của một mục (tên, loại, dung lượng, chỗ lưu); đăng ký nhận thông báo đẩy của từng trình duyệt; số lượt dùng AI mỗi ngày của từng người (để giới hạn).
+
 ---
 
 ## 2. Quan hệ giữa các thực thể
 
-- `User 1—n Space`, `User 1—n Object`: mọi dữ liệu thuộc đúng một người dùng.
+- `User 1—n Space`, `User 1—n Object`: mọi dữ liệu thuộc đúng một người tạo; người khác chỉ thấy khi là thành viên của Không gian chung chứa nó.
+- `Space n—m User` qua `SpaceMember` (vai trò); `Space 1—n SpaceInvite`, `Space 1—n SpaceShareLink`, `Space 1—n Activity`.
+- `Object 1—n Comment`, `Object 1—n Attachment`, `Object 1—n Reflection` (ghi chú nhận bài học là một Object khác).
 - `Space n—m Object` qua `SpaceObject` (vị trí, ghim).
 - `Object n—m Object` qua `ObjectRelation` (có hướng, có loại).
 - `Note 1—n Flashcard` → `Flashcard 1—n FlashcardReview`.
