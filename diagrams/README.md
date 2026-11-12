@@ -40,7 +40,30 @@ Tất cả file ảnh PNG xuất từ sơ đồ để nhúng vào tài liệu đ
 ### 4. Sơ đồ Cơ sở dữ liệu (Tài liệu 06)
 | File .drawio | File ảnh xuất (exports/) | Mô tả nội dung |
 | --- | --- | --- |
-| `06_ERD (1).drawio` | `06_ERD.png` | Sơ đồ Thực thể Liên kết (ERD Logic) chuẩn hóa 8 bảng |
+| `06_ERD (1).drawio` | `06_ERD.png` | Sơ đồ Thực thể Liên kết (ERD Logic) chuẩn hóa 8 bảng — **bản cũ**, xem mục 5 |
+
+### 5. Sơ đồ sinh tự động từ mã nguồn (cập nhật 12/11/2026)
+
+Các sơ đồ draw.io ở trên vẽ từ tháng 9–10/2026, trước khi có vòng Tri–Hành, làm nhóm và QD-30, nên **đã cũ** (ERD còn 8 bảng và Tag). Bộ hình dưới đây sinh bằng Graphviz, đúng với mã nguồn hiện tại; dùng bộ này cho báo cáo.
+
+```bash
+# từ gốc repo, cần Graphviz (lệnh dot): https://graphviz.org/download/
+python tools/gen_diagrams.py
+```
+
+| File ảnh (exports/, có `.svg` và `.png`) | Nội dung | Nguồn |
+| --- | --- | --- |
+| `06_ERD_Tong_Quan` | ERD mức logic: 21 bảng, 36 khoá ngoại, ký hiệu chân quạ | `backend/prisma/schema.prisma` |
+| `06_ERD_1_Tai_Khoan` | ERD chi tiết: users, đặt lại mật khẩu, cài đặt thông báo, thông báo đẩy, lượt AI, nhật ký quản trị | như trên |
+| `06_ERD_2_Khong_Gian` | ERD chi tiết: Không gian, mục trong Không gian, thành viên, lời mời, liên kết chỉ xem, hoạt động | như trên |
+| `06_ERD_3_Muc` | ERD chi tiết: objects, liên kết, tệp đính kèm, bình luận, thông báo | như trên |
+| `06_ERD_4_Vong_Tri_Hanh` | ERD chi tiết: bài học đúc kết, thẻ ôn, lượt ôn, phiên tập trung | như trên |
+| `00_Vong_Tri_Hanh` | Vòng Tri–Hành: Tri → Hành → Đúc kết → Tri, thẻ ôn, Cần học | mô tả trong `tools/gen_diagrams.py` (theo spec/03) |
+| `04_Kien_Truc_Trien_Khai` | Kiến trúc triển khai: trình duyệt, frontend, backend, PostgreSQL, dịch vụ ngoài tuỳ chọn | mô tả trong `tools/gen_diagrams.py` (theo `docker-compose.prod.yml`) |
+
+Mã `.dot` của từng hình nằm ở `diagrams/generated/`. Đổi schema thì chạy lại lệnh trên; hai hình cuối phải sửa tay trong script nếu kiến trúc hay vòng lặp thay đổi.
+
+Sơ đồ Use Case và Activity chưa có bản mới: danh sách UC hiện tại (UC-01 → UC-40) nằm ở [docs/03](../docs/03_Functional_Analysis.md); nếu cần hình cho báo cáo thì vẽ thêm vào bản draw.io tổng quan các nhóm Vòng Tri–Hành, Ôn tập, Làm nhóm, Trợ lý AI.
 
 ---
 

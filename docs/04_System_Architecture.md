@@ -21,8 +21,11 @@ Export: ../diagrams/exports/04_Context_Diagram.png
   - Gửi yêu cầu: Đăng ký/đăng nhập, thao tác dữ liệu (Task, Note, Event, Reference), cấu hình Space, thiết lập liên kết (Relation).
   - Nhận phản hồi: Giao diện trực quan hóa, danh sách công việc, thông báo nhắc hạn và số liệu thống kê Dashboard.
 - **Biên giới hệ thống (System Boundary):**
-  - Hệ thống vận hành độc lập (Self-contained).
-  - Giai đoạn MVP chưa tích hợp trực tiếp với các dịch vụ bên ngoài (như Google Calendar, Google Drive Sync) nhằm tập trung tối đa cho tính ổn định của mô hình dữ liệu lõi.
+  - Phần lõi chạy độc lập: CSDL riêng, không cần dịch vụ ngoài nào để hoạt động.
+  - Các kết nối ra ngoài đều **tuỳ chọn**, bật bằng biến môi trường: máy chủ SMTP (email quên mật khẩu, lời mời, bản tin), dịch vụ đẩy của trình duyệt (Web Push, khoá VAPID), Gemini hoặc Anthropic (trợ lý AI, mặc định tắt). Ứng dụng lịch như Google Calendar đọc nguồn `.ics` của người dùng qua đường dẫn có token bí mật (chỉ đọc).
+  - Không đồng bộ hai chiều với Google Calendar hay Google Drive; ghi chú từ ứng dụng khác (Obsidian, Notion xuất ra Markdown) nhập qua tệp `.md` hoặc `.zip` (ImportModule).
+
+> Hình ngữ cảnh ở trên là bản vẽ tay giai đoạn đầu (chưa có các kết nối tuỳ chọn). Hình đúng với bản hiện tại là hình kiến trúc triển khai ở mục 2.
 
 ---
 
@@ -36,6 +39,10 @@ Export: ../diagrams/exports/04_System_Architecture.png
 ```
 
 ![System Architecture Diagram](../diagrams/exports/04_System_Architecture.png)
+
+Kiến trúc triển khai hiện tại (sinh bằng `python tools/gen_diagrams.py` theo `docker-compose.prod.yml`; hình vẽ tay ở trên là bản giai đoạn đầu):
+
+![Kiến trúc triển khai](../diagrams/exports/04_Kien_Truc_Trien_Khai.png)
 
 **Mô tả luồng chính:**
 - **Trình duyệt Web (Client):** Người dùng tương tác qua giao diện web.
@@ -94,7 +101,7 @@ Export: ../diagrams/exports/04_System_Architecture.png
 | **Mô hình dữ liệu lõi** | **Hybrid Object**: một bảng `objects` cho 4 loại; Space gán nhiều–nhiều | Bảng riêng từng loại; Space chứa Item cứng (Lần 1, 2) | Các tính năng chính đi xuyên nhiều loại (lịch gộp Task+Event, liên kết Note↔Task, chuyển Note→Task). Đánh đổi là cột rỗng — kiểm soát bằng `CHECK` theo loại |
 | **Phân loại ngang** | Chỉ có **Space** (bỏ Tag) | Space + Tag | Object nằm được nhiều Space nên Space đã là phân loại ngang; giữ cả hai khiến người dùng lại phải phân vân — đúng vấn đề đề tài giải quyết |
 | **Cấu trúc Space** | Phẳng (bỏ Space lồng nhau) | Cây Space | Lồng nhau + gán nhiều Space gây nhập nhằng (tiến độ, xoá cha, hiển thị), tốn truy vấn đệ quy, từng gây lỗi bảo mật; cần thì dùng liên kết giữa Space (hướng phát triển) |
-| **Liên kết** | 4 loại cố định, **có ý nghĩa với hệ thống** | Nhãn chữ tự do | `DEPENDS_ON` quyết định việc bị chặn/gợi ý; `PARENT_OF` tính tiến độ; nhãn tự do không cho hệ thống "hiểu" được |
+| **Liên kết** | Loại cố định, **có ý nghĩa với hệ thống**: 4 loại người dùng chọn (`RELATES_TO`, `DEPENDS_ON`, `REFERENCES`, `PARENT_OF`) và 3 loại hệ thống tự ghi trong vòng Tri–Hành (`SPAWNED_FROM`, `LEARNED_FROM`, `LEARN_FOR`) | Nhãn chữ tự do | `DEPENDS_ON` quyết định việc bị chặn/gợi ý; `PARENT_OF` tính tiến độ; ba loại tự ghi cho biết việc sinh từ ghi chú nào, bài học rút ra từ việc nào; nhãn tự do không cho hệ thống "hiểu" được |
 | **Cơ sở dữ liệu** | PostgreSQL 16 | MongoDB, MySQL | Dữ liệu quan hệ chặt (Object ↔ SpaceObject ↔ Relation), cần `CHECK`, transaction, JSONB cho cấu hình |
 | **ORM** | Prisma 5 | TypeORM, Sequelize | Kiểu an toàn từ schema, **migration** có đánh số, truy vấn ngắn gọn |
 | **Backend** | NestJS 10 | Express thuần, Fastify | Module, DI, Guard/Pipe/Filter chuẩn mực, tích hợp `schedule`, `throttler`, Swagger |

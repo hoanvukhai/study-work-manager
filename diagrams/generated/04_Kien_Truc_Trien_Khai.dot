@@ -1,0 +1,34 @@
+digraph G {
+  graph [rankdir=LR, fontname="Arial", fontsize=11, nodesep=0.35, ranksep=0.9, pad=0.3, bgcolor="white", ranksep=1.1, nodesep=0.5, compound=true];
+  node [fontname="Arial", fontsize=10, shape=box, style="rounded,filled", fillcolor="#ffffff", color="#5f6368"];
+  edge [fontname="Arial", fontsize=9, color="#5f6368", arrowsize=0.9];
+  subgraph cluster_user {
+    label=<<B>Thiết bị người dùng</B>>; style="rounded,dashed"; color="#9aa0a6";
+    browser [label=<<B>Trình duyệt</B><BR/><FONT POINT-SIZE="9">Giao diện web (PWA)<BR/>service worker nhận thông báo đẩy</FONT>>];
+    cal [label=<<B>Ứng dụng lịch</B><BR/><FONT POINT-SIZE="9">Google Calendar, Outlook…</FONT>>];
+  }
+  subgraph cluster_server {
+    label=<<B>Máy chủ: Docker Compose</B> (docker-compose.prod.yml)>; style="rounded"; color="#1a73e8";
+    fe [label=<<B>frontend</B><BR/><FONT POINT-SIZE="9">Next.js 14 · cổng 3000</FONT>>, fillcolor="#e8f0fe"];
+    be [label=<<B>backend</B><BR/><FONT POINT-SIZE="9">NestJS 10 · cổng 3001<BR/>REST /api/v1 · Swagger /api/docs<BR/>bộ quét nền (@nestjs/schedule)</FONT>>, fillcolor="#e8f0fe"];
+    db [label=<<B>db</B><BR/><FONT POINT-SIZE="9">PostgreSQL 16<BR/>volume pgdata</FONT>>, shape=cylinder, style=filled, fillcolor="#e6f4ea"];
+    up [label=<<B>uploads</B><BR/><FONT POINT-SIZE="9">volume tệp đính kèm</FONT>>, shape=folder, style=filled, fillcolor="#e6f4ea"];
+  }
+  subgraph cluster_ext {
+    label=<<B>Dịch vụ bên ngoài</B> (đều tuỳ chọn)>; style="rounded,dashed"; color="#9aa0a6";
+    smtp [label=<<B>Máy chủ SMTP</B><BR/><FONT POINT-SIZE="9">quên mật khẩu, lời mời, bản tin</FONT>>];
+    push [label=<<B>Dịch vụ đẩy của trình duyệt</B><BR/><FONT POINT-SIZE="9">Web Push, khoá VAPID</FONT>>];
+    ai [label=<<B>Gemini hoặc Anthropic API</B><BR/><FONT POINT-SIZE="9">trợ lý AI, mặc định tắt</FONT>>];
+  }
+  browser -> fe [label="HTTP: trang và mã JS"];
+  browser -> be [label="REST JSON + JWT (Bearer)"];
+  cal -> be [label="GET /api/v1/calendar/feed/‹token›.ics"];
+  be -> db [label="Prisma (SQL)"];
+  be -> up [label="đọc / ghi tệp"];
+  be -> smtp [label="Nodemailer"];
+  be -> push [label="web-push"];
+  push -> browser [label="thông báo đẩy tới service worker", style=dashed, constraint=false, color="#9aa0a6"];
+  be -> ai [label="HTTPS; người dùng duyệt kết quả"];
+  label=<<FONT POINT-SIZE="12"><B>Kiến trúc triển khai</B></FONT><BR/><FONT POINT-SIZE="9">Đưa lên mạng thì đặt reverse proxy HTTPS phía trước frontend và backend (docs/11 §6).</FONT>>;
+  labelloc=t;
+}

@@ -1,0 +1,345 @@
+"""Sinh sơ đồ cho tài liệu và báo cáo bằng Graphviz, để hình luôn khớp mã nguồn.
+
+Cách chạy (từ gốc repo; cần Graphviz, tức lệnh `dot`: https://graphviz.org/download/):
+    python tools/gen_diagrams.py
+
+Mỗi hình ra một file .svg (chèn vào Word vẫn nét) và một file .png trong diagrams/exports/;
+mã .dot nằm ở diagrams/generated/ để xem hoặc sửa tay.
+    06_ERD_Tong_Quan           ERD mức logic: mọi bảng và quan hệ, sinh từ backend/prisma/schema.prisma
+    06_ERD_1_Tai_Khoan ... _4  ERD chi tiết theo nhóm: cột, kiểu, khoá chính, khoá ngoại, cột duy nhất
+    00_Vong_Tri_Hanh           Vòng Tri–Hành: các bước và liên kết hệ thống ghi lại (theo spec/03)
+    04_Kien_Truc_Trien_Khai    Kiến trúc triển khai (theo docker-compose.prod.yml)
+Đổi schema thì chạy lại: các ERD tự cập nhật. Hai hình cuối vẽ theo mô tả viết trong file này.
+"""
+import html
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+OUT, SRC = 'diagrams/exports', 'diagrams/generated'
+FONT = 'Arial'  # Windows có sẵn; Linux tự thay bằng Liberation Sans. Cả hai đủ dấu tiếng Việt.
+
+# Nhóm bảng (màu tiêu đề) và chú thích tiếng Việt. Bảng mới chưa xếp nhóm sẽ vào "Khác" và được báo.
+GROUPS = [
+    ('1_Tai_Khoan', 'Tài khoản, thông báo, quản trị', '#5f6368',
+     ['users', 'password_resets', 'notification_settings', 'push_subscriptions', 'ai_usage', 'admin_audit_logs']),
+    ('2_Khong_Gian', 'Không gian và làm nhóm', '#1a73e8',
+     ['spaces', 'space_objects', 'space_members', 'space_invites', 'space_share_links', 'activities']),
+    ('3_Muc', 'Mục và liên kết', '#188038',
+     ['objects', 'object_relations', 'attachments', 'comments', 'notifications']),
+    ('4_Vong_Tri_Hanh', 'Vòng Tri–Hành và ôn tập', '#b05a00',
+     ['reflections', 'flashcards', 'flashcard_reviews', 'study_sessions']),
+]
+CAPTION = {
+    'users': 'Người dùng', 'password_resets': 'Mã đặt lại mật khẩu', 'notification_settings': 'Cài đặt thông báo',
+    'push_subscriptions': 'Đăng ký thông báo đẩy', 'ai_usage': 'Lượt dùng trợ lý AI', 'admin_audit_logs': 'Nhật ký thao tác quản trị',
+    'spaces': 'Không gian', 'space_objects': 'Mục nằm trong Không gian', 'space_members': 'Thành viên Không gian',
+    'space_invites': 'Lời mời cùng làm', 'space_share_links': 'Liên kết chỉ xem', 'activities': 'Hoạt động trong Không gian',
+    'objects': 'Mục: Việc, Ghi chú, Sự kiện, Tài liệu', 'object_relations': 'Liên kết giữa hai mục',
+    'attachments': 'Tệp đính kèm', 'comments': 'Bình luận', 'notifications': 'Thông báo',
+    'reflections': 'Bài học đúc kết', 'flashcards': 'Thẻ ôn', 'flashcard_reviews': 'Lượt ôn (SM-2)',
+    'study_sessions': 'Phiên tập trung',
+}
+
+
+def esc(s):
+    return html.escape(str(s), quote=True)
+
+
+def strip_comment(line):
+    """Bỏ chú thích // nằm ngoài dấu nháy."""
+    q = False
+    for i, ch in enumerate(line):
+        if ch == '"':
+            q = not q
+        elif not q and line.startswith('//', i):
+            return line[:i].rstrip()
+    return line.rstrip()
+
+
+# ---------------------------------------------------------------------
+# Đọc schema.prisma
+# ---------------------------------------------------------------------
+SCHEMA = open('backend/prisma/schema.prisma', encoding='utf-8').read().replace('\r\n', '\n')
+BODIES = {m.group(1): m.group(2) for m in re.finditer(r'^model (\w+) \{\n(.*?)\n\}', SCHEMA, re.S | re.M)}
+DBTYPE = {'Uuid': 'uuid', 'VarChar': 'varchar', 'Char': 'char', 'Timestamptz': 'timestamptz', 'Date': 'date',
+          'Text': 'text', 'SmallInt': 'smallint', 'Integer': 'integer', 'DoublePrecision': 'double precision'}
+PTYPE = {'String': 'text', 'Int': 'integer', 'Float': 'double precision', 'Boolean': 'boolean',
+         'DateTime': 'timestamp(3)', 'Json': 'jsonb', 'BigInt': 'bigint', 'Decimal': 'decimal'}
+FIELD = re.compile(r'(\w+)\s+(\w+)(\[\])?(\?)?\s*(.*)$')
+LIST = re.compile(r'\[([^\]]*)\]')
+
+
+class Table:
+    def __init__(self, model, body):
+        self.model = model
+        mm = re.search(r'@@map\("(\w+)"\)', body)
+        self.name = mm.group(1) if mm else model
+        self.cols = []            # (cột, kiểu, có thể null)
+        self.col_of = {}          # field -> cột
+        self.pk, self.uniq1, self.uniq_sets = [], set(), []
+        self.raw_fks = []         # (các field khoá ngoại, model cha, các field được tham chiếu, tuỳ chọn, onDelete)
+        lines = [strip_comment(l.strip()) for l in body.split('\n')]
+        lines = [l for l in lines if l]
+        for raw in lines:          # lượt 1: cột thường
+            if raw.startswith('@@'):
+                continue
+            f = FIELD.match(raw)
+            if not f or f.group(2) in BODIES:
+                continue
+            fname, ftype, arr, opt, rest = f.groups()
+            m = re.search(r'@map\("(\w+)"\)', rest)
+            col = m.group(1) if m else fname
+            d = re.search(r'@db\.(\w+)(?:\(([^)]*)\))?', rest)
+            if d:
+                typ = DBTYPE.get(d.group(1), d.group(1).lower()) + (f'({d.group(2)})' if d.group(2) else '')
+            else:
+                typ = PTYPE.get(ftype, ftype)      # enum giữ tên enum
+            if arr:
+                typ += '[]'
+            self.cols.append((col, typ, bool(opt)))
+            self.col_of[fname] = col
+            if re.search(r'(^|\s)@id\b', rest):
+                self.pk = [col]
+            if re.search(r'(^|\s)@unique\b', rest):
+                self.uniq1.add(col)
+        for raw in lines:          # lượt 2: khoá ghép và quan hệ
+            if raw.startswith('@@id') or raw.startswith('@@unique'):
+                cols = [self.col_of[x.strip()] for x in LIST.search(raw).group(1).split(',')]
+                if raw.startswith('@@id'):
+                    self.pk = cols
+                else:
+                    self.uniq_sets.append(tuple(cols))
+                continue
+            f = FIELD.match(raw)
+            if not f or f.group(2) not in BODIES or 'fields:' not in f.group(5):
+                continue
+            rest = f.group(5)
+            fields = [x.strip() for x in LIST.search(rest[rest.index('fields:'):]).group(1).split(',')]
+            refs = [x.strip() for x in LIST.search(rest[rest.index('references:'):]).group(1).split(',')]
+            od = re.search(r'onDelete:\s*(\w+)', rest)
+            self.raw_fks.append((fields, f.group(2), refs, bool(f.group(4)), od.group(1) if od else ''))
+
+    def one_to_one(self, cols):
+        s = frozenset(cols)
+        return any(s == frozenset(u) for u in self.uniq_sets) or s == frozenset(self.pk) or (len(cols) == 1 and cols[0] in self.uniq1)
+
+
+TABLES = {m: Table(m, b) for m, b in BODIES.items()}
+BYNAME = {t.name: t for t in TABLES.values()}
+FKS = []   # (bảng con, cột con, bảng cha, cột cha, tuỳ chọn, 1-1, onDelete)
+for t in TABLES.values():
+    for fields, parent, refs, optional, od in t.raw_fks:
+        p = TABLES[parent]
+        cols = [t.col_of[x] for x in fields]
+        FKS.append((t.name, cols, p.name, [p.col_of[x] for x in refs], optional, t.one_to_one(cols), od))
+
+GROUP_OF, COLOR = {}, {}
+for key, title, color, names in GROUPS:
+    for n in names:
+        GROUP_OF[n], COLOR[n] = key, color
+missing = sorted(set(BYNAME) - set(GROUP_OF))
+if missing:
+    print('Cảnh báo: bảng chưa xếp nhóm trong GROUPS:', ', '.join(missing))
+    GROUPS.append(('9_Khac', 'Khác', '#80868b', missing))
+    for n in missing:
+        GROUP_OF[n], COLOR[n] = '9_Khac', '#80868b'
+gone = sorted(set(GROUP_OF) - set(BYNAME))
+if gone:
+    print('Cảnh báo: GROUPS có bảng không còn trong schema:', ', '.join(gone))
+
+
+# ---------------------------------------------------------------------
+# Vẽ
+# ---------------------------------------------------------------------
+def render(name, dot):
+    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(SRC, exist_ok=True)
+    src = os.path.join(SRC, name + '.dot')
+    open(src, 'w', encoding='utf-8', newline='\n').write(dot)
+    for fmt, extra in (('svg', []), ('png', ['-Gdpi=150'])):
+        subprocess.run(['dot', '-T' + fmt, *extra, '-o', os.path.join(OUT, f'{name}.{fmt}'), src], check=True)
+    print('  ', name)
+
+
+def header(rankdir='LR', extra=''):
+    return (f'digraph G {{\n  graph [rankdir={rankdir}, fontname="{FONT}", fontsize=11, nodesep=0.35, ranksep=0.9, '
+            f'pad=0.3, bgcolor="white"{extra}];\n'
+            f'  node [fontname="{FONT}", fontsize=10, shape=plain];\n'
+            f'  edge [fontname="{FONT}", fontsize=9, color="#5f6368", arrowsize=0.9];\n')
+
+
+def arrows(optional, one):
+    # Ký hiệu chân quạ: phía bảng cha "đúng một" (||) hoặc "không hoặc một" (o|); phía bảng con "không hoặc nhiều" (o<).
+    return f'dir=both, arrowtail={"teeodot" if optional else "teetee"}, arrowhead={"teeodot" if one else "crowodot"}'
+
+
+def small_node(t, stub=False):
+    color = '#9aa0a6' if stub else COLOR[t]
+    style = ' STYLE="dashed"' if stub else ''
+    cap = CAPTION.get(t, '')
+    rows = [f'<TR><TD BGCOLOR="{color}"><FONT COLOR="#ffffff"><B>{esc(t)}</B></FONT></TD></TR>']
+    if cap:
+        rows.append(f'<TR><TD><FONT POINT-SIZE="9">{esc(cap)}</FONT></TD></TR>')
+    return f'  "{t}" [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="{color}"{style}>{"".join(rows)}</TABLE>>];\n'
+
+
+def full_node(t):
+    tb = BYNAME[t]
+    color = COLOR[t]
+    fkcol = {}
+    for child, cols, parent, _, _, _, _ in FKS:
+        if child == t:
+            for c in cols:
+                fkcol.setdefault(c, []).append(parent)
+    rows = [f'<TR><TD BGCOLOR="{color}" COLSPAN="3"><FONT COLOR="#ffffff"><B>{esc(t)}</B></FONT></TD></TR>']
+    if CAPTION.get(t):
+        rows.append(f'<TR><TD COLSPAN="3" BGCOLOR="#f1f3f4"><FONT POINT-SIZE="9">{esc(CAPTION[t])}</FONT></TD></TR>')
+    for col, typ, nullable in tb.cols:
+        keys = (['PK'] if col in tb.pk else []) + (['FK'] if col in fkcol else []) + (['UQ'] if col in tb.uniq1 else [])
+        name = f'<B>{esc(col)}</B>' if col in tb.pk else esc(col)
+        typ_txt = esc(typ) + (' <FONT COLOR="#80868b">null</FONT>' if nullable else '')
+        key_txt = f'<FONT POINT-SIZE="8" COLOR="#5f6368">{" ".join(keys)}</FONT>' if keys else ''
+        rows.append(f'<TR><TD ALIGN="LEFT" PORT="{col}_w">{key_txt}</TD>'
+                    f'<TD ALIGN="LEFT">{name}</TD><TD ALIGN="LEFT" PORT="{col}_e"><FONT COLOR="#3c4043">{typ_txt}</FONT></TD></TR>')
+    extra = [', '.join(u) for u in tb.uniq_sets]
+    if extra:
+        rows.append(f'<TR><TD COLSPAN="3" ALIGN="LEFT"><FONT POINT-SIZE="8" COLOR="#5f6368">UNIQUE ({esc("), (".join(extra))})</FONT></TD></TR>')
+    return (f'  "{t}" [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" COLOR="{color}">'
+            f'{"".join(rows)}</TABLE>>];\n')
+
+
+LEGEND = ('Ký hiệu chân quạ: ‖ đúng một · o| không hoặc một (phía bảng cha, hoặc phía bảng con khi quan hệ 1–1) · '
+          'o&lt; không hoặc nhiều (phía bảng con)')
+
+
+def erd_overview():
+    d = header('LR', ', ranksep=1.1, nodesep=0.25')
+    for key, title, color, names in GROUPS:
+        for n in names:
+            if n in BYNAME:
+                d += small_node(n)
+    pairs = {}
+    for child, cols, parent, pcols, optional, one, od in FKS:
+        pairs.setdefault((parent, child), []).append((cols, optional, one))
+    for (parent, child), items in pairs.items():
+        for cols, optional, one in items:
+            lab = f', label="{", ".join(cols)}"' if len(items) > 1 else ''
+            col = '#bdc1c6' if parent == 'users' else '#5f6368'
+            d += f'  "{parent}" -> "{child}" [{arrows(optional, one)}, color="{col}"{lab}];\n'
+    n_rel = len(FKS)
+    d += (f'  label=<<FONT POINT-SIZE="12"><B>ERD mức logic — {len(BYNAME)} bảng, {n_rel} khoá ngoại</B></FONT><BR/>'
+          f'<FONT POINT-SIZE="9">Sinh từ backend/prisma/schema.prisma bằng tools/gen_diagrams.py. Nét nhạt: khoá ngoại tới users (chủ sở hữu).</FONT><BR/>'
+          f'<FONT POINT-SIZE="9">{LEGEND}</FONT>>;\n'
+          '  labelloc=t;\n}\n')
+    render('06_ERD_Tong_Quan', d)
+
+
+def erd_group(key, title, names):
+    d = header('LR', ', ranksep=1.0, nodesep=0.3')
+    inside = [n for n in names if n in BYNAME]
+    for n in inside:
+        d += full_node(n)
+    stubs = set()
+    for child, cols, parent, pcols, optional, one, od in FKS:
+        if child in inside and parent not in inside:
+            stubs.add(parent)
+    for s in sorted(stubs):
+        d += small_node(s, stub=True)
+    for child, cols, parent, pcols, optional, one, od in FKS:
+        if child not in inside:
+            continue
+        tail = f'"{parent}":"{pcols[0]}_e"' if parent in inside else f'"{parent}"'
+        head = f'"{child}":"{cols[0]}_w"'
+        col = '#bdc1c6' if parent == 'users' and parent not in inside else '#5f6368'
+        d += f'  {tail} -> {head} [{arrows(optional, one)}, color="{col}"];\n'
+    d += (f'  label=<<FONT POINT-SIZE="12"><B>ERD chi tiết — {esc(title)}</B></FONT><BR/>'
+          '<FONT POINT-SIZE="9">Sinh từ backend/prisma/schema.prisma. Khung nét đứt: bảng thuộc nhóm khác. '
+          'PK khoá chính · FK khoá ngoại · UQ duy nhất · null cho phép rỗng.</FONT><BR/>'
+          f'<FONT POINT-SIZE="9">{LEGEND}</FONT>>;\n'
+          '  labelloc=t;\n}\n')
+    render('06_ERD_' + key, d)
+
+
+def box(nid, title, sub, color, fill, extra=''):
+    return (f'  {nid} [shape=box, style="rounded,filled", color="{color}", fillcolor="{fill}", penwidth=1.6, '
+            f'margin="0.22,0.1", label=<<B>{esc(title)}</B><BR/><FONT POINT-SIZE="9">{sub}</FONT>>{extra}];\n')
+
+
+def loop_diagram():
+    """Vòng Tri–Hành (spec/03): Tri (biết) → Hành (làm) → đúc kết → Tri; Tri → Nhớ (thẻ ôn) → Hành."""
+    d = ('digraph G {\n'
+         f'  graph [rankdir=TB, fontname="{FONT}", fontsize=11, pad=0.4, nodesep=1.4, ranksep=0.75, newrank=true];\n'
+         f'  node [fontname="{FONT}", fontsize=10];\n'
+         f'  edge [fontname="{FONT}", fontsize=9, color="#3c4043", penwidth=1.3, arrowsize=0.9];\n')
+    d += box('nho', 'NHỚ — Thẻ ôn', 'flashcards, flashcard_reviews', '#9334e6', '#f3e8fd')
+    d += box('hoc', 'Cần học', 'objects (TASK, kind = LEARNING)', '#b05a00', '#fef7e0')
+    d += box('tri', 'TRI — Ghi chú, Tài liệu', 'objects (NOTE, REFERENCE)', '#188038', '#e6f4ea')
+    d += box('hanh', 'HÀNH — Việc, Sự kiện', 'objects (TASK, EVENT)', '#1a73e8', '#e8f0fe')
+    d += box('dk', 'Bài học đúc kết', 'reflections', '#b05a00', '#fef7e0')
+    d += '  { rank=same; nho; hoc; }\n  { rank=same; tri; hanh; }\n'
+    # Viết cạnh theo chiều trên → dưới để giữ bố cục; dir=back đảo mũi tên khi cần đi lên.
+    for a, b, lab, extra in [
+        ('tri', 'hanh', '<B>Áp dụng</B> (L2): chọn một đoạn ghi chú → tạo việc<BR/>liên kết SPAWNED_FROM', ''),
+        ('hanh', 'dk', '<B>Đúc kết</B> (L1): xong việc đáng đúc kết<BR/>→ hỏi «Bạn rút ra gì?»<BR/>Để sau → hàng chờ, có nhắc (L3, L6)', ''),
+        ('tri', 'dk', 'Chèn bài học vào ghi chú gốc<BR/>liên kết LEARNED_FROM', ', dir=back'),
+        ('nho', 'tri', 'Dòng «Hỏi :: Đáp» trong ghi chú<BR/>thành thẻ ôn', ', dir=back'),
+        ('nho', 'hanh', '<B>Ôn nhanh</B> trước khi làm (L5)', ''),
+        ('hoc', 'hanh', 'LEARN_FOR: việc chờ<BR/>tới khi học xong', ''),
+    ]:
+        d += f'  {a} -> {b} [label=<{lab}>{extra}];\n'
+    d += '  nho:n -> nho:w [label=<Ôn theo lịch SM-2>];\n'
+    d += ('  label=<<FONT POINT-SIZE="12"><B>Vòng Tri–Hành</B></FONT><BR/>'
+          '<FONT POINT-SIZE="9">Mỗi bước để lại một liên kết có nghĩa giữa các mục, nên hệ thống biết bài học nào '
+          'rút ra từ việc nào (spec/03, L1–L8).</FONT>>;\n  labelloc=t;\n}\n')
+    render('00_Vong_Tri_Hanh', d)
+
+
+def architecture_diagram():
+    """Kiến trúc triển khai theo docker-compose.prod.yml."""
+    d = header('LR', ', ranksep=1.1, nodesep=0.5, compound=true')
+    d = d.replace('shape=plain', 'shape=box, style="rounded,filled", fillcolor="#ffffff", color="#5f6368"')
+    d += ('  subgraph cluster_user {\n    label=<<B>Thiết bị người dùng</B>>; style="rounded,dashed"; color="#9aa0a6";\n'
+          '    browser [label=<<B>Trình duyệt</B><BR/><FONT POINT-SIZE="9">Giao diện web (PWA)<BR/>service worker nhận thông báo đẩy</FONT>>];\n'
+          '    cal [label=<<B>Ứng dụng lịch</B><BR/><FONT POINT-SIZE="9">Google Calendar, Outlook…</FONT>>];\n  }\n')
+    d += ('  subgraph cluster_server {\n    label=<<B>Máy chủ: Docker Compose</B> (docker-compose.prod.yml)>; style="rounded"; color="#1a73e8";\n'
+          '    fe [label=<<B>frontend</B><BR/><FONT POINT-SIZE="9">Next.js 14 · cổng 3000</FONT>>, fillcolor="#e8f0fe"];\n'
+          '    be [label=<<B>backend</B><BR/><FONT POINT-SIZE="9">NestJS 10 · cổng 3001<BR/>REST /api/v1 · Swagger /api/docs<BR/>'
+          'bộ quét nền (@nestjs/schedule)</FONT>>, fillcolor="#e8f0fe"];\n'
+          '    db [label=<<B>db</B><BR/><FONT POINT-SIZE="9">PostgreSQL 16<BR/>volume pgdata</FONT>>, shape=cylinder, style=filled, fillcolor="#e6f4ea"];\n'
+          '    up [label=<<B>uploads</B><BR/><FONT POINT-SIZE="9">volume tệp đính kèm</FONT>>, shape=folder, style=filled, fillcolor="#e6f4ea"];\n  }\n')
+    d += ('  subgraph cluster_ext {\n    label=<<B>Dịch vụ bên ngoài</B> (đều tuỳ chọn)>; style="rounded,dashed"; color="#9aa0a6";\n'
+          '    smtp [label=<<B>Máy chủ SMTP</B><BR/><FONT POINT-SIZE="9">quên mật khẩu, lời mời, bản tin</FONT>>];\n'
+          '    push [label=<<B>Dịch vụ đẩy của trình duyệt</B><BR/><FONT POINT-SIZE="9">Web Push, khoá VAPID</FONT>>];\n'
+          '    ai [label=<<B>Gemini hoặc Anthropic API</B><BR/><FONT POINT-SIZE="9">trợ lý AI, mặc định tắt</FONT>>];\n  }\n')
+    for a, b, lab, extra in [
+        ('browser', 'fe', 'HTTP: trang và mã JS', ''),
+        ('browser', 'be', 'REST JSON + JWT (Bearer)', ''),
+        ('cal', 'be', 'GET /api/v1/calendar/feed/‹token›.ics', ''),
+        ('be', 'db', 'Prisma (SQL)', ''),
+        ('be', 'up', 'đọc / ghi tệp', ''),
+        ('be', 'smtp', 'Nodemailer', ''),
+        ('be', 'push', 'web-push', ''),
+        ('push', 'browser', 'thông báo đẩy tới service worker', ', style=dashed, constraint=false, color="#9aa0a6"'),
+        ('be', 'ai', 'HTTPS; người dùng duyệt kết quả', ''),
+    ]:
+        d += f'  {a} -> {b} [label="{lab}"{extra}];\n'
+    d += ('  label=<<FONT POINT-SIZE="12"><B>Kiến trúc triển khai</B></FONT><BR/>'
+          '<FONT POINT-SIZE="9">Đưa lên mạng thì đặt reverse proxy HTTPS phía trước frontend và backend (docs/11 §6).</FONT>>;\n'
+          '  labelloc=t;\n}\n')
+    render('04_Kien_Truc_Trien_Khai', d)
+
+
+if __name__ == '__main__':
+    if not shutil.which('dot'):
+        sys.exit('Không tìm thấy lệnh `dot`. Cài Graphviz: https://graphviz.org/download/')
+    print(f'{len(BYNAME)} bảng, {len(FKS)} khoá ngoại')
+    erd_overview()
+    for key, title, color, names in GROUPS:
+        erd_group(key, title, names)
+    loop_diagram()
+    architecture_diagram()

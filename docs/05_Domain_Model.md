@@ -90,7 +90,7 @@ Tệp đính kèm của một mục (tên, loại, dung lượng, chỗ lưu); �
 
 Sơ đồ quan hệ đầy đủ ở dạng ERD (Mermaid): xem [06_Database_Design.md](06_Database_Design.md#2-sơ-đồ-erd).
 
-> Sơ đồ UML vẽ tay `diagrams/05_Domain_Model.drawio` là bản cũ (còn Tag, có khoá ngoại và quan hệ Object–Tag sai bội số); cần vẽ lại khi chốt báo cáo.
+> Sơ đồ UML vẽ tay `diagrams/05_Domain_Model.drawio` là bản cũ (còn Tag, có khoá ngoại và quan hệ Object–Tag sai bội số); cần vẽ lại khi chốt báo cáo. Trong lúc chờ, hình quan hệ đúng với mã nguồn là [ERD tổng quan](../diagrams/exports/06_ERD_Tong_Quan.svg) sinh bằng `python tools/gen_diagrams.py`; vòng Tri–Hành có hình riêng: [00_Vong_Tri_Hanh](../diagrams/exports/00_Vong_Tri_Hanh.svg).
 
 ---
 

@@ -63,9 +63,9 @@ study-work-manager/
 ├── docs/                     # 15 tài liệu phân tích, thiết kế, hướng dẫn (01–15)
 ├── plan/                     # Sổ tay làm việc: hiện trạng, quyết định, lộ trình, nhật ký
 ├── spec/                     # Đặc tả hướng mới "Tri Hành" (vòng Học ⇄ Làm) — ưu tiên khi code
-├── tools/                    # gen_docs.py: sinh docs 06/07/10 từ mã nguồn và kết quả test
+├── tools/                    # gen_docs.py: sinh docs 06/07/10; gen_diagrams.py: sinh ERD, sơ đồ kiến trúc (cần Graphviz)
 ├── progress/                 # Tóm tắt tiến độ theo giai đoạn
-├── design/  diagrams/        # Wireframe, sơ đồ draw.io
+├── design/  diagrams/        # Wireframe, sơ đồ draw.io; diagrams/exports/ có cả hình sinh tự động
 ├── meeting/                  # Biên bản họp GVHD
 └── report/                   # Bản nháp báo cáo tốt nghiệp
 ```

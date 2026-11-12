@@ -125,7 +125,7 @@ for name in order:
         doc06.append(f'    {tgt} {card} {md["table"]} : "{r["field"]}"')
 doc06.append('```')
 doc06.append('')
-doc06.append('> Sơ đồ vẽ tay (draw.io) ở `diagrams/06_ERD.drawio` là bản cũ (8 bảng, còn Tag) — cần xuất lại khi chốt báo cáo; sơ đồ Mermaid ở trên là bản đúng với mã nguồn.')
+doc06.append('> Hình ERD cho báo cáo sinh tự động từ `schema.prisma` bằng `python tools/gen_diagrams.py` (cần Graphviz): [tổng quan](../diagrams/exports/06_ERD_Tong_Quan.svg) và bốn hình chi tiết theo nhóm (`diagrams/exports/06_ERD_1_Tai_Khoan` … `06_ERD_4_Vong_Tri_Hanh`, mỗi hình có `.svg` và `.png`). Bản vẽ tay `diagrams/06_ERD (1).drawio` là bản cũ (8 bảng, còn Tag), chỉ giữ làm lịch sử.')
 doc06.append('')
 doc06.append('---')
 doc06.append('')

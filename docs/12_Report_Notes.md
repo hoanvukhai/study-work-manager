@@ -60,7 +60,8 @@
 
 ## 5. Hình ảnh cần đưa vào báo cáo
 
-- **Chương 3:** sơ đồ ngữ cảnh, kiến trúc phân tầng, sơ đồ module, Domain Model (vẽ lại), ERD (lấy sơ đồ Mermaid ở doc 06), use case và sơ đồ hoạt động cho vòng Tri–Hành (vẽ mới), ma trận quyền 3 vai trò.
+- **Đã có, sinh từ mã nguồn** (`python tools/gen_diagrams.py`, ảnh ở `diagrams/exports/`): ERD tổng quan `06_ERD_Tong_Quan` và bốn ERD chi tiết `06_ERD_1…4`, kiến trúc triển khai `04_Kien_Truc_Trien_Khai`, vòng Tri–Hành `00_Vong_Tri_Hanh`.
+- **Còn phải vẽ lại bằng draw.io:** Use Case tổng quan (thêm nhóm Vòng Tri–Hành, Ôn tập, Làm nhóm, Trợ lý AI; danh sách UC-01 → UC-40 ở doc 03), Domain Model, sơ đồ hoạt động cho Đúc kết và Áp dụng. Ma trận quyền 3 vai trò có thể để dạng bảng.
 - **Chương 4:** ảnh chụp bản sau QD-30: Hôm nay, trang Không gian dạng thẻ, Sidebar, Việc (Danh sách và Bảng), khung chi tiết, trang ghi chú (tạo việc từ dòng chọn), hộp đúc kết, Ôn tập, bản đồ tri thức, Đúc kết tuần, Quản trị; bảng kết quả test, hiệu năng, SUS.
 
 ## 6. Hướng phát triển (Chương 5)
