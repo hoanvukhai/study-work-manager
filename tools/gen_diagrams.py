@@ -20,6 +20,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
+try:  # in tiếng Việt không lỗi khi chạy trên Windows và chuyển hướng đầu ra
+    sys.stdout.reconfigure(encoding='utf-8')
+except (AttributeError, ValueError):
+    pass
 OUT, SRC = 'diagrams/exports', 'diagrams/generated'
 FONT = 'Arial'  # Windows có sẵn; Linux tự thay bằng Liberation Sans. Cả hai đủ dấu tiếng Việt.
 
