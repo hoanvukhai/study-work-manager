@@ -11,7 +11,7 @@ export class QueryObjectsDto {
   @IsEnum(ObjectKind, { message: 'Phân loại không hợp lệ' })
   kind?: ObjectKind;
 
-  /** `true` = bỏ Mốc và buổi học (danh sách Việc, Ghi chú thông thường). */
+  /** `true` = bỏ Mốc (danh sách Việc thông thường). */
   @IsOptional()
   plain?: any;
 

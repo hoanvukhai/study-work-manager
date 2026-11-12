@@ -63,7 +63,7 @@ export class UpdateObjectDto {
   @IsUUID(undefined, { message: 'Mã người được giao không hợp lệ' })
   assigneeId?: string | null;
 
-  /** spec/10: đổi phân loại (LEARNING, EXAM, MILESTONE); null = bỏ. Không đổi được từ hay sang CLASS. */
+  /** Đổi phân loại của Việc (LEARNING, MILESTONE); null = bỏ. */
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
   @IsEnum(ObjectKind, { message: 'Phân loại không hợp lệ' })

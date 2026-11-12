@@ -57,7 +57,7 @@ export class CreateObjectDto {
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
 
-  /** spec/10: phân loại thêm (LEARNING, EXAM, MILESTONE). CLASS chỉ tạo qua thời khoá biểu. */
+  /** Phân loại thêm, chỉ dùng cho Việc: LEARNING (Cần học) hoặc MILESTONE (Mốc). */
   @IsOptional()
   @IsEnum(ObjectKind, { message: 'Phân loại không hợp lệ' })
   kind?: ObjectKind;

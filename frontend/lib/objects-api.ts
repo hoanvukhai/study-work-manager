@@ -5,7 +5,7 @@ export type ObjectType = 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE';
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 export type ObjectLifecycle = 'ACTIVE' | 'ARCHIVED' | 'TRASH';
-/** spec/10: phân loại thêm — LEARNING, MILESTONE là Việc; CLASS, EXAM là Sự kiện. */
+/** Phân loại thêm của Việc: LEARNING (Cần học), MILESTONE (Mốc). */
 export type ObjectKind = 'LEARNING' | 'MILESTONE';
 
 export interface SpaceBadge {

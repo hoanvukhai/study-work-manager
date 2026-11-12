@@ -37,7 +37,7 @@ export default function TodayScreen() {
 
   const now = new Date();
   const today = localDateKey(now);
-  // Lấy theo ngày thay vì mọi sự kiện: danh sách mục bị cắt ở 500, mà thời khoá biểu có hàng trăm buổi
+  // Lấy theo ngày thay vì mọi sự kiện: danh sách mục bị cắt ở 500
   const day = useMemo(() => {
     const s = new Date();
     s.setHours(0, 0, 0, 0);

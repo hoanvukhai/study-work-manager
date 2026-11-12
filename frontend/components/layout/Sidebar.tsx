@@ -116,10 +116,11 @@ export default function Sidebar() {
           </button>
         </div>
 
-        <div className={styles.navContainer}>
+        {/* Nằm ngoài vùng cuộn: menu thả xuống của ô chọn, nút ⋯ và chuông không bị vùng cuộn cắt mất */}
+        <div className={styles.topBlock}>
           <div className={styles.picker}>
             <SpacePicker compact={slim} onCreate={() => setShowCreate(true)} />
-            {space && !slim && <SpaceActions space={space} />}
+            {space && !slim && <SpaceActions space={space} align="left" />}
           </div>
 
           {isDesktop && (
@@ -132,7 +133,9 @@ export default function Sidebar() {
               <NotificationBell align="left" />
             </div>
           )}
+        </div>
 
+        <div className={styles.navContainer}>
           <div className={styles.navSection}>
             <button type="button" className={styles.addAction} onClick={() => capture.open()} title="Thêm mới (phím tắt: C)">
               <Plus size={18} />

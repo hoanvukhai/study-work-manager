@@ -243,7 +243,6 @@ export class SpacesService {
 
   async remove(userId: string, id: string) {
     await this.findOne(userId, id);
-    // DR5: môn học và điểm xoá theo Không gian (mục vẫn giữ lại)
     // QD-04: Xoá Space chỉ gỡ Object ra khỏi Space (thông qua CASCADE của space_objects), Object không bị xoá
     await this.prisma.space.delete({ where: { id } });
     return { message: 'Đã xoá Không gian thành công. Các mục bên trong vẫn được lưu giữ an toàn.' };

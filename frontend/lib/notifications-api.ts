@@ -41,7 +41,6 @@ export interface NotificationSettings {
   enableStudy: boolean;
   enableUnblocked: boolean;
   enableReflect: boolean;
-  enableClass: boolean;
   emailDigest: boolean;
   emailWeekly: boolean;
 }

@@ -16,7 +16,7 @@ interface Props {
   onSave: (payload: UpdateSpacePayload) => void;
 }
 
-// spec/10: bật tắt Bảng, Lịch, Ghi chú, Môn học... nằm ở trang «Chức năng» (/tools); hộp này chỉ còn mục tiêu, hạn và nhắc đúc kết.
+// Bật tắt công cụ (Bảng, Lịch, Ghi chú, Mốc, Cần học, Ôn tập) nằm ở trang «Chức năng» (/tools); hộp này chỉ còn mục tiêu, hạn và nhắc đúc kết.
 
 export default function SpaceSettingsDialog({ space, open, saving, onClose, onSave }: Props) {
   const [goal, setGoal] = useState('');
@@ -71,7 +71,7 @@ export default function SpaceSettingsDialog({ space, open, saving, onClose, onSa
             <small>Mọi việc và sự kiện trong Không gian này sẽ được hỏi «Bạn rút ra gì?» khi xong</small>
           </span>
         </label>
-        <div className={styles.note}>Muốn bật hoặc tắt Bảng, Lịch, Môn học, Điểm… hãy vào «Thêm chức năng» ở menu.</div>
+        <div className={styles.note}>Muốn bật hoặc tắt Bảng Kanban, Lịch, Mốc, Cần học, Ôn tập… hãy vào «Chức năng» ở menu.</div>
 
         <div className={styles.actions}>
           <Button type="button" variant="ghost" onClick={onClose}>

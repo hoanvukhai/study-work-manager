@@ -16,7 +16,7 @@ import SpaceSettingsDialog from './SpaceSettingsDialog';
 import styles from './SpaceActions.module.css';
 
 /** Nút ⋯ của một Không gian: chia sẻ, mục tiêu, chức năng, hoạt động, lưu trữ, xoá (spec/10 §6). */
-export default function SpaceActions({ space }: { space: Space }) {
+export default function SpaceActions({ space, align = 'right' }: { space: Space; align?: 'left' | 'right' }) {
   const router = useRouter();
   const toast = useToast();
   const { href } = useScope();
@@ -60,6 +60,7 @@ export default function SpaceActions({ space }: { space: Space }) {
   return (
     <>
       <DropdownMenu
+        align={align}
         trigger={
           <button type="button" className={styles.btn} aria-label="Tuỳ chọn Không gian">
             <MoreHorizontal size={18} />

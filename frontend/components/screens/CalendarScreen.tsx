@@ -23,7 +23,7 @@ export default function CalendarScreen({ embedded = false }: { embedded?: boolea
   const { spaceId: selectedSpaceId } = useScope();
   const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);
 
-  // Lấy theo khoảng ngày (±1 năm) thay vì mọi mục: danh sách mục bị cắt ở 500 nên thời khoá biểu cả kỳ sẽ mất buổi cũ
+  // Lấy theo khoảng ngày (±1 năm) thay vì mọi mục: danh sách mục bị cắt ở 500, lấy hết thì có thể mất sự kiện
   const range = React.useMemo(() => {
     const day = 24 * 3600 * 1000;
     const base = new Date();

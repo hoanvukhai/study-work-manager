@@ -8,7 +8,7 @@ import CalendarScreen from '@/components/screens/CalendarScreen';
 export default function CalendarPage() {
   return (
     <Suspense fallback={<Skeleton height={300} />}>
-      <PageHead title="Lịch" sub="Một lịch cho cả việc, sự kiện và buổi học." />
+      <PageHead title="Lịch" sub="Một lịch cho cả việc và sự kiện." />
       <CalendarScreen embedded />
     </Suspense>
   );

@@ -276,7 +276,7 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
           )}
         </div>
         {kind && (
-          <p className={styles.hint}>Sẽ được thêm như {kind === 'MILESTONE' ? 'một Mốc' : kind === 'LEARNING' ? 'một mục Cần học' : 'một Lịch thi'}.</p>
+          <p className={styles.hint}>Sẽ được thêm như {kind === 'MILESTONE' ? 'một Mốc' : 'một mục Cần học'}.</p>
         )}
         {type === 'TASK' && (
           <p className={styles.hint}>

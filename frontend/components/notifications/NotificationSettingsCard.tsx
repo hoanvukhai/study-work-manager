@@ -20,13 +20,12 @@ const TOGGLES: { key: keyof NotificationSettings; label: string }[] = [
   { key: 'enableDeadline', label: 'Việc sắp đến hạn' },
   { key: 'enableOverdue', label: 'Việc đã quá hạn' },
   { key: 'enableEvent', label: 'Sự kiện sắp diễn ra' },
-  { key: 'enableClass', label: 'Nhắc từng buổi học (mặc định tắt vì thời khoá biểu có nhiều buổi)' },
   { key: 'enableDigest', label: 'Bản tin buổi sáng (07:00)' },
   { key: 'enableStudy', label: 'Đến lúc ôn tập' },
   { key: 'enableUnblocked', label: 'Việc được mở khoá' },
   { key: 'emailDigest', label: 'Gửi bản tin buổi sáng qua email (cần máy chủ đã cấu hình SMTP)' },
   { key: 'emailWeekly', label: 'Gửi nhắc "Đúc kết tuần" qua email' },
-  { key: 'enableReflect', label: 'Nhắc đúc kết (hỏi "Bạn rút ra gì?" khi xong việc lớn, sau buổi học/họp, tối Chủ nhật)' },
+  { key: 'enableReflect', label: 'Nhắc đúc kết (hỏi "Bạn rút ra gì?" khi xong việc lớn, sau sự kiện, tối Chủ nhật)' },
 ];
 
 const toTime = (minute: number) =>

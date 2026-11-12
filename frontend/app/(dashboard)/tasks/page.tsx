@@ -29,7 +29,7 @@ function TasksInner() {
 
   return (
     <div>
-      <PageHead title="Việc" sub="Mọi việc cần làm, kể cả bài tập của môn học.">
+      <PageHead title="Việc" sub="Mọi việc cần làm, từ mọi Không gian.">
         <ViewTabs options={views} value={view} onChange={setView} label="Cách xem" />
         {canAdd && (
           <Button variant="primary" onClick={() => capture.open({ type: 'TASK', spaceId })}>
