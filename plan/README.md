@@ -30,6 +30,12 @@ Một phần của `plan/` sẽ được dùng lại cho báo cáo:
 | [03_Lo_Trinh.md](03_Lo_Trinh.md) | Lộ trình theo giai đoạn, checklist việc cần làm, cách kiểm thử, điều kiện "xong" |
 | [04_Kho_Y_Tuong.md](04_Kho_Y_Tuong.md) | Kho ý tưởng mở rộng (giải thích đơn giản, độ khó, ô để tự đánh giá) |
 | [05_Nhat_Ky.md](05_Nhat_Ky.md) | Nhật ký làm việc: hôm nay làm gì, gặp vấn đề gì, xử lý thế nào |
+| [06_Giao_Viec_Cho_Gemini.md](06_Giao_Viec_Cho_Gemini.md) | Việc giao cho AI khác (Gemini) dưới dạng prompt; phần lớn Claude đã làm, giữ lại để tham chiếu |
+| [07_Ke_Hoach_Truoc_Khi_Test.md](07_Ke_Hoach_Truoc_Khi_Test.md) | Kế hoạch làm thêm trước đợt kiểm thử chung (25/10) |
+| [08_Checklist_Kiem_Thu.md](08_Checklist_Kiem_Thu.md) | Checklist kiểm thử để tick, gộp từ docs 14, 15, 16 |
+| [09_So_Tay_Ghi_Chu_Va_Thay_Doi.md](09_So_Tay_Ghi_Chu_Va_Thay_Doi.md) | Sổ ghi phản hồi khi kiểm thử (mã BUG, MOD, DEL, ADD, TODO) |
+| [10_Ban_Do_Sua_Code.md](10_Ban_Do_Sua_Code.md) | Bản thi công bỏ cụm trường học, gom điều hướng về một Sidebar (B0 → B7, 08/11) |
+| [11_Ke_Hoach_Sua_Dot_2.md](11_Ke_Hoach_Sua_Dot_2.md) | Bản thi công đợt sửa 2 (C0 → C10, 13/11): bảo mật tài khoản, xoá tài khoản, quyền trong Không gian chung, tìm không dấu; kèm danh sách kiểm thử M-201 → M-229 |
 
 > **Từ 31/10/2026:** hướng đi mới (vòng Tri–Hành) được đặc tả đầy đủ ở [`../spec/`](../spec/README.md). Khi code thì làm theo `spec/` (ưu tiên hơn `docs/`); `plan/` vẫn dùng để ghi nhật ký, quyết định, lỗi.
 

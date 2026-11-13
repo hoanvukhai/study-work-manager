@@ -2,7 +2,7 @@
 
 > Mỗi quyết định ghi: **chọn gì — vì sao — ảnh hưởng tới đâu — hướng phát triển sau này**.
 > Trạng thái: ✅ Đã chốt · 🟨 Chốt tạm (cần xác nhận lại) · ⬜ Đề xuất, chờ chốt
-> Cập nhật lần cuối: 09/10/2026
+> Cập nhật lần cuối: 13/11/2026
 
 ---
 
@@ -40,8 +40,19 @@
 | QD-28 | Phạm vi xem nằm trên đường dẫn, mặc định Tất cả | ✅ (02/11) |
 | QD-29 | Buổi học là từng Sự kiện tạo sẵn, không dùng luật lặp | ⛔ thay bằng QD-30 (08/11) |
 | QD-30 | Bỏ cụm trường học (Môn học, Thời khoá biểu, Điểm, Học hôm nay); gom điều hướng về một Sidebar | ✅ (08/11) |
+| QD-31 | Xác thực email kiểu «mềm»: chưa xác thực vẫn dùng app, chỉ không thấy lời mời ở Hôm nay; mở liên kết mời vẫn nhận được | 🟨 (13/11) — [plan/11](11_Ke_Hoach_Sua_Dot_2.md) |
+| QD-32 | Thu hồi phiên bằng `token_version` trong JWT; vẫn chỉ có access token | 🟨 (13/11) |
+| QD-33 | Xoá tài khoản là xoá hẳn; Không gian chung của người đó bị xoá theo, thành viên giữ mục của mình | 🟨 (13/11) |
+| QD-34 | Tìm không dấu bằng extension `unaccent`, không thêm cột | 🟨 (13/11) |
+| QD-35 | Một hộp tạo mục «＋ Thêm» cho cả Lịch và Kanban; bỏ `CreateObjectModal` | 🟨 (13/11) |
+| QD-36 | Thùng rác tự dọn sau 30 ngày | 🟨 (13/11) |
+| QD-37 | Header bảo mật cho frontend, chưa giới hạn script | 🟨 (13/11) |
+| QD-38 | Một tên sản phẩm «Tri Hành» ở mọi chỗ người dùng thấy | 🟨 (13/11) |
+| QD-39 | Tệp trong Không gian chung: Người xem tải về, Biên tập viên thêm và xoá tệp của mình, chủ mục xoá mọi tệp | 🟨 (13/11) |
 
 > Từ 31/10/2026, chi tiết các quyết định QD-18…29 và toàn bộ đặc tả hướng mới nằm ở [`spec/`](../spec/README.md). Khi code, **spec/ được ưu tiên** hơn docs/.
+>
+> QD-31…39 (13/11) là chốt tạm: người dùng giao Claude tự quyết khi chuẩn bị đợt sửa 2. Chi tiết ở cuối file; cách làm ở [11_Ke_Hoach_Sua_Dot_2.md](11_Ke_Hoach_Sua_Dot_2.md). Làm xong bước nào thì quyết định tương ứng chuyển ✅.
 
 ---
 
@@ -290,3 +301,96 @@ Môn học, Thời khoá biểu, Điểm và «Học hôm nay» chỉ phục v�
 - Điều hướng gom về **một Sidebar**: chọn Không gian kèm nút ⋯, tìm kiếm, chuông thông báo, Đã ghim, menu phẳng, Cài đặt, Quản trị, tài khoản. Bỏ thanh «Đang xem» và thanh phải.
 - Trang Không gian đổi sang dạng thẻ có tìm, lọc, ghim.
 - Bản thi công: [10_Ban_Do_Sua_Code.md](10_Ban_Do_Sua_Code.md). Nhánh `bo-cum-truong-hoc`; điểm khôi phục: tag `truoc-bo-truong-hoc`.
+
+---
+
+## QD-31 — Xác thực email kiểu «mềm» (13/11) 🟨
+
+Đăng ký xong vẫn dùng app ngay; hệ thống gửi thư có liên kết xác thực, hạn 24 giờ. Tài khoản chưa xác thực:
+- không thấy lời mời ở Hôm nay (`GET /invites/mine` trả rỗng) và không bấm «Chấp nhận» được (nhận theo `inviteId` trả 403);
+- vẫn nhận được lời mời khi mở đúng liên kết mời (có mã): liên kết chỉ tới hộp thư người được mời, hoặc do chủ Không gian tự đưa;
+- không nhận thông báo trong app «Lời mời vào Không gian chung», để không lộ tên Không gian cho người đăng ký trước bằng email của người khác.
+
+Đặt lại mật khẩu thành công thì coi như đã xác thực, vì liên kết đặt lại cũng gửi tới hộp thư đó. Tài khoản có trước bản này coi như đã xác thực.
+
+- **Vì sao:** chặn đúng rủi ro «đăng ký trước bằng email người khác để nhận lời mời của họ» mà không làm khó người mới; các ca Playwright nhận lời mời bằng liên kết vẫn chạy; demo không cần SMTP (thư ghi ra hộp thư dev).
+- **Thi công:** plan/11 bước C4.
+
+---
+
+## QD-32 — Thu hồi phiên bằng số phiên bản trong token (13/11) 🟨
+
+Bảng `users` thêm `token_version`; JWT mang `tv`; `JwtStrategy` so `tv` với cột này ở mỗi request.
+- Đổi mật khẩu: tăng `tv`, cấp token mới cho máy đang dùng, máy khác bị đăng xuất.
+- Đặt lại mật khẩu và «Đăng xuất khỏi mọi thiết bị»: tăng `tv`, mọi máy bị đăng xuất.
+- Vẫn chỉ có access token như QD-15; refresh token cùng cookie `HttpOnly` để hướng phát triển.
+
+- **Vì sao:** một cột, một phép so sánh, vì `JwtStrategy` vốn đã đọc bảng `users` ở mỗi request.
+- **Thi công:** plan/11 bước C3.
+
+---
+
+## QD-33 — Xoá tài khoản là xoá hẳn (13/11) 🟨
+
+Người dùng nhập lại mật khẩu để xoá; dữ liệu và tệp xoá ngay, không có thời gian chờ.
+- Không gian chung do người đó tạo bị xoá theo; thành viên giữ các mục của mình.
+- Bình luận và hoạt động của người đó ở Không gian người khác cũng mất (khoá ngoại `Cascade`); việc của người khác giao cho người đó thì thành chưa giao (`SetNull`).
+- Tài khoản quản trị không tự xoá được. Quản trị viên xoá được tài khoản thường, nhật ký ghi email vì bản ghi người dùng không còn.
+
+- **Vì sao:** đơn giản, đáp ứng quyền yêu cầu xoá dữ liệu (Luật 91/2025/QH15). Giao diện khuyên tải dữ liệu trước khi xoá.
+- **Thi công:** plan/11 bước C5.
+
+---
+
+## QD-34 — Tìm không dấu bằng `unaccent` (13/11) 🟨
+
+Bật extension `unaccent` của PostgreSQL. Tìm bằng một truy vấn lấy id so khớp `unaccent(lower(...))`, rồi đưa danh sách id vào bộ lọc Prisma. Không thêm cột, không thêm trigger.
+
+- **Vì sao:** dữ liệu mỗi người nhỏ; thêm cột chữ không dấu thì phản hồi API nặng gấp đôi vì Prisma 5.10 chưa có `omit`.
+- **Hướng phát triển:** chỉ mục `pg_trgm` khi dữ liệu lớn.
+- **Thi công:** plan/11 bước C7.
+
+---
+
+## QD-35 — Một hộp tạo mục (13/11) 🟨
+
+Lịch và Kanban mở hộp «＋ Thêm» với ngày hoặc cột điền sẵn; xoá `CreateObjectModal`. Người dùng chỉ phải học một cách thêm mục.
+
+- **Thi công:** plan/11 bước C8.
+
+---
+
+## QD-36 — Thùng rác tự dọn sau 30 ngày (13/11) 🟨
+
+Cron mỗi ngày lúc 00:30 giờ Việt Nam xoá vĩnh viễn các mục nằm trong Thùng rác quá 30 ngày, kèm tệp đính kèm. Trang Thùng rác ghi rõ điều này.
+
+- **Thi công:** plan/11 bước C8.
+
+---
+
+## QD-37 — Header bảo mật cho frontend, chưa giới hạn script (13/11) 🟨
+
+Thêm `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, CSP gồm `frame-ancestors`, `base-uri`, `form-action`.
+
+- **Vì sao chưa đặt `script-src`:** Next.js chèn script nội tuyến; CSP có nonce để hướng phát triển. Không đặt `object-src` để tệp PDF đính kèm vẫn mở được.
+- **Thi công:** plan/11 bước C8.
+
+---
+
+## QD-38 — Một tên sản phẩm «Tri Hành» (13/11) 🟨
+
+Mọi chỗ người dùng thấy (thư, lịch `.ics`, Swagger, tên tệp xuất) đều dùng «Tri Hành»; backend lấy từ `src/common/brand.ts`. Mã định dạng trong tệp xuất (`study-work-manager-export`) giữ nguyên để tệp cũ vẫn nhận ra được. Nối tiếp QD-22.
+
+- **Thi công:** plan/11 bước C1.
+
+---
+
+## QD-39 — Quyền với tệp đính kèm trong Không gian chung (13/11) 🟨
+
+- Người xem (VIEWER): xem và tải tệp.
+- Biên tập viên (EDITOR): thêm tệp, xoá tệp do mình tải lên.
+- Chủ mục: xoá được mọi tệp trên mục của mình.
+- Dung lượng 200 MB tính cho người tải lên, như hiện nay.
+
+- **Vì sao:** theo đúng cách đã chia quyền sửa mục (`canEdit`); giao diện vốn đã ẩn nút tải lên khi `canEdit` là false. Trước đây thành viên không xem được tệp nào trên mục của người khác (L5).
+- **Thi công:** plan/11 bước C2.
