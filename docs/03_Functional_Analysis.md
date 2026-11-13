@@ -134,10 +134,16 @@
 
 ## 2. Use Case Diagram (Sơ đồ Use Case)
 
-> ⚠ Các sơ đồ use case và hoạt động dưới đây vẽ ngày 03/10/2026, mới có phần lõi ban đầu. Chưa có vòng Tri–Hành, Cần học, Ôn tập, làm nhóm, chia sẻ, AI, nhập và xuất. Danh sách use case cần vẽ thêm ở bảng UC-28 → UC-40 (mục 3).
+### Sơ đồ tổng quan (bản hiện tại, 13/11/2026)
 
-### Sơ đồ Tổng quan
-![Tổng quan](../diagrams/exports/03_UseCase_00_Overview.png)
+Đủ UC-01 → UC-40, gom theo nhóm; Chủ Không gian, Thành viên, Quản trị viên là Người dùng có thêm quyền. Hình sinh bằng `python tools/gen_diagrams.py`; bản sửa được bằng draw.io: [`diagrams/03_UseCase_Tong_Quan.drawio`](../diagrams/03_UseCase_Tong_Quan.drawio).
+
+![Use Case tổng quan](../diagrams/exports/03_UseCase_Tong_Quan.png)
+
+> ⚠ Các sơ đồ dưới đây (tổng quan cũ và sơ đồ theo module, cùng sơ đồ hoạt động 4.1 → 4.6) vẽ ngày 03/10/2026, mới có phần lõi ban đầu, chưa có vòng Tri–Hành, Cần học, Ôn tập, làm nhóm, chia sẻ, AI, nhập và xuất. Giữ để tham khảo; báo cáo dùng hình tổng quan ở trên.
+
+### Sơ đồ tổng quan giai đoạn đầu (03/10/2026)
+![Tổng quan giai đoạn đầu](../diagrams/exports/03_UseCase_00_Overview.png)
 
 ### Các sơ đồ chi tiết theo Module
 
@@ -485,6 +491,16 @@
 > Biểu diễn cơ chế quét định kỳ nền (Background Job) tìm các Task/Event sắp tới hạn, cơ chế chống tạo thông báo trùng lặp, lưu trữ vào DB và đồng bộ trạng thái đã đọc với Người dùng.
 
 ![Activity 06 - Hệ thống thông báo](../diagrams/exports/03_Activity_06_Notification.png)
+
+### 4.7. Áp dụng: tạo việc từ ghi chú (UC-29)
+> Hai làn Người dùng và Hệ thống theo spec/03 L2: lấy tên việc từ dòng được chọn, kiểm tra nguồn và Không gian, tạo Việc cùng liên kết `SPAWNED_FROM` trong một transaction.
+
+![Activity 07 - Áp dụng](../diagrams/exports/03_Activity_07_Ap_Dung.png)
+
+### 4.8. Đúc kết sau khi xong việc (UC-28)
+> Theo spec/03 L1: luật «đáng đúc kết», ba lựa chọn Ghi bài học / Bỏ qua / Để sau, kiểm tra rồi chèn bài học vào ghi chú cùng liên kết `LEARNED_FROM`, sinh thẻ ôn, cho hoàn tác 10 phút.
+
+![Activity 08 - Đúc kết](../diagrams/exports/03_Activity_08_Duc_Ket.png)
 
 ---
 

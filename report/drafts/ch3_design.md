@@ -30,7 +30,7 @@
 ## 3.2 Mô hình nghiệp vụ
 
 ### 3.2.1 Thực thể và quan hệ
-- Thực thể (docs/05 §1) và quan hệ (docs/05 §2). Domain Model draw.io hiện là bản cũ: vẽ lại, hoặc dùng ERD tổng quan ở 3.3 và mô tả bằng lời.
+- Thực thể (docs/05 §1) và quan hệ (docs/05 §2). Hình **`05_Domain_Model_Hien_Tai.png`**: `Object` trừu tượng với 4 lớp con (giải thích mẫu Single Table Inheritance ở 3.1.4), lớp trung gian cho quan hệ nhiều–nhiều, bội số. **Không dùng** `05_Domain_Model.png` (bản cũ, còn Tag).
 - **7 loại liên kết** (docs/05 bảng liên kết): 4 loại người dùng chọn, 3 loại hệ thống tự ghi trong vòng Tri–Hành.
 
 ### 3.2.2 Vòng đời và trạng thái

@@ -200,3 +200,8 @@
 - Tài liệu: sinh lại docs/06, 07 (bộ sinh bỏ ràng buộc đã xoá); viết lại docs/08, 12; cập nhật docs/01, 02, 03, 04, 05, 09, 11, 14, README.
 - Phát hiện khi đọc code: thành viên Không gian chung không xem được tệp đính kèm, liên kết, thẻ ôn, vòng Tri–Hành của mục do người khác tạo (các service chỉ lọc theo chủ mục); spec/06 VR6 về liên kết chưa làm. File xuất dữ liệu chưa có tệp đính kèm và bình luận.
 - Sơ đồ sinh từ mã nguồn bằng `tools/gen_diagrams.py` (Graphviz): ERD tổng quan 21 bảng và 4 ERD chi tiết, kiến trúc triển khai, vòng Tri–Hành (thay bản draw.io cũ 8 bảng). Dàn ý 5 chương báo cáo viết lại theo bản hiện tại, Chương 2 thêm cơ sở lý thuyết, bổ sung tài liệu tham khảo. Sửa docs/14 phần làm nhóm (thẻ «Việc được giao cho tôi» ở Hôm nay, phạm vi Không gian chung).
+
+## 13/11/2026 — Vẽ nốt sơ đồ, rà thêm bảo mật
+
+- `tools/gen_diagrams.py` sinh thêm: Use Case tổng quan (10 tác nhân, 20 nhóm use case phủ UC-01 → UC-40, kèm file `.drawio` để sửa), Domain Model (`Object` trừu tượng và 4 lớp con), sơ đồ hoạt động Áp dụng và Đúc kết (hai làn Người dùng / Hệ thống). docs/03, 05, 12, diagrams/README và dàn ý báo cáo trỏ tới hình mới.
+- Rà bảo mật phần chưa xem (chỉ ghi nhận, chưa sửa code): địa chỉ đăng ký thông báo đẩy nhận mọi URL https, kể cả IP nội bộ (nên chỉ nhận máy chủ đẩy đã biết); thư đặt lại mật khẩu, tên lịch .ics, Swagger còn tên cũ «Study & Work». Tệp đính kèm, liên kết chỉ xem, nhập zip, token lịch, email dạng chữ thuần: ổn.

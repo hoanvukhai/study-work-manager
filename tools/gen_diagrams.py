@@ -9,7 +9,11 @@ mã .dot nằm ở diagrams/generated/ để xem hoặc sửa tay.
     06_ERD_1_Tai_Khoan ... _4  ERD chi tiết theo nhóm: cột, kiểu, khoá chính, khoá ngoại, cột duy nhất
     00_Vong_Tri_Hanh           Vòng Tri–Hành: các bước và liên kết hệ thống ghi lại (theo spec/03)
     04_Kien_Truc_Trien_Khai    Kiến trúc triển khai (theo docker-compose.prod.yml)
-Đổi schema thì chạy lại: các ERD tự cập nhật. Hai hình cuối vẽ theo mô tả viết trong file này.
+    03_UseCase_Tong_Quan       Use Case tổng quan (theo docs/03), kèm diagrams/03_UseCase_Tong_Quan.drawio để sửa;
+                               vẽ bằng pycairo (pip install pycairo), thiếu thì bỏ qua hình này
+    05_Domain_Model_Hien_Tai   Domain Model (theo docs/05 và schema)
+    03_Activity_07_Ap_Dung, 03_Activity_08_Duc_Ket   Sơ đồ hoạt động Áp dụng và Đúc kết (theo spec/03 L2, L1)
+Đổi schema thì chạy lại: các ERD tự cập nhật. Các hình còn lại vẽ theo mô tả viết trong file này.
 """
 import html
 import os
@@ -338,6 +342,362 @@ def architecture_diagram():
     render('04_Kien_Truc_Trien_Khai', d)
 
 
+# ---------------------------------------------------------------------
+# Use Case tổng quan: vẽ bằng pycairo (người que, elip, khung hệ thống); xuất thêm file .drawio cùng bố cục để sửa tay.
+# Danh sách use case lấy theo docs/03 (UC-01 → UC-40), gom theo nhóm cho vừa một trang.
+# ---------------------------------------------------------------------
+UC_ROWS = [  # (tác nhân chính, tên, mã UC trong docs/03, tác nhân phụ nối bên phải)
+    ('user', 'Quản lý hồ sơ, cài đặt', 'UC-04', []),
+    ('user', 'Quản lý Không gian, bật tắt công cụ', 'UC-05, 06, 32', []),
+    ('user', 'Quản lý mục: Việc, Ghi chú, Sự kiện, Tài liệu', 'UC-07, 08, 10–13', []),
+    ('user', 'Đặt một mục vào nhiều Không gian', 'UC-14, 15', []),
+    ('user', 'Liên kết mục, phụ thuộc, bản đồ tri thức', 'UC-16, 20, 23, 24', []),
+    ('user', 'Xem Hôm nay, Kanban, Lịch', 'UC-17, 19', []),
+    ('user', 'Áp dụng: tạo việc từ ghi chú', 'UC-29', []),
+    ('user', 'Đúc kết sau khi xong việc', 'UC-28', []),
+    ('user', 'Cần học, Mốc', 'UC-30, 31', []),
+    ('user', 'Tạo thẻ và ôn tập (SM-2)', 'UC-21, 22', []),
+    ('user', 'Dùng trợ lý AI', 'UC-39', ['ai']),
+    ('user', 'Đính kèm tệp, nhập Markdown, xuất dữ liệu', 'UC-37, 38, 40', []),
+    ('user', 'Đồng bộ lịch qua tệp .ics', 'UC-27', ['cal']),
+    ('guest', 'Đăng ký, đăng nhập', 'UC-01, 02', []),
+    ('guest', 'Xem Không gian qua liên kết chỉ xem', 'UC-36', []),
+    ('guest', 'Quên và đặt lại mật khẩu', 'UC-03, 25', ['mail']),
+    ('owner', 'Mời thành viên, mời ra, tạo liên kết chỉ xem', 'UC-33, 35, 36', ['mail']),
+    ('member', 'Giao việc, bình luận, rời nhóm', 'UC-34, 35', []),
+    ('admin', 'Khoá tài khoản, thống kê, thông báo hệ thống', 'UC-26', []),
+    ('cron', 'Gửi nhắc hạn, bản tin, nhắc đúc kết', 'UC-18', ['mail', 'push']),
+]
+UC_ACTORS = {
+    'user': 'Người dùng', 'guest': 'Khách', 'owner': 'Chủ Không gian', 'member': 'Thành viên',
+    'admin': 'Quản trị viên', 'cron': 'Bộ quét nền', 'ai': 'Nhà cung cấp AI', 'cal': 'Ứng dụng lịch',
+    'mail': 'Dịch vụ email', 'push': 'Dịch vụ đẩy',
+}
+UC_SPECIALIZES = ['owner', 'member', 'admin']   # là Người dùng có thêm quyền (mũi tên tổng quát hoá)
+
+
+def uc_layout():
+    ys, y = [], 160
+    for i in range(len(UC_ROWS)):
+        if i:
+            y += 92 if i >= 16 else 62
+        ys.append(y)
+    lay = {'W': 1100, 'H': ys[-1] + 120, 'cx': 600, 'rx': 212, 'ry': 25, 'ys': ys,
+           'box': (360, 92, 480, ys[-1] + 52 - 92), 'trunk': 130}
+    actors = {}
+    for k in ('user', 'guest', 'owner', 'member', 'admin', 'cron'):
+        rows = [i for i, r in enumerate(UC_ROWS) if r[0] == k]
+        actors[k] = (230, (ys[rows[0]] + ys[rows[-1]]) / 2, 'L')
+    for k in ('ai', 'cal', 'mail', 'push'):
+        rows = [i for i, r in enumerate(UC_ROWS) if k in r[3]]
+        actors[k] = (970, ys[rows[len(rows) // 2]], 'R')
+    lay['actors'] = actors
+    return lay
+
+
+def _uc_draw(c, lay):
+    import math
+    import cairo
+
+    def text(s, x, y, size, bold=False, color=(0.13, 0.14, 0.16), center=False):
+        c.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
+        c.set_font_size(size)
+        if center:
+            x -= c.text_extents(s).x_advance / 2
+        c.set_source_rgb(*color)
+        c.move_to(x, y)
+        c.show_text(s)
+
+    W, cx, rx, ry, ys, actors = lay['W'], lay['cx'], lay['rx'], lay['ry'], lay['ys'], lay['actors']
+    c.set_source_rgb(1, 1, 1)
+    c.paint()
+    text('Biểu đồ Use Case tổng quan — hệ thống Tri Hành', W / 2, 38, 17, bold=True, center=True)
+    text('Mã UC theo docs/03. Chủ Không gian, Thành viên, Quản trị viên là Người dùng có thêm quyền.',
+         W / 2, 60, 11.5, color=(0.37, 0.39, 0.41), center=True)
+    bx, by, bw, bh = lay['box']
+    c.set_source_rgb(0.10, 0.45, 0.91)
+    c.set_line_width(1.6)
+    c.rectangle(bx, by, bw, bh)
+    c.stroke()
+    text('Hệ thống Tri Hành', bx + 12, by + 22, 14, bold=True, color=(0.10, 0.45, 0.91))
+
+    def anchor(k):
+        x, y, side = actors[k]
+        return (x + 22, y - 8) if side == 'L' else (x - 22, y - 8)
+
+    c.set_source_rgb(0.36, 0.38, 0.40)
+    c.set_line_width(1.1)
+    for i, (who, _, _, right) in enumerate(UC_ROWS):
+        for k in [who] + right:
+            ax, ay = anchor(k)
+            # nối vào đỉnh trái/phải của elip để đường không cắt qua elip khác
+            ex, ey = (cx - rx if actors[k][2] == 'L' else cx + rx), ys[i]
+            c.move_to(ax, ay)
+            c.line_to(ex, ey)
+            c.stroke()
+    # tổng quát hoá: Chủ Không gian, Thành viên, Quản trị viên → Người dùng (thân chung, một đầu tam giác rỗng)
+    ux, uy, _ = actors['user']
+    tx = lay['trunk']
+    low = max(actors[k][1] for k in UC_SPECIALIZES)
+    for k in UC_SPECIALIZES:
+        x, y, _ = actors[k]
+        c.move_to(x - 22, y - 8)
+        c.line_to(tx, y - 8)
+    c.move_to(tx, low - 8)
+    c.line_to(tx, uy - 8)
+    c.line_to(ux - 34, uy - 8)
+    c.stroke()
+    tip = ux - 20
+    c.move_to(tip, uy - 8)
+    c.line_to(tip - 14, uy - 16)
+    c.line_to(tip - 14, uy)
+    c.close_path()
+    c.set_source_rgb(1, 1, 1)
+    c.fill_preserve()
+    c.set_source_rgb(0.36, 0.38, 0.40)
+    c.stroke()
+    # use case
+    for i, (_, name, codes, _) in enumerate(UC_ROWS):
+        c.new_path()
+        c.save()
+        c.translate(cx, ys[i])
+        c.scale(rx, ry)
+        c.arc(0, 0, 1, 0, 2 * math.pi)
+        c.restore()
+        c.set_source_rgb(0.91, 0.94, 0.99)
+        c.fill_preserve()
+        c.set_source_rgb(0.10, 0.45, 0.91)
+        c.set_line_width(1.3)
+        c.stroke()
+        text(name, cx, ys[i] - 1, 13, center=True)
+        text(codes, cx, ys[i] + 14, 10, color=(0.37, 0.39, 0.41), center=True)
+    # tác nhân (người que)
+    for k, (x, y, _) in actors.items():
+        c.set_source_rgb(0.15, 0.16, 0.18)
+        c.set_line_width(1.7)
+        c.new_sub_path()
+        c.arc(x, y - 30, 9, 0, 2 * math.pi)
+        c.move_to(x, y - 21)
+        c.line_to(x, y + 5)
+        c.move_to(x - 17, y - 12)
+        c.line_to(x + 17, y - 12)
+        c.move_to(x, y + 5)
+        c.line_to(x - 13, y + 26)
+        c.move_to(x, y + 5)
+        c.line_to(x + 13, y + 26)
+        c.stroke()
+        text(UC_ACTORS[k], x, y + 44, 12.5, bold=True, center=True)
+
+
+def _uc_drawio(lay, path):
+    cx, rx, ry, ys, actors = lay['cx'], lay['rx'], lay['ry'], lay['ys'], lay['actors']
+    bx, by, bw, bh = lay['box']
+    x = ['<mxfile host="tools/gen_diagrams.py"><diagram id="uc" name="Use Case tổng quan">'
+         f'<mxGraphModel dx="{lay["W"]}" dy="{lay["H"]}" grid="1" gridSize="10" page="1" pageWidth="1169" pageHeight="{int(lay["H"]) + 40}">'
+         '<root><mxCell id="0"/><mxCell id="1" parent="0"/>']
+    x.append(f'<mxCell id="sys" value="Hệ thống Tri Hành" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;'
+             f'verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;strokeColor=#1a73e8;fontColor=#1a73e8;" '
+             f'vertex="1" parent="1"><mxGeometry x="{bx}" y="{by}" width="{bw}" height="{bh}" as="geometry"/></mxCell>')
+    for i, (_, name, codes, _) in enumerate(UC_ROWS):
+        val = esc(f'{esc(name)}<br><span style="font-size:10px;color:#5f6368">{esc(codes)}</span>')
+        x.append(f'<mxCell id="uc{i}" value="{val}" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1a73e8;" '
+                 f'vertex="1" parent="1"><mxGeometry x="{cx - rx}" y="{ys[i] - ry}" width="{2 * rx}" height="{2 * ry}" as="geometry"/></mxCell>')
+    for k, (ax, ay, _) in actors.items():
+        x.append(f'<mxCell id="a_{k}" value="{esc(UC_ACTORS[k])}" style="shape=umlActor;verticalLabelPosition=bottom;'
+                 f'verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">'
+                 f'<mxGeometry x="{ax - 15}" y="{ay - 39}" width="30" height="65" as="geometry"/></mxCell>')
+    n = 0
+    for i, (who, _, _, right) in enumerate(UC_ROWS):
+        for k in [who] + right:
+            n += 1
+            x.append(f'<mxCell id="e{n}" style="endArrow=none;html=1;" edge="1" parent="1" source="a_{k}" target="uc{i}">'
+                     '<mxGeometry relative="1" as="geometry"/></mxCell>')
+    uy = actors['user'][1]
+    for k in UC_SPECIALIZES:
+        n += 1
+        ay = actors[k][1]
+        x.append(f'<mxCell id="e{n}" style="endArrow=block;endFill=0;endSize=12;html=1;rounded=0;exitX=0;exitY=0.4;exitDx=0;exitDy=0;'
+                 f'entryX=0;entryY=0.4;entryDx=0;entryDy=0;" edge="1" parent="1" source="a_{k}" target="a_user">'
+                 f'<mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="{lay["trunk"]}" y="{ay - 8}"/>'
+                 f'<mxPoint x="{lay["trunk"]}" y="{uy - 8}"/></Array></mxGeometry></mxCell>')
+    x.append('</root></mxGraphModel></diagram></mxfile>\n')
+    open(path, 'w', encoding='utf-8', newline='\n').write(''.join(x))
+
+
+def usecase_overview():
+    try:
+        import cairo
+    except ImportError:
+        print('   (bỏ qua Use Case: cần pycairo — pip install pycairo)')
+        return
+    lay = uc_layout()
+    W, H = lay['W'], int(lay['H'])
+    os.makedirs(OUT, exist_ok=True)
+    svg = cairo.SVGSurface(os.path.join(OUT, '03_UseCase_Tong_Quan.svg'), W, H)
+    _uc_draw(cairo.Context(svg), lay)
+    svg.finish()
+    scale = 1.6
+    png = cairo.ImageSurface(cairo.FORMAT_ARGB32, int(W * scale), int(H * scale))
+    ctx = cairo.Context(png)
+    ctx.scale(scale, scale)
+    _uc_draw(ctx, lay)
+    png.write_to_png(os.path.join(OUT, '03_UseCase_Tong_Quan.png'))
+    _uc_drawio(lay, 'diagrams/03_UseCase_Tong_Quan.drawio')
+    print('   03_UseCase_Tong_Quan (+ diagrams/03_UseCase_Tong_Quan.drawio)')
+
+
+# ---------------------------------------------------------------------
+# Domain Model (sơ đồ lớp mức nghiệp vụ). Vẽ tay theo docs/05 và schema: Object là lớp trừu tượng, Việc, Ghi chú,
+# Sự kiện, Tài liệu là lớp con (một bảng objects — Single Table Inheritance); bảng nối thành lớp trung gian.
+# Bỏ các bảng kỹ thuật (PasswordReset, AdminAuditLog, PushSubscription, AiUsage, NotificationSettings) — xem ERD.
+# ---------------------------------------------------------------------
+DM_CLASSES = [  # (tên lớp, chú thích tiếng Việt, khuôn mẫu, thuộc tính, màu)
+    ('User', 'Người dùng', '', ['email: String', 'fullName: String', 'role: Role', 'lockedAt: DateTime [0..1]'], '#5f6368'),
+    ('Space', 'Không gian', '', ['name: String', 'icon, color: String', 'goal: String [0..1]', 'dueDate: DateTime [0..1]',
+                                  'settings: Json (công cụ bật tắt)', 'archivedAt: DateTime [0..1]'], '#1a73e8'),
+    ('Object', 'Mục', 'abstract', ['type: ObjectType', 'title: String', 'description: Markdown [0..1]',
+                                   'lifecycle: ObjectLifecycle', 'archivedAt, deletedAt: DateTime [0..1]'], '#188038'),
+    ('Task', 'Việc', '', ['status: TaskStatus', 'priority: Priority', 'dueDate: DateTime [0..1]', 'estimatedMinutes: Int [0..1]',
+                          'kind: ObjectKind [0..1] (Cần học, Mốc)', 'recurrence: Json [0..1]', 'reflectPref: ReflectPref',
+                          'boardRank: Float [0..1]'], '#188038'),
+    ('Note', 'Ghi chú', '', ['nội dung Markdown, liên kết [[ ]]', 'dòng «Hỏi :: Đáp» → thẻ ôn'], '#188038'),
+    ('Event', 'Sự kiện', '', ['startAt: DateTime', 'endAt: DateTime [0..1]', 'recurrence: Json [0..1]', 'reflectPref: ReflectPref'], '#188038'),
+    ('Reference', 'Tài liệu', '', ['url: String'], '#188038'),
+    ('SpaceObject', 'Vị trí của mục trong Không gian', 'lớp trung gian', ['position: Int', 'isPinned: Boolean'], '#1a73e8'),
+    ('ObjectRelation', 'Liên kết giữa hai mục', 'lớp trung gian', ['relationType: RelationType', 'auto: Boolean', 'label: String [0..1]'], '#188038'),
+    ('SpaceMember', 'Thành viên', 'lớp trung gian', ['role: SpaceRole', 'joinedAt: DateTime'], '#1a73e8'),
+    ('SpaceInvite', 'Lời mời cùng làm', '', ['email: String', 'role: SpaceRole', 'expiresAt: DateTime', 'acceptedAt: DateTime [0..1]'], '#1a73e8'),
+    ('SpaceShareLink', 'Liên kết chỉ xem', '', ['tokenHash: String', 'revokedAt: DateTime [0..1]'], '#1a73e8'),
+    ('Activity', 'Hoạt động', '', ['action: String', 'data: Json'], '#1a73e8'),
+    ('Comment', 'Bình luận', '', ['content: String', 'editedAt: DateTime [0..1]'], '#188038'),
+    ('Attachment', 'Tệp đính kèm', '', ['fileName: String', 'mime: String', 'sizeBytes: Int'], '#188038'),
+    ('Notification', 'Thông báo', '', ['type, title, message: String', 'isRead: Boolean'], '#188038'),
+    ('Reflection', 'Bài học đúc kết', '', ['kind: ReflectionKind', 'source: ReflectionSource', 'content: String [0..1]'], '#b05a00'),
+    ('Flashcard', 'Thẻ ôn', '', ['front, back: String', 'easeFactor: Float', 'intervalDays: Int', 'repetitions: Int', 'dueAt: DateTime'], '#b05a00'),
+    ('FlashcardReview', 'Lượt ôn', '', ['grade: ReviewGrade', 'intervalAfter: Int', 'easeAfter: Float'], '#b05a00'),
+    ('StudySession', 'Phiên tập trung', '', ['minutes: Int'], '#b05a00'),
+]
+DM_ASSOC = [  # (A, bội số phía A, B, bội số phía B, nhãn)
+    ('User', '1', 'Space', '0..*', 'sở hữu'),
+    ('User', '1', 'Object', '0..*', 'tạo'),
+    ('User', '0..1', 'Task', '0..*', 'được giao'),
+    ('Space', '1', 'SpaceObject', '0..*', ''),
+    ('Object', '1', 'SpaceObject', '0..*', ''),
+    ('Object', '1', 'ObjectRelation', '0..*', 'từ'),
+    ('Object', '1', 'ObjectRelation', '0..*', 'tới'),
+    ('Space', '1', 'SpaceMember', '0..*', ''),
+    ('User', '1', 'SpaceMember', '0..*', ''),
+    ('Space', '1', 'SpaceInvite', '0..*', ''),
+    ('Space', '1', 'SpaceShareLink', '0..*', ''),
+    ('Space', '1', 'Activity', '0..*', ''),
+    ('Object', '0..1', 'Activity', '0..*', ''),
+    ('Object', '1', 'Comment', '0..*', ''),
+    ('User', '1', 'Comment', '0..*', 'viết'),
+    ('Object', '1', 'Attachment', '0..*', ''),
+    ('Object', '0..1', 'Notification', '0..*', ''),
+    ('Object', '1', 'Reflection', '0..*', 'rút ra từ'),
+    ('Note', '0..1', 'Reflection', '0..*', 'ghi vào'),
+    ('Note', '1', 'Flashcard', '0..*', 'sinh'),
+    ('Flashcard', '1', 'FlashcardReview', '0..*', ''),
+    ('Object', '0..1', 'StudySession', '0..*', ''),
+]
+
+
+def domain_model():
+    d = header('TB', ', ranksep=0.7, nodesep=0.35, newrank=true')
+    for name, cap, stereo, attrs, color in DM_CLASSES:
+        title = f'<I>{name}</I>' if stereo == 'abstract' else name
+        top = ''
+        if stereo == 'abstract':
+            top = '<FONT POINT-SIZE="8">{abstract}</FONT><BR/>'
+        elif stereo:
+            top = f'<FONT POINT-SIZE="8">«{esc(stereo)}»</FONT><BR/>'
+        rows = (f'<TR><TD BGCOLOR="{color}"><FONT COLOR="#ffffff">{top}<B>{title}</B></FONT></TD></TR>'
+                f'<TR><TD BGCOLOR="#f1f3f4"><FONT POINT-SIZE="9">{esc(cap)}</FONT></TD></TR>'
+                f'<TR><TD ALIGN="LEFT" BALIGN="LEFT">{"<BR/>".join(esc(a) for a in attrs)}</TD></TR>')
+        d += f'  "{name}" [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="{color}">{rows}</TABLE>>];\n'
+    for sub in ('Task', 'Note', 'Event', 'Reference'):
+        d += f'  "{sub}" -> "Object" [arrowhead=empty, arrowsize=1.2];\n'
+    d += '  { rank=same; "Task"; "Note"; "Event"; "Reference"; }\n'
+    for a, ma, b, mb, lab in DM_ASSOC:
+        extra = f', label="{lab}"' if lab else ''
+        d += (f'  "{a}" -> "{b}" [dir=none, taillabel="{ma}", headlabel="{mb}", labeldistance=1.8, labelangle=35, '
+              f'labelfontsize=9{extra}];\n')
+    d += ('  label=<<FONT POINT-SIZE="12"><B>Mô hình nghiệp vụ (Domain Model)</B></FONT><BR/>'
+          '<FONT POINT-SIZE="9">Object là lớp trừu tượng; Việc, Ghi chú, Sự kiện, Tài liệu là lớp con cùng nằm trong bảng objects. '
+          'Lớp trung gian thay cho quan hệ nhiều–nhiều. Bỏ các bảng kỹ thuật (xem ERD).</FONT>>;\n  labelloc=t;\n}\n')
+    render('05_Domain_Model_Hien_Tai', d)
+
+
+# ---------------------------------------------------------------------
+# Sơ đồ hoạt động (UML) cho hai bước chính của vòng Tri–Hành, theo spec/03 L1 (Đúc kết) và L2 (Áp dụng).
+# ---------------------------------------------------------------------
+def _activity(name, title, sub, user_nodes, sys_nodes, edges):
+    d = ('digraph G {\n'
+         f'  graph [rankdir=TB, newrank=true, fontname="{FONT}", fontsize=11, nodesep=0.45, ranksep=0.42, pad=0.3];\n'
+         f'  node [fontname="{FONT}", fontsize=10, shape=box, style="rounded,filled", fillcolor="#e8f0fe", color="#1a73e8", margin="0.16,0.07"];\n'
+         f'  edge [fontname="{FONT}", fontsize=9, color="#3c4043", arrowsize=0.8];\n'
+         '  start [shape=circle, style=filled, fillcolor="#202124", color="#202124", label="", width=0.22, fixedsize=true];\n'
+         '  end [shape=doublecircle, style=filled, fillcolor="#202124", color="#202124", label="", width=0.2, fixedsize=true];\n')
+
+    def node(nid, lab):
+        if lab == '?':
+            return f'    {nid} [shape=diamond, label="", width=0.32, height=0.32, fixedsize=true, fillcolor="#fef7e0", color="#b05a00"];\n'
+        return f'    {nid} [label="{lab}"];\n'
+
+    # Hai làn bơi: neo ẩn ở đỉnh và đáy để hai làn cao bằng nhau, làn Người dùng nằm bên trái.
+    d += '  subgraph cluster_user {\n    label=<<B>Người dùng</B>>; style="rounded"; color="#9aa0a6";\n    start;\n'
+    d += ''.join(node(n, l) for n, l in user_nodes) + '    u_bot [style=invis, shape=point, width=0.01];\n  }\n'
+    d += '  subgraph cluster_sys {\n    label=<<B>Hệ thống</B>>; style="rounded"; color="#1a73e8";\n    s_top [style=invis, shape=point, width=0.01];\n'
+    d += ''.join(node(n, l) for n, l in sys_nodes) + '    end;\n  }\n'
+    d += '  { rank=same; start; s_top; }\n  { rank=same; u_bot; end; }\n'
+    d += '  start -> s_top [style=invis];\n  u_bot -> end [style=invis];\n'
+    for a, b, lab in edges:
+        d += f'  {a} -> {b}' + (f' [label="{lab}"]' if lab else '') + ';\n'
+    d += (f'  label=<<FONT POINT-SIZE="12"><B>{esc(title)}</B></FONT><BR/><FONT POINT-SIZE="9">{esc(sub)}</FONT>>;\n'
+          '  labelloc=t;\n}\n')
+    render(name, d)
+
+
+def activity_diagrams():
+    _activity(
+        '03_Activity_07_Ap_Dung', 'Sơ đồ hoạt động — Áp dụng: tạo việc từ ghi chú (UC-29)',
+        'Theo spec/03 L2. Việc mới nhớ nó sinh từ ghi chú nào qua liên kết SPAWNED_FROM.',
+        [('u1', 'Mở ghi chú, bôi đen một dòng\\n(hoặc đặt con trỏ vào dòng)'),
+         ('u2', 'Bấm «+ Tạo việc»'),
+         ('u3', 'Sửa tên, hạn, Không gian\\nrồi bấm Tạo')],
+        [('s1', 'Lấy tên việc từ đoạn chọn\\n(bỏ gạch đầu dòng, ô tick, [[ ]])'),
+         ('s2', 'Mở hộp tạo việc, điền sẵn tên;\\nKhông gian mặc định = của ghi chú'),
+         ('s3', 'Kiểm tra: nguồn là Ghi chú/Tài liệu đang dùng,\\ntên không rỗng, Không gian thuộc người dùng'),
+         ('d1', '?'),
+         ('s4', 'Báo lỗi ngay trên hộp'),
+         ('s5', 'Trong một transaction: tạo Việc, gán các Không gian,\\ntạo liên kết SPAWNED_FROM kèm đoạn trích'),
+         ('s6', 'Ghi chú hiện «Đã áp dụng x/y»;\\nViệc hiện «Sinh từ «…»»')],
+        [('start', 'u1', ''), ('u1', 'u2', ''), ('u2', 's1', ''), ('s1', 's2', ''), ('s2', 'u3', ''), ('u3', 's3', ''),
+         ('s3', 'd1', ''), ('d1', 's4', '[không hợp lệ]'), ('s4', 'u3', ''), ('d1', 's5', '[hợp lệ]'), ('s5', 's6', ''),
+         ('s6', 'end', '')])
+    _activity(
+        '03_Activity_08_Duc_Ket', 'Sơ đồ hoạt động — Đúc kết sau khi xong việc (UC-28)',
+        'Theo spec/03 L1. Mục đã đúc kết hoặc bỏ qua một lần thì không bị hỏi tự động nữa.',
+        [('u1', 'Đánh dấu Việc là Xong\\n(hoặc Sự kiện vừa kết thúc)'),
+         ('d2', '?'),
+         ('u2', 'Viết bài học, chọn nơi ghi\\n(Ctrl+Enter để lưu)')],
+        [('s1', 'Nạp ngữ cảnh, chạy luật «đáng đúc kết»:\\nnguồn, liên kết, Không gian, cỡ việc, việc con, giờ tập trung'),
+         ('d1', '?'),
+         ('s2', 'Hiện hộp «Bạn rút ra gì?» kèm lý do và gợi ý nơi ghi:\\nghi chú gốc / ghi chú liên quan / ghi chú mới'),
+         ('s3', 'Lưu lựa chọn Bỏ qua;\\nkhông hỏi lại mục này'),
+         ('s4', 'Giữ «Chờ đúc kết» trong hàng chờ;\\nnhắc lại tối Chủ nhật'),
+         ('s5', 'Kiểm tra: độ dài bài học, ghi chú đích\\nđang dùng, đúng ghi chú gốc'),
+         ('d3', '?'),
+         ('s6', 'Báo lỗi ngay trên hộp'),
+         ('s7', 'Trong một transaction: chèn bài học vào mục\\n«Bài học thực hành» của ghi chú, tạo liên kết\\nLEARNED_FROM, lưu bản ghi đúc kết'),
+         ('s8', 'Nối [[ ]] trong bài học; dòng «Hỏi :: Đáp»\\nthành thẻ ôn; báo «Đã ghi…» kèm Hoàn tác 10 phút')],
+        [('start', 'u1', ''), ('u1', 's1', ''), ('s1', 'd1', ''), ('d1', 'end', '[không đáng]'), ('d1', 's2', '[đáng đúc kết]'),
+         ('s2', 'd2', ''), ('d2', 's3', '[Bỏ qua]'), ('d2', 's4', '[Để sau]'), ('d2', 'u2', '[Ghi bài học]'),
+         ('u2', 's5', ''), ('s5', 'd3', ''), ('d3', 's6', '[không hợp lệ]'), ('s6', 'u2', ''), ('d3', 's7', '[hợp lệ]'),
+         ('s7', 's8', ''), ('s8', 'end', ''), ('s3', 'end', ''), ('s4', 'end', '')])
+
+
 if __name__ == '__main__':
     if not shutil.which('dot'):
         sys.exit('Không tìm thấy lệnh `dot`. Cài Graphviz: https://graphviz.org/download/')
@@ -347,3 +707,6 @@ if __name__ == '__main__':
         erd_group(key, title, names)
     loop_diagram()
     architecture_diagram()
+    usecase_overview()
+    domain_model()
+    activity_diagrams()

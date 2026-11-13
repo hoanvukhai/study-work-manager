@@ -25,7 +25,7 @@ Chuẩn bị bảo vệ: [docs/12](../docs/12_Report_Notes.md) (số liệu, câ
 
 1. **Chạy lại toàn bộ kiểm thử** rồi sinh lại doc 10 (lần chạy đầy đủ gần nhất là 31/10): lệnh ở đầu `tools/gen_docs.py`. Ghi ngày chạy vào báo cáo.
 2. **Chụp lại ảnh giao diện** bản sau QD-30 (danh sách ở [docs/08 §10](../docs/08_UI_UX_Design.md)) vào `images/ch4/`.
-3. **Hình sơ đồ:** ERD, kiến trúc triển khai, vòng Tri–Hành lấy ở `diagrams/exports/` (sinh tự động, đúng mã nguồn). Còn phải vẽ lại bằng draw.io: Use Case tổng quan, Domain Model, sơ đồ hoạt động cho Đúc kết và Áp dụng ([docs/12 §5](../docs/12_Report_Notes.md)). **Không dùng** `06_ERD.png`, `erd-logic.png`, `05_Domain_Model.png` (bản cũ 8 bảng, còn Tag).
+3. **Hình sơ đồ:** lấy ở `diagrams/exports/`, sinh bằng `python tools/gen_diagrams.py` ([danh sách](../diagrams/README.md) mục 5): Use Case tổng quan, hai sơ đồ hoạt động của vòng Tri–Hành, kiến trúc triển khai, Domain Model, ERD tổng quan và bốn ERD chi tiết, vòng Tri–Hành. **Không dùng** các hình vẽ từ tháng 9–10: `03_UseCase_00_Overview.png`, `05_Domain_Model.png`, `06_ERD.png`, `erd-logic.png`, `04_System_Architecture.png`.
 4. **Số liệu đánh giá thực nghiệm** (nếu làm): đo hiệu năng và khảo sát SUS theo [spec/07](../spec/07_Kiem_Thu_Va_Danh_Gia.md) §3 và §6.
 5. **Bảng so sánh ứng dụng** ở spec/01 §9 là bản nháp: mở từng ứng dụng kiểm chứng từng ô, ghi ngày kiểm tra.
 6. **Tài liệu tham khảo:** đối chiếu thông tin xuất bản từng nguồn trong [references/bibliography.md](references/bibliography.md) và đổi sang chuẩn trích dẫn của trường.

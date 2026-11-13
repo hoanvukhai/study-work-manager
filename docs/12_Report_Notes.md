@@ -60,8 +60,8 @@
 
 ## 5. Hình ảnh cần đưa vào báo cáo
 
-- **Đã có, sinh từ mã nguồn** (`python tools/gen_diagrams.py`, ảnh ở `diagrams/exports/`): ERD tổng quan `06_ERD_Tong_Quan` và bốn ERD chi tiết `06_ERD_1…4`, kiến trúc triển khai `04_Kien_Truc_Trien_Khai`, vòng Tri–Hành `00_Vong_Tri_Hanh`.
-- **Còn phải vẽ lại bằng draw.io:** Use Case tổng quan (thêm nhóm Vòng Tri–Hành, Ôn tập, Làm nhóm, Trợ lý AI; danh sách UC-01 → UC-40 ở doc 03), Domain Model, sơ đồ hoạt động cho Đúc kết và Áp dụng. Ma trận quyền 3 vai trò có thể để dạng bảng.
+- **Sơ đồ đã có đủ, sinh bằng `python tools/gen_diagrams.py`** (ảnh ở `diagrams/exports/`): Use Case tổng quan `03_UseCase_Tong_Quan` (kèm bản `.drawio` để sửa), sơ đồ hoạt động Áp dụng `03_Activity_07_Ap_Dung` và Đúc kết `03_Activity_08_Duc_Ket`, kiến trúc triển khai `04_Kien_Truc_Trien_Khai`, Domain Model `05_Domain_Model_Hien_Tai`, ERD tổng quan `06_ERD_Tong_Quan` và bốn ERD chi tiết `06_ERD_1…4`, vòng Tri–Hành `00_Vong_Tri_Hanh`.
+- Ma trận quyền 3 vai trò để dạng bảng (lấy từ docs/14 §9c).
 - **Chương 4:** ảnh chụp bản sau QD-30: Hôm nay, trang Không gian dạng thẻ, Sidebar, Việc (Danh sách và Bảng), khung chi tiết, trang ghi chú (tạo việc từ dòng chọn), hộp đúc kết, Ôn tập, bản đồ tri thức, Đúc kết tuần, Quản trị; bảng kết quả test, hiệu năng, SUS.
 
 ## 6. Hướng phát triển (Chương 5)

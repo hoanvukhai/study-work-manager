@@ -56,13 +56,14 @@
 ## 2.7 Use case
 
 ### 2.7.1 Biểu đồ use case tổng quan
-- Ảnh hiện có `diagrams/exports/03_UseCase_00_Overview.png` là **bản cũ**: vẽ lại trên draw.io, thêm các nhóm Vòng Tri–Hành, Ôn tập, Làm nhóm, Trợ lý AI (danh sách UC-01 → UC-40 ở docs/03 §3), rồi chép vào `images/ch2/`.
+- Hình **`diagrams/exports/03_UseCase_Tong_Quan.png`** (10 tác nhân, 20 nhóm use case phủ UC-01 → UC-40). Muốn chỉnh bố cục thì mở `diagrams/03_UseCase_Tong_Quan.drawio` bằng draw.io. **Không dùng** `03_UseCase_00_Overview.png` (bản 03/10, thiếu vòng Tri–Hành, làm nhóm, AI).
 
 ### 2.7.2 Đặc tả use case tiêu biểu
 - 5–6 UC: Đăng nhập (UC-02), Quên mật khẩu (UC-03), Tạo việc (UC-07), Đặt mục vào Không gian (UC-14), một UC Đúc kết và một UC Áp dụng (bảng UC-28 → UC-40, docs/03 §3). Các UC còn lại để phụ lục.
 
 ### 2.7.3 Sơ đồ hoạt động
-- docs/03 §4 (ảnh `03_Activity_*.png`): đăng ký, đăng nhập, vòng đời mục, tạo việc, gỡ khỏi Không gian và xoá, thông báo. Nếu kịp, vẽ thêm sơ đồ hoạt động cho Đúc kết (spec/03 L1) và Áp dụng (spec/03 L2).
+- Đưa vào chương hai sơ đồ của vòng Tri–Hành: **`03_Activity_07_Ap_Dung.png`** (Áp dụng, spec/03 L2) và **`03_Activity_08_Duc_Ket.png`** (Đúc kết, spec/03 L1).
+- Các sơ đồ 01 → 06 ở docs/03 §4 (đăng ký, đăng nhập, vòng đời mục, tạo việc, gỡ khỏi Không gian, thông báo) vẽ từ 03/10: mở ra soát lại trước khi dùng, hoặc để phụ lục.
 
 ---
 
