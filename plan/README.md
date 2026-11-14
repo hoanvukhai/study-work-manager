@@ -36,6 +36,7 @@ Một phần của `plan/` sẽ được dùng lại cho báo cáo:
 | [09_So_Tay_Ghi_Chu_Va_Thay_Doi.md](09_So_Tay_Ghi_Chu_Va_Thay_Doi.md) | Sổ ghi phản hồi khi kiểm thử (mã BUG, MOD, DEL, ADD, TODO) |
 | [10_Ban_Do_Sua_Code.md](10_Ban_Do_Sua_Code.md) | Bản thi công bỏ cụm trường học, gom điều hướng về một Sidebar (B0 → B7, 08/11) |
 | [11_Ke_Hoach_Sua_Dot_2.md](11_Ke_Hoach_Sua_Dot_2.md) | Bản thi công đợt sửa 2 (C0 → C10, 13/11): bảo mật tài khoản, xoá tài khoản, quyền trong Không gian chung, tìm không dấu; kèm danh sách kiểm thử M-201 → M-229 |
+| [12_Ra_Soat_Thiet_Ke.md](12_Ra_Soat_Thiet_Ke.md) | Rà soát thiết kế từng phần cùng nhau (từ 14/11): ý kiến, kết luận giữ/sửa/bỏ/thêm, việc cần làm; đầu vào cho đợt thiết kế lại |
 
 > **Từ 31/10/2026:** hướng đi mới (vòng Tri–Hành) được đặc tả đầy đủ ở [`../spec/`](../spec/README.md). Khi code thì làm theo `spec/` (ưu tiên hơn `docs/`); `plan/` vẫn dùng để ghi nhật ký, quyết định, lỗi.
 
