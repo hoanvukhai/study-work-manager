@@ -10,15 +10,23 @@
 > - Xong 13 phần: Claude đọc lại toàn bộ file này cùng [plan/11](11_Ke_Hoach_Sua_Dot_2.md), phân tích, thiết kế lại một thể, rồi mới sửa code.
 > - Kiểm lỗi kỹ ([plan/08](08_Checklist_Kiem_Thu.md), plan/11 §7) để sau khi sửa xong.
 
+## Quy trình
+
+1. Rà soát lần lượt 13 phần, ghi vào file này. Chưa sửa code, trừ lỗi chặn không xem được một phần nào đó.
+2. Xong 13 phần: Claude phân tích toàn bộ, viết bản thiết kế lại (gộp plan/11 với file này). Bạn duyệt.
+3. Sửa code một đợt theo bản đã duyệt.
+4. Kiểm thử: Claude chạy kiểm thử tự động, bạn thử lại các luồng chính.
+5. Viết báo cáo.
+
 ## Thứ tự 13 phần
 
 | # | Phần | Trạng thái |
 |---|---|---|
-| 1 | Bức tranh tổng thể: ý tưởng, khái niệm, điều hướng | 🟨 đang bàn |
-| 2 | Hôm nay, ＋ Thêm, tìm kiếm | |
+| 1 | Bức tranh tổng thể: ý tưởng, khái niệm, điều hướng | ✅ xong (1.6 chốt sau phần 8) |
+| 2 | Hôm nay, ＋ Thêm, tìm kiếm | 🟨 đang bàn |
 | 3 | Ghi chú và Bản đồ | |
 | 4 | Việc và khung chi tiết | |
-| 5 | Vòng lặp: Áp dụng, Đúc kết (kèm AI) | |
+| 5 | Vòng Học – Làm: Áp dụng, Đúc kết (kèm AI) | |
 | 6 | Ôn tập, Cần học, Mốc, Tập trung | |
 | 7 | Lịch | |
 | 8 | Không gian và Chức năng | |
@@ -62,14 +70,16 @@
 | Mã | Nội dung | Loại | TT | Ghi chú |
 |---|---|---|---|---|
 | 1.1 | Tên «Tri Hành» chỉ để tạm trong app. Tên nằm ở một hằng số `APP_NAME`, đổi lúc nào cũng được. Báo cáo và slide không nêu tên sản phẩm, gọi theo tên đề tài hoặc «hệ thống» | Đổi | ✅ | Sửa lại QD-22. Tên đang có trong: `report/drafts` (ch1, ch2, ch3, ch5), `report/README.md`, docs 01–05, 07–09, 12, 14, 15, sơ đồ use case và `00_Vong_Tri_Hanh` |
-| 1.2 | Vòng lặp cũng đang mang tên sản phẩm. Trong báo cáo đặt tên trung tính, đề xuất **«vòng Học – Làm»** (tên gốc trong spec 31/10) | Đổi | ❓ | Hệ quả của 1.1 |
-| 1.3 | Định vị: một chỗ chung cho học, làm việc, lưu trữ; dễ dùng; nhiều công cụ nhưng chỉ hiện cái mình bật; các công cụ nối với nhau | Định hướng | 🟨 | Ý «các công cụ nối với nhau» (vòng Học – Làm) giữ làm điểm nhấn khi bảo vệ, để trả lời câu «khác gì Notion» |
+| 1.2 | Vòng lặp cũng đang mang tên sản phẩm. Trong báo cáo gọi là **«vòng Học – Làm»** (tên gốc trong spec 31/10) | Đổi | ✅ | Hệ quả của 1.1. Bạn đồng ý 14/11 |
+| 1.3 | Định vị: một chỗ chung cho học, làm việc, lưu trữ; dễ dùng; nhiều công cụ nhưng chỉ hiện cái mình bật; các công cụ nối với nhau | Định hướng | ✅ | Ý «các công cụ nối với nhau» (vòng Học – Làm) giữ làm điểm nhấn khi bảo vệ, để trả lời câu «khác gì Notion» |
 | 1.4 | Người dùng chính: cá nhân phổ thông, không chuyên ngành, nhiều lứa tuổi. Làm nhóm là phụ | Định hướng | 🟨 | Xác nhận lại ở phần 9 |
 | 1.5 | Bốn nguyên tắc cho cả đợt thiết kế lại: (1) ít khái niệm lúc đầu, mở dần; (2) menu không tự đổi; (3) chữ đời thường; (4) không ép quy trình | Nguyên tắc | 🟨 | Rút từ 1.3 và 1.4 |
-| 1.6 | Điều hướng, chọn một trong ba: **A'** sửa nhẹ thanh trái hiện tại; **B** thanh trái cố định, tab công cụ trong Không gian, khung phải dùng chung; **C** hai cột trái kiểu Discord | Làm lại | ❓ | Claude nghiêng về B. Chỉ đổi giao diện, không đổi CSDL. Tạm xem các phần sau theo B, chốt sau phần 8 |
+| 1.6 | Điều hướng, chọn một trong ba: **A'** sửa nhẹ thanh trái hiện tại; **B** thanh trái cố định, tab công cụ trong Không gian, khung phải dùng chung; **C** hai cột trái kiểu Discord | Làm lại | 🟨 | Tạm theo B (bạn đồng ý 14/11): khi xem các phần sau, hình dung mỗi thứ nằm ở thanh trái, tab trong Không gian hay khung phải. Chốt sau phần 8. Chỉ đổi giao diện, không đổi CSDL |
 | 1.7 | Tập trung (Pomodoro) giờ chỉ nằm trong trang Ôn tập, mà Ôn tập mặc định tắt, nên gần như không ai thấy | Sửa | 🟨 | Tác dụng phụ của việc bỏ thanh phải ngày 08/11 |
 | 1.8 | AI hiện chỉ có ở 3 chỗ: nháp bài học khi đúc kết, gợi ý thẻ ôn từ ghi chú, tóm tắt tuần. Cân nhắc gom vào khung phải | Bàn | ❓ | Bàn ở phần 5 |
 | 1.9 | docs/14 ghi 6 loại liên kết, code có 7 (thiếu «Học để làm») | Tài liệu | ✅ | Sửa khi đồng bộ tài liệu |
+
+**Câu định vị (chốt 14/11, dùng cho báo cáo, không có tên sản phẩm):** «Hệ thống là một không gian làm việc cá nhân, gom học tập, công việc và lưu trữ vào một chỗ. Mỗi người tự chọn công cụ cho từng Không gian, và các công cụ nối với nhau: ghi chú thành việc, việc xong thành bài học, bài học thành thẻ ôn.»
 
 ### Claude nhận xét trước khi xem
 
@@ -91,3 +101,28 @@
 - **Hiện tại:**
   - Khung chi tiết mục vẫn gắn bên phải trên máy tính.
   - AI chưa bao giờ nằm ở thanh phải.
+
+---
+
+## Phần 2 — Hôm nay, ＋ Thêm, tìm kiếm (14/11)
+
+### Claude nhận xét trước khi xem
+
+- **Được:**
+  - «Hôm nay làm gì?» có lý do kèm theo.
+  - ＋ Thêm là một chỗ chung cho 4 loại, gõ được câu tiếng Việt thường.
+  - Khối nào trống thì tự ẩn.
+- Hôm nay có thể hiện tới 10 khối cùng lúc, không rõ khối nào quan trọng nhất.
+- Hôm nay (Tất cả) và Tổng quan (một Không gian) là hai trang khác hẳn nhau nhưng dùng chung một mục menu.
+- Cú pháp gõ nhanh `!cao @Đồ_án ~2h` mạnh nhưng người phổ thông khó biết, vì ô nhập chỉ gợi ý một ví dụ.
+- Dải «Đã làm x/y việc» tính trên mọi việc từ trước tới nay, không phải hôm nay. Dải này cũng chỉ đếm việc của mình, không đếm việc trong Không gian chung.
+- Việc và Sự kiện của ngày nằm ở hai khối riêng.
+- Tìm kiếm phân biệt dấu: gõ «do an» không ra «Đồ án» (đã có trong plan/11 C7).
+
+### Ý của bạn
+
+(chờ)
+
+### Kết luận và việc cần làm
+
+(chờ)
