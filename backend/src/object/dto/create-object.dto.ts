@@ -52,7 +52,7 @@ export class CreateObjectDto {
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
 
-  /** Phân loại thêm, chỉ dùng cho Việc: LEARNING (Cần học) hoặc MILESTONE (Mốc). */
+  /** Phân loại thêm, chỉ dùng cho Việc: LEARNING (cũ, không còn dùng) hoặc MILESTONE (Mốc). */
   @IsOptional()
   @IsEnum(ObjectKind, { message: 'Phân loại không hợp lệ' })
   kind?: ObjectKind;

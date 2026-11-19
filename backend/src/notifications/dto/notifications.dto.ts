@@ -67,7 +67,7 @@ export class UpdateNotificationSettingsDto {
   @IsBoolean()
   emailDigest?: boolean;
 
-  /** Gửi nhắc "Đúc kết tuần" qua email. */
+  /** Cờ cũ (nhắc đúc kết đã gỡ), giữ để tương thích. */
   @IsOptional()
   @IsBoolean()
   emailWeekly?: boolean;

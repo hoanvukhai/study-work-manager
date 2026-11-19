@@ -18,7 +18,7 @@ import { NOT_MILESTONE } from '../common/kinds';
 /** Giới hạn cứng số mục trả về một lần (chống truy vấn quá nặng). */
 export const MAX_PAGE_SIZE = 500;
 
-/** `kind` (Cần học, Mốc) chỉ dùng cho Việc (CHECK objects_kind_type); báo lỗi tiếng Việt thay vì lỗi CSDL. */
+/** `kind` (Mốc; LEARNING là cũ) chỉ dùng cho Việc (CHECK objects_kind_type); báo lỗi tiếng Việt thay vì lỗi CSDL. */
 export function assertKindFits(type: ObjectType, kind: ObjectKind | null | undefined) {
   if (!kind) return;
   if (type !== ObjectType.TASK) throw new BadRequestException('Phân loại này không dùng được cho loại mục đã chọn');
@@ -262,7 +262,7 @@ export class ObjectsService {
       if (!ok) throw new BadRequestException('Người được giao phải là thành viên của Không gian chứa việc này');
     }
 
-    // Phân loại (Cần học, Mốc) chỉ dùng cho Việc
+    // Phân loại (Mốc) chỉ dùng cho Việc
     if (dto.kind !== undefined) assertKindFits(existing.type, dto.kind);
 
     // Kiểm tra ràng buộc thời gian sự kiện (SEC-06)

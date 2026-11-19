@@ -2,7 +2,7 @@
 
 Đồ án tốt nghiệp — **Hệ thống quản lý học tập và công việc cá nhân** (Personal Study & Work Management System). Tên sản phẩm: **Tri Hành** (知行) — *"Biết để làm, làm để biết."*
 
-> **Ý tưởng chính:** kiến thức được chia thành việc để thực hành, việc làm xong được **đúc kết** lại thành kiến thức, và kiến thức được **ôn đúng lúc** sắp cần dùng — một **vòng lặp** Làm → Đúc kết → Ôn → Làm (dựa trên chu trình học qua trải nghiệm của Kolb). Việc, ghi chú, sự kiện và tài liệu là **cùng một loại "thẻ"** nên các mảnh ghép lập kế hoạch, ôn tập và mạng tri thức nối được với nhau trên cùng một mô hình dữ liệu.
+> **Ý tưởng chính:** một nơi quản lý cả việc học và việc làm, nhưng **hai bên tách riêng, không tự động liên kết**: Học (ghi chú, thẻ ôn, ôn tập ngắt quãng SM-2, tập trung) và Làm (việc, lịch, Kanban, mốc). Muốn nối thì người dùng tự tạo liên kết. Việc, ghi chú, sự kiện và tài liệu là các Object độc lập, gán được vào nhiều Không gian.
 >
 > Đọc nhanh: [Hướng dẫn sử dụng](docs/14_Huong_Dan_Su_Dung.md) · [Hướng dẫn kiểm thử](docs/15_Kiem_Thu_Thu_Cong.md) · [Đặc tả hướng mới](spec/README.md)
 
@@ -13,19 +13,18 @@
 Ứng dụng hướng tới người học và người làm việc độc lập (sinh viên, freelancer, người tự học), giải quyết bài toán thông tin bị phân mảnh qua nhiều ứng dụng.
 
 **Nền tảng**
-- **Không gian (Space):** người dùng tự tạo theo chủ đề (Đồ án, Học Docker, Freelance...), có mục tiêu, hạn chót, tiến độ, ghim, sắp xếp, và tự bật/tắt công cụ (Bảng Kanban, Lịch, Ghi chú, Mốc, Cần học, Ôn tập, thanh tiến độ, nhắc đúc kết). Có mẫu dựng sẵn.
+- **Không gian (Space):** người dùng tự tạo theo chủ đề (Đồ án, Học Docker, Freelance...), có mục tiêu, hạn chót, tiến độ, ghim, sắp xếp, và tự bật/tắt công cụ (Bảng Kanban, Lịch, Ghi chú, Mốc, Ôn tập, thanh tiến độ). Có mẫu dựng sẵn.
 - **Mô hình Hạt nhân Đa hình (Object):** Task, Note (Markdown), Event, Reference là các thực thể độc lập có vòng đời riêng (Hoạt động → Lưu trữ → Thùng rác → Xoá vĩnh viễn).
 - **Gán đa ngữ cảnh:** một mục nằm ở nhiều Không gian cùng lúc mà không nhân bản dữ liệu.
 - **Nhiều góc nhìn:** danh sách, Kanban, Lịch tuần, bản đồ tri thức; một Sidebar với ô chọn Không gian, Đã ghim và tìm kiếm Ctrl+K.
 
-**Vòng Tri–Hành (điểm riêng của đề tài)**
-- **Áp dụng:** bôi đen một dòng trong ghi chú → **＋ Tạo việc** (ghi chú vẫn giữ, việc nhớ nguồn và đoạn trích); tạo hàng loạt từ danh sách `- [ ]`.
-- **Đúc kết:** xong việc đáng giá thì hỏi *"Bạn rút ra gì?"* và ghi bài học vào chính ghi chú đã sinh ra việc; có hoàn tác, hàng chờ, nhắc cuối tuần, tuỳ chọn tắt/bật 3 tầng. Luật "đáng đúc kết" giải thích được từng lý do.
-- **Gợi nhớ đúng lúc:** việc sắp hạn thì nhắc ôn nhanh thẻ của ghi chú liên quan.
-- **Cần học và Mốc:** đang làm mà thiếu kiến thức thì thêm mục *Cần học*, có thể khoá việc tới khi học xong; Mốc gom việc con và hiện tiến độ.
-- **Đo vòng lặp:** báo cáo tuần có tỉ lệ đúc kết, số bài học, ghi chú "lớn lên" nhiều nhất; Kho tri thức, Nhật ký bài học (xuất Markdown), bản đồ tri thức có cạnh Áp dụng/Đúc kết.
+**Học và làm tách riêng (từ 19/11/2026)**
+- Đã bỏ các liên kết tự động: tạo việc từ ghi chú, hộp «Đúc kết», «Cần học», nhắc ôn trước khi làm, báo cáo vòng. Dữ liệu cũ vẫn đọc được.
+- Liên kết thủ công giữa các Object vẫn còn (Liên quan, Phụ thuộc, Tham chiếu, Cha–con); bản đồ ghi chú vẽ các liên kết đó.
+- Thẻ ôn thuộc về ghi chú: viết dòng `Câu hỏi :: Trả lời` hoặc bấm «＋ Thêm thẻ». Mốc gom việc con và hiện tiến độ.
+- Menu chia hai nhóm: **Làm** (Việc, Lịch, Mốc) và **Học** (Ghi chú, Ôn tập, Tập trung); Báo cáo tuần là trang riêng.
 
-**Ba trụ nền tảng của vòng lặp — "Một Object, ba góc nhìn"**
+**Các trụ nền tảng — "Một Object, nhiều góc nhìn"**
 - **Kế hoạch:** việc phụ thuộc nhau (cấm vòng), việc con, ước lượng thời gian, việc lặp lại, gợi ý *"Hôm nay làm gì?"* kèm lý do, cảnh báo quá tải và cảnh báo khi dời hạn.
 - **Học tập:** thẻ hỏi–đáp viết ngay trong ghi chú (`Câu hỏi :: Trả lời`), ôn tập ngắt quãng **SM-2**, ưu tiên ôn ghi chú liên quan việc sắp đến hạn, Pomodoro, thống kê và chuỗi ngày học.
 - **Tri thức:** gõ `[[Tiêu đề]]` để tự liên kết, backlink, **bản đồ tri thức** (đồ thị tương tác).
@@ -76,7 +75,7 @@ study-work-manager/
 
 | Cần xem | Ở đâu |
 |---|---|
-| **Đặc tả hướng mới (vòng Tri–Hành) — ưu tiên khi code** | [spec/README.md](spec/README.md) |
+| Đặc tả hướng cũ (vòng Tri–Hành, **đã lỗi thời** từ 19/11, sẽ viết lại) | [spec/README.md](spec/README.md) |
 | Mục lục và liên kết 15 tài liệu | [docs/README.md](docs/README.md) |
 | **Hướng dẫn sử dụng** | [docs/14_Huong_Dan_Su_Dung.md](docs/14_Huong_Dan_Su_Dung.md) |
 | **Hướng dẫn kiểm thử** (tự động + thủ công) | [docs/15_Kiem_Thu_Thu_Cong.md](docs/15_Kiem_Thu_Thu_Cong.md) |

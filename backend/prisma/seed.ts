@@ -270,7 +270,7 @@ async function main() {
   });
   console.log('[Seed] Đã tạo Note JWT với 3 thẻ ôn tập');
 
-  // 6c. Demo vòng Tri–Hành (spec/02 §9): dùng giờ tương đối nên luôn có dữ liệu "tuần này"
+  // 6c. Dữ liệu demo: dùng giờ tương đối nên luôn có dữ liệu "tuần này"
   const DAYMS = 86400000;
   const vnMidnightToday = Math.floor((now + 7 * 3600000) / DAYMS) * DAYMS - 7 * 3600000;
   const vnDate = (ms: number) => {
