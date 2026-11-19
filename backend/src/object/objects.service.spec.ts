@@ -1,3 +1,4 @@
+import { SpacesService } from '../space/spaces.service';
 import { AccessService } from '../collab/access.service';
 import { ActivityService } from '../collab/activity.service';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -36,6 +37,7 @@ describe('ObjectsService (Unit Tests)', () => {
     },
     spaceObject: {
       create: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue(null),
     },
     objectRelation: {
       findMany: jest.fn(),
@@ -54,6 +56,7 @@ describe('ObjectsService (Unit Tests)', () => {
         { provide: AttachmentsService, useValue: { keysOfObjects: jest.fn().mockResolvedValue([]), removeFiles: jest.fn() } },
         { provide: AccessService, useValue: mockAccess },
         { provide: ActivityService, useValue: mockActivity },
+        { provide: SpacesService, useValue: { ensureDefault: jest.fn().mockResolvedValue({ id: 'default-space' }), purgeAllDeleted: jest.fn().mockResolvedValue({ spaces: 0, items: 0 }) } },
         { provide: NotificationsService, useValue: { onTaskFinished: jest.fn(), clearPendingReminders: jest.fn() } },
       ],
     }).compile();
@@ -236,17 +239,17 @@ describe('ObjectsService (Unit Tests)', () => {
     });
 
     it('9. Dọn sạch Thùng rác xóa vĩnh viễn các đối tượng TRASH của user (BUG-03)', async () => {
-      mockPrismaService.object.deleteMany.mockResolvedValue({ count: 5 });
+      mockPrismaService.object.findMany.mockResolvedValue([{ id: 'a' }, { id: 'b' }]);
+      mockPrismaService.object.deleteMany.mockResolvedValue({ count: 2 });
 
       const res = await service.emptyTrash(userId);
 
-      expect(mockPrismaService.object.deleteMany).toHaveBeenCalledWith({
-        where: {
-          userId,
-          lifecycle: ObjectLifecycle.TRASH,
-        },
-      });
-      expect(res.count).toBe(5);
+      // Chỉ xoá các mục TRASH của user, không đụng mục đi theo Không gian đã xoá (Không gian đó được dọn riêng)
+      expect(mockPrismaService.object.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ userId, lifecycle: ObjectLifecycle.TRASH }) }),
+      );
+      expect(mockPrismaService.object.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['a', 'b'] } } });
+      expect(res.count).toBe(2);
     });
   });
 });

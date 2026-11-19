@@ -7,6 +7,7 @@ import { LoginDto } from './dto/login.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { MailService } from '../mail/mail.service';
+import { ensureDefaultSpace } from '../space/default-space';
 import { createHash, randomBytes } from 'crypto';
 
 /** Sai mật khẩu quá số lần này thì khoá đăng nhập tạm thời (FR-AUTH-10). */
@@ -56,6 +57,9 @@ export class AuthService {
         createdAt: true,
       },
     });
+
+    // Mỗi người có sẵn một Không gian trắng «Không gian của tôi» (plan/14 §3.10)
+    await ensureDefaultSpace(this.prisma, user.id);
 
     const accessToken = this.generateToken(user.id, user.email);
 

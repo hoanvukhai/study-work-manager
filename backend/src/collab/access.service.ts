@@ -28,9 +28,10 @@ export class AccessService {
   async spaceRole(userId: string, spaceId: string): Promise<SpaceRole | null> {
     const space = await this.prisma.space.findUnique({
       where: { id: spaceId },
-      select: { userId: true, members: { where: { userId }, select: { role: true } } },
+      select: { userId: true, deletedAt: true, members: { where: { userId }, select: { role: true } } },
     });
-    if (!space) return null;
+    // Không gian đã vào Thùng rác: không ai còn quyền (kể cả chủ; chủ khôi phục qua /spaces/:id/restore)
+    if (!space || space.deletedAt) return null;
     if (space.userId === userId) return SpaceRole.OWNER;
     return space.members[0]?.role ?? null;
   }
@@ -40,7 +41,7 @@ export class AccessService {
     const out = new Map<string, SpaceRole>();
     if (spaceIds.length === 0) return out;
     const spaces = await this.prisma.space.findMany({
-      where: { id: { in: spaceIds }, OR: [{ userId }, { members: { some: { userId } } }] },
+      where: { id: { in: spaceIds }, deletedAt: null, OR: [{ userId }, { members: { some: { userId } } }] },
       select: { id: true, userId: true, members: { where: { userId }, select: { role: true } } },
     });
     for (const s of spaces) out.set(s.id, s.userId === userId ? SpaceRole.OWNER : (s.members[0]?.role ?? SpaceRole.VIEWER));

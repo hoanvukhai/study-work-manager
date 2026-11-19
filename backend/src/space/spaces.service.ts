@@ -1,11 +1,15 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { ObjectLifecycle, ObjectType, TaskStatus } from '@prisma/client';
+import { ObjectLifecycle, ObjectType, Prisma, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSpaceDto } from './dto/create-space.dto';
 import { UpdateSpaceDto } from './dto/update-space.dto';
 import { UpdatePlacementDto } from './dto/placement.dto';
 import { findTemplate, SPACE_TEMPLATES } from './templates';
 import { AccessService } from '../collab/access.service';
+import { AttachmentsService } from '../attachments/attachments.service';
+import { ensureDefaultSpace } from './default-space';
+
+export const LAST_SPACE_MESSAGE = 'Bạn cần giữ ít nhất một Không gian';
 
 /** Công cụ bật/tắt theo từng Không gian (QD-03). Khoá lạ bị bỏ, giá trị không phải boolean bị bỏ. */
 export const SPACE_TOOL_KEYS = [
@@ -33,7 +37,16 @@ export function sanitizeSettings(input: unknown, current: unknown = {}): Record<
 
 @Injectable()
 export class SpacesService {
-  constructor(private readonly prisma: PrismaService, private readonly access: AccessService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: AccessService,
+    private readonly attachments: AttachmentsService,
+  ) {}
+
+  /** Không gian mặc định của người dùng (tạo «Không gian của tôi» nếu chưa có). */
+  ensureDefault(userId: string, tx?: Prisma.TransactionClient) {
+    return ensureDefaultSpace(tx ?? this.prisma, userId);
+  }
 
   async create(userId: string, dto: CreateSpaceDto) {
     return this.prisma.space.create({
@@ -122,6 +135,7 @@ export class SpacesService {
     const rows = await this.prisma.space.findMany({
       where: {
         OR: [{ userId }, { members: { some: { userId } } }],
+        deletedAt: null,
         archivedAt: includeArchived ? undefined : null,
       },
       orderBy: { createdAt: 'asc' },
@@ -140,7 +154,7 @@ export class SpacesService {
 
   async findOne(userId: string, id: string) {
     const space = await this.prisma.space.findFirst({
-      where: { id, userId },
+      where: { id, userId, deletedAt: null },
       include: {
         _count: { select: { spaceObjects: true } },
       },
@@ -153,7 +167,8 @@ export class SpacesService {
   async getWithProgress(userId: string, id: string) {
     const role = await this.access.spaceRole(userId, id);
     if (!role) throw new NotFoundException('Không tìm thấy Không gian yêu cầu');
-    const space = await this.prisma.space.findUniqueOrThrow({ where: { id }, include: { _count: { select: { spaceObjects: true } }, user: { select: { fullName: true } } } });
+    const space = await this.prisma.space.findFirst({ where: { id, deletedAt: null }, include: { _count: { select: { spaceObjects: true } }, user: { select: { fullName: true } } } });
+    if (!space) throw new NotFoundException('Không tìm thấy Không gian yêu cầu');
     const { user, ...spaceRest } = space;
     // Tiến độ tính trên mọi việc trong Không gian (kể cả của các thành viên khác)
     const taskWhere = {
@@ -211,6 +226,7 @@ export class SpacesService {
     let archivedAt: Date | null | undefined = undefined;
     if (dto.isArchived !== undefined) {
       archivedAt = dto.isArchived ? new Date() : null;
+      if (dto.isArchived && !space.archivedAt) await this.assertNotLast(userId, id);
     }
 
     return this.prisma.space.update({
@@ -228,10 +244,87 @@ export class SpacesService {
     });
   }
 
+  /** Luôn còn ít nhất một Không gian của mình đang dùng (chưa lưu trữ, chưa vào Thùng rác). */
+  private async assertNotLast(userId: string, id: string) {
+    const others = await this.prisma.space.count({ where: { userId, id: { not: id }, archivedAt: null, deletedAt: null } });
+    if (others === 0) throw new BadRequestException(LAST_SPACE_MESSAGE);
+  }
+
+  /**
+   * Xoá mềm (plan/14 §3.11): Không gian vào Thùng rác cùng mọi mục ACTIVE/ARCHIVED bên trong,
+   * mỗi mục ghi `metadata.trashedWithSpace` để khôi phục đúng. Mục đã ở Thùng rác từ trước giữ nguyên.
+   */
   async remove(userId: string, id: string) {
     await this.findOne(userId, id);
-    // QD-04: Xoá Space chỉ gỡ Object ra khỏi Space (thông qua CASCADE của space_objects), Object không bị xoá
-    await this.prisma.space.delete({ where: { id } });
-    return { message: 'Đã xoá Không gian thành công. Các mục bên trong vẫn được lưu giữ an toàn.' };
+    await this.assertNotLast(userId, id);
+    const trashed = await this.prisma.$transaction(async (tx) => {
+      const n = await tx.$executeRaw`
+        UPDATE "objects"
+        SET "lifecycle" = 'TRASH'::"ObjectLifecycle",
+            "deleted_at" = now(),
+            "metadata" = COALESCE("metadata", '{}'::jsonb) || jsonb_build_object('trashedWithSpace', ${id}::text)
+        WHERE "lifecycle" <> 'TRASH'::"ObjectLifecycle"
+          AND "id" IN (SELECT "object_id" FROM "space_objects" WHERE "space_id" = ${id}::uuid)`;
+      await tx.space.update({ where: { id }, data: { deletedAt: new Date() } });
+      return n;
+    });
+    return { message: 'Đã chuyển Không gian vào Thùng rác. Khôi phục được ở Thùng rác.', trashedItems: trashed };
+  }
+
+  /** Không gian đã xoá của mình, kèm số mục. */
+  async listTrash(userId: string) {
+    return this.prisma.space.findMany({
+      where: { userId, deletedAt: { not: null } },
+      orderBy: { deletedAt: 'desc' },
+      select: { id: true, name: true, icon: true, color: true, deletedAt: true, _count: { select: { spaceObjects: true } } },
+    });
+  }
+
+  private async findDeleted(userId: string, id: string) {
+    const space = await this.prisma.space.findFirst({ where: { id, userId, deletedAt: { not: null } } });
+    if (!space) throw new NotFoundException('Không tìm thấy Không gian trong Thùng rác');
+    return space;
+  }
+
+  /** Khôi phục: mục đi theo Không gian trở lại trạng thái cũ (Lưu trữ nếu trước đó đã lưu trữ), bỏ dấu đánh dấu. */
+  async restore(userId: string, id: string) {
+    await this.findDeleted(userId, id);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`
+        UPDATE "objects"
+        SET "lifecycle" = (CASE WHEN "archived_at" IS NOT NULL THEN 'ARCHIVED' ELSE 'ACTIVE' END)::"ObjectLifecycle",
+            "deleted_at" = NULL,
+            "metadata" = "metadata" - 'trashedWithSpace'
+        WHERE "metadata"->>'trashedWithSpace' = ${id}
+          AND "id" IN (SELECT "object_id" FROM "space_objects" WHERE "space_id" = ${id}::uuid)`;
+      await tx.space.update({ where: { id }, data: { deletedAt: null } });
+    });
+    return this.findOne(userId, id);
+  }
+
+  /** Xoá hẳn một Không gian đang trong Thùng rác cùng mọi mục của nó; tệp đính kèm xoá khỏi đĩa sau khi CSDL đã commit. */
+  async purge(userId: string, id: string) {
+    await this.findDeleted(userId, id);
+    return this.purgeRow(id);
+  }
+
+  private async purgeRow(id: string) {
+    const rows = await this.prisma.spaceObject.findMany({ where: { spaceId: id }, select: { objectId: true } });
+    const objectIds = rows.map((r) => r.objectId);
+    const fileKeys = await this.attachments.keysOfObjects({ objectIds });
+    await this.prisma.$transaction([
+      this.prisma.object.deleteMany({ where: { id: { in: objectIds } } }),
+      this.prisma.space.delete({ where: { id } }),
+    ]);
+    await this.attachments.removeFiles(fileKeys);
+    return { message: 'Đã xoá vĩnh viễn Không gian', items: objectIds.length };
+  }
+
+  /** Dọn sạch Thùng rác: xoá hẳn mọi Không gian đã xoá của mình. Trả về số Không gian đã xoá. */
+  async purgeAllDeleted(userId: string) {
+    const spaces = await this.prisma.space.findMany({ where: { userId, deletedAt: { not: null } }, select: { id: true } });
+    let items = 0;
+    for (const s of spaces) items += (await this.purgeRow(s.id)).items;
+    return { spaces: spaces.length, items };
   }
 }

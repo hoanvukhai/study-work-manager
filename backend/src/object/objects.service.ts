@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateObjectDto } from './dto/create-object.dto';
@@ -14,6 +14,7 @@ import { NOTIFICATION_TYPES } from '../notifications/notifications.service';
 import { parseCards } from '../study/cards';
 import { ObjectKind, ObjectLifecycle, ObjectType, TaskStatus, Priority, RelationType } from '@prisma/client';
 import { NOT_MILESTONE } from '../common/kinds';
+import { SpacesService } from '../space/spaces.service';
 
 /** Giới hạn cứng số mục trả về một lần (chống truy vấn quá nặng). */
 export const MAX_PAGE_SIZE = 500;
@@ -34,6 +35,7 @@ export class ObjectsService {
     private readonly attachments: AttachmentsService,
     private readonly access: AccessService,
     private readonly activity: ActivityService,
+    private readonly spaces: SpacesService,
   ) {}
 
   async create(userId: string, dto: CreateObjectDto) {
@@ -99,11 +101,9 @@ export class ObjectsService {
         },
       });
 
-      if (spaceIds.length > 0) {
-        await tx.spaceObject.createMany({
-          data: spaceIds.map((spaceId) => ({ spaceId, objectId: object.id })),
-        });
-      }
+      // Mỗi mục thuộc đúng một Không gian: không nêu thì vào Không gian mặc định (plan/14 §3.9)
+      const targetSpaceId = spaceIds[0] ?? (await this.spaces.ensureDefault(userId, tx)).id;
+      await tx.spaceObject.create({ data: { spaceId: targetSpaceId, objectId: object.id } });
 
       return object;
     });
@@ -144,13 +144,10 @@ export class ObjectsService {
           some: { spaceId: query.spaceId },
         },
       }),
-      ...(query.unassigned === true || query.unassigned === 'true'
-        ? {
-            spaceObjects: {
-              none: {},
-            },
-          }
-        : {}),
+      // Mỗi mục đều thuộc một Không gian nên «chưa xếp» luôn rỗng (giữ tham số cho khỏi lỗi)
+      ...(query.unassigned === true || query.unassigned === 'true' ? { id: { in: [] as string[] } } : {}),
+      // Mục đi theo Không gian đã xoá không hiện riêng trong Thùng rác
+      ...(query.lifecycle === ObjectLifecycle.TRASH ? { NOT: { spaceObjects: { some: { space: { deletedAt: { not: null } } } } } } : {}),
       ...(query.search && {
         OR: [
           { title: { contains: query.search, mode: 'insensitive' } },
@@ -390,6 +387,11 @@ export class ObjectsService {
     let archivedAt: Date | null | undefined = null;
     let deletedAt: Date | null = null;
 
+    if (action === 'RESTORE') {
+      const inDeleted = await this.prisma.spaceObject.findFirst({ where: { objectId: id, space: { deletedAt: { not: null } } }, select: { space: { select: { name: true } } } });
+      if (inDeleted) throw new ConflictException(`Khôi phục Không gian «${inDeleted.space.name}» trước`);
+    }
+
     if (action === 'TRASH') {
       lifecycle = ObjectLifecycle.TRASH;
       deletedAt = new Date();
@@ -428,40 +430,24 @@ export class ObjectsService {
     return { message: 'Đã xoá mục thành công' };
   }
 
+  /** Chuyển mục sang một Không gian khác (mỗi mục đúng một Không gian). Chỉ chủ mục chuyển được, và phải có quyền sửa ở Không gian đích. */
   async attachToSpace(userId: string, spaceId: string, objectId: string) {
-    const [space, object] = await Promise.all([
-      this.prisma.space.findFirst({ where: { id: spaceId, userId } }),
-      this.prisma.object.findFirst({ where: { id: objectId, userId } }),
-    ]);
-
-    if (!space) throw new NotFoundException('Không tìm thấy Không gian');
+    const object = await this.prisma.object.findFirst({ where: { id: objectId, userId } });
     if (!object) throw new NotFoundException('Không tìm thấy mục');
+    const roles = await this.access.rolesIn(userId, [spaceId]);
+    const role = roles.get(spaceId);
+    if (role !== 'OWNER' && role !== 'EDITOR') throw new NotFoundException('Không tìm thấy Không gian');
 
-    await this.prisma.spaceObject.upsert({
-      where: { spaceId_objectId: { spaceId, objectId } },
-      update: {},
-      create: { spaceId, objectId },
-    });
+    await this.prisma.$transaction([
+      this.prisma.spaceObject.deleteMany({ where: { objectId } }),
+      this.prisma.spaceObject.create({ data: { spaceId, objectId } }),
+    ]);
 
     return this.findOne(userId, objectId);
   }
 
-  async removeFromSpace(userId: string, spaceId: string, objectId: string) {
-    const spaceObject = await this.prisma.spaceObject.findFirst({
-      where: {
-        spaceId,
-        objectId,
-        space: { userId },
-      },
-    });
-
-    if (!spaceObject) {
-      throw new NotFoundException('Mục không nằm trong Không gian này');
-    }
-
-    await this.prisma.spaceObject.delete({ where: { spaceId_objectId: { spaceId, objectId } } });
-
-    return { message: 'Đã gỡ mục khỏi Không gian' };
+  async removeFromSpace(_userId: string, _spaceId: string, _objectId: string) {
+    throw new BadRequestException('Mục phải thuộc một Không gian. Hãy chuyển sang Không gian khác.');
   }
 
   async convertType(userId: string, id: string, targetType: ObjectType) {
@@ -545,14 +531,18 @@ export class ObjectsService {
   }
 
   async emptyTrash(userId: string) {
-    const fileKeys = await this.attachments.keysOfObjects({ trashedOf: userId });
-    const { count } = await this.prisma.object.deleteMany({
-      where: {
-        userId,
-        lifecycle: ObjectLifecycle.TRASH,
-      },
-    });
+    // Không gian đã xoá đi cùng mọi mục của chúng
+    const purged = await this.spaces.purgeAllDeleted(userId);
+    const where: Prisma.ObjectWhereInput = {
+      userId,
+      lifecycle: ObjectLifecycle.TRASH,
+      NOT: { spaceObjects: { some: { space: { deletedAt: { not: null } } } } },
+    };
+    const ids = (await this.prisma.object.findMany({ where, select: { id: true } })).map((o) => o.id);
+    const fileKeys = await this.attachments.keysOfObjects({ objectIds: ids });
+    const { count } = await this.prisma.object.deleteMany({ where: { id: { in: ids } } });
     await this.attachments.removeFiles(fileKeys);
-    return { message: `Đã dọn sạch ${count} mục trong Thùng rác`, count };
+    const total = count + purged.items;
+    return { message: `Đã dọn sạch ${total} mục trong Thùng rác`, count: total, spaces: purged.spaces };
   }
 }

@@ -133,6 +133,8 @@ model Space {
   goal        String?
   dueDate     DateTime? @map("due_date") @db.Timestamptz
   archivedAt  DateTime? @map("archived_at") @db.Timestamptz
+  // Xoá mềm: Không gian vào Thùng rác cùng các mục của nó (plan/14 §3.11)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -215,6 +217,8 @@ model SpaceObject {
   object Object @relation(fields: [objectId], references: [id], onDelete: Cascade)
 
   @@unique([spaceId, objectId])
+  // Mỗi mục thuộc đúng một Không gian (plan/14 §3.9)
+  @@unique([objectId])
   @@index([spaceId, position])
   @@map("space_objects")
 }

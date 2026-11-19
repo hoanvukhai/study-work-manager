@@ -4,6 +4,7 @@ import AdmZip = require('adm-zip');
 import { PrismaService } from '../prisma/prisma.service';
 import { KnowledgeService } from '../knowledge/knowledge.service';
 import { StudyService } from '../study/study.service';
+import { ensureDefaultSpace } from '../space/default-space';
 import { fixMulterName } from '../attachments/file-types';
 import { MAX_FILES, MAX_NOTE_CHARS, MAX_UNZIPPED_BYTES, MAX_ZIP_BYTES, parseMarkdownNote, safeMarkdownName } from './markdown-import';
 
@@ -25,7 +26,7 @@ export class ImportService {
   async importMarkdown(userId: string, files: UploadedFile[], spaceId?: string) {
     if (!files || files.length === 0) throw new BadRequestException('Hãy chọn ít nhất một tệp .md hoặc một tệp .zip');
     if (spaceId) {
-      const sp = await this.prisma.space.findFirst({ where: { id: spaceId, userId }, select: { id: true } });
+      const sp = await this.prisma.space.findFirst({ where: { id: spaceId, userId, deletedAt: null }, select: { id: true } });
       if (!sp) throw new NotFoundException('Không tìm thấy Không gian được chọn');
     }
 
@@ -66,6 +67,7 @@ export class ImportService {
     if (entries.length > MAX_FILES) throw new BadRequestException(`Tối đa ${MAX_FILES} ghi chú một lần`);
 
     const created: { id: string; title: string }[] = [];
+    let targetSpaceId: string | undefined = spaceId;
     await this.prisma.$transaction(async (tx) => {
       for (const e of entries) {
         const parsed = parseMarkdownNote(e.name, e.text);
@@ -80,7 +82,9 @@ export class ImportService {
         const note = await tx.object.create({
           data: { userId, type: ObjectType.NOTE, title: parsed.title, description: parsed.description || null, lifecycle: ObjectLifecycle.ACTIVE },
         });
-        if (spaceId) await tx.spaceObject.create({ data: { spaceId, objectId: note.id } });
+        // Mỗi mục một Không gian: không nêu thì vào Không gian mặc định
+        targetSpaceId ??= (await ensureDefaultSpace(tx, userId)).id;
+        await tx.spaceObject.create({ data: { spaceId: targetSpaceId, objectId: note.id } });
         created.push({ id: note.id, title: note.title });
       }
     });

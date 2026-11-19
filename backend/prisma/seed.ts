@@ -195,7 +195,7 @@ async function main() {
   });
 
   // 5. Gán đối tượng vào các Không gian (SpaceObject)
-  // Demo tính năng cốt lõi: 1 Object có thể thuộc NHIỀU Space
+  // Mỗi mục thuộc đúng một Không gian (plan/14)
   await prisma.spaceObject.createMany({
     data: [
       { spaceId: thesisSpace.id, objectId: noteThesis.id, position: 0, isPinned: true },
@@ -203,15 +203,12 @@ async function main() {
       { spaceId: thesisSpace.id, objectId: taskSeed.id, position: 2, isPinned: true },
       { spaceId: thesisSpace.id, objectId: meetingEvent.id, position: 3, isPinned: false },
       { spaceId: thesisSpace.id, objectId: refNest.id, position: 4, isPinned: false },
-      // Đồng thời gán task API và refNest sang cả FreelanceSpace để demo multi-space
       { spaceId: thesisSpace.id, objectId: taskModule.id, position: 5, isPinned: false },
       { spaceId: thesisSpace.id, objectId: subDocker.id, position: 6, isPinned: false },
       { spaceId: thesisSpace.id, objectId: subMigrate.id, position: 7, isPinned: false },
-      { spaceId: freelanceSpace.id, objectId: taskApi.id, position: 0, isPinned: false },
-      { spaceId: freelanceSpace.id, objectId: refNest.id, position: 1, isPinned: false },
     ],
   });
-  console.log('[Seed] Đã gán đối tượng vào Space (bao gồm đối tượng thuộc nhiều Space)');
+  console.log('[Seed] Đã gán đối tượng vào Space (mỗi mục một Space)');
 
   // 6. Tạo Liên kết (ObjectRelation)
   await prisma.objectRelation.createMany({
@@ -391,15 +388,21 @@ async function main() {
   // 6d. Bật Ôn tập cho "Học Docker"; thêm Mốc vào "Đồ án tốt nghiệp"
   await prisma.space.update({
     where: { id: dockerSpace.id },
-    data: { settings: { enableKanban: true, enableCalendar: false, enableProgress: true, enableReview: true } },
+    data: { settings: { enableProgress: true, enableReview: true, enableFocus: true } },
   });
-  await prisma.space.update({ where: { id: thesisSpace.id }, data: { settings: { enableMilestones: true } } });
+  await prisma.space.update({ where: { id: thesisSpace.id }, data: { settings: { enableMilestones: true, enableProgress: true } } });
   const milestone = await prisma.object.create({
     data: { userId: demoUser.id, type: ObjectType.TASK, kind: ObjectKind.MILESTONE, title: 'Xong backend', status: TaskStatus.TODO, priority: Priority.HIGH, dueDate: new Date(now + 20 * DAYMS), lifecycle: ObjectLifecycle.ACTIVE },
   });
   await prisma.spaceObject.create({ data: { spaceId: thesisSpace.id, objectId: milestone.id } });
   await prisma.objectRelation.create({ data: { fromObjectId: milestone.id, toObjectId: taskSeed.id, relationType: RelationType.PARENT_OF } });
   console.log('[Seed] Đã bật Ôn tập cho "Học Docker" và tạo Mốc ở "Đồ án tốt nghiệp"');
+
+  // Mục nào còn chưa có Không gian thì xếp vào "Đồ án tốt nghiệp" (luật: mỗi mục đúng một Không gian)
+  const orphans = await prisma.object.findMany({ where: { userId: demoUser.id, spaceObjects: { none: {} } }, select: { id: true } });
+  if (orphans.length > 0) {
+    await prisma.spaceObject.createMany({ data: orphans.map((o, i) => ({ spaceId: thesisSpace.id, objectId: o.id, position: 100 + i })) });
+  }
 
   // 7. Tạo Thông báo mẫu
   await prisma.notification.create({
