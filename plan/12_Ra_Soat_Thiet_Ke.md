@@ -1,5 +1,8 @@
 # 12 — Rà soát thiết kế từng phần
 
+> **19/11/2026 — ĐÃ LÀM (Phần 2, 5.1–5.3):** bỏ mọi liên kết tự động học↔làm (Áp dụng, Đúc kết, Đang áp dụng, Ôn nhanh trước khi làm, nhắc đúc kết, báo cáo vòng, AI soạn bài học, Cần học). Giữ liên kết thủ công, ghi chú/thẻ/Ôn tập/Tập trung và Việc/Lịch/Kanban/Mốc. Thẻ ôn thuộc về ghi chú, có nút «＋ Thêm thẻ». Menu chia hai nhóm Làm/Học; Tập trung có trang riêng. Chưa xoá bảng/cột trong CSDL. Câu định vị ở mục 1.2/1.3 nói «vòng» là bản cũ.
+
+
 > Bắt đầu 14/11/2026. Đây **không phải** kiểm lỗi. Hai bên đi qua từng phần để hiểu hệ thống, rồi bàn nên giữ, sửa, bỏ hay thêm gì, cả chức năng lẫn giao diện.
 >
 > **Cách ghi:**

@@ -1,5 +1,8 @@
 # 11 — Kế hoạch sửa đợt 2: hoàn thiện trước khi kiểm thử toàn hệ thống (bản thi công)
 
+> **Cập nhật 19/11/2026:** đã tách học khỏi làm. Mọi chỗ trong file này nhắc tới khối/vòng Tri–Hành, Đúc kết, Cần học, `reflectPref`, `/loop/*` đều **bỏ** (code đã gỡ). C2 chỉ còn phần chia sẻ tệp/liên kết cho thành viên. Các mục C1 → C10 còn lại **chưa làm** (đợt bảo mật sau đợt tách). Khi làm, bỏ qua phần loop.
+
+
 > **Viết ngày 13/11/2026**, đối chiếu code ở commit `3547303` (nhánh `bo-cum-truong-hoc`). Tối 13/11 đã đọc lại từng chỗ sẽ sửa: đường dẫn file, số dòng, tên trường, khoá ngoại, test đang có. Lúc đọc lại phát hiện thêm lỗi **A13**: đổi mật khẩu ở Cài đặt luôn bị API từ chối. **Chưa sửa dòng code nào.**
 >
 > - **Dành cho ai:** Claude dùng khi sửa code; người dùng đọc để duyệt. Đây là sổ làm việc, không phải tài liệu báo cáo.

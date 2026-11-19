@@ -207,3 +207,10 @@
 - Rà bảo mật phần chưa xem (chỉ ghi nhận, chưa sửa code): địa chỉ đăng ký thông báo đẩy nhận mọi URL https, kể cả IP nội bộ (nên chỉ nhận máy chủ đẩy đã biết); thư đặt lại mật khẩu, tên lịch .ics, Swagger còn tên cũ «Study & Work». Tệp đính kèm, liên kết chỉ xem, nhập zip, token lịch, email dạng chữ thuần: ổn.
 - Tối: viết bản thi công đợt sửa 2 [`11_Ke_Hoach_Sua_Dot_2.md`](11_Ke_Hoach_Sua_Dot_2.md) (C0 → C10, kèm danh sách kiểm thử M-201 → M-229) và 9 quyết định QD-31 → QD-39, chốt tạm vì được giao tự quyết. Chưa sửa code.
 - Đọc lại từng chỗ sẽ sửa thì phát hiện thêm **A13**: đổi mật khẩu ở Cài đặt luôn bị API trả 400, vì giao diện gửi `currentPassword` còn API nhận `oldPassword` (bật `forbidNonWhitelisted`). Chưa có test nào gọi API này; đã đưa vào C1 kèm ca e2e và Playwright ở C3.
+
+
+## 19/11/2026 — Tách học khỏi làm
+
+- Backend (c4518b0): gỡ module `loop`, thêm `/library`, bỏ nhắc đúc kết, viết lại e2e. Frontend (2414d30): bỏ Đúc kết/Cần học/Áp dụng, menu nhóm Làm/Học, trang Tập trung, «＋ Thêm thẻ», test Playwright đổi theo.
+- Chưa chạy được trong máy ảo: migrate, e2e, Playwright, `next build` (không có Postgres). Cần chạy trên máy: `npx prisma generate`, `npm run test:e2e`, Playwright, `npm run build`.
+- Xoá plan 06, 07, 10 (đã xong). Plan 11 còn nguyên phần bảo mật, chưa làm.
