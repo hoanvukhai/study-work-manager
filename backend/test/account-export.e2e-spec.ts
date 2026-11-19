@@ -54,9 +54,9 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     expect(d.format).toBe('study-work-manager-export');
     expect(d.version).toBe(1);
     expect(d.user.email).toBe('exp1@test.local');
-    expect(d.counts).toEqual({ spaces: 1, objects: 3, relations: 1, flashcards: 1, reflections: 0 });
+    expect(d.counts).toEqual({ spaces: 2, objects: 3, relations: 1, flashcards: 1, reflections: 0 });
     expect(d.objects.map((o: { title: string }) => o.title).sort()).toEqual(['Ghi chú A', 'Trong rác của A', 'Việc A']);
-    expect(d.placements).toHaveLength(1);
+    expect(d.placements).toHaveLength(3); // mỗi mục đúng một Không gian
     expect(d.studySessions).toHaveLength(1);
     expect(d.notificationSettings === null || typeof d.notificationSettings === 'object').toBe(true);
   });
@@ -67,7 +67,7 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     expect(text).not.toContain('exp2@test.local');
 
     const b = (await http.get('/api/v1/account/export').set(auth(tokenB)).expect(200)).body;
-    expect(b.counts).toEqual({ spaces: 0, objects: 1, relations: 0, flashcards: 0, reflections: 0 });
+    expect(b.counts).toEqual({ spaces: 1, objects: 1, relations: 0, flashcards: 0, reflections: 0 });
     expect(JSON.stringify(b)).not.toContain('Ghi chú A');
   });
 

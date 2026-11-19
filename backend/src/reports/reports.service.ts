@@ -17,12 +17,13 @@ export class ReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** `offset` = số tuần lùi về trước (0 = tuần này, 1 = tuần trước...). Tuần tính từ thứ Hai, giờ Việt Nam. */
-  async getWeekly(userId: string, offset = 0, now: Date = new Date()) {
+  async getWeekly(userId: string, offset = 0, now: Date = new Date(), spaceId?: string) {
     const start = new Date(startOfLocalWeek(now).getTime() - offset * WEEK);
     const end = new Date(start.getTime() + WEEK);
     const prevStart = new Date(start.getTime() - WEEK);
 
-    const active = { userId, type: ObjectType.TASK, lifecycle: { not: ObjectLifecycle.TRASH }, deletedAt: null };
+    const inSpace = spaceId ? { spaceObjects: { some: { spaceId } } } : {};
+    const active = { userId, type: ObjectType.TASK, lifecycle: { not: ObjectLifecycle.TRASH }, deletedAt: null, ...inSpace };
 
     const [doneTasks, createdCount, dueInWeek, reviews, sessions, prev] = await Promise.all([
       this.prisma.object.findMany({
@@ -39,9 +40,9 @@ export class ReportsService {
         where: { ...active, status: { not: TaskStatus.CANCELLED }, dueDate: { gte: start, lt: end } },
         select: { status: true },
       }),
-      this.prisma.flashcardReview.findMany({ where: { userId, reviewedAt: { gte: start, lt: end } }, select: { reviewedAt: true, grade: true } }),
-      this.prisma.studySession.findMany({ where: { userId, createdAt: { gte: start, lt: end } }, select: { createdAt: true, minutes: true } }),
-      this.core(userId, prevStart, start),
+      this.prisma.flashcardReview.findMany({ where: { userId, reviewedAt: { gte: start, lt: end }, ...(spaceId && { card: { object: inSpace } }) }, select: { reviewedAt: true, grade: true } }),
+      this.prisma.studySession.findMany({ where: { userId, createdAt: { gte: start, lt: end }, ...(spaceId && { object: inSpace }) }, select: { createdAt: true, minutes: true } }),
+      this.core(userId, prevStart, start, spaceId),
     ]);
 
     const dayKeys = Array.from({ length: 7 }, (_, i) => toLocalDateKey(new Date(start.getTime() + i * DAY)));
@@ -96,13 +97,14 @@ export class ReportsService {
     };
   }
 
-  private async core(userId: string, from: Date, to: Date): Promise<WeekCore> {
+  private async core(userId: string, from: Date, to: Date, spaceId?: string): Promise<WeekCore> {
+    const inSpace = spaceId ? { spaceObjects: { some: { spaceId } } } : {};
     const [tasksCompleted, reviews, sessions] = await Promise.all([
       this.prisma.object.count({
-        where: { userId, type: ObjectType.TASK, lifecycle: { not: ObjectLifecycle.TRASH }, deletedAt: null, status: TaskStatus.DONE, completedAt: { gte: from, lt: to } },
+        where: { userId, type: ObjectType.TASK, lifecycle: { not: ObjectLifecycle.TRASH }, deletedAt: null, status: TaskStatus.DONE, completedAt: { gte: from, lt: to }, ...inSpace },
       }),
-      this.prisma.flashcardReview.count({ where: { userId, reviewedAt: { gte: from, lt: to } } }),
-      this.prisma.studySession.aggregate({ where: { userId, createdAt: { gte: from, lt: to } }, _sum: { minutes: true } }),
+      this.prisma.flashcardReview.count({ where: { userId, reviewedAt: { gte: from, lt: to }, ...(spaceId && { card: { object: inSpace } }) } }),
+      this.prisma.studySession.aggregate({ where: { userId, createdAt: { gte: from, lt: to }, ...(spaceId && { object: inSpace }) }, _sum: { minutes: true } }),
     ]);
     return { tasksCompleted, reviews, minutes: sessions._sum.minutes ?? 0 };
   }

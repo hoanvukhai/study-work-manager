@@ -99,7 +99,7 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
         ['createdAt', 'email', 'fullName', 'id', 'lastLoginAt', 'lockedAt', 'objectsCount', 'role', 'spacesCount'].sort(),
       );
       expect(item.objectsCount).toBe(2);
-      expect(item.spacesCount).toBe(1);
+      expect(item.spacesCount).toBe(2); // «Không gian của tôi» + Không gian đã tạo
       expect(item).not.toHaveProperty('passwordHash');
 
       const page = (await http.get('/api/v1/admin/users?page=1&pageSize=2').set(auth(adminToken)).expect(200)).body;

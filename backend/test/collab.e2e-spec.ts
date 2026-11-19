@@ -100,17 +100,19 @@ describe('C1 — Cộng tác nhóm: ma trận cách ly và quyền (e2e)', () =>
       expect((await api.get(b.token, '/objects').expect(200)).body).toHaveLength(0);
     });
 
-    it('E-C1-05 VR2: chỉ thấy các Không gian chung; Không gian riêng của chủ mục bị ẩn', async () => {
+    it('E-C1-05 VR2: thành viên chỉ thấy mục trong Không gian chung; chủ chuyển mục sang Không gian riêng thì thành viên mất quyền xem', async () => {
       const { a, b, space } = await team();
       const priv = await api.space(a.token, 'Riêng tư của A');
-      const t = await api.create(a.token, { type: 'NOTE', title: 'Ghi chú hai nơi', spaceId: space.id });
-      await api.post(a.token, `/objects/${t.id}/spaces/${priv.id}`).expect(201);
+      const t = await api.create(a.token, { type: 'NOTE', title: 'Ghi chú', spaceId: space.id });
       const seenByB = (await api.get(b.token, `/objects/${t.id}`).expect(200)).body;
       expect(seenByB.spaceObjects.map((x: { spaceId: string }) => x.spaceId)).toEqual([space.id]);
-      const seenByA = (await api.get(a.token, `/objects/${t.id}`).expect(200)).body;
-      expect(seenByA.spaceObjects).toHaveLength(2);
       const listB = (await api.get(b.token, `/objects?spaceId=${space.id}`).expect(200)).body;
       expect(listB[0].spaceObjects.map((x: { spaceId: string }) => x.spaceId)).toEqual([space.id]);
+
+      await api.post(a.token, `/objects/${t.id}/spaces/${priv.id}`).expect(201); // chuyển, không phải thêm
+      await api.get(b.token, `/objects/${t.id}`).expect(404);
+      const seenByA = (await api.get(a.token, `/objects/${t.id}`).expect(200)).body;
+      expect(seenByA.spaceObjects.map((x: { spaceId: string }) => x.spaceId)).toEqual([priv.id]);
     });
 
     it('E-C1-06 VR3/VR5: VIEWER không sửa/không tạo; EDITOR sửa được và tạo mục thuộc về mình', async () => {

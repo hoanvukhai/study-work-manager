@@ -34,7 +34,7 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
 
   const list = async (t: string, unreadOnly = false) =>
     (await http.get(`/api/v1/notifications${unreadOnly ? '?unreadOnly=true' : ''}`).set(auth(t)).expect(200)).body as {
-      items: { id: string; type: string; objectId: string | null; isRead: boolean; message: string }[];
+      items: { id: string; type: string; objectId: string | null; isRead: boolean; message: string; space: { id: string; name: string; icon: string } | null }[];
       unreadCount: number;
     };
 
@@ -238,11 +238,13 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
       expect((await list(empty.token)).items.filter((i) => i.type === 'DAILY_DIGEST')).toHaveLength(0);
     });
 
-    it('nhắc ôn tập khi có từ 5 thẻ đến hạn, một lần mỗi ngày', async () => {
+    it('nhắc ôn tập khi có từ 5 thẻ đến hạn trong Không gian bật Ôn tập, một lần mỗi ngày', async () => {
       const u = await newUser();
+      const sp = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Học', settings: { enableReview: true } }).expect(201)).body;
       const note = await createObj(u.token, {
         type: 'NOTE',
         title: 'Nhiều thẻ',
+        spaceId: sp.id,
         description: Array.from({ length: 6 }, (_, i) => `Hỏi ${i} :: Đáp ${i}`).join('\n'),
       });
       await http.post(`/api/v1/study/notes/${note.id}/sync-cards`).set(auth(u.token)).expect(200);
@@ -252,6 +254,27 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
       const study = (await list(u.token)).items.filter((i) => i.type === 'STUDY_DUE');
       expect(study).toHaveLength(1);
       expect(study[0].message).toContain('6 thẻ');
+    });
+
+    it('E-NT-S1 thẻ ở Không gian chưa bật Ôn tập thì không nhắc ôn tập', async () => {
+      const u = await newUser();
+      const note = await createObj(u.token, {
+        type: 'NOTE',
+        title: 'Thẻ ở Không gian mặc định',
+        description: Array.from({ length: 6 }, (_, i) => `Hỏi ${i} :: Đáp ${i}`).join('\n'),
+      });
+      await http.post(`/api/v1/study/notes/${note.id}/sync-cards`).set(auth(u.token)).expect(200);
+      await service.scanAndCreate(new Date());
+      expect((await list(u.token)).items.filter((i) => i.type === 'STUDY_DUE')).toHaveLength(0);
+    });
+
+    it('E-NT-S2 thông báo gắn với một mục kèm tên Không gian của mục', async () => {
+      const u = await newUser();
+      const sp = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Đồ án', icon: '🎓' }).expect(201)).body;
+      await createObj(u.token, { type: 'TASK', title: 'Nộp báo cáo', spaceId: sp.id, dueDate: new Date(Date.now() + H).toISOString() });
+      await service.scanAndCreate(new Date());
+      const item = (await list(u.token)).items.find((i) => i.type === 'DEADLINE_SOON');
+      expect(item?.space).toMatchObject({ id: sp.id, name: 'Đồ án', icon: '🎓' });
     });
   });
 

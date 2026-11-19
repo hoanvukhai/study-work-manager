@@ -25,6 +25,11 @@ export class StudyController {
     return this.studyService.getDue(userId, query.limit ?? 20, new Date(), query.noteIds, { spaceId: query.spaceId });
   }
 
+  @Get('due-by-space')
+  dueBySpace(@CurrentUser('id') userId: string) {
+    return this.studyService.dueBySpace(userId);
+  }
+
   @HttpCode(HttpStatus.OK)
   @Post('cards/:id/review')
   review(

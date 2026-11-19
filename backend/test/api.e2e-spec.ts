@@ -144,21 +144,21 @@ describe('API (e2e) — cách ly dữ liệu, vòng đời, ràng buộc', () =>
     });
   });
 
-  describe('Gán nhiều Space và xoá Space (QD-04)', () => {
-    it('một Object nằm ở 2 Space; xoá 1 Space thì Object vẫn còn, xoá nốt thì về Hộp nhận', async () => {
+  describe('Chuyển Space và xoá Space (plan/14)', () => {
+    it('gắn sang Space khác là chuyển (chỉ còn một Space); xoá Space đưa mục vào Thùng rác', async () => {
       const s2 = (await http.post('/api/v1/spaces').set(auth(tokenA)).send({ name: 'Space A2' }).expect(201)).body.id;
       const id = (
         await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'NOTE', title: 'Đa Space', spaceId: spaceA }).expect(201)
       ).body.id;
       await http.post(`/api/v1/objects/${id}/spaces/${s2}`).set(auth(tokenA)).expect(201);
+      const moved = await http.get(`/api/v1/objects/${id}`).set(auth(tokenA)).expect(200);
+      expect(moved.body.spaceObjects.map((x: { spaceId: string }) => x.spaceId)).toEqual([s2]);
 
       await http.delete(`/api/v1/spaces/${s2}`).set(auth(tokenA)).expect(200);
-      const stillThere = await http.get(`/api/v1/objects/${id}`).set(auth(tokenA)).expect(200);
-      expect(stillThere.body.spaceObjects).toHaveLength(1);
-
-      await http.delete(`/api/v1/objects/${id}/spaces/${spaceA}`).set(auth(tokenA)).expect(200);
-      const inbox = await http.get('/api/v1/objects?unassigned=true').set(auth(tokenA)).expect(200);
-      expect(inbox.body.some((o: { id: string }) => o.id === id)).toBe(true);
+      const trashed = await http.get(`/api/v1/objects/${id}`).set(auth(tokenA)).expect(200);
+      expect(trashed.body.lifecycle).toBe('TRASH');
+      const list = await http.get('/api/v1/objects').set(auth(tokenA)).expect(200);
+      expect(list.body.some((o: { id: string }) => o.id === id)).toBe(false);
     });
   });
 

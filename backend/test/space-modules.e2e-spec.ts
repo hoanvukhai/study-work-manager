@@ -137,7 +137,7 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
       const { a, b, d, space } = await team();
       const priv = await api.space(a.token, 'Riêng của A');
       const t = await api.create(a.token, { type: 'TASK', title: 'Việc của A', spaceId: space.id, dueDate: new Date(Date.now() + D).toISOString() });
-      await api.post(a.token, `/objects/${t.id}/spaces/${priv.id}`).expect(201).catch(() => undefined);
+      await api.create(a.token, { type: 'TASK', title: 'Việc riêng của A', spaceId: priv.id });
       const n = await api.note(a.token, 'Ghi chú của A', 'nội dung', space.id);
       await api.create(a.token, { type: 'EVENT', title: 'Họp', spaceId: space.id, startAt: new Date(Date.now() + D).toISOString() });
 

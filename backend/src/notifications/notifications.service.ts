@@ -39,6 +39,11 @@ const DEFAULT_SETTINGS = {
 
 /** Từ ngần này thẻ đến hạn trở lên mới nhắc "đến lúc ôn" (tránh làm phiền vì 1–2 thẻ). */
 const STUDY_NOTIFY_MIN_CARDS = 5;
+
+/** Chỉ thẻ của ghi chú nằm trong Không gian đang bật Ôn tập mới được nhắc (plan/14 §3.8). */
+const IN_REVIEW_SPACE = {
+  spaceObjects: { some: { space: { deletedAt: null, archivedAt: null, settings: { path: ['enableReview'], equals: true } } } },
+};
 const DAY = 24 * 3600 * 1000;
 const OPEN_STATUSES = { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] };
 
@@ -79,11 +84,16 @@ export class NotificationsService {
           data: true,
           isRead: true,
           createdAt: true,
+          // Tên Không gian của mục (nếu thông báo gắn với một mục)
+          object: { select: { spaceObjects: { take: 1, select: { space: { select: { id: true, name: true, icon: true } } } } } },
         },
       }),
       this.prisma.notification.count({ where: { userId, isRead: false } }),
     ]);
-    return { items, unreadCount };
+    return {
+      items: items.map(({ object, ...n }) => ({ ...n, space: object?.spaceObjects[0]?.space ?? null })),
+      unreadCount,
+    };
   }
 
   async unreadCount(userId: string) {
@@ -287,7 +297,7 @@ export class NotificationsService {
 
     if (s.enableStudy) {
       const dueCards = await this.prisma.flashcard.count({
-        where: { userId, dueAt: { lte: now }, object: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null } },
+        where: { userId, dueAt: { lte: now }, object: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, ...IN_REVIEW_SPACE } },
       });
       if (dueCards >= STUDY_NOTIFY_MIN_CARDS) {
         created += Number(
@@ -334,7 +344,7 @@ export class NotificationsService {
           where: { ...active, type: ObjectType.EVENT, startAt: { gte: dayStart, lt: dayEnd } },
         }),
         this.prisma.flashcard.count({
-          where: { userId: u.id, dueAt: { lte: now }, object: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null } },
+          where: { userId: u.id, dueAt: { lte: now }, object: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, ...IN_REVIEW_SPACE } },
         }),
       ]);
 

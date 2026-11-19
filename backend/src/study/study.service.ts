@@ -162,8 +162,15 @@ export class StudyService {
     const since = startOfLocalDay(new Date(now.getTime() - 59 * DAY));
 
     const [reviews, sessions, dueNow, totalCards] = await Promise.all([
-      this.prisma.flashcardReview.findMany({ where: { userId, reviewedAt: { gte: since } }, select: { reviewedAt: true } }),
-      this.prisma.studySession.findMany({ where: { userId, createdAt: { gte: since } }, select: { createdAt: true, minutes: true } }),
+      this.prisma.flashcardReview.findMany({
+        where: { userId, reviewedAt: { gte: since }, ...(scope.spaceId && { card: { object: objectScope(scope) } }) },
+        select: { reviewedAt: true },
+      }),
+      // Phiên không gắn mục nào chỉ tính ở ngoài (không biết thuộc Không gian nào)
+      this.prisma.studySession.findMany({
+        where: { userId, createdAt: { gte: since }, ...(scope.spaceId && { object: objectScope(scope) }) },
+        select: { createdAt: true, minutes: true },
+      }),
       this.prisma.flashcard.count({
         where: { userId, dueAt: { lte: now }, object: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, ...objectScope(scope) } },
       }),
@@ -199,6 +206,25 @@ export class StudyService {
       streakDays: computeStreak(activeDays, today),
       last7Days: last7,
     };
+  }
+
+  /** Số thẻ đến hạn theo từng Không gian đang bật Ôn tập (kể cả Không gian chung mình là thành viên). */
+  async dueBySpace(userId: string, now: Date = new Date()) {
+    const cards = await this.prisma.flashcard.findMany({
+      where: { userId, dueAt: { lte: now }, object: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null } },
+      select: { object: { select: { spaceObjects: { select: { spaceId: true } } } } },
+    });
+    const counts = new Map<string, number>();
+    for (const c of cards) for (const so of c.object.spaceObjects) counts.set(so.spaceId, (counts.get(so.spaceId) ?? 0) + 1);
+    if (counts.size === 0) return [];
+    const spaces = await this.prisma.space.findMany({
+      where: { id: { in: [...counts.keys()] }, deletedAt: null, archivedAt: null, OR: [{ userId }, { members: { some: { userId } } }] },
+      select: { id: true, name: true, icon: true, settings: true },
+    });
+    return spaces
+      .filter((sp) => (sp.settings as Record<string, unknown> | null)?.enableReview === true)
+      .map((sp) => ({ spaceId: sp.id, name: sp.name, icon: sp.icon, dueNow: counts.get(sp.id) ?? 0 }))
+      .sort((a, b) => b.dueNow - a.dueNow);
   }
 
   /** noteId → tiêu đề việc sắp đến hạn đang liên kết với note đó. */
