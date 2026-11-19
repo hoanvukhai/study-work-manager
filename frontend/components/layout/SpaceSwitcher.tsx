@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Layers, Plus, Search, Users } from 'lucide-react';
+import { Check, ChevronDown, Plus, Search, Users } from 'lucide-react';
 import { useScope } from '@/lib/scope-context';
-import styles from './SpacePicker.module.css';
+import { usePinnedSpaces } from '@/lib/pinned-spaces';
+import styles from './SpaceSwitcher.module.css';
 
-/** Ô chọn Không gian ở đầu menu (spec/10 §6): Tất cả, danh sách Không gian, ＋ Tạo không gian. */
-export default function SpacePicker({ onCreate, compact = false }: { onCreate: () => void; compact?: boolean }) {
+/** ▾ đổi Không gian ở đầu menu trong (plan/14 §3.3): đã ghim trước, rồi của mình, rồi chung; ＋ Tạo Không gian. */
+export default function SpaceSwitcher({ onCreate, compact = false }: { onCreate: () => void; compact?: boolean }) {
   const { spaces, space, select } = useScope();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -26,12 +27,16 @@ export default function SpacePicker({ onCreate, compact = false }: { onCreate: (
     };
   }, [open]);
 
+  const pins = usePinnedSpaces();
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return spaces.filter((s) => !s.archivedAt && (!t || s.name.toLowerCase().includes(t)));
-  }, [spaces, q]);
+    const rank = (s: (typeof spaces)[number]) => (pins.ids.includes(s.id) ? 0 : !s.role || s.role === 'OWNER' ? 1 : 2);
+    return spaces
+      .filter((s) => !s.archivedAt && (!t || s.name.toLowerCase().includes(t)))
+      .sort((a, b) => rank(a) - rank(b));
+  }, [spaces, q, pins.ids]);
 
-  const pick = (id?: string) => {
+  const pick = (id: string) => {
     setOpen(false);
     setQ('');
     select(id);
@@ -39,9 +44,9 @@ export default function SpacePicker({ onCreate, compact = false }: { onCreate: (
 
   return (
     <div className={`${styles.wrap} ${compact ? styles.compact : ''}`} ref={box}>
-      <button type="button" className={styles.trigger} onClick={() => setOpen((v) => !v)} aria-haspopup="listbox" aria-expanded={open} aria-label="Chọn Không gian" title={space?.name ?? 'Tất cả'}>
-        <span className={styles.icon}>{space ? space.icon || '📁' : <Layers size={16} />}</span>
-        <span className={styles.name}>{space?.name ?? 'Tất cả'}</span>
+      <button type="button" className={styles.trigger} onClick={() => setOpen((v) => !v)} aria-haspopup="listbox" aria-expanded={open} aria-label="Chọn Không gian" title={space?.name}>
+        <span className={styles.icon}>{space?.icon || '📁'}</span>
+        <span className={styles.name}>{space?.name ?? 'Không gian'}</span>
         <ChevronDown size={14} className={styles.chev} />
       </button>
       {open && (
@@ -52,11 +57,6 @@ export default function SpacePicker({ onCreate, compact = false }: { onCreate: (
               <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm Không gian…" aria-label="Tìm Không gian" />
             </label>
           )}
-          <button type="button" role="option" aria-selected={!space} className={`${styles.opt} ${!space ? styles.optOn : ''}`} onClick={() => pick(undefined)}>
-            <Layers size={15} />
-            <span className={styles.optName}>Tất cả</span>
-            {!space && <Check size={14} />}
-          </button>
           <div className={styles.sep}>Không gian</div>
           <div className={styles.list}>
             {list.length === 0 && <div className={styles.empty}>{spaces.length === 0 ? 'Chưa có Không gian nào' : 'Không có kết quả'}</div>}

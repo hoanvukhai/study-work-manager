@@ -40,3 +40,15 @@
 .spacer {
   flex: 1;
 }
+
+.focusBtn {
+  flex-direction: column;
+  gap: 2px;
+  height: auto;
+  padding: 6px 0;
+}
+.focusTime {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}

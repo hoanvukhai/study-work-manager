@@ -6,7 +6,7 @@ import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import MobileNav from '@/components/layout/MobileNav';
 import RightRail from '@/components/layout/RightRail';
-import SpaceToolbar from '@/components/layout/SpaceToolbar';
+import { FocusProvider } from '@/components/study/FocusProvider';
 import { ScopeProvider } from '@/lib/scope-context';
 import { useAuth } from '@/lib/auth-context';
 import { LayoutProvider, useLayout } from '@/lib/layout-context';
@@ -19,7 +19,6 @@ function Shell({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className="main-wrapper">
         {!isDesktop && <Header />}
-        {isDesktop && <SpaceToolbar />}
         <main className="content-container">
           {children}
         </main>
@@ -83,9 +82,11 @@ export default function DashboardLayout({
     <LayoutProvider>
       <Suspense fallback={null}>
         <ScopeProvider>
+          <FocusProvider>
           <CaptureProvider>
             <Shell>{children}</Shell>
           </CaptureProvider>
+          </FocusProvider>
         </ScopeProvider>
       </Suspense>
     </LayoutProvider>

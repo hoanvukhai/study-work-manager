@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Button, Dialog, useToast } from '@/components/ui';
+import { Button, useToast } from '@/components/ui';
 import { createShareLink, getShareStatus, revokeShareLink } from '@/lib/extras-api';
 import { useInviteMember, useMembers, usePendingInvites, useRemoveMember, useRevokeInvite, useSetMemberRole } from '@/hooks/useCollab';
 import { ROLE_LABEL, type InviteRole } from '@/lib/collab-api';
@@ -9,10 +9,10 @@ import { useAuth } from '@/lib/auth-context';
 import styles from './Collab.module.css';
 
 /**
- * Chia sẻ một Không gian: (1) mời thành viên cùng làm (C1) và (2) liên kết chỉ xem (C1-lite).
+ * Tab «Thành viên & chia sẻ» của Cài đặt Không gian: (1) mời thành viên cùng làm (C1) và (2) liên kết chỉ xem (C1-lite).
  * Người không phải chủ chỉ thấy danh sách thành viên và nút Rời nhóm.
  */
-export default function ShareSpaceDialog({ spaceId, spaceName, onClose, onLeft }: { spaceId: string; spaceName: string; onClose: () => void; onLeft?: () => void }) {
+export default function SpaceMembersPanel({ spaceId, onLeft }: { spaceId: string; onLeft?: () => void }) {
   const toast = useToast();
   const { user } = useAuth();
   const { data } = useMembers(spaceId);
@@ -77,7 +77,6 @@ export default function ShareSpaceDialog({ spaceId, spaceName, onClose, onLeft }
     try {
       await remove.mutateAsync(user.id);
       toast.info('Bạn đã rời nhóm');
-      onClose();
       onLeft?.();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Không rời được nhóm');
@@ -85,8 +84,7 @@ export default function ShareSpaceDialog({ spaceId, spaceName, onClose, onLeft }
   };
 
   return (
-    <Dialog open onClose={onClose} title={`Chia sẻ «${spaceName}»`} maxWidth={560}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 640 }}>
         <section className={styles.section} aria-label="Thành viên">
           <h4 className={styles.sectionTitle}>Thành viên cùng làm</h4>
           {isOwner && (
@@ -195,7 +193,6 @@ export default function ShareSpaceDialog({ spaceId, spaceName, onClose, onLeft }
             </section>
           </>
         )}
-      </div>
-    </Dialog>
+    </div>
   );
 }

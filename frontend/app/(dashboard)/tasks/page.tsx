@@ -7,29 +7,30 @@ import TaskList, { type TaskScope } from '@/components/tasks/TaskList';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import { useScope } from '@/lib/scope-context';
-import { toolOn } from '@/lib/tools';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import KanbanScreen from '@/components/screens/KanbanScreen';
 
 function TasksInner() {
-  const { space, spaceId } = useScope();
-  const boardOn = !space || toolOn(space.settings, 'enableKanban');
+  const { space, spaceId, spaces, level } = useScope();
+  const inside = level === 'inside';
   const views = [
     { value: 'list', label: 'Danh sách' },
-    ...(boardOn ? [{ value: 'board', label: 'Bảng' }] : []),
+    { value: 'board', label: 'Bảng' },
   ];
-  const [view, setView] = useViewParam(views);
+  const [viewRaw, setView] = useViewParam(views);
+  const view = inside ? viewRaw : 'list';
   const [openId, setOpenId] = useState<string | null>(null);
   const capture = useCapture();
   const [q, setQ] = useState('');
   const [scope, setScope] = useState<TaskScope>('all');
+  const [filterSpace, setFilterSpace] = useState('');
   const canAdd = !space || space.role !== 'VIEWER';
 
   return (
     <div>
-      <PageHead title="Việc" sub="Mọi việc cần làm, từ mọi Không gian.">
-        <ViewTabs options={views} value={view} onChange={setView} label="Cách xem" />
+      <PageHead title={inside ? 'Việc' : 'Tất cả việc'} sub={inside ? 'Việc cần làm trong Không gian này.' : 'Việc từ mọi Không gian của bạn.'}>
+        {inside && <ViewTabs options={views} value={view} onChange={setView} label="Cách xem" />}
         {canAdd && (
           <Button variant="primary" onClick={() => capture.open({ type: 'TASK', spaceId })}>
             ＋ Thêm việc
@@ -40,13 +41,22 @@ function TasksInner() {
         <>
           <div className="filter-bar" role="search">
             <input className="filter-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm việc…" aria-label="Tìm việc" />
+            {!inside && (
+              <select className="filter-select" value={filterSpace} onChange={(e) => setFilterSpace(e.target.value)} aria-label="Lọc theo Không gian">
+                <option value="">Mọi Không gian</option>
+                {spaces.filter((s) => !s.archivedAt).map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.icon} {s.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <select className="filter-select" value={scope} onChange={(e) => setScope(e.target.value as TaskScope)} aria-label="Phạm vi">
               <option value="all">Việc của tôi</option>
               <option value="mine">Được giao cho tôi</option>
-              {!spaceId && <option value="unassigned">Chưa xếp vào Không gian</option>}
             </select>
           </div>
-          <TaskList onOpen={setOpenId} spaceId={spaceId} scope={scope} query={q} />
+          <TaskList onOpen={setOpenId} spaceId={inside ? spaceId : filterSpace || undefined} scope={scope} query={q} />
         </>
       )}
       {view === 'board' && <KanbanScreen embedded />}

@@ -9,6 +9,7 @@ import { useLayout } from '@/lib/layout-context';
 import { useScope } from '@/lib/scope-context';
 import { useTheme } from '@/lib/theme-context';
 import { useCapture } from '@/components/capture/CaptureProvider';
+import { formatClock, useFocus } from '@/components/study/FocusProvider';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import ObjectDetailDrawer from '../objects/ObjectDetailDrawer';
 import AccountMenu from './AccountMenu';
@@ -16,7 +17,7 @@ import CommandPalette from './CommandPalette';
 import { useCommandPalette } from './useCommandPalette';
 import styles from './RightRail.module.css';
 
-/** Thanh phải (máy tính): các thứ của riêng người dùng — tìm kiếm, thông báo, tập trung, cài đặt, tài khoản, sáng/tối. */
+/** Thanh phải (máy tính): các thứ của riêng người dùng — tìm kiếm, thông báo, cài đặt, tài khoản, sáng/tối. */
 export default function RightRail() {
   const pathname = usePathname();
   const { user } = useAuth();
@@ -24,6 +25,7 @@ export default function RightRail() {
   const { theme, toggleTheme } = useTheme();
   const { href } = useScope();
   const capture = useCapture();
+  const focus = useFocus();
   const palette = useCommandPalette(isDesktop);
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -37,9 +39,17 @@ export default function RightRail() {
           <Search size={18} />
         </button>
         <NotificationBell align="right" />
-        <Link href={href('/focus')} className={`${styles.btn} ${on('/focus') ? styles.active : ''}`} aria-label="Tập trung" title="Tập trung">
-          <Timer size={18} />
-        </Link>
+        {focus.active && (
+          <Link
+            href={focus.startedInSpace ? href('/focus', { spaceId: focus.startedInSpace }) : '/spaces'}
+            className={`${styles.btn} ${styles.focusBtn} ${on('/focus') ? styles.active : ''}`}
+            aria-label={`Đồng hồ tập trung ${formatClock(focus.secondsLeft)}`}
+            title="Đồng hồ tập trung đang chạy"
+          >
+            <Timer size={16} />
+            <span className={styles.focusTime}>{formatClock(focus.secondsLeft)}</span>
+          </Link>
+        )}
         <Link href="/settings" className={`${styles.btn} ${on('/settings') ? styles.active : ''}`} aria-label="Cài đặt" title="Cài đặt">
           <SettingsIcon size={18} />
         </Link>

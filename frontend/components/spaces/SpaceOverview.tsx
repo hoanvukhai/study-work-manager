@@ -10,7 +10,7 @@ import { useStudyStats } from '@/hooks/useStudy';
 import { useSpace } from '@/hooks/useSpaces';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import { useScope } from '@/lib/scope-context';
-import { toolOn } from '@/lib/tools';
+import { featureOn } from '@/lib/features';
 import { describeActivity } from '@/lib/collab-api';
 import { formatDue } from '@/lib/datetime';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
@@ -33,7 +33,7 @@ export default function SpaceOverview() {
   const { data: events = [] } = useCalendar({ ...range, spaceId });
 
   if (isLoading || !space) return <Skeleton height={300} />;
-  const on = (k: Parameters<typeof toolOn>[1]) => toolOn(space.settings, k);
+  const on = (k: Parameters<typeof featureOn>[1]) => featureOn(space.settings, k);
   const canAdd = space.role !== 'VIEWER';
   const progress = space.progress && space.progress.total > 0 ? Math.round((space.progress.done / space.progress.total) * 100) : 0;
   const next = tasks.filter((t) => t.status !== 'DONE' && t.status !== 'CANCELLED').sort((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9')).slice(0, 4);
@@ -111,7 +111,7 @@ export default function SpaceOverview() {
           </section>
         )}
 
-        {on('enableCalendar') && (
+        {(
           <section className={styles.card} aria-label="Lịch sắp tới">
             <h2>Lịch sắp tới</h2>
             {upcoming.length === 0 ? (
@@ -132,7 +132,7 @@ export default function SpaceOverview() {
           </section>
         )}
 
-        {on('enableNotes') && (
+        {(
           <section className={styles.card} aria-label="Ghi chú chính">
             <h2>Ghi chú</h2>
             {!notes || notes.items.length === 0 ? (
@@ -153,6 +153,20 @@ export default function SpaceOverview() {
               )}
               <Link href={href('/notes')} className={styles.link}>
                 Xem tất cả →
+              </Link>
+            </div>
+          </section>
+        )}
+
+        {on('enableFocus') && (
+          <section className={styles.card} aria-label="Tập trung">
+            <h2>Tập trung</h2>
+            <p className={styles.big}>
+              <strong>{stats?.minutesWeek ?? 0}</strong> phút trong 7 ngày qua
+            </p>
+            <div className={styles.cardFoot}>
+              <Link href={href('/focus')} className={styles.link}>
+                Bấm giờ →
               </Link>
             </div>
           </section>

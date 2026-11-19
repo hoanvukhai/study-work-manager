@@ -5,7 +5,7 @@ import { useCreateSpace, useCreateSpaceFromTemplate, useSpaceTemplates } from '@
 import { useToast } from '@/components/ui/Toast';
 import { X, Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { TOOLS, TOOL_DEFAULTS, toolOn, type ToolKey } from '@/lib/tools';
+import { TOOLS, TOOL_DEFAULTS, toolOn, type ToolKey } from '@/lib/features';
 
 const PRESET_ICONS = ['📁', '📚', '💼', '🎯', '🚀', '🏠', '🎓', '💡', '📝', '🔬', '🎨', '🌿', '⚡', '🏗️', '🎮', '🔧'];
 const PRESET_COLORS = [
@@ -276,12 +276,12 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
             />
           </div>
 
-          {/* Công cụ */}
+          {/* Tính năng */}
           <div style={{ marginBottom: '16px' }}>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>Công cụ</div>
-            <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>Việc luôn có. Bật tắt lại được sau trong «Chức năng».</div>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>Tính năng</div>
+            <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>Việc, Ghi chú, Lịch luôn có. Bật tắt lại được sau trong Cài đặt Không gian.</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-              {TOOLS.filter((t) => t.group !== 'option').map((t) => (
+              {TOOLS.map((t) => (
                 <label
                   key={t.key}
                   title={t.hint}

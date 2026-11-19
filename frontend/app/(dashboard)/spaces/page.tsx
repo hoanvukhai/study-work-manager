@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useScope } from '@/lib/scope-context';
 import { usePinnedSpaces } from '@/lib/pinned-spaces';
-import { TOOLS, toolOn } from '@/lib/tools';
+import { TOOLS, toolOn } from '@/lib/features';
 import styles from '@/components/spaces/Spaces.module.css';
 
 type Filter = 'all' | 'pinned' | 'shared';
@@ -91,7 +91,7 @@ export default function SpacesPage() {
       ) : (
         <div className={styles.grid}>
           {list.map((s) => {
-            const tools = TOOLS.filter((t) => t.group !== 'option' && toolOn(s.settings, t.key));
+            const tools = TOOLS.filter((t) => toolOn(s.settings, t.key));
             const color = s.color || '#1a73e8';
             const pinned = pins.ids.includes(s.id);
             return (

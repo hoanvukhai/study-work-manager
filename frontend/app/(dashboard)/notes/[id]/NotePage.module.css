@@ -175,3 +175,24 @@
 }
 
 
+
+.hintBox {
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hintBtn {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--primary-blue);
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-size: 13px;
+  cursor: pointer;
+}

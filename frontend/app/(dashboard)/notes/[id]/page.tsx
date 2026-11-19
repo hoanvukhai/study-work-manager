@@ -6,6 +6,9 @@ import { useParams, useRouter } from 'next/navigation';
 import { Archive, MoreHorizontal, Network, Trash2 } from 'lucide-react';
 import { useObject, useObjects, useUpdateObject, useUpdateObjectLifecycle } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
+import { useScope } from '@/lib/scope-context';
+import { featureOn } from '@/lib/features';
+import { useUpdateSpace } from '@/hooks/useSpaces';
 import { useToast } from '@/components/ui';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
@@ -28,6 +31,8 @@ export default function NotePage() {
   const { data: note, isLoading, error } = useObject(id);
   const { data: allObjects = [] } = useObjects();
   const { data: spaces = [] } = useSpaces();
+  const { spaceId: scopeId, href } = useScope();
+  const updateSpace = useUpdateSpace();
   const update = useUpdateObject();
   const lifecycle = useUpdateObjectLifecycle();
 
@@ -87,12 +92,18 @@ export default function NotePage() {
   const candidates = useMemo(() => allObjects.map((o) => ({ id: o.id, title: o.title, type: o.type })), [allObjects]);
   const resolve = useCallback((t: string) => candidates.find((c) => c.title.toLowerCase() === t.toLowerCase())?.id, [candidates]);
 
+  // Mở một ghi chú từ ngoài (hoặc từ Không gian khác) thì vào trong Không gian của chính nó (plan/14 §3.1)
+  const ownSpaceId = note?.spaceObjects?.[0]?.space?.id;
+  useEffect(() => {
+    if (ownSpaceId && scopeId !== ownSpaceId) router.replace(`/notes/${id}?space=${ownSpaceId}`);
+  }, [ownSpaceId, scopeId, id, router]);
+
   if (isLoading) return <Skeleton height={360} />;
   if (error || !note) {
     return (
       <div className={styles.missing}>
         <p>Không tìm thấy ghi chú này.</p>
-        <Link href="/notes">← Về Ghi chú</Link>
+        <Link href={href('/notes')}>← Về Ghi chú</Link>
       </div>
     );
   }
@@ -103,12 +114,15 @@ export default function NotePage() {
 
   const firstSpace = note.spaceObjects?.[0]?.space;
   const cardsDirty = dirty;
-  void spaces;
+  const noteSpace = spaces.find((sp) => sp.id === firstSpace?.id);
+  const reviewOn = featureOn(noteSpace?.settings, 'enableReview');
+  const isSpaceOwner = !noteSpace?.role || noteSpace.role === 'OWNER';
+  const hasCardLines = /^.+\s::\s.+$/m.test(body);
 
   return (
     <div>
       <div className={styles.crumb}>
-        <Link href="/notes">Ghi chú</Link>
+        <Link href={href('/notes')}>Ghi chú</Link>
         {firstSpace && (
           <>
             <span>›</span>
@@ -128,20 +142,20 @@ export default function NotePage() {
             </button>
           }
           items={[
-            { label: 'Xem trên bản đồ', icon: <Network size={14} />, onClick: () => router.push(`/notes?view=map`) },
+            { label: 'Xem trên bản đồ', icon: <Network size={14} />, onClick: () => router.push(href('/notes?view=map')) },
             { label: 'Mở khung chi tiết (liên kết, không gian…)', icon: <MoreHorizontal size={14} />, onClick: () => setOpenId(note.id) },
             ...(note.isOwner !== false
               ? [
                   {
                     label: 'Lưu trữ',
                     icon: <Archive size={14} />,
-                    onClick: () => lifecycle.mutate({ id: note.id, action: 'ARCHIVE' }, { onSuccess: () => router.push('/notes') }),
+                    onClick: () => lifecycle.mutate({ id: note.id, action: 'ARCHIVE' }, { onSuccess: () => router.push(href('/notes')) }),
                   },
                   {
                     label: 'Bỏ vào Thùng rác',
                     icon: <Trash2 size={14} />,
                     danger: true,
-                    onClick: () => lifecycle.mutate({ id: note.id, action: 'TRASH' }, { onSuccess: () => router.push('/notes') }),
+                    onClick: () => lifecycle.mutate({ id: note.id, action: 'TRASH' }, { onSuccess: () => router.push(href('/notes')) }),
                   },
                 ]
               : []),
@@ -201,7 +215,22 @@ export default function NotePage() {
         </section>
 
         <aside className={styles.rail} aria-label="Thẻ ôn và tệp đính kèm">
-          {note.type === 'NOTE' && <NoteCards noteId={note.id} dirty={cardsDirty} />}
+          {note.type === 'NOTE' && reviewOn && <NoteCards noteId={note.id} dirty={cardsDirty} />}
+          {note.type === 'NOTE' && !reviewOn && hasCardLines && (
+            <div className={styles.hintBox}>
+              Ghi chú có dòng «Hỏi :: Đáp». Bật Ôn tập để ôn các thẻ này.
+              {isSpaceOwner && noteSpace && (
+                <button
+                  type="button"
+                  className={styles.hintBtn}
+                  disabled={updateSpace.isPending}
+                  onClick={() => updateSpace.mutate({ id: noteSpace.id, payload: { settings: { enableReview: true } } }, { onSuccess: () => toast.success('Đã bật Ôn tập') })}
+                >
+                  Bật Ôn tập
+                </button>
+              )}
+            </div>
+          )}
           <AttachmentsSection objectId={note.id} readOnly={!canEdit} />
         </aside>
       </div>

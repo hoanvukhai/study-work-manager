@@ -17,7 +17,9 @@ import {
   BarChart3,
     Settings as SettingsIcon,
   Shield,
-  SlidersHorizontal,
+  Home,
+  LayoutDashboard,
+  ArrowLeft,
   Moon,
   Sun,
   X,
@@ -28,16 +30,19 @@ import { useTheme } from '@/lib/theme-context';
 import { APP_NAME, APP_TAGLINE } from '@/lib/brand';
 import { useScope } from '@/lib/scope-context';
 import { usePinnedSpaces } from '@/lib/pinned-spaces';
-import { visibleNav } from '@/lib/tools';
+import { CORE_NAV, OUTSIDE_NAV, insideFeatures } from '@/lib/features';
 import { useStudyStats } from '@/hooks/useStudy';
 import { useCapture } from '@/components/capture/CaptureProvider';
-import SpaceActions from '@/components/spaces/SpaceActions';
 import CreateSpaceModal from '../spaces/CreateSpaceModal';
 import AccountMenu from './AccountMenu';
-import SpacePicker from './SpacePicker';
+import SpaceSwitcher from './SpaceSwitcher';
 import styles from './Sidebar.module.css';
 
 const ICONS: Record<string, React.ReactNode> = {
+  home: <Home size={18} />,
+  spaces: <LayoutGrid size={18} />,
+  reports: <BarChart3 size={18} />,
+  overview: <LayoutDashboard size={18} />,
   tasks: <CheckCircle2 size={18} />,
   calendar: <CalendarIcon size={18} />,
   notes: <FileText size={18} />,
@@ -46,7 +51,7 @@ const ICONS: Record<string, React.ReactNode> = {
   review: <RefreshCw size={18} />,
 };
 
-/** Một thanh điều hướng duy nhất: chọn Không gian, tìm kiếm, thông báo, menu phẳng, cài đặt, tài khoản. */
+/** Thanh trái hai tầng (plan/14): Ngoài = Trang chủ, Không gian, Lịch, Báo cáo, Đã ghim; Trong = Không gian đang mở + việc, ghi chú, lịch, tính năng. */
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -54,11 +59,10 @@ export default function Sidebar() {
   const { theme, toggleTheme } = useTheme();
   const { sidebarOpen, setSidebarOpen, collapsed, toggleCollapsed, isDesktop } = useLayout();
   const slim = collapsed && isDesktop;
-  const { spaces, space, spaceId, select, href } = useScope();
+  const { spaces, space, spaceId, select, href, level, leave } = useScope();
   const capture = useCapture();
   const pins = usePinnedSpaces();
 
-  const { data: allStats } = useStudyStats();
   const { data: scopedStats } = useStudyStats({ spaceId });
   const dueCards = scopedStats?.dueNow ?? 0;
 
@@ -69,9 +73,13 @@ export default function Sidebar() {
     setSidebarOpen(false);
   }, [pathname, setSidebarOpen]);
 
-  const nav = useMemo(() => visibleNav(spaces, space, (allStats?.totalCards ?? 0) > 0), [spaces, space, allStats?.totalCards]);
+  const features = useMemo(() => insideFeatures(space), [space]);
+  const inside = level === 'inside' && !!space;
   const pinned = useMemo(() => pins.ids.map((id) => spaces.find((s) => s.id === id && !s.archivedAt)).filter((s) => !!s), [pins.ids, spaces]);
-  const isActive = (path: string) => (path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`));
+  const isActive = (full: string) => {
+    const path = full.split('?')[0];
+    return path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`);
+  };
   const isOwner = !!space && (!space.role || space.role === 'OWNER');
 
   const link = (path: string, label: string, icon: React.ReactNode, extra?: React.ReactNode, plain = false) => (
@@ -103,14 +111,22 @@ export default function Sidebar() {
           </button>
         </div>
 
-        {/* Nằm ngoài vùng cuộn: menu thả xuống của ô chọn, nút ⋯ và chuông không bị vùng cuộn cắt mất */}
-        <div className={styles.topBlock}>
-          <div className={styles.picker}>
-            <SpacePicker compact={slim} onCreate={() => setShowCreate(true)} />
-            {space && !slim && <SpaceActions space={space} align="left" />}
+        {inside && (
+          <div className={styles.topBlock}>
+            <Link href="/" className={styles.navLink} title="Về Trang chủ" onClick={() => leave()}>
+              <ArrowLeft size={18} />
+              <span>Trang chủ</span>
+            </Link>
+            <div className={styles.picker}>
+              <SpaceSwitcher compact={slim} onCreate={() => setShowCreate(true)} />
+              {!slim && (
+                <Link href={href('/space-settings')} className={styles.gear} aria-label="Cài đặt Không gian" title="Cài đặt Không gian">
+                  <SettingsIcon size={16} />
+                </Link>
+              )}
+            </div>
           </div>
-
-        </div>
+        )}
 
         <div className={styles.navContainer}>
           <div className={styles.navSection}>
@@ -119,11 +135,28 @@ export default function Sidebar() {
               <span>Thêm</span>
               <kbd>C</kbd>
             </button>
-            {link('/', space ? 'Tổng quan' : 'Hôm nay', <Sun size={18} />)}
-            {link('/spaces', 'Không gian', <LayoutGrid size={18} />, undefined, true)}
+            {inside
+              ? CORE_NAV.map((n) => link(n.href, n.label, ICONS[n.id] ?? <CalendarIcon size={18} />))
+              : OUTSIDE_NAV.map((n) => link(n.href, n.label, ICONS[n.id] ?? <CalendarIcon size={18} />, undefined, true))}
           </div>
 
-          {pinned.length > 0 && (
+          {inside && features.length > 0 && (
+            <div className={styles.navSection} aria-label="Tính năng">
+              {!slim && (
+                <span className={styles.sectionTitle} style={{ padding: '4px 12px' }}>
+                  Tính năng
+                </span>
+              )}
+              {features.map((f) => link(f.href, f.label, ICONS[f.id], f.id === 'review' && dueCards > 0 ? <span className={styles.countMuted}>{dueCards}</span> : undefined))}
+            </div>
+          )}
+          {inside && isOwner && (
+            <div className={styles.navSection}>
+              {link('/space-settings?tab=features', '+ Thêm tính năng', <Plus size={18} />)}
+            </div>
+          )}
+
+          {!inside && pinned.length > 0 && (
             <div className={styles.navSection} aria-label="Đã ghim">
               <span className={styles.sectionTitle} style={{ padding: '4px 12px' }}>Đã ghim</span>
               {pinned.map((s) => (
@@ -140,29 +173,6 @@ export default function Sidebar() {
               ))}
             </div>
           )}
-
-          {(['work', 'learn'] as const).map((g) => {
-            // Máy tính: Tập trung nằm ở thanh phải; điện thoại vẫn ở menu trượt
-            const items = nav.filter((n) => n.group === g && !(isDesktop && n.id === 'focus'));
-            if (items.length === 0) return null;
-            return (
-              <div key={g} className={styles.navSection} aria-label={g === 'work' ? 'Làm' : 'Học'}>
-                {!slim && (
-                  <span className={styles.sectionTitle} style={{ padding: '4px 12px' }}>
-                    {g === 'work' ? 'Làm' : 'Học'}
-                  </span>
-                )}
-                {items.map((it) =>
-                  link(it.href, it.label, ICONS[it.id], it.id === 'review' && dueCards > 0 ? <span className={styles.countMuted}>{dueCards}</span> : undefined),
-                )}
-              </div>
-            );
-          })}
-
-          <div className={styles.navSection}>
-            {link('/reports', 'Báo cáo tuần', <BarChart3 size={18} />, undefined, true)}
-            {!isDesktop && isOwner && link('/tools', 'Chức năng', <SlidersHorizontal size={18} />)}
-          </div>
 
           {!isDesktop && (
             <div className={`${styles.navSection} ${styles.bottomLinks}`}>

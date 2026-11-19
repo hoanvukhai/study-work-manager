@@ -19,6 +19,8 @@ const nextConfig = {
       { source: '/spaces/:id', has: [{ type: 'query', key: 'tab', value: 'tasks' }], destination: '/tasks?space=:id', permanent: false },
       { source: '/spaces/:id', has: [{ type: 'query', key: 'tab', value: 'notes' }], destination: '/notes?space=:id', permanent: false },
       { source: '/spaces/:id', destination: '/?space=:id', permanent: false },
+      { source: '/tools', has: [{ type: 'query', key: 'space', value: '(?<id>.*)' }], destination: '/space-settings?space=:id&tab=features', permanent: false },
+      { source: '/tools', destination: '/spaces', permanent: false },
       { source: '/kanban', destination: '/tasks?view=board', permanent: false },
       { source: '/library', destination: '/notes', permanent: false },
       { source: '/graph', destination: '/notes?view=map', permanent: false },

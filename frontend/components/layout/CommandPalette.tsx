@@ -16,6 +16,8 @@ import {
   User,
   Plus,
   ArrowRight,
+  Home,
+  BarChart3,
 } from 'lucide-react';
 import styles from './CommandPalette.module.css';
 import { useSpaces } from '@/hooks/useSpaces';
@@ -69,9 +71,11 @@ export default function CommandPalette({
 
   // Quick navigation items when query is empty or matches
   const quickNav = [
-    { label: 'Việc chưa xếp', path: '/tasks', icon: <Inbox size={16} /> },
-    { label: 'Bảng việc', path: '/tasks?view=board', icon: <LayoutGrid size={16} /> },
+    { label: 'Trang chủ', path: '/', icon: <Home size={16} /> },
+    { label: 'Không gian', path: '/spaces', icon: <LayoutGrid size={16} /> },
     { label: 'Lịch', path: '/calendar', icon: <Calendar size={16} /> },
+    { label: 'Báo cáo tuần', path: '/reports', icon: <BarChart3 size={16} /> },
+    { label: 'Tất cả việc', path: '/tasks', icon: <Inbox size={16} /> },
     { label: 'Kho Lưu trữ', path: '/archive', icon: <Archive size={16} /> },
     { label: 'Thùng rác', path: '/trash', icon: <Trash2 size={16} /> },
     { label: 'Cài đặt', path: '/settings', icon: <User size={16} /> },
@@ -116,7 +120,8 @@ export default function CommandPalette({
         type: 'object',
         id: o.id,
         action: () => {
-          if (onSelectObject) onSelectObject(o.id);
+          if (o.type === 'NOTE' || o.type === 'REFERENCE') router.push(`/notes/${o.id}`);
+          else if (onSelectObject) onSelectObject(o.id);
           onClose();
         },
       }),
@@ -267,7 +272,8 @@ export default function CommandPalette({
                       isSelected ? styles.resultItemActive : ''
                     }`}
                     onClick={() => {
-                      if (onSelectObject) onSelectObject(o.id);
+                      if (o.type === 'NOTE' || o.type === 'REFERENCE') router.push(`/notes/${o.id}`);
+          else if (onSelectObject) onSelectObject(o.id);
                       onClose();
                     }}
                   >
