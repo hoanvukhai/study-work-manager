@@ -14,6 +14,9 @@ import {
   createSpaceFromTemplate,
   CreateSpacePayload,
   UpdateSpacePayload,
+  getSpaceTrash,
+  restoreSpace,
+  purgeSpace,
 } from '@/lib/spaces-api';
 
 export const SPACES_QUERY_KEY = ['spaces'];
@@ -102,3 +105,19 @@ export function useCreateSpaceFromTemplate() {
     },
   });
 }
+
+export function useSpaceTrash() {
+  return useQuery({ queryKey: [...SPACES_QUERY_KEY, 'trash'], queryFn: getSpaceTrash });
+}
+
+function useSpaceTrashMutation(fn: (id: string) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      for (const k of [['spaces'], ['objects'], ['dashboard'], ['calendar'], ['study']]) qc.invalidateQueries({ queryKey: k });
+    },
+  });
+}
+export const useRestoreSpace = () => useSpaceTrashMutation(restoreSpace);
+export const usePurgeSpace = () => useSpaceTrashMutation(purgeSpace);

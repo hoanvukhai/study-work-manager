@@ -23,6 +23,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
+import { useSpaceTrash, useRestoreSpace, usePurgeSpace } from '@/hooks/useSpaces';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 
 const TYPE_CONFIG: Record<
@@ -55,6 +56,10 @@ export default function TrashPage() {
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const [showEmptyConfirm, setShowEmptyConfirm] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [purgeSpaceId, setPurgeSpaceId] = useState<string | null>(null);
+  const { data: trashedSpaces = [] } = useSpaceTrash();
+  const restoreSpaceMut = useRestoreSpace();
+  const purgeSpaceMut = usePurgeSpace();
 
   const { data: objects = [], isLoading } = useObjects({
     lifecycle: 'TRASH',
@@ -86,6 +91,26 @@ export default function TrashPage() {
     }
   };
 
+  const handleRestoreSpace = async (id: string) => {
+    try {
+      await restoreSpaceMut.mutateAsync(id);
+      toast.success('Đã khôi phục Không gian cùng các mục bên trong');
+    } catch {
+      toast.error('Không thể khôi phục Không gian');
+    }
+  };
+
+  const handlePurgeSpace = async () => {
+    if (!purgeSpaceId) return;
+    try {
+      await purgeSpaceMut.mutateAsync(purgeSpaceId);
+      setPurgeSpaceId(null);
+      toast.success('Đã xoá vĩnh viễn Không gian');
+    } catch {
+      toast.error('Không thể xoá Không gian');
+    }
+  };
+
   const handleEmptyTrash = async () => {
     try {
       await emptyTrashMutation.mutateAsync();
@@ -106,7 +131,7 @@ export default function TrashPage() {
             Thùng rác
           </h1>
           <p className={styles.subtitle}>
-            Các mục bị xoá được lưu trữ tạm thời tại đây. Bạn có thể khôi phục về các Không gian ban đầu hoặc dọn sạch vĩnh viễn.
+            Các mục bị xoá được lưu trữ tạm thời tại đây. Khôi phục một mục sẽ đưa nó về Không gian của nó; muốn khôi phục cả Không gian thì dùng khối «Không gian đã xoá».
           </p>
         </div>
 
@@ -122,6 +147,36 @@ export default function TrashPage() {
         )}
       </div>
 
+      {trashedSpaces.length > 0 && (
+        <section aria-label="Không gian đã xoá" style={{ marginBottom: 20 }}>
+          <h2 style={{ fontSize: 15, margin: '0 0 8px' }}>Không gian đã xoá</h2>
+          <div className={styles.list}>
+            {trashedSpaces.map((sp) => (
+              <div key={sp.id} className={styles.itemCard}>
+                <div className={styles.itemLeft}>
+                  <span aria-hidden>{sp.icon || '📁'}</span>
+                  <div className={styles.itemInfo}>
+                    <span className={styles.itemTitle}>{sp.name}</span>
+                    <div className={styles.itemMeta}>
+                      <span>{sp._count.spaceObjects} mục bên trong</span>
+                      <span>Xoá lúc: {new Date(sp.deletedAt).toLocaleString('vi-VN')}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className={styles.itemActions}>
+                  <Button size="sm" variant="outline" onClick={() => handleRestoreSpace(sp.id)} disabled={restoreSpaceMut.isPending}>
+                    <RotateCcw size={14} /> Khôi phục
+                  </Button>
+                  <Button size="sm" variant="outline" style={{ color: 'var(--danger)' }} onClick={() => setPurgeSpaceId(sp.id)}>
+                    <Trash2 size={14} /> Xoá vĩnh viễn
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* List */}
       {isLoading ? (
         <div className={styles.list}>
@@ -129,7 +184,7 @@ export default function TrashPage() {
           <Skeleton height="56px" />
           <Skeleton height="56px" />
         </div>
-      ) : objects.length === 0 ? (
+      ) : objects.length === 0 && trashedSpaces.length > 0 ? null : objects.length === 0 ? (
         <EmptyState
           icon={<Trash2 size={36} />}
           title="Thùng rác trống"
@@ -197,6 +252,17 @@ export default function TrashPage() {
         variant="danger"
         onConfirm={handleEmptyTrash}
         onCancel={() => setShowEmptyConfirm(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(purgeSpaceId)}
+        title="Xoá vĩnh viễn Không gian này?"
+        message="Không gian và mọi mục bên trong sẽ bị xoá hoàn toàn, không thể khôi phục."
+        confirmLabel="Xoá vĩnh viễn"
+        cancelLabel="Hủy"
+        variant="danger"
+        onConfirm={handlePurgeSpace}
+        onCancel={() => setPurgeSpaceId(null)}
       />
 
       {/* Delete Single Item Confirm Dialog */}

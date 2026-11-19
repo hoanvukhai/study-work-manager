@@ -110,3 +110,15 @@ export async function createSpaceFromTemplate(payload: {
 }) {
   return apiRequest<Space>('/spaces/from-template', { method: 'POST', body: JSON.stringify(payload) });
 }
+
+export interface TrashedSpace {
+  id: string;
+  name: string;
+  icon: string;
+  color: string | null;
+  deletedAt: string;
+  _count: { spaceObjects: number };
+}
+export const getSpaceTrash = () => apiRequest<TrashedSpace[]>('/spaces/trash');
+export const restoreSpace = (id: string) => apiRequest<unknown>(`/spaces/${id}/restore`, { method: 'POST' });
+export const purgeSpace = (id: string) => apiRequest<unknown>(`/spaces/${id}/permanent`, { method: 'DELETE' });

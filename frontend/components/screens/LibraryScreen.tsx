@@ -106,7 +106,7 @@ export default function LibraryScreen({ embedded = false }: { embedded?: boolean
                   )}
                 </div>
                 <div className={styles.libraryFoot}>
-                  <span>{it.spaces.map((s) => `${s.icon} ${s.name}`).join(' · ') || 'Chưa xếp'}</span>
+                  <span>{it.spaces.map((s) => `${s.icon} ${s.name}`).join(' · ')}</span>
                   <span>Sửa {fmt(it.updatedAt)}</span>
                 </div>
               </button>

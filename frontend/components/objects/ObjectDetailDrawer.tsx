@@ -33,7 +33,6 @@ import {
   useConvertObjectType,
   useDeleteObject,
   useAttachObjectToSpace,
-  useRemoveObjectFromSpace,
   useObjects,
 } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
@@ -133,7 +132,6 @@ export default function ObjectDetailDrawer({
   const convertTypeMutation = useConvertObjectType();
   const deleteObjectMutation = useDeleteObject();
   const attachSpaceMutation = useAttachObjectToSpace();
-  const removeSpaceMutation = useRemoveObjectFromSpace();
   const createRelationMutation = useCreateRelation();
   const deleteRelationMutation = useDeleteRelation(objectId || undefined);
   const updateLabelMutation = useUpdateRelationLabel();
@@ -349,24 +347,15 @@ export default function ObjectDetailDrawer({
     }
   };
 
-  const handleAttachSpace = async (spaceId: string) => {
+  const handleAttachSpace = async (target: { id: string; name: string }) => {
     if (!object) return;
+    setShowSpaceMenu(false);
+    if (!window.confirm(`Chuyển mục này sang Không gian «${target.name}»? Liên kết sang mục thuộc Không gian khác vẫn giữ.`)) return;
     try {
-      await attachSpaceMutation.mutateAsync({ objectId: object.id, spaceId });
-      setShowSpaceMenu(false);
-      toast.success('Đã gán vào Không gian');
+      await attachSpaceMutation.mutateAsync({ objectId: object.id, spaceId: target.id });
+      toast.success(`Đã chuyển sang «${target.name}»`);
     } catch {
-      toast.error('Không thể gán vào Không gian');
-    }
-  };
-
-  const handleRemoveSpace = async (spaceId: string) => {
-    if (!object) return;
-    try {
-      await removeSpaceMutation.mutateAsync({ objectId: object.id, spaceId });
-      toast.success('Đã gỡ khỏi Không gian');
-    } catch {
-      toast.error('Không thể gỡ khỏi Không gian');
+      toast.error('Không thể chuyển Không gian');
     }
   };
 
@@ -461,7 +450,8 @@ export default function ObjectDetailDrawer({
   const assignedSpaceIds = new Set(
     object?.spaceObjects?.map((so) => so.spaceId) || [],
   );
-  const availableSpaces = spaces.filter((s) => !assignedSpaceIds.has(s.id));
+  const availableSpaces = spaces.filter((s) => !assignedSpaceIds.has(s.id) && !s.archivedAt && s.role !== 'VIEWER');
+  const currentSpace = object?.spaceObjects?.[0]?.space;
   // C1: Không gian chung chứa mục (nếu có) — bật phần giao việc và bình luận
   const sharedSpaceId = object?.spaceObjects?.find((so) => spaces.find((s) => s.id === so.spaceId)?.isShared)?.spaceId ?? null;
   const viewOnly = object?.canEdit === false;
@@ -605,49 +595,27 @@ export default function ObjectDetailDrawer({
               />
             </div>
 
-            {/* Spaces section (Chips - Cốt lõi) */}
+            {/* Mỗi mục thuộc đúng một Không gian: một dòng, đổi = chuyển */}
             <div className={styles.section}>
               <div className={styles.sectionHeader}>
-                <span className={styles.sectionTitle}>Không gian gắn kết</span>
+                <span className={styles.sectionTitle}>Không gian</span>
               </div>
               <div className={styles.chipsContainer}>
-                {object.spaceObjects && object.spaceObjects.length > 0 ? (
-                  object.spaceObjects.map((so) => (
-                    <span key={so.id} className={styles.spaceChip}>
-                      <span>{so.space.icon || '📁'}</span>
-                      <span>{so.space.name}</span>
-                      <button
-                        className={styles.spaceChipRemove}
-                        onClick={() => handleRemoveSpace(so.spaceId)}
-                        title="Gỡ khỏi Không gian"
-                      >
-                        <X size={12} />
-                      </button>
-                    </span>
-                  ))
-                ) : (
-                  <span className={styles.emptySpaceNote}>
-                    Chưa phân loại (Hộp nhận)
+                {currentSpace && (
+                  <span className={styles.spaceChip}>
+                    <span>{currentSpace.icon || '📁'}</span>
+                    <span>{currentSpace.name}</span>
                   </span>
                 )}
-
-                {/* Add to space dropdown */}
-                {availableSpaces.length > 0 && (
+                {!viewOnly && availableSpaces.length > 0 && (
                   <div className={styles.addSpaceWrapper}>
-                    <button
-                      className={styles.addSpaceBtn}
-                      onClick={() => setShowSpaceMenu(!showSpaceMenu)}
-                    >
-                      <Plus size={14} /> Thêm Không gian
+                    <button className={styles.addSpaceBtn} onClick={() => setShowSpaceMenu(!showSpaceMenu)} aria-haspopup="listbox">
+                      Chuyển sang… ▾
                     </button>
                     {showSpaceMenu && (
                       <div className={styles.spaceDropdown}>
                         {availableSpaces.map((s) => (
-                          <button
-                            key={s.id}
-                            className={styles.spaceDropdownItem}
-                            onClick={() => handleAttachSpace(s.id)}
-                          >
+                          <button key={s.id} className={styles.spaceDropdownItem} onClick={() => handleAttachSpace(s)}>
                             <span>{s.icon || '📁'}</span>
                             <span>{s.name}</span>
                           </button>

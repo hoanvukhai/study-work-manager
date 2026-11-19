@@ -87,7 +87,11 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
   const [type, setType] = useState<ObjectType>(initial.type ?? 'TASK');
   const [text, setText] = useState(initial.text ?? '');
   // Mặc định theo phạm vi đang xem (spec/10 §7.7); đổi được
-  const [spaceId, setSpaceId] = useState(initial.spaceId ?? scope.spaceId ?? '');
+  const [spaceId, setSpaceId] = useState(initial.spaceId ?? scope.spaceId ?? scope.defaultSpace?.id ?? '');
+  // Danh sách Không gian tải xong sau khi hộp mở: chưa chọn thì lấy Không gian mặc định
+  useEffect(() => {
+    if (!spaceId && scope.defaultSpace) setSpaceId(scope.defaultSpace.id);
+  }, [spaceId, scope.defaultSpace]);
   const [due, setDue] = useState(isoToLocalInput(initial.dueDate));
   const [priority, setPriority] = useState<Priority | ''>('');
   const [estimate, setEstimate] = useState('');
@@ -146,7 +150,7 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
         type,
         title,
         ...(desc.trim() && { description: desc.trim() }),
-        ...(spaceId && { spaceId }),
+        spaceId,
         ...(kind && { kind }),
         ...(type === 'TASK' && dueIso && { dueDate: dueIso }),
         ...(type === 'TASK' && priority && { priority }),
@@ -245,7 +249,6 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
                 setSpaceId(e.target.value);
               }}
             >
-              <option value="">Chưa xếp</option>
               {spaces
                 .filter((s) => !s.role || s.role !== 'VIEWER')
                 .map((s) => (
