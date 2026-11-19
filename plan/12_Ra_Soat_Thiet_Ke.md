@@ -126,3 +126,19 @@
 ### Kết luận và việc cần làm
 
 (chờ)
+
+---
+
+## Ý kiến phát sinh khi bàn phần 2 (19/11)
+
+Sau khi đọc giải thích về Đúc kết, bạn thấy việc học và việc làm **nối qua nhau như hiện tại rất dễ rối**. Bạn muốn:
+- bỏ kiểu «học nối với việc làm, việc làm nối với học»;
+- xây phần học và phần làm **riêng, cùng nằm trong một Không gian**;
+- người dùng tự tạo bên làm, tự tạo bên học, **không đi qua nhau**.
+
+| Mã | Nội dung | Loại | TT | Ghi chú |
+|---|---|---|---|---|
+| 5.1 | Tách học và làm thành hai phần độc lập trong một Không gian. Bỏ các bước tự động nối chúng: Tạo việc từ ghi chú (Áp dụng), hộp «Bạn rút ra gì?» (Đúc kết), hàng chờ đúc kết, Cần học «học để làm», nhắc ôn trước khi làm | Làm lại | 🟨 | Bạn đề xuất 19/11. Chờ Claude phân tích tác động (code, kiểm thử, báo cáo) rồi chốt |
+| 5.2 | Hệ quả với 1.2 và câu định vị 1.3: «vòng Học – Làm» và câu «các công cụ nối với nhau» phải viết lại nếu chốt 5.1 | Báo cáo | ❓ | Phụ thuộc 5.1 |
+| 5.3 | Hệ quả với 1.6: hợp với hướng B, tab trong Không gian chia thành nhóm Làm và nhóm Học. Cũng gần ý QD-25 (hai module trong Không gian, 02/11) | Điều hướng | 🟨 | Phụ thuộc 5.1 |
+
