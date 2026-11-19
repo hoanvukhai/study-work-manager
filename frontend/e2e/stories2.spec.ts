@@ -79,12 +79,9 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
     await page.getByRole('tab', { name: 'Danh sách' }).click();
   });
 
-  await step(page, S, 'Phong đánh dấu xong: Không gian freelance bật «nhắc đúc kết» nên được hỏi «Bạn rút ra gì?»; Phong chọn Bỏ qua', async () => {
+  await step(page, S, 'Phong đánh dấu xong: việc xong ngay, không hỏi gì thêm (đã gỡ hộp «Bạn rút ra gì?»)', async () => {
     await page.getByRole('button', { name: 'Đánh dấu xong' }).first().click();
-    const dlg = page.getByRole('dialog');
-    await expect(dlg.getByText('Bạn rút ra được gì?')).toBeVisible();
-    await dlg.getByRole('button', { name: 'Bỏ qua' }).click();
-    await expect(dlg).toBeHidden();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   await step(page, S, 'Phong tắt chức năng «Lịch» của Không gian: mục Lịch biến khỏi menu; bật lại thì quay lại', async () => {
@@ -180,8 +177,9 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
   await step(page, S, 'Bình tìm «tổng quan» bằng Ctrl+K: ra đúng việc, bấm vào thì mở khung chi tiết', async () => {
     await page.keyboard.press('Control+k');
     await page.getByPlaceholder(/Tìm/).last().fill('Tìm hiểu tổng quan');
-    await expect(page.getByText('Bước 1: Tìm hiểu tổng quan').last()).toBeVisible();
-    await page.getByText('Bước 1: Tìm hiểu tổng quan').last().click();
+    const palette = page.locator('[class*="CommandPalette_overlay"]');
+    await expect(palette.getByText('Bước 1: Tìm hiểu tổng quan')).toBeVisible();
+    await palette.getByText('Bước 1: Tìm hiểu tổng quan').click();
     await expect(page.getByPlaceholder('Tiêu đề...')).toHaveValue('Bước 1: Tìm hiểu tổng quan');
     await page.getByRole('button', { name: 'Xong', exact: true }).click();
   });
