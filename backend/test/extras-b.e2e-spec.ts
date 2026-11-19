@@ -227,7 +227,7 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       aiReply = '```json\n[{"front":"Image là gì?","back":"Khuôn chỉ đọc"},{"front":"hỏng :: dấu","back":"x"}]\n```';
       const c = (await api.post(u.token, '/ai/cards', { noteId: n.id }).expect(200)).body;
       expect(c.cards).toEqual([{ front: 'Image là gì?', back: 'Khuôn chỉ đọc' }]);
-      expect((await api.get(u.token, '/ai/status').expect(200)).body.remainingToday).toBe(1);
+      expect((await api.get(u.token, '/ai/status').expect(200)).body.remainingToday).toBe(2);
     });
 
     it('E-AI-02 trả lời sai định dạng → 502; vượt lượt mỗi ngày → 429; cách ly → 404', async () => {
