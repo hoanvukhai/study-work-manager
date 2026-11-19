@@ -143,5 +143,30 @@ Sau khi đọc giải thích về Đúc kết, bạn thấy việc học và vi�
 |---|---|---|---|---|
 | 5.1 | Tách học và làm thành hai phần độc lập trong một Không gian. Bỏ các bước tự động nối chúng: Tạo việc từ ghi chú (Áp dụng), hộp «Bạn rút ra gì?» (Đúc kết), hàng chờ đúc kết, Cần học «học để làm», nhắc ôn trước khi làm | Làm lại | 🟨 | Bạn đề xuất 19/11. Chờ Claude phân tích tác động (code, kiểm thử, báo cáo) rồi chốt |
 | 5.2 | Hệ quả với 1.2 và câu định vị 1.3: «vòng Học – Làm» và câu «các công cụ nối với nhau» phải viết lại nếu chốt 5.1 | Báo cáo | ❓ | Phụ thuộc 5.1 |
-| 5.3 | Hệ quả với 1.6: hợp với hướng B, tab trong Không gian chia thành nhóm Làm và nhóm Học. Cũng gần ý QD-25 (hai module trong Không gian, 02/11) | Điều hướng | 🟨 | Phụ thuộc 5.1 |
+| 5.3 | Hệ quả với 1.6: hợp với hướng B, tab trong Không gian chia thành nhóm Làm và nhóm Học. Cũng gần ý QD-25 (hai module trong Không gian, 02/11) | Điều hướng | 🟨 | Phụ thuộc 5.1. Có thể bị thay bằng 6.1 |
+
+## Ý kiến phát sinh 19/11 chiều — gộp Học/Làm, chuyển sang «lõi + tiện ích»
+
+### Ý của bạn
+- Chia menu thành nhóm Học và nhóm Làm làm bạn rất khó thiết kế, nhiều chỗ xung đột.
+- Tên đề tài không đổi được, chỉ đổi khái niệm: hệ thống là **một nơi vừa làm việc vừa học tập**, không chia hai bên.
+- Đưa các tính năng vào Cài đặt, người dùng **tự bật như tiện ích mở rộng (extension)**. Về sau thêm dần tính năng riêng cho học, riêng cho làm; ai cần gì bật nấy.
+
+### Claude phân tích
+- Gốc của sự khó chịu: đang xếp **công cụ** theo **mục đích**. Gần như công cụ nào cũng dùng cho cả hai (Việc, Ghi chú, Lịch, Tập trung, Mốc, Báo cáo tuần); chỉ Ôn tập là rõ «học». Nên lần nào thiết kế cũng vướng câu «cái này thuộc bên nào».
+- Mục đích học hay làm thuộc về **nội dung**, mà nội dung đã có chỗ: **Không gian** (Học Docker, Đồ án, Freelance).
+- Hai trục độc lập: Không gian = để vào đâu; Tiện ích = dùng công cụ gì. Các hướng trước (hai khu, vòng Tri–Hành, nhóm Làm/Học) đều trộn hai trục nên lần nào cũng vỡ.
+- Hợp với nguyên tắc 1.5: ít khái niệm lúc đầu, mở dần; menu không tự đổi; không ép quy trình.
+
+### Kết luận và việc cần làm
+
+| Mã | Nội dung | Loại | TT | Ghi chú |
+|---|---|---|---|---|
+| 6.1 | Bỏ nhóm Học/Làm trên menu. Hệ thống = lõi chung + tiện ích bật thêm | Làm lại | 🟨 | Thay 5.3 |
+| 6.2 | Lõi luôn có: Hôm nay, Không gian, Việc, Ghi chú, Lịch, Tìm kiếm, Thông báo, Thùng rác/Lưu trữ | Giữ | 🟨 | |
+| 6.3 | Tiện ích (Cài đặt → Tiện ích): Bảng Kanban, Mốc, Ôn tập, Tập trung, Báo cáo tuần, Bản đồ ghi chú, Trợ lý AI, Thanh tiến độ. Mỗi cái có nhãn Học tập / Công việc / Chung | Thêm | 🟨 | Sau này: Thời khoá biểu, Điểm, Theo dõi giờ làm, Khách hàng, Thói quen… |
+| 6.4 | Bật ở cấp tài khoản, không theo từng Không gian (menu không đổi khi đổi Không gian). Cờ cũ trong `spaces.settings` để nguyên, không xoá | Đổi | 🟨 | Cần 1 migration: bảng `users` chưa có chỗ lưu cài đặt |
+| 6.5 | Học/Làm còn lại dưới dạng gợi ý: lần đầu hỏi «Bạn dùng để: Học / Làm việc / Cả hai» rồi bật sẵn bộ tiện ích; mẫu Không gian gợi ý tiện ích | Thêm | 🟨 | Giữ đúng tên đề tài |
+| 6.6 | Ba thanh: trái = đi đâu (lõi + trang của tiện ích đang bật); phải = của tôi; thanh công cụ = làm gì ở trang này. Mỗi tiện ích khai báo chỗ nó gắn vào | Đổi | 🟨 | Thanh chip công cụ Không gian (MOD-05) đổi thành thanh theo trang |
+| 6.7 | Báo cáo: «một lõi chung + hai bộ tiện ích học tập và công việc», kiến trúc tiện ích có điểm gắn | Báo cáo | ❓ | Viết lại 1.2, 1.3 |
 
