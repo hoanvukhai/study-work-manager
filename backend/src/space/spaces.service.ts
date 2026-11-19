@@ -16,6 +16,8 @@ export const SPACE_TOOL_KEYS = [
   'enableNotes',
   'enableMilestones',
   'enableReview',
+  // plan/14: Tập trung là tính năng của Không gian
+  'enableFocus',
 ] as const;
 
 export function sanitizeSettings(input: unknown, current: unknown = {}): Record<string, boolean> {

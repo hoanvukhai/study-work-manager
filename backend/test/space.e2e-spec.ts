@@ -152,6 +152,7 @@ describe('Space (e2e) — tiến độ, ghim, sắp xếp, công cụ', () => {
       expect(sanitizeSettings(undefined)).toEqual({});
       expect(sanitizeSettings(null, { enableKanban: true })).toEqual({ enableKanban: true });
       expect(sanitizeSettings({ enableKanban: 1, x: 1 }, {})).toEqual({});
+      expect(sanitizeSettings({ enableFocus: true }, {})).toEqual({ enableFocus: true });
     });
   });
 });

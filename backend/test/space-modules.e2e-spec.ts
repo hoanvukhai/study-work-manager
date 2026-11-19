@@ -233,9 +233,9 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
       expect(tpls.find((t) => t.id === 'skill')?.settings).toMatchObject({ enableReview: true });
 
       const plain = (await api.post(u.token, '/spaces/from-template', { templateId: 'skill', name: 'Học Docker' }).expect(201)).body;
-      expect(plain.settings).toMatchObject({ enableKanban: true, enableCalendar: false, enableReview: true });
-      const custom = (await api.post(u.token, '/spaces/from-template', { templateId: 'skill', name: 'Học Go', settings: { enableCalendar: true, enableReview: false } }).expect(201)).body;
-      expect(custom.settings).toMatchObject({ enableCalendar: true, enableReview: false, enableKanban: true });
+      expect(plain.settings).toMatchObject({ enableProgress: true, enableReview: true, enableFocus: true });
+      const custom = (await api.post(u.token, '/spaces/from-template', { templateId: 'skill', name: 'Học Go', settings: { enableFocus: false, enableReview: false } }).expect(201)).body;
+      expect(custom.settings).toMatchObject({ enableFocus: false, enableReview: false, enableProgress: true });
       await api.post(u.token, '/spaces/from-template', { templateId: 'course', name: 'x' }).expect(404);
     });
   });
