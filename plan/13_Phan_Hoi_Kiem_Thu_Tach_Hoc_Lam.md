@@ -1,5 +1,7 @@
 # 13 — Phản hồi kiểm thử tay sau khi tách học khỏi làm (19/11/2026)
 
+> **19/11 15:10:** menu nhóm Làm/Học và hàng chip công cụ bị thay bởi thiết kế hai tầng ([plan/14](14_Thi_Cong_Hai_Tang.md)). Bảng 9 mục dưới chỉ còn để tham khảo; nhận xét đợt hai tầng ghi ở cuối file.
+
 > Cách làm: Hoàn test từng mục trên giao diện, nói kết quả và nhận xét; Claude ghi vào bảng. Mã: BUG lỗi · MOD sửa · DEL bỏ · ADD thêm · TODO để sau. Chỗ nào chưa test để trống.
 > Test tự động đã đạt: backend 203, Playwright core 24, stories 7, `next build`.
 
@@ -26,3 +28,13 @@
 - Điện thoại giữ như cũ: menu trượt có đủ mục, thanh tab dưới.
 - Trợ lý AI trên thanh phải: chưa có chỗ chung nào cho AI nên chưa thêm, để sau (TODO).
 - Chưa chạy được test thật; bạn chạy lại Playwright (có thêm P25).
+
+## Đợt hai tầng (plan/14)
+
+### 👁 Xem lần 1 (sau H5)
+
+(ghi tại đây)
+
+### 👁 Xem lần 2 (sau H11)
+
+(ghi tại đây)

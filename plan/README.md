@@ -34,8 +34,10 @@ Một phần của `plan/` sẽ được dùng lại cho báo cáo:
 | [09_So_Tay_Ghi_Chu_Va_Thay_Doi.md](09_So_Tay_Ghi_Chu_Va_Thay_Doi.md) | Sổ ghi phản hồi khi kiểm thử (mã BUG, MOD, DEL, ADD, TODO) |
 | [11_Ke_Hoach_Sua_Dot_2.md](11_Ke_Hoach_Sua_Dot_2.md) | Bản thi công đợt sửa 2 (C0 → C10, 13/11): bảo mật tài khoản, xoá tài khoản, quyền trong Không gian chung, tìm không dấu; kèm danh sách kiểm thử M-201 → M-229 |
 | [12_Ra_Soat_Thiet_Ke.md](12_Ra_Soat_Thiet_Ke.md) | Rà soát thiết kế từng phần cùng nhau (từ 14/11): ý kiến, kết luận giữ/sửa/bỏ/thêm, việc cần làm; đầu vào cho đợt thiết kế lại |
+| [13_Phan_Hoi_Kiem_Thu_Tach_Hoc_Lam.md](13_Phan_Hoi_Kiem_Thu_Tach_Hoc_Lam.md) | Sổ ghi nhận xét khi bạn xem thử giao diện (đợt tách học–làm, đợt hai tầng) |
+| [14_Thi_Cong_Hai_Tang.md](14_Thi_Cong_Hai_Tang.md) | Bản thi công thiết kế lại hai tầng Ngoài/Trong (H0 → H13, 19/11): quyết định HT-01 → HT-16, migration, API, test cần sửa |
 
-> **Từ 19/11/2026:** học và làm đã tách riêng (không còn liên kết tự động giữa hai bên, không còn «vòng»). Các spec/docs nhắc tới vòng Tri–Hành là bản cũ, sẽ viết lại ở đợt thiết kế lại. Đã xoá plan 06, 07, 10 vì xong hẳn (xem lại bằng tag `truoc-tach-hoc-lam`).
+> **Từ 19/11/2026:** học và làm đã tách riêng (không còn liên kết tự động giữa hai bên, không còn «vòng»). Các spec/docs nhắc tới vòng Tri–Hành là bản cũ, sẽ viết lại ở đợt thiết kế lại. Đã xoá plan 06, 07, 10 vì xong hẳn (xem lại bằng tag `truoc-tach-hoc-lam`). Đợt tiếp theo: thiết kế lại hai tầng, làm theo plan/14.
 
 ---
 
