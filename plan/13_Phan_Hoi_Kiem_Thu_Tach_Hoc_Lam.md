@@ -5,7 +5,7 @@
 
 | # | Mục kiểm | Kết quả | Nhận xét / mã |
 |---|---|:-:|---|
-| 1 | Menu trái: nhóm Làm (Việc, Lịch, Mốc) và Học (Ghi chú, Ôn tập), Báo cáo tuần; không có Đúc kết, Cần học | 🟨 | 19/11 bạn muốn 2 menu mặc định (trái + phải) và menu thứ 3 là thanh công cụ Không gian. MOD-05: đã làm bản đầu, chờ bạn xem lại |
+| 1 | Menu trái: nhóm Làm (Việc, Lịch, Mốc) và Học (Ghi chú, Ôn tập), Báo cáo tuần; không có Đúc kết, Cần học | ✅ tạm | 19/11 14:24 bạn chốt tạm xong phần menu. Bạn muốn 2 menu mặc định (trái + phải) và menu thứ 3 là thanh công cụ Không gian. MOD-05: đã làm, chốt tạm, có thể chỉnh sau |
 | 2 | Hôm nay: không còn khối Chờ đúc kết, Đang áp dụng, Ôn nhanh | | |
 | 3 | Làm xong một việc: không hiện hộp «Bạn rút ra gì?» | | |
 | 4 | Ghi chú: ＋ Thêm thẻ tạo dòng `Hỏi :: Đáp` dưới `## Ghi nhớ`, thẻ có trong Ôn tập | | |
