@@ -15,10 +15,6 @@ export class QueryObjectsDto {
   @IsOptional()
   plain?: any;
 
-  /** `true` = chỉ những mục tạo từ ghi chú (cách xem "Từ việc học"). */
-  @IsOptional()
-  spawned?: any;
-
   @IsOptional()
   @IsEnum(ObjectType, { message: 'Loại đối tượng không hợp lệ' })
   type?: ObjectType;

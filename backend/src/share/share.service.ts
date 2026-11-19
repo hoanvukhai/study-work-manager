@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ObjectLifecycle } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { stripLessonSection } from '../loop/lesson';
+import { stripLessonSection } from '../common/text';
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 

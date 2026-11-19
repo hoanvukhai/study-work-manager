@@ -11,7 +11,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { NotificationsService } from '../src/notifications/notifications.service';
 import { MailService } from '../src/mail/mail.service';
 import { AI_PROVIDER } from '../src/ai/ai.provider';
-import { makeApi, D, H } from './loop-helpers';
+import { makeApi, D, H } from './helpers';
 
 jest.mock('web-push', () => ({ setVapidDetails: jest.fn(), sendNotification: jest.fn() }));
 
@@ -215,18 +215,13 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
   });
 
   describe('B1 — trợ lý AI có duyệt', () => {
-    it('E-AI-01 trạng thái, bản nháp bài học, thẻ ôn hợp lệ; nội dung gửi đi có tiêu đề việc', async () => {
+    it('E-AI-01 trạng thái và thẻ ôn hợp lệ; bản nháp bài học đã gỡ', async () => {
       const u = await api.newUser();
       aiReply = 'Alpine nhẹ hơn.\nVì sao dùng alpine? :: Image nhỏ.';
       const t = await api.doneTask(u.token, 'Viết Dockerfile', { description: 'ghi chép lúc làm' });
       const st = (await api.get(u.token, '/ai/status').expect(200)).body;
       expect(st).toMatchObject({ enabled: true, provider: 'mock', remainingToday: 3 });
-      const d = (await api.post(u.token, '/ai/lesson-draft', { objectId: t.id }).expect(200)).body;
-      expect(d.draft).toContain('Alpine nhẹ hơn.');
-      expect(aiCalls[aiCalls.length - 1]).toContain('Viết Dockerfile');
-      expect(aiCalls[aiCalls.length - 1]).toContain('ghi chép lúc làm');
-      // AI chỉ soạn nháp: không có gì được lưu
-      expect(await prisma.reflection.count({ where: { userId: u.id } })).toBe(0);
+      await api.post(u.token, '/ai/lesson-draft', { objectId: t.id }).expect(404); // tính năng bản nháp bài học đã gỡ
 
       const n = await api.note(u.token, 'Docker', 'Image là khuôn.');
       aiReply = '```json\n[{"front":"Image là gì?","back":"Khuôn chỉ đọc"},{"front":"hỏng :: dấu","back":"x"}]\n```';
@@ -247,7 +242,6 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       expect(lim.body.message).toBe('Hết lượt AI hôm nay (3 lượt)');
       const o = await api.newUser();
       await api.post(o.token, '/ai/cards', { noteId: n.id }).expect(404);
-      await api.post(o.token, '/ai/lesson-draft', { objectId: '11111111-1111-4111-8111-111111111111' }).expect(404);
     });
 
     it('E-AI-03 bản tóm tắt tuần chỉ gửi số liệu, không gửi tiêu đề/nội dung', async () => {
@@ -318,14 +312,13 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
   });
 
   describe('C1-lite — chia sẻ chỉ xem', () => {
-    it('E-SH-01 tạo liên kết, xem công khai (không có bài học/thẻ ôn/mục trong rác), thay liên kết thu hồi cái cũ, thu hồi', async () => {
+    it('E-SH-01 tạo liên kết, xem công khai (không có bài học còn sót từ bản cũ/thẻ ôn/mục trong rác), thay liên kết thu hồi cái cũ, thu hồi', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'Công khai');
-      const note = await api.note(u.token, 'Ghi chú công khai', 'Nội dung chung', s.id);
+      const note = await api.note(u.token, 'Ghi chú công khai', 'Nội dung chung\n\n## Bài học thực hành\n\nBài học riêng tư', s.id);
       const t = await api.create(u.token, { type: 'TASK', title: 'Việc chung', spaceId: s.id, status: 'DONE' });
       const bin = await api.note(u.token, 'Trong rác', 'x', s.id);
       await api.patch(u.token, `/objects/${bin.id}/lifecycle`, { action: 'TRASH' }).expect(200);
-      await api.post(u.token, '/loop/reflections', { objectId: t.id, kind: 'APPEND_OTHER', noteId: note.id, content: 'Bài học riêng tư' }).expect(201);
 
       expect((await api.get(u.token, `/spaces/${s.id}/share-link`).expect(200)).body.shared).toBe(false);
       const link = (await api.post(u.token, `/spaces/${s.id}/share-link`).expect(201)).body;

@@ -18,7 +18,7 @@ import { MailModule } from './mail/mail.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { ReportsModule } from './reports/reports.module';
 import { AccountModule } from './account/account.module';
-import { LoopModule } from './loop/loop.module';
+import { LibraryModule } from './library/library.module';
 import { ImportModule } from './import/import.module';
 import { AttachmentsModule } from './attachments/attachments.module';
 import { AiModule } from './ai/ai.module';
@@ -48,7 +48,7 @@ import { CollabModule } from './collab/collab.module';
     CalendarModule,
     ReportsModule,
     AccountModule,
-    LoopModule,
+    LibraryModule,
     ImportModule,
     AttachmentsModule,
     AiModule,

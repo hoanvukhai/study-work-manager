@@ -1,4 +1,4 @@
-import { cleanDraft, clampText, parseCardsJson } from './ai-validate';
+import { clampText, parseCardsJson } from './ai-validate';
 
 describe('Kiểm tra kết quả AI (B1)', () => {
   it('U-AI-01 đọc mảng JSON thẻ, kể cả khi có rào ```json và chữ thừa', () => {
@@ -18,10 +18,8 @@ describe('Kiểm tra kết quả AI (B1)', () => {
     expect(parseCardsJson('[]')).toBeNull();
     expect(parseCardsJson('{"front":"a"}')).toBeNull();
   });
-  it('U-AI-04 bản nháp bài học: bỏ rào, tiêu đề thừa, cắt độ dài', () => {
-    expect(cleanDraft('```\nNội dung\n```')).toBe('Nội dung');
-    expect(cleanDraft('# Tiêu đề\nNội dung thật')).toBe('Nội dung thật');
-    expect(Array.from(cleanDraft('x'.repeat(3000))).length).toBe(1500);
+  it('U-AI-04 clampText: null → rỗng, cắt đúng độ dài', () => {
     expect(clampText(null, 5)).toBe('');
+    expect(Array.from(clampText('x'.repeat(3000), 1500)).length).toBe(1500);
   });
 });

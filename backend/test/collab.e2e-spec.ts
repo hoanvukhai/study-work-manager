@@ -1,5 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { createApp, makeApi } from './loop-helpers';
+import { createApp, makeApi } from './helpers';
 
 type U = { token: string; id: string; email: string };
 
@@ -137,18 +137,14 @@ describe('C1 — Cộng tác nhóm: ma trận cách ly và quyền (e2e)', () =>
       await api.get(b.token, `/objects/${t.id}`).expect(404);
     });
 
-    it('E-C1-08 VR7: người khác hoàn thành việc của chủ thì KHÔNG hiện khung đúc kết; luật lặp không đổi được', async () => {
+    it('E-C1-08 VR7: người khác hoàn thành việc của chủ được; luật lặp của chủ không đổi được', async () => {
       const { a, b, space } = await team();
-      const t = await api.create(a.token, { type: 'TASK', title: 'Việc lớn', estimatedMinutes: 120, reflectPref: 'ALWAYS', spaceId: space.id });
-      const r = await api.patch(b.token, `/objects/${t.id}`, { status: 'DONE', reflectPref: 'NEVER', recurrence: { freq: 'DAILY', interval: 1 } }).expect(200);
-      expect(r.body.status).toBe('DONE');
-      expect(r.body.reflection).toBeUndefined();
+      const t = await api.create(a.token, { type: 'TASK', title: 'Việc lớn', estimatedMinutes: 120, spaceId: space.id });
+      const r = (await api.patch(b.token, `/objects/${t.id}`, { status: 'DONE', recurrence: { freq: 'DAILY', interval: 1 } }).expect(200)).body;
+      expect(r.status).toBe('DONE');
+      expect(r.reflection).toBeUndefined();
       const after = (await api.get(a.token, `/objects/${t.id}`).expect(200)).body;
-      expect(after.reflectPref).toBe('ALWAYS');
       expect(after.recurrence).toBeNull();
-      // hàng chờ đúc kết và nhật ký bài học của B không chứa việc của A
-      expect((await api.get(b.token, '/loop/reflections/pending').expect(200)).body.total).toBe(0);
-      await api.post(b.token, '/loop/reflections', { objectId: t.id, kind: 'SKIPPED', source: 'MANUAL' }).expect(404);
     });
 
     it('E-C1-09 rời nhóm: mất quyền ngay; mục tạo ra vẫn của mình; việc được giao được bỏ giao', async () => {

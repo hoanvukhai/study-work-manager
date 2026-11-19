@@ -35,12 +35,6 @@ export class AiController {
   }
 
   @HttpCode(HttpStatus.OK)
-  @Post('lesson-draft')
-  lessonDraft(@CurrentUser('id') userId: string, @Body() dto: ObjectIdDto) {
-    return this.ai.lessonDraft(userId, dto.objectId);
-  }
-
-  @HttpCode(HttpStatus.OK)
   @Post('cards')
   cards(@CurrentUser('id') userId: string, @Body() dto: NoteIdDto) {
     return this.ai.cards(userId, dto.noteId);

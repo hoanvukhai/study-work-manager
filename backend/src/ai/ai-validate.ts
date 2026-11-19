@@ -47,8 +47,3 @@ export function parseCardsJson(text: string): DraftCard[] | null {
   }
   return out.length > 0 ? out : null;
 }
-
-/** Bản nháp bài học: bỏ rào ```, cắt độ dài, bỏ dòng tiêu đề thừa. */
-export function cleanDraft(text: string, max = 1500): string {
-  return clampText(text.trim().replace(/^```[a-z]*\s*/i, '').replace(/\s*```$/, '').replace(/^#{1,6}\s.*\n+/, ''), max).trim();
-}

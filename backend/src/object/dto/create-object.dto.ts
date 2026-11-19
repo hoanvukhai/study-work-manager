@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { ValidateNested, IsInt, Min, Max, IsString, IsNotEmpty, IsOptional, IsEnum, MaxLength, IsUUID, IsDateString } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecurrenceDto } from './recurrence.dto';
-import { ObjectType, TaskStatus, Priority, ReflectPref, ObjectKind } from '@prisma/client';
+import { ObjectType, TaskStatus, Priority, ObjectKind } from '@prisma/client';
 
 export class CreateObjectDto {
   @IsEnum(ObjectType, { message: 'Loại đối tượng phải là TASK, NOTE, EVENT hoặc REFERENCE' })
@@ -17,11 +17,6 @@ export class CreateObjectDto {
   @IsString()
   @MaxLength(100000, { message: 'Nội dung tối đa 100.000 ký tự' })
   description?: string;
-
-  /** Nhắc đúc kết khi xong (chỉ Việc / Sự kiện). */
-  @IsOptional()
-  @IsEnum(ReflectPref, { message: 'Tuỳ chọn nhắc đúc kết không hợp lệ' })
-  reflectPref?: ReflectPref;
 
   @IsOptional()
   @IsEnum(TaskStatus, { message: 'Trạng thái không hợp lệ' })

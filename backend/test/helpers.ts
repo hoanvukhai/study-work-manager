@@ -1,4 +1,4 @@
-// Trợ giúp dùng chung cho các e2e của vòng Tri–Hành.
+// Trợ giúp dùng chung cho các e2e.
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
@@ -24,7 +24,7 @@ export function makeApi(app: INestApplication) {
   const http = request(app.getHttpServer());
   const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
 
-  async function newUser(prefix = 'loop') {
+  async function newUser(prefix = 'u') {
     counter += 1;
     const email = `${prefix}${counter}-${Date.now()}@test.local`;
     const res = await http.post('/api/v1/auth/register').send({ email, password: 'Password123!', fullName: 'Người Học' }).expect(201);
@@ -42,9 +42,9 @@ export function makeApi(app: INestApplication) {
     create(t, { type: 'NOTE', title, ...(description !== undefined && { description }), ...(spaceId && { spaceId }) });
   const space = async (t: string, name: string, settings?: object) =>
     (await post(t, '/spaces', { name, ...(settings && { settings }) }).expect(201)).body;
-  /** Việc đã xong, luôn "đáng đúc kết" (reflectPref ALWAYS) — tiện cho test hàng chờ / báo cáo. */
+  /** Việc đã xong — tiện cho test báo cáo. */
   const doneTask = (t: string, title: string, extra: Record<string, unknown> = {}) =>
-    create(t, { type: 'TASK', title, status: 'DONE', reflectPref: 'ALWAYS', ...extra });
+    create(t, { type: 'TASK', title, status: 'DONE', ...extra });
 
   return { http, auth, newUser, post, up, patch, get, create, note, space, doneTask };
 }

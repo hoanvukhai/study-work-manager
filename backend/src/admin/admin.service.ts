@@ -102,11 +102,6 @@ export class AdminService {
     ]);
 
     const days = Array.from({ length: 14 }, (_, i) => localDateKeyDaysAgo(now, 13 - i));
-    const [reflectionsByDay, spawned14d, usersReflecting] = await Promise.all([
-      this.dailyReflectionCounts(since),
-      this.prisma.objectRelation.count({ where: { relationType: 'SPAWNED_FROM', createdAt: { gte: since } } }),
-      this.prisma.reflection.findMany({ where: { createdAt: { gte: since }, kind: { not: 'SKIPPED' } }, distinct: ['userId'], select: { userId: true } }),
-    ]);
     return {
       totalUsers,
       activeUsers7d,
@@ -119,12 +114,6 @@ export class AdminService {
         newUsers: newUsersByDay.get(date) ?? 0,
         newObjects: newObjectsByDay.get(date) ?? 0,
       })),
-      // Vòng Tri–Hành: chỉ số đếm, không bao giờ có nội dung hay tiêu đề
-      loop: {
-        reflections14d: days.map((date) => ({ date, written: reflectionsByDay.get(date)?.written ?? 0, skipped: reflectionsByDay.get(date)?.skipped ?? 0 })),
-        spawned14d,
-        usersReflecting14d: usersReflecting.length,
-      },
     };
   }
 
@@ -160,17 +149,6 @@ export class AdminService {
       since,
     );
     return new Map(rows.map((r) => [r.d, Number(r.c)]));
-  }
-
-  private async dailyReflectionCounts(since: Date): Promise<Map<string, { written: number; skipped: number }>> {
-    const rows = await this.prisma.$queryRawUnsafe<{ d: string; w: bigint; s: bigint }[]>(
-      `SELECT to_char(created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') AS d,
-              COUNT(*) FILTER (WHERE kind <> 'SKIPPED')::bigint AS w,
-              COUNT(*) FILTER (WHERE kind = 'SKIPPED')::bigint AS s
-       FROM reflections WHERE created_at >= $1 GROUP BY 1`,
-      since,
-    );
-    return new Map(rows.map((r) => [r.d, { written: Number(r.w), skipped: Number(r.s) }]));
   }
 
   private async audit(adminId: string, action: string, targetId: string | null, detail: string) {

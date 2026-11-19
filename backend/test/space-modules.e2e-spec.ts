@@ -1,9 +1,9 @@
 import { INestApplication } from '@nestjs/common';
-import { createApp, makeApi, D } from './loop-helpers';
+import { createApp, makeApi, D } from './helpers';
 
 type U = { token: string; id: string; email: string };
 
-describe('Không gian, công cụ bật/tắt, Cần học, Mốc (e2e)', () => {
+describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)', () => {
   let app: INestApplication;
   let api: ReturnType<typeof makeApi>;
 
@@ -44,68 +44,91 @@ describe('Không gian, công cụ bật/tắt, Cần học, Mốc (e2e)', () => 
     });
   });
 
-  describe('cần học thêm', () => {
-    it('E-LK-01 tạo mục cần học nối LEARN_FOR; chờ học xong thì khoá; học xong mở khoá và hỏi ghi lại điều vừa học', async () => {
+  describe('đã gỡ liên kết tự động giữa học và làm', () => {
+    it('E-LK-01 các đường dẫn /loop/* không còn (404)', async () => {
       const u = await api.newUser();
-      const s = await api.space(u.token, 'Đồ án');
-      const work = await api.create(u.token, { type: 'TASK', title: 'Viết module Space', spaceId: s.id });
-
-      const learn = (await api.post(u.token, '/loop/need-learning', { sourceId: work.id, title: 'Học quan hệ trong Prisma', wait: true }).expect(201)).body;
-      expect(learn).toMatchObject({ kind: 'LEARNING', title: 'Học quan hệ trong Prisma', waiting: true });
-      expect(learn.spaceObjects.map((x: { spaceId: string }) => x.spaceId)).toEqual([s.id]);
-      expect((await api.get(u.token, `/spaces/${s.id}`).expect(200)).body.settings.enableLearning).toBe(true);
-
-      const rels = (await api.get(u.token, `/relations/object/${learn.id}`).expect(200)).body as { outgoing: { relationType: string }[]; incoming: { relationType: string }[] };
-      expect(rels.outgoing.map((r) => r.relationType)).toEqual(['LEARN_FOR']);
-      expect(rels.incoming.map((r) => r.relationType)).toEqual(['DEPENDS_ON']);
-      const plan = (await api.get(u.token, '/planning/overview').expect(200)).body;
-      expect(plan.blocked.map((b: { id: string }) => b.id)).toContain(work.id);
-
-      const open = (await api.get(u.token, '/loop/learning?status=open').expect(200)).body;
-      expect(open).toHaveLength(1);
-      expect(open[0].learnFor.map((x: { id: string }) => x.id)).toEqual([work.id]);
-      const info = (await api.get(u.token, `/loop/objects/${work.id}`).expect(200)).body;
-      expect(info.experience.learners.map((x: { id: string }) => x.id)).toEqual([learn.id]);
-
-      const done = (await api.patch(u.token, `/objects/${learn.id}`, { status: 'DONE' }).expect(200)).body;
-      expect(done.reflection.reasons.map((r: { code: string }) => r.code)).toContain('LEARN_FOR');
-      expect((await api.get(u.token, '/loop/learning?status=done').expect(200)).body).toHaveLength(1);
-      expect((await api.get(u.token, '/planning/overview').expect(200)).body.blocked.map((b: { id: string }) => b.id)).not.toContain(work.id);
-      const notes = (await api.get(u.token, '/notifications?limit=50').expect(200)).body.items as { type: string; objectId: string }[];
-      expect(notes.some((n) => n.type === 'UNBLOCKED' && n.objectId === work.id)).toBe(true);
+      for (const path of ['/loop/library', '/loop/learning', '/loop/badges', '/loop/reflections/pending', '/loop/reflections']) {
+        await api.get(u.token, path).expect(404);
+      }
+      await api.post(u.token, '/loop/spawn', { sourceId: '11111111-1111-4111-8111-111111111111' }).expect(404);
+      await api.post(u.token, '/loop/need-learning', { sourceId: '11111111-1111-4111-8111-111111111111', title: 'x' }).expect(404);
+      await api.post(u.token, '/ai/lesson-draft', { objectId: '11111111-1111-4111-8111-111111111111' }).expect(404);
     });
 
-    it('E-LK-02 không "chờ": việc gốc không bị khoá; nguồn là ghi chú hoặc việc đã xong thì không thêm được', async () => {
-      const u = await api.newUser();
-      const s = await api.space(u.token, 'S');
-      const work = await api.create(u.token, { type: 'TASK', title: 'Việc', spaceId: s.id });
-      await api.post(u.token, '/loop/need-learning', { sourceId: work.id, title: 'Học A' }).expect(201);
-      const plan = (await api.get(u.token, '/planning/overview').expect(200)).body;
-      expect(plan.blocked.map((b: { id: string }) => b.id)).not.toContain(work.id);
-      const note = await api.note(u.token, 'Ghi chú');
-      await api.post(u.token, '/loop/need-learning', { sourceId: note.id, title: 'Học C' }).expect(400);
-      const finished = await api.create(u.token, { type: 'TASK', title: 'Đã xong', status: 'DONE' });
-      await api.post(u.token, '/loop/need-learning', { sourceId: finished.id, title: 'Học D' }).expect(400);
-    });
-
-    it('E-LK-03 dự án chung: chỉ chủ việc mới đặt "chờ"; người sửa vẫn thêm được mục học riêng; người xem 403; người ngoài 404', async () => {
-      const { a, b, c, d, space } = await team();
-      const work = await api.create(a.token, { type: 'TASK', title: 'Việc chung', spaceId: space.id });
-      await api.post(b.token, '/loop/need-learning', { sourceId: work.id, title: 'Học', wait: true }).expect(400);
-      const mine = (await api.post(b.token, '/loop/need-learning', { sourceId: work.id, title: 'Học của B' }).expect(201)).body;
-      expect(mine.userId).toBe(b.id);
-      await api.post(c.token, '/loop/need-learning', { sourceId: work.id, title: 'Học' }).expect(403);
-      await api.post(d.token, '/loop/need-learning', { sourceId: work.id, title: 'Học' }).expect(404);
-      // việc gốc của A không bị khoá
-      expect((await api.get(a.token, '/planning/overview').expect(200)).body.blocked.map((x: { id: string }) => x.id)).not.toContain(work.id);
-    });
-
-    it('E-LK-04 LEARN_FOR chỉ nối Việc với Việc', async () => {
+    it('E-LK-02 ba loại liên kết cũ (SPAWNED_FROM, LEARNED_FROM, LEARN_FOR) không còn tạo được', async () => {
       const u = await api.newUser();
       const t = await api.create(u.token, { type: 'TASK', title: 'Việc' });
       const n = await api.note(u.token, 'Ghi chú');
-      await api.post(u.token, '/relations', { fromObjectId: n.id, toObjectId: t.id, relationType: 'LEARN_FOR' }).expect(400);
-      await api.post(u.token, '/relations', { fromObjectId: t.id, toObjectId: n.id, relationType: 'LEARN_FOR' }).expect(400);
+      for (const relationType of ['SPAWNED_FROM', 'LEARNED_FROM', 'LEARN_FOR']) {
+        await api.post(u.token, '/relations', { fromObjectId: t.id, toObjectId: n.id, relationType }).expect(400);
+      }
+      await api.post(u.token, '/relations', { fromObjectId: t.id, toObjectId: n.id, relationType: 'RELATES_TO' }).expect(201);
+    });
+
+    it('E-LK-03 xong việc không còn khung hỏi đúc kết; trường reflectPref và bộ lọc spawned bị từ chối', async () => {
+      const u = await api.newUser();
+      const t = await api.create(u.token, { type: 'TASK', title: 'Việc lớn', estimatedMinutes: 120 });
+      const r = (await api.patch(u.token, `/objects/${t.id}`, { status: 'DONE' }).expect(200)).body;
+      expect(r.reflection).toBeUndefined();
+      await api.patch(u.token, `/objects/${t.id}`, { reflectPref: 'ALWAYS' }).expect(400);
+      await api.post(u.token, '/objects', { type: 'TASK', title: 'x', reflectPref: 'ALWAYS' }).expect(400);
+      await api.get(u.token, '/objects?spawned=true').expect(400);
+    });
+
+    it('E-LK-04 đổi loại mục không còn trả removedLoopLinks; khoá enableReflect/enableLearning bị bỏ', async () => {
+      const u = await api.newUser();
+      const t = await api.create(u.token, { type: 'TASK', title: 'Việc' });
+      const conv = (await api.patch(u.token, `/objects/${t.id}/convert-type`, { targetType: 'NOTE' }).expect(200)).body;
+      expect(conv.removedLoopLinks).toBeUndefined();
+      const s = await api.space(u.token, 'S');
+      const sp = (await api.patch(u.token, `/spaces/${s.id}`, { settings: { enableReflect: true, enableLearning: true, enableKanban: true } }).expect(200)).body;
+      expect(sp.settings.enableReflect).toBeUndefined();
+      expect(sp.settings.enableLearning).toBeUndefined();
+      expect(sp.settings.enableKanban).toBe(true);
+    });
+  });
+
+  describe('kho ghi chú (/library)', () => {
+    it('E-LB-01 liệt kê ghi chú/tài liệu kèm số thẻ; lọc loại, tìm kiếm, thẻ đến hạn, sắp xếp, phân trang', async () => {
+      const u = await api.newUser();
+      const s = await api.space(u.token, 'S');
+      const a = await api.note(u.token, 'Beta', 'Hỏi 1 :: Đáp 1\nHỏi 2 :: Đáp 2 xyz', s.id);
+      const b = await api.note(u.token, 'Alpha', 'Không có thẻ');
+      const ref = (await api.post(u.token, '/objects', { type: 'REFERENCE', title: 'Tài liệu', url: 'https://example.com' }).expect(201)).body;
+      await api.create(u.token, { type: 'TASK', title: 'Việc không vào kho' });
+      await api.post(u.token, `/study/notes/${a.id}/sync-cards`).expect(200);
+
+      const all = (await api.get(u.token, '/library').expect(200)).body;
+      expect(all.total).toBe(3);
+      const ids = (r: { body: { items: { id: string }[] } }) => r.body.items.map((x) => x.id);
+      const itemA = all.items.find((x: { id: string }) => x.id === a.id);
+      expect(itemA.cards).toEqual({ total: 2, due: 2 });
+      expect(itemA.excerpt).toContain('Hỏi 1');
+      expect(all.items.find((x: { id: string }) => x.id === b.id).cards).toEqual({ total: 0, due: 0 });
+      expect(itemA.lessons).toBeUndefined();
+      expect(itemA.applied).toBeUndefined();
+
+      expect(ids(await api.get(u.token, '/library?type=REFERENCE').expect(200))).toEqual([ref.id]);
+      expect(ids(await api.get(u.token, '/library?search=xyz').expect(200))).toEqual([a.id]);
+      expect(ids(await api.get(u.token, '/library?has=cards').expect(200))).toEqual([a.id]);
+      expect(ids(await api.get(u.token, `/library?spaceId=${s.id}`).expect(200))).toEqual([a.id]);
+      const byTitle = (await api.get(u.token, '/library?sort=title').expect(200)).body.items.map((x: { title: string }) => x.title);
+      expect(byTitle).toEqual(['Alpha', 'Beta', 'Tài liệu']);
+      const page = (await api.get(u.token, '/library?limit=1&offset=1&sort=title').expect(200)).body;
+      expect(page.total).toBe(3);
+      expect(page.items.map((x: { title: string }) => x.title)).toEqual(['Beta']);
+      await api.get(u.token, '/library?sort=lessons').expect(400);
+      await api.get(u.token, '/library?has=lessons').expect(400);
+      await api.get(u.token, '/library?type=TASK').expect(400);
+    });
+
+    it('E-LB-02 người khác không thấy ghi chú của mình; cần đăng nhập', async () => {
+      const a = await api.newUser();
+      const b = await api.newUser();
+      await api.note(a.token, 'Riêng tư');
+      expect((await api.get(b.token, '/library').expect(200)).body.total).toBe(0);
+      expect((await api.get(a.token, '/library').expect(200)).body.total).toBe(1);
+      await api.http.get('/api/v1/library').expect(401);
     });
   });
 
@@ -126,7 +149,7 @@ describe('Không gian, công cụ bật/tắt, Cần học, Mốc (e2e)', () => 
       const cal = (await api.get(b.token, `/views/calendar?spaceId=${space.id}`).expect(200)).body;
       expect(cal.map((x: { title: string }) => x.title).sort()).toEqual(['Họp', 'Việc của A']);
 
-      const lib = (await api.get(b.token, `/loop/library?spaceId=${space.id}`).expect(200)).body;
+      const lib = (await api.get(b.token, `/library?spaceId=${space.id}`).expect(200)).body;
       expect(lib.items.map((x: { id: string }) => x.id)).toEqual([n.id]);
 
       const graph = (await api.get(b.token, `/knowledge/graph?spaceId=${space.id}`).expect(200)).body;
@@ -135,7 +158,7 @@ describe('Không gian, công cụ bật/tắt, Cần học, Mốc (e2e)', () => 
       // người ngoài không thấy gì
       expect((await api.get(d.token, `/views/kanban?spaceId=${space.id}`).expect(200)).body.counts.total).toBe(0);
       expect((await api.get(d.token, `/views/calendar?spaceId=${space.id}`).expect(200)).body).toHaveLength(0);
-      expect((await api.get(d.token, `/loop/library?spaceId=${space.id}`).expect(200)).body.items).toHaveLength(0);
+      expect((await api.get(d.token, `/library?spaceId=${space.id}`).expect(200)).body.items).toHaveLength(0);
       expect((await api.get(d.token, `/knowledge/graph?spaceId=${space.id}`).expect(200)).body.nodes).toHaveLength(0);
     });
 
@@ -151,7 +174,7 @@ describe('Không gian, công cụ bật/tắt, Cần học, Mốc (e2e)', () => 
   });
 
   describe('lọc và các phần liên quan', () => {
-    it('E-SC-01 lọc kind, spawned, plain; study/due và stats theo Không gian', async () => {
+    it('E-SC-01 lọc kind, plain; study/due và stats theo Không gian', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'S');
       const s2 = await api.space(u.token, 'S2');
@@ -161,13 +184,11 @@ describe('Không gian, công cụ bật/tắt, Cần học, Mốc (e2e)', () => 
       await api.post(u.token, `/study/notes/${note2.id}/sync-cards`).expect(200);
       await api.create(u.token, { type: 'TASK', title: 'Mốc', kind: 'MILESTONE', spaceId: s.id });
       await api.create(u.token, { type: 'TASK', title: 'Thường', spaceId: s.id });
-      await api.post(u.token, '/loop/spawn', { sourceId: note.id, title: 'Từ ghi chú' }).expect(201);
 
       expect((await api.get(u.token, '/objects?kind=MILESTONE').expect(200)).body.map((x: { title: string }) => x.title)).toEqual(['Mốc']);
       const plain = (await api.get(u.token, `/objects?type=TASK&plain=true&spaceId=${s.id}`).expect(200)).body.map((x: { title: string }) => x.title);
       expect(plain).not.toContain('Mốc');
-      expect(plain).toEqual(expect.arrayContaining(['Thường', 'Từ ghi chú']));
-      expect((await api.get(u.token, '/objects?spawned=true').expect(200)).body.map((x: { title: string }) => x.title)).toEqual(['Từ ghi chú']);
+      expect(plain).toEqual(['Thường']);
 
       expect((await api.get(u.token, '/study/due').expect(200)).body.dueCount).toBe(3);
       expect((await api.get(u.token, `/study/due?spaceId=${s.id}`).expect(200)).body.dueCount).toBe(2);
@@ -179,7 +200,7 @@ describe('Không gian, công cụ bật/tắt, Cần học, Mốc (e2e)', () => 
       const kan = (await api.get(u.token, `/views/kanban?spaceId=${s.id}`).expect(200)).body;
       expect(kan.todo.map((x: { title: string }) => x.title)).not.toContain('Mốc');
       // Ghi chú theo Không gian
-      const lib = (await api.get(u.token, `/loop/library?spaceId=${s.id}`).expect(200)).body;
+      const lib = (await api.get(u.token, `/library?spaceId=${s.id}`).expect(200)).body;
       expect(lib.items.map((x: { id: string }) => x.id)).toEqual([note.id]);
     });
 
@@ -198,8 +219,8 @@ describe('Không gian, công cụ bật/tắt, Cần học, Mốc (e2e)', () => 
     it('E-SC-03 bật tắt công cụ: khoá mới được lưu, khoá lạ và khoá trường học cũ bị bỏ', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'S');
-      const r = (await api.patch(u.token, `/spaces/${s.id}`, { settings: { enableMilestones: true, enableLearning: false, enableNotes: true, enableGrades: true, enableCourses: true, bogus: true } }).expect(200)).body;
-      expect(r.settings).toMatchObject({ enableMilestones: true, enableLearning: false, enableNotes: true });
+      const r = (await api.patch(u.token, `/spaces/${s.id}`, { settings: { enableMilestones: true, enableNotes: true, enableGrades: true, enableCourses: true, bogus: true } }).expect(200)).body;
+      expect(r.settings).toMatchObject({ enableMilestones: true, enableNotes: true });
       expect(r.settings.bogus).toBeUndefined();
       expect(r.settings.enableGrades).toBeUndefined();
       expect(r.settings.enableCourses).toBeUndefined();
@@ -209,12 +230,12 @@ describe('Không gian, công cụ bật/tắt, Cần học, Mốc (e2e)', () => 
       const u = await api.newUser();
       const tpls = (await api.get(u.token, '/spaces/templates').expect(200)).body as { id: string; settings: Record<string, boolean> }[];
       expect(tpls.map((t) => t.id).sort()).toEqual(['freelance', 'project', 'skill']);
-      expect(tpls.find((t) => t.id === 'skill')?.settings).toMatchObject({ enableReview: true, enableLearning: true });
+      expect(tpls.find((t) => t.id === 'skill')?.settings).toMatchObject({ enableReview: true });
 
       const plain = (await api.post(u.token, '/spaces/from-template', { templateId: 'skill', name: 'Học Docker' }).expect(201)).body;
-      expect(plain.settings).toMatchObject({ enableKanban: true, enableCalendar: false, enableReview: true, enableLearning: true });
-      const custom = (await api.post(u.token, '/spaces/from-template', { templateId: 'skill', name: 'Học Go', settings: { enableCalendar: true, enableLearning: false } }).expect(201)).body;
-      expect(custom.settings).toMatchObject({ enableCalendar: true, enableLearning: false, enableReview: true, enableKanban: true });
+      expect(plain.settings).toMatchObject({ enableKanban: true, enableCalendar: false, enableReview: true });
+      const custom = (await api.post(u.token, '/spaces/from-template', { templateId: 'skill', name: 'Học Go', settings: { enableCalendar: true, enableReview: false } }).expect(201)).body;
+      expect(custom.settings).toMatchObject({ enableCalendar: true, enableReview: false, enableKanban: true });
       await api.post(u.token, '/spaces/from-template', { templateId: 'course', name: 'x' }).expect(404);
     });
   });

@@ -14,7 +14,6 @@ const MAX_FAILS = 5;
 /** Đường dẫn mở khi bấm thông báo đẩy, suy ra từ `data` của thông báo. */
 export function urlForNotification(n: { objectId?: string | null; data?: unknown }): string {
   const d = (n.data ?? {}) as { action?: string; objectId?: string; href?: string };
-  if (d.action === 'reflect' && d.objectId) return `/?open=${d.objectId}&reflect=1`;
   if (d.action === 'open' && typeof d.href === 'string' && d.href.startsWith('/')) return d.href;
   if (n.objectId) return `/?open=${n.objectId}`;
   return '/';

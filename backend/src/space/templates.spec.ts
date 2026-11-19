@@ -32,23 +32,18 @@ describe('Mẫu Không gian (dữ liệu dựng sẵn)', () => {
   });
 });
 
-describe('Mẫu "Học một kỹ năng mới" (vòng Tri–Hành)', () => {
+describe('Mẫu "Học một kỹ năng mới"', () => {
   const skill = findTemplate('skill')!;
-  it('U-TP-01 tồn tại, bật nhắc đúc kết, việc sinh từ ghi chú có trong mẫu và khớp đoạn trích', () => {
+  it('U-TP-01 có ghi chú lộ trình và các việc từng bước, không còn liên kết tự động giữa chúng', () => {
     expect(skill).toBeDefined();
-    expect(skill.settings?.enableReflect).toBe(true);
-    const keys = new Set(skill.items.map((i) => i.key));
-    const spawned = skill.items.filter((i) => i.spawnedFrom);
-    expect(spawned).toHaveLength(3);
-    const roadmap = skill.items.find((i) => i.key === 'roadmap')!;
-    for (const item of spawned) {
-      expect(keys.has(item.spawnedFrom!)).toBe(true);
-      expect(item.excerpt).toBe(`- [ ] ${item.title}`);
-      // đoạn trích phải xuất hiện thật trong ghi chú lộ trình (để A1 khớp được từng dòng)
-      expect(roadmap.description).toContain(item.excerpt!);
-    }
+    expect(skill.items.find((i) => i.key === 'roadmap')?.type).toBe('NOTE');
+    expect(skill.items.filter((i) => i.type === 'TASK')).toHaveLength(3);
+    expect(skill.items.every((i) => !('spawnedFrom' in i))).toBe(true);
   });
-  it('các mẫu cũ cũng bật nhắc đúc kết', () => {
-    for (const id of ['project', 'freelance', 'skill']) expect(findTemplate(id)?.settings?.enableReflect).toBe(true);
+  it('U-TP-02 các mẫu không còn khoá công cụ cũ (enableReflect, enableLearning)', () => {
+    for (const t of SPACE_TEMPLATES) {
+      expect(t.settings ?? {}).not.toHaveProperty('enableReflect');
+      expect(t.settings ?? {}).not.toHaveProperty('enableLearning');
+    }
   });
 });

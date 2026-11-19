@@ -8,10 +8,6 @@ export interface TemplateItem {
   description?: string;
   priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
   estimatedMinutes?: number;
-  /** Khoá của ghi chú nguồn trong mẫu: tạo liên kết SPAWNED_FROM (vòng Tri–Hành). */
-  spawnedFrom?: string;
-  /** Đoạn trích lưu ở nhãn của liên kết SPAWNED_FROM. */
-  excerpt?: string;
 }
 
 export interface SpaceTemplate {
@@ -36,7 +32,7 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
     icon: '🎓',
     color: '#8b5cf6',
     goal: 'Hoàn thành dự án đúng hạn',
-    settings: { enableReflect: true, enableMilestones: true, enableLearning: true },
+    settings: { enableMilestones: true },
     items: [
       { key: 'log', type: 'NOTE', title: 'Nhật ký làm việc', description: 'Ghi lại quyết định, vấn đề gặp phải và cách giải quyết — sẽ rất hữu ích khi viết báo cáo.' },
       { key: 'survey', type: 'TASK', title: 'Khảo sát và xác định yêu cầu', priority: 'HIGH', estimatedMinutes: 480 },
@@ -59,7 +55,6 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
     icon: '💼',
     color: '#f59e0b',
     goal: 'Bàn giao đúng hạn và hài lòng khách hàng',
-    settings: { enableReflect: true },
     items: [
       { key: 'chat', type: 'NOTE', title: 'Trao đổi với khách hàng', description: 'Ghi lại yêu cầu, phản hồi và thoả thuận của khách để không bị thất lạc giữa các kênh.' },
       { key: 'scope', type: 'TASK', title: 'Chốt yêu cầu với khách', priority: 'HIGH', estimatedMinutes: 60 },
@@ -77,11 +72,11 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
     id: 'skill',
     name: 'Học một kỹ năng mới',
     description:
-      'Ghi chú lộ trình → tạo việc từng bước → đúc kết sau mỗi bước. Mẹo: viết dòng "Câu hỏi :: Trả lời" trong ghi chú để tạo thẻ ôn.',
+      'Một ghi chú lộ trình và các việc từng bước. Mẹo: viết dòng "Câu hỏi :: Trả lời" trong ghi chú để tạo thẻ ôn.',
     icon: '🎯',
     color: '#8b5cf6',
     goal: 'Làm được một dự án nhỏ bằng kỹ năng mới',
-    settings: { enableKanban: true, enableCalendar: false, enableProgress: true, enableReflect: true, enableReview: true, enableLearning: true },
+    settings: { enableKanban: true, enableCalendar: false, enableProgress: true, enableReview: true },
     items: [
       {
         key: 'roadmap',
@@ -90,9 +85,9 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
         description:
           'Mục tiêu: (viết mục tiêu của bạn)\n\n## Lộ trình\n- [ ] Bước 1: Tìm hiểu tổng quan\n- [ ] Bước 2: Làm một bài tập nhỏ\n- [ ] Bước 3: Làm một dự án mini\n\n## Ghi nhớ\n',
       },
-      { key: 's1', type: 'TASK', title: 'Bước 1: Tìm hiểu tổng quan', priority: 'MEDIUM', estimatedMinutes: 60, spawnedFrom: 'roadmap', excerpt: '- [ ] Bước 1: Tìm hiểu tổng quan' },
-      { key: 's2', type: 'TASK', title: 'Bước 2: Làm một bài tập nhỏ', priority: 'MEDIUM', estimatedMinutes: 120, spawnedFrom: 'roadmap', excerpt: '- [ ] Bước 2: Làm một bài tập nhỏ' },
-      { key: 's3', type: 'TASK', title: 'Bước 3: Làm một dự án mini', priority: 'HIGH', estimatedMinutes: 240, spawnedFrom: 'roadmap', excerpt: '- [ ] Bước 3: Làm một dự án mini' },
+      { key: 's1', type: 'TASK', title: 'Bước 1: Tìm hiểu tổng quan', priority: 'MEDIUM', estimatedMinutes: 60 },
+      { key: 's2', type: 'TASK', title: 'Bước 2: Làm một bài tập nhỏ', priority: 'MEDIUM', estimatedMinutes: 120 },
+      { key: 's3', type: 'TASK', title: 'Bước 3: Làm một dự án mini', priority: 'HIGH', estimatedMinutes: 240 },
     ],
     dependencies: [
       ['s2', 's1'],

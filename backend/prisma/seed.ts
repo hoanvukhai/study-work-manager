@@ -7,8 +7,6 @@ import {
   Priority,
   ObjectLifecycle,
   RelationType,
-  ReflectionKind,
-  ReflectionSource,
   ObjectKind,
 } from '@prisma/client';
 
@@ -72,7 +70,6 @@ async function main() {
         enableKanban: true,
         enableCalendar: true,
         enableProgress: true,
-        enableReflect: true,
       },
     },
   });
@@ -290,7 +287,7 @@ async function main() {
       color: '#0ea5e9',
       description: 'Học Docker bằng cách làm: ghi chú → việc → đúc kết',
       goal: 'Chạy được cả hệ thống đồ án bằng docker compose',
-      settings: { enableKanban: true, enableCalendar: false, enableProgress: true, enableReflect: true },
+      settings: { enableKanban: true, enableCalendar: false, enableProgress: true },
     },
   });
   const lessonDay = now - 2 * DAYMS;
@@ -313,9 +310,7 @@ async function main() {
         '## Ghi nhớ',
         'Image khác container thế nào? :: Image là khuôn chỉ đọc; container là bản đang chạy của image.',
         '',
-        '## Bài học thực hành',
-        '',
-        `### ${vnDate(lessonDay)} · Từ việc: Cài Docker Desktop`,
+        '## Ghi chép khi cài',
         lessonBody,
       ].join('\n'),
       lifecycle: ObjectLifecycle.ACTIVE,
@@ -343,23 +338,8 @@ async function main() {
   });
   await prisma.objectRelation.createMany({
     data: [
-      { fromObjectId: tInstall.id, toObjectId: noteDocker.id, relationType: RelationType.SPAWNED_FROM, label: '- [ ] Cài Docker Desktop' },
-      { fromObjectId: tDockerfile.id, toObjectId: noteDocker.id, relationType: RelationType.SPAWNED_FROM, label: '- [ ] Viết Dockerfile cho backend' },
-      { fromObjectId: tCompose.id, toObjectId: noteDocker.id, relationType: RelationType.SPAWNED_FROM, label: '- [ ] Chạy cả hệ thống bằng docker compose' },
       { fromObjectId: tCompose.id, toObjectId: tDockerfile.id, relationType: RelationType.DEPENDS_ON },
-      { fromObjectId: noteDocker.id, toObjectId: tInstall.id, relationType: RelationType.LEARNED_FROM },
     ],
-  });
-  await prisma.reflection.create({
-    data: {
-      userId: demoUser.id,
-      objectId: tInstall.id,
-      noteId: noteDocker.id,
-      kind: ReflectionKind.APPEND_SOURCE,
-      source: ReflectionSource.PROMPT,
-      content: lessonBody,
-      createdAt: new Date(lessonDay),
-    },
   });
   await prisma.flashcard.createMany({
     data: [
@@ -390,11 +370,9 @@ async function main() {
       description: [
         'Thầy góp ý trong buổi họp:',
         '- Vẽ lại ERD cho đúng 13 bảng',
-        '- Nhấn mạnh vòng lặp Học ⇄ Làm khi bảo vệ',
+        '- Nhấn mạnh phần học tập và công việc được gom về một chỗ khi bảo vệ',
         '',
-        '## Bài học thực hành',
-        '',
-        `### ${vnDate(meetStart)} · Từ sự kiện: Họp GVHD`,
+        '## Điều rút ra',
         meetLesson,
       ].join('\n'),
       lifecycle: ObjectLifecycle.ACTIVE,
@@ -406,40 +384,22 @@ async function main() {
   });
   await prisma.objectRelation.createMany({
     data: [
-      { fromObjectId: noteAdvice.id, toObjectId: eventMeet.id, relationType: RelationType.LEARNED_FROM },
-      { fromObjectId: tErd.id, toObjectId: noteAdvice.id, relationType: RelationType.SPAWNED_FROM, label: '- Vẽ lại ERD cho đúng 13 bảng' },
     ],
   });
-  await prisma.reflection.create({
-    data: {
-      userId: demoUser.id,
-      objectId: eventMeet.id,
-      noteId: noteAdvice.id,
-      kind: ReflectionKind.NEW_NOTE,
-      source: ReflectionSource.REMINDER,
-      content: meetLesson,
-      createdAt: new Date(meetStart + 2 * 3600000),
-    },
-  });
-  console.log('[Seed] Đã tạo Không gian "Học Docker" và buổi "Họp GVHD" minh hoạ vòng Tri–Hành');
+  console.log('[Seed] Đã tạo Không gian "Học Docker" và buổi "Họp GVHD" minh hoạ ghi chú, việc và sự kiện');
 
-  // 6d. Bật Ôn tập, Cần học cho "Học Docker"; thêm Mốc và mục Cần học vào "Đồ án tốt nghiệp"
+  // 6d. Bật Ôn tập cho "Học Docker"; thêm Mốc vào "Đồ án tốt nghiệp"
   await prisma.space.update({
     where: { id: dockerSpace.id },
-    data: { settings: { enableKanban: true, enableCalendar: false, enableProgress: true, enableReflect: true, enableReview: true, enableLearning: true } },
+    data: { settings: { enableKanban: true, enableCalendar: false, enableProgress: true, enableReview: true } },
   });
-  await prisma.space.update({ where: { id: thesisSpace.id }, data: { settings: { enableMilestones: true, enableLearning: true, enableReflect: true } } });
+  await prisma.space.update({ where: { id: thesisSpace.id }, data: { settings: { enableMilestones: true } } });
   const milestone = await prisma.object.create({
     data: { userId: demoUser.id, type: ObjectType.TASK, kind: ObjectKind.MILESTONE, title: 'Xong backend', status: TaskStatus.TODO, priority: Priority.HIGH, dueDate: new Date(now + 20 * DAYMS), lifecycle: ObjectLifecycle.ACTIVE },
   });
   await prisma.spaceObject.create({ data: { spaceId: thesisSpace.id, objectId: milestone.id } });
   await prisma.objectRelation.create({ data: { fromObjectId: milestone.id, toObjectId: taskSeed.id, relationType: RelationType.PARENT_OF } });
-  const learnPrisma = await prisma.object.create({
-    data: { userId: demoUser.id, type: ObjectType.TASK, kind: ObjectKind.LEARNING, title: 'Học quan hệ trong Prisma', status: TaskStatus.TODO, priority: Priority.MEDIUM, lifecycle: ObjectLifecycle.ACTIVE },
-  });
-  await prisma.spaceObject.create({ data: { spaceId: thesisSpace.id, objectId: learnPrisma.id } });
-  await prisma.objectRelation.create({ data: { fromObjectId: learnPrisma.id, toObjectId: taskSeed.id, relationType: RelationType.LEARN_FOR } });
-  console.log('[Seed] Đã bật Ôn tập/Cần học cho "Học Docker" và tạo Mốc, mục Cần học ở "Đồ án tốt nghiệp"');
+  console.log('[Seed] Đã bật Ôn tập cho "Học Docker" và tạo Mốc ở "Đồ án tốt nghiệp"');
 
   // 7. Tạo Thông báo mẫu
   await prisma.notification.create({
