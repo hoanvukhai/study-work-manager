@@ -54,7 +54,7 @@ test('P4 Tổng quan Không gian; Việc và Ghi chú theo phạm vi ?space=', a
   await api.post('/objects', { type: 'NOTE', title: 'Ghi chú cần học', spaceId: space.id });
   await signIn(page, u);
   await page.goto(`/?space=${space.id}`);
-  await expect(page.getByRole('button', { name: 'Chọn Không gian' })).toContainText('Học Docker');
+  await expect(page.getByRole('button', { name: 'Chọn Không gian', exact: true })).toContainText('Học Docker');
   await expect(page.getByRole('region', { name: 'Việc tiếp theo' })).toContainText('Việc cần làm');
   await expect(page.getByRole('region', { name: 'Ghi chú chính' })).toContainText('Ghi chú cần học');
   await page.goto(`/tasks?space=${space.id}`);
@@ -153,12 +153,12 @@ test('P10 thanh bên: một Sidebar duy nhất, menu chia hai nhóm Làm / Học
   await signIn(page, u);
   await page.goto('/');
   const nav = page.locator('aside');
-  await expect(nav.getByRole('button', { name: 'Chọn Không gian' })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Chọn Không gian', exact: true })).toBeVisible();
   await expect(nav.getByRole('button', { name: 'Tìm kiếm' })).toBeVisible();
   await expect(nav.getByRole('button', { name: /^Thông báo/ })).toBeVisible();
   await expect(nav.getByRole('button', { name: 'Menu tài khoản' })).toBeVisible();
   for (const name of ['Hôm nay', 'Không gian', 'Việc', 'Lịch', 'Ghi chú', 'Tập trung', 'Báo cáo tuần', 'Cài đặt']) {
-    await expect(nav.getByRole('link', { name })).toBeVisible();
+    await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   }
   // hai nhóm Làm / Học luôn mở (không thu/mở), đã gỡ Đúc kết và Cần học
   await expect(nav.getByRole('group', { name: 'Làm' }).or(nav.getByLabel('Làm'))).toBeVisible();
@@ -305,21 +305,21 @@ test('P18 ô chọn Không gian: ở nguyên trang, danh sách đổi theo, bỏ
   await expect(page.getByText('Việc của đồ án').first()).toBeVisible();
   await expect(page.getByText('Việc của freelance').first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Chọn Không gian' }).click();
+  await page.getByRole('button', { name: 'Chọn Không gian', exact: true }).click();
   await page.getByRole('option', { name: /Đồ án/ }).click();
   await expect(page).toHaveURL(/\/tasks\?.*space=/);
-  await expect(page.getByRole('button', { name: 'Chọn Không gian' })).toContainText('Đồ án');
+  await expect(page.getByRole('button', { name: 'Chọn Không gian', exact: true })).toContainText('Đồ án');
   await expect(page.getByText('Việc của đồ án').first()).toBeVisible();
   await expect(page.getByText('Việc của freelance')).toHaveCount(0);
 
   await page.reload({ waitUntil: 'networkidle' });
-  await expect(page.getByRole('button', { name: 'Chọn Không gian' })).toContainText('Đồ án');
+  await expect(page.getByRole('button', { name: 'Chọn Không gian', exact: true })).toContainText('Đồ án');
   await expect(page.getByText('Việc của freelance')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Chọn Không gian' }).click();
+  await page.getByRole('button', { name: 'Chọn Không gian', exact: true }).click();
   await page.getByRole('option', { name: 'Tất cả' }).click();
   await expect(page.getByText('Việc của freelance').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Chọn Không gian' })).toContainText('Tất cả');
+  await expect(page.getByRole('button', { name: 'Chọn Không gian', exact: true })).toContainText('Tất cả');
 });
 
 test('P19 bật tắt chức năng: menu đổi ngay; tắt rồi bật lại dữ liệu còn nguyên', async ({ page, request }) => {

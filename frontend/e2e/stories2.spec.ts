@@ -113,12 +113,12 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
   });
 
   await step(page, S, 'Dự án xong: Phong lưu trữ Không gian (⋯ → Lưu trữ); ô chọn không còn liệt kê nó', async () => {
-    await nav(page).getByRole('button', { name: 'Chọn Không gian' }).click();
+    await nav(page).getByRole('button', { name: 'Chọn Không gian', exact: true }).click();
     await page.getByRole('option', { name: /Khách hàng A/ }).click();
     await page.getByRole('button', { name: 'Tuỳ chọn Không gian' }).click();
     await page.getByText('Lưu trữ Không gian').click();
     await expect(page).toHaveURL(/localhost:3000\/?$/);
-    await nav(page).getByRole('button', { name: 'Chọn Không gian' }).click();
+    await nav(page).getByRole('button', { name: 'Chọn Không gian', exact: true }).click();
     await expect(page.getByRole('option', { name: /Khách hàng A/ })).toHaveCount(0);
     await page.keyboard.press('Escape');
   });
@@ -415,7 +415,7 @@ test('Câu chuyện 7 · Người mới mắc lỗi và dùng điện thoại: �
   await step(page, S, 'Chuyển sang màn hình điện thoại 390×844: ô chọn Không gian ở thanh trên, thanh tab dưới có Hôm nay, Việc, ＋, Ghi chú', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await expect(nav(page).getByRole('button', { name: 'Chọn Không gian' })).toBeVisible();
+    await expect(nav(page).getByRole('button', { name: 'Chọn Không gian', exact: true })).toBeVisible();
     const bottom = page.getByRole('navigation', { name: 'Thanh điều hướng di động' });
     await expect(bottom).toBeVisible();
     for (const t of ['Việc', 'Ghi chú']) await expect(bottom.getByRole('link', { name: t })).toBeVisible();
