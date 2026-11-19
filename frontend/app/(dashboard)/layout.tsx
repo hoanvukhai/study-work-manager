@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import MobileNav from '@/components/layout/MobileNav';
+import RightRail from '@/components/layout/RightRail';
+import SpaceToolbar from '@/components/layout/SpaceToolbar';
 import { ScopeProvider } from '@/lib/scope-context';
 import { useAuth } from '@/lib/auth-context';
 import { LayoutProvider, useLayout } from '@/lib/layout-context';
@@ -17,11 +19,13 @@ function Shell({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className="main-wrapper">
         {!isDesktop && <Header />}
+        {isDesktop && <SpaceToolbar />}
         <main className="content-container">
           {children}
         </main>
         <MobileNav />
       </div>
+      <RightRail />
     </div>
   );
 }

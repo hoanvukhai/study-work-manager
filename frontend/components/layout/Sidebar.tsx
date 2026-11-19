@@ -11,15 +11,14 @@ import {
   FileText,
   Flag,
   LayoutGrid,
-  Moon,
   Plus,
   RefreshCw,
   Timer,
   BarChart3,
-  Search,
-  Settings as SettingsIcon,
+    Settings as SettingsIcon,
   Shield,
   SlidersHorizontal,
+  Moon,
   Sun,
   X,
 } from 'lucide-react';
@@ -32,14 +31,10 @@ import { usePinnedSpaces } from '@/lib/pinned-spaces';
 import { visibleNav } from '@/lib/tools';
 import { useStudyStats } from '@/hooks/useStudy';
 import { useCapture } from '@/components/capture/CaptureProvider';
-import NotificationBell from '@/components/notifications/NotificationBell';
 import SpaceActions from '@/components/spaces/SpaceActions';
-import ObjectDetailDrawer from '../objects/ObjectDetailDrawer';
 import CreateSpaceModal from '../spaces/CreateSpaceModal';
 import AccountMenu from './AccountMenu';
-import CommandPalette from './CommandPalette';
 import SpacePicker from './SpacePicker';
-import { useCommandPalette } from './useCommandPalette';
 import styles from './Sidebar.module.css';
 
 const ICONS: Record<string, React.ReactNode> = {
@@ -62,14 +57,12 @@ export default function Sidebar() {
   const { spaces, space, spaceId, select, href } = useScope();
   const capture = useCapture();
   const pins = usePinnedSpaces();
-  const palette = useCommandPalette(isDesktop);
 
   const { data: allStats } = useStudyStats();
   const { data: scopedStats } = useStudyStats({ spaceId });
   const dueCards = scopedStats?.dueNow ?? 0;
 
   const [showCreate, setShowCreate] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
 
   // Tự đóng menu trượt trên điện thoại khi chuyển trang
   useEffect(() => {
@@ -117,16 +110,6 @@ export default function Sidebar() {
             {space && !slim && <SpaceActions space={space} align="left" />}
           </div>
 
-          {isDesktop && (
-            <div className={styles.toolsRow}>
-              <button type="button" className={styles.searchBtn} onClick={() => palette.setOpen(true)} aria-label="Tìm kiếm" title="Tìm kiếm (Ctrl + K)">
-                <Search size={16} />
-                <span>Tìm kiếm</span>
-                <kbd>Ctrl K</kbd>
-              </button>
-              <NotificationBell align="left" />
-            </div>
-          )}
         </div>
 
         <div className={styles.navContainer}>
@@ -159,7 +142,8 @@ export default function Sidebar() {
           )}
 
           {(['work', 'learn'] as const).map((g) => {
-            const items = nav.filter((n) => n.group === g);
+            // Máy tính: Tập trung nằm ở thanh phải; điện thoại vẫn ở menu trượt
+            const items = nav.filter((n) => n.group === g && !(isDesktop && n.id === 'focus'));
             if (items.length === 0) return null;
             return (
               <div key={g} className={styles.navSection} aria-label={g === 'work' ? 'Làm' : 'Học'}>
@@ -177,25 +161,26 @@ export default function Sidebar() {
 
           <div className={styles.navSection}>
             {link('/reports', 'Báo cáo tuần', <BarChart3 size={18} />, undefined, true)}
-            {isOwner && link('/tools', 'Chức năng', <SlidersHorizontal size={18} />)}
+            {!isDesktop && isOwner && link('/tools', 'Chức năng', <SlidersHorizontal size={18} />)}
           </div>
 
-          <div className={`${styles.navSection} ${styles.bottomLinks}`}>
-            {link('/settings', 'Cài đặt', <SettingsIcon size={18} />, undefined, true)}
-            {user?.role === 'ADMIN' && link('/admin', 'Quản trị', <Shield size={18} />, undefined, true)}
-          </div>
+          {!isDesktop && (
+            <div className={`${styles.navSection} ${styles.bottomLinks}`}>
+              {link('/settings', 'Cài đặt', <SettingsIcon size={18} />, undefined, true)}
+              {user?.role === 'ADMIN' && link('/admin', 'Quản trị', <Shield size={18} />, undefined, true)}
+            </div>
+          )}
         </div>
 
-        <div className={styles.footer}>
-          <AccountMenu showName={!slim} />
-          <button type="button" className={styles.themeBtn} onClick={toggleTheme} aria-label="Đổi giao diện sáng tối" title={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}>
-            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-        </div>
+        {!isDesktop && (
+          <div className={styles.footer}>
+            <AccountMenu showName={!slim} />
+            <button type="button" className={styles.themeBtn} onClick={toggleTheme} aria-label="Đổi giao diện sáng tối" title={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}>
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          </div>
+        )}
       </aside>
-
-      {isDesktop && <CommandPalette isOpen={palette.open} onClose={() => palette.setOpen(false)} onSelectObject={setOpenId} onCreateObject={() => capture.open()} />}
-      {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={setOpenId} />}
 
       {showCreate && (
         <CreateSpaceModal

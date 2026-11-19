@@ -154,12 +154,18 @@ test('P10 thanh bên: một Sidebar duy nhất, menu chia hai nhóm Làm / Học
   await page.goto('/');
   const nav = page.locator('aside');
   await expect(nav.getByRole('button', { name: 'Chọn Không gian', exact: true })).toBeVisible();
-  await expect(nav.getByRole('button', { name: 'Tìm kiếm' })).toBeVisible();
-  await expect(nav.getByRole('button', { name: /^Thông báo/ })).toBeVisible();
-  await expect(nav.getByRole('button', { name: 'Menu tài khoản' })).toBeVisible();
-  for (const name of ['Hôm nay', 'Không gian', 'Việc', 'Lịch', 'Ghi chú', 'Tập trung', 'Báo cáo tuần', 'Cài đặt']) {
+  // thanh phải: các thứ của riêng người dùng
+  const rail = page.getByRole('toolbar', { name: 'Công cụ cá nhân' });
+  await expect(rail.getByRole('button', { name: 'Tìm kiếm' })).toBeVisible();
+  await expect(rail.getByRole('button', { name: /^Thông báo/ })).toBeVisible();
+  await expect(rail.getByRole('button', { name: 'Menu tài khoản' })).toBeVisible();
+  await expect(rail.getByRole('button', { name: 'Đổi giao diện sáng tối' })).toBeVisible();
+  for (const name of ['Tập trung', 'Cài đặt']) await expect(rail.getByRole('link', { name, exact: true })).toBeVisible();
+  // menu trái: chỉ còn chỗ để đi tới
+  for (const name of ['Hôm nay', 'Không gian', 'Việc', 'Lịch', 'Ghi chú', 'Báo cáo tuần']) {
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   }
+  for (const name of ['Tập trung', 'Cài đặt']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
   // hai nhóm Làm / Học luôn mở (không thu/mở), đã gỡ Đúc kết và Cần học
   await expect(nav.getByRole('group', { name: 'Làm' }).or(nav.getByLabel('Làm'))).toBeVisible();
   await expect(nav.getByLabel('Học')).toBeVisible();
@@ -260,7 +266,7 @@ test('P16 chuông thông báo trên Sidebar mở danh sách không tràn; chi ti
   await api.post('/objects', { type: 'TASK', title: 'Việc thứ hai' });
   await signIn(page, u);
   await page.goto('/tasks', { waitUntil: 'networkidle' });
-  await page.locator('aside').getByRole('button', { name: /^Thông báo/ }).click();
+  await page.getByRole('toolbar', { name: 'Công cụ cá nhân' }).getByRole('button', { name: /^Thông báo/ }).click();
   const box = page.getByRole('dialog', { name: 'Danh sách thông báo' });
   await expect(box).toBeVisible();
   const r = await box.boundingBox();
@@ -406,7 +412,7 @@ test('P23 Học và làm tách riêng: Ghi chú/Ôn tập/Tập trung ở nhóm 
   await expect(nav.getByLabel('Làm').getByRole('link', { name: 'Việc' })).toBeVisible();
   await expect(nav.getByLabel('Học').getByRole('link', { name: 'Ghi chú' })).toBeVisible();
   await expect(page.getByText('đang chờ việc khác')).toHaveCount(0);
-  await nav.getByLabel('Học').getByRole('link', { name: 'Tập trung' }).click();
+  await page.getByRole('toolbar', { name: 'Công cụ cá nhân' }).getByRole('link', { name: 'Tập trung' }).click();
   await expect(page).toHaveURL(/\/focus/);
   await expect(page.getByRole('heading', { name: 'Tập trung' }).first()).toBeVisible();
   await expect(page.getByRole('region', { name: 'Đồng hồ tập trung' })).toBeVisible();
@@ -424,4 +430,23 @@ test('P24 thành viên không gian chung thấy mục của chủ ở Bảng', a
   await signIn(page, guest);
   await page.goto(`/tasks?space=${s.id}&view=board`, { waitUntil: 'networkidle' });
   await expect(page.getByText('Việc của chủ').first()).toBeVisible();
+});
+
+test('P25 thanh công cụ của Không gian: bật/tắt chip đổi menu ngay; chỉ hiện khi đã chọn Không gian', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const s = await api.post('/spaces', { name: 'Dự án Y' });
+  await signIn(page, u);
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('toolbar', { name: /^Công cụ của/ })).toHaveCount(0);
+  await page.goto(`/tasks?space=${s.id}`, { waitUntil: 'networkidle' });
+  const bar = page.getByRole('toolbar', { name: 'Công cụ của Dự án Y' });
+  await expect(bar).toBeVisible();
+  const nav = page.locator('aside');
+  await expect(nav.getByRole('link', { name: 'Mốc', exact: true })).toHaveCount(0);
+  await bar.getByRole('button', { name: 'Mốc' }).click();
+  await expect(bar.getByRole('button', { name: 'Mốc' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(nav.getByRole('link', { name: 'Mốc', exact: true })).toBeVisible();
+  await bar.getByRole('button', { name: 'Mốc' }).click();
+  await expect(nav.getByRole('link', { name: 'Mốc', exact: true })).toHaveCount(0);
 });

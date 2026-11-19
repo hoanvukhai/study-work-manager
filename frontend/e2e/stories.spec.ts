@@ -26,7 +26,7 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
   });
 
   await step(page, S, 'Lan chưa có gì nên menu chỉ có phần cơ bản: Việc, Lịch, Ghi chú, Tập trung, Báo cáo tuần; chưa có Mốc, Ôn tập', async () => {
-    for (const t of ['Việc', 'Lịch', 'Ghi chú', 'Tập trung', 'Báo cáo tuần']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
+    for (const t of ['Việc', 'Lịch', 'Ghi chú', 'Báo cáo tuần']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
     for (const t of ['Mốc', 'Ôn tập', 'Cần học', 'Đúc kết']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toHaveCount(0);
   });
 
@@ -35,7 +35,7 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
   });
 
   await step(page, S, 'Lan vào «Chức năng» và bật Mốc, Ôn tập: menu có thêm hai mục', async () => {
-    await nav(page).getByRole('link', { name: 'Chức năng', exact: true }).click();
+    await page.getByRole('link', { name: 'Chức năng', exact: true }).click();
     for (const t of ['Mốc', 'Ôn tập']) {
       await page.getByRole('switch', { name: t, exact: true }).click();
       await expect(page.getByRole('switch', { name: t, exact: true })).toBeChecked();
@@ -171,7 +171,7 @@ test('Câu chuyện 2 · Minh và Hà làm đồ án nhóm: mốc, chia sẻ, c�
   });
 
   await step(ha, S, 'Hà không phải chủ nên KHÔNG thấy mục «Chức năng»', async () => {
-    await expect(ha.locator('aside').first().getByRole('link', { name: 'Chức năng', exact: true })).toHaveCount(0);
+    await expect(ha.getByRole('link', { name: 'Chức năng', exact: true })).toHaveCount(0);
   });
 
   await step(page, S, 'Minh tải lại và thấy việc Hà vừa thêm (cùng một Không gian)', async () => {

@@ -85,7 +85,7 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
   });
 
   await step(page, S, 'Phong tắt chức năng «Lịch» của Không gian: mục Lịch biến khỏi menu; bật lại thì quay lại', async () => {
-    await nav(page).getByRole('link', { name: 'Chức năng', exact: true }).click();
+    await page.getByRole('link', { name: 'Chức năng', exact: true }).click();
     await page.getByRole('switch', { name: 'Lịch', exact: true }).click();
     await expect(nav(page).getByRole('link', { name: 'Lịch', exact: true })).toHaveCount(0);
     await page.getByRole('switch', { name: 'Lịch', exact: true }).click();
@@ -185,7 +185,7 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
   });
 
   await step(page, S, 'Bình mở «Tập trung» và «Ôn tập»: trang tải được dù còn trống', async () => {
-    await nav(page).getByRole('link', { name: 'Tập trung', exact: true }).click();
+    await page.getByRole('toolbar', { name: 'Công cụ cá nhân' }).getByRole('link', { name: 'Tập trung', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Tập trung' }).first()).toBeVisible();
     await nav(page).getByRole('link', { name: 'Ôn tập', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Ôn tập' })).toBeVisible();
@@ -241,7 +241,7 @@ test('Câu chuyện 5 · Khách, được mời với quyền «Chỉ xem»: th�
   await step(page, S, 'Khách KHÔNG có nút ＋ Thêm việc, và không có mục «Chức năng»', async () => {
     await nav(page).getByRole('link', { name: 'Việc', exact: true }).click();
     await expect(page.getByRole('button', { name: '＋ Thêm việc' })).toHaveCount(0);
-    await expect(nav(page).getByRole('link', { name: 'Chức năng', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Chức năng', exact: true })).toHaveCount(0);
   });
 
   await step(page, S, 'Khách mở ghi chú của chủ: chỉ xem, ô soạn bị khoá', async () => {
@@ -288,7 +288,7 @@ test('Câu chuyện 6 · Quản trị viên: khoá/mở khoá tài khoản, thô
   await step(page, S, 'Quản trị viên đăng nhập, bấm «Quản trị» ở thanh bên', async () => {
     await login(page, 'admin@example.com', 'Admin12345!');
     await expect(nav(page)).toBeVisible();
-    await nav(page).getByRole('link', { name: 'Quản trị', exact: true }).click();
+    await page.getByRole('toolbar', { name: 'Công cụ cá nhân' }).getByRole('link', { name: 'Quản trị', exact: true }).click();
     await expect(page).toHaveURL(/\/admin/);
   });
 

@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth-context';
 import styles from './AccountMenu.module.css';
 
 /** Tài khoản ở chân Sidebar: bấm mở lên trên, có tên, email và Đăng xuất. Cài đặt và Quản trị có link riêng trên Sidebar. */
-export default function AccountMenu({ showName = true }: { showName?: boolean }) {
+export default function AccountMenu({ showName = true, side = 'left' }: { showName?: boolean; side?: 'left' | 'right' }) {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -32,7 +32,7 @@ export default function AccountMenu({ showName = true }: { showName?: boolean })
         {showName && <span className={styles.name}>{user?.fullName || 'Người dùng'}</span>}
       </button>
       {open && (
-        <div className={`${styles.menu} ${styles.menuUp}`} role="region" aria-label="Tài khoản">
+        <div className={`${styles.menu} ${styles.menuUp} ${side === 'right' ? styles.menuRight : ''}`} role="region" aria-label="Tài khoản">
           <div className={styles.who}>
             <strong>{user?.fullName || 'Người dùng'}</strong>
             <span>{user?.email}</span>
