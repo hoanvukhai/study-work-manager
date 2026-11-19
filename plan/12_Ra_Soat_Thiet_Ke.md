@@ -187,9 +187,24 @@ Sau khi đọc giải thích về Đúc kết, bạn thấy việc học và vi�
 | Mã | Nội dung | Loại | TT | Ghi chú |
 |---|---|---|---|---|
 | 6.8 | Hai tầng như Firebase/Figma/Canva: **Ngoài** (Trang chủ) và **Trong** (một Không gian), mỗi tầng một menu. Bỏ ô chọn phạm vi «Tất cả / Không gian» kiểu bộ lọc | Làm lại | 🟨 | Thay hướng B ở 1.6 bằng «thanh trái hai chế độ» |
-| 6.9 | Menu ngoài: + Thêm, Trang chủ, Không gian, Lịch tổng, Báo cáo tuần, Đã ghim. Trang chủ: việc và sự kiện hôm nay của mọi Không gian, khối tóm tắt từ tính năng (vd «5 thẻ cần ôn →»), khối Chưa xếp, gần đây | Làm lại | ❓ | Chờ chốt: có Lịch tổng, Báo cáo tuần không; Chưa xếp hay bắt buộc chọn Không gian |
-| 6.10 | Menu trong: ← Trang chủ, tên Không gian ▾ ⚙, + Thêm, Tổng quan, Việc, Ghi chú, Lịch, các tính năng đang bật, «+ Thêm tính năng». Kanban là cách xem trong Việc, Bản đồ là cách xem trong Ghi chú | Làm lại | ❓ | Chờ chốt: Việc/Ghi chú/Lịch luôn có hay tắt được |
+| 6.9 | Menu ngoài: + Thêm, Trang chủ, Không gian, Lịch tổng, Báo cáo tuần, Đã ghim; thế là đủ. Trang chủ: việc và sự kiện hôm nay của mọi Không gian, khối tóm tắt từ tính năng (vd «5 thẻ cần ôn →»), số mục trong Hộp nhận, gần đây. Thùng rác, Lưu trữ ở Cài đặt → Dữ liệu | Làm lại | ✅ | Bạn chốt 14:56 |
+| 6.10 | Menu trong: ← Trang chủ, tên Không gian ▾ ⚙, + Thêm, Tổng quan, Việc, Ghi chú, Lịch (luôn có), các tính năng đang bật, «+ Thêm tính năng». Kanban là cách xem trong Việc, Bản đồ là cách xem trong Ghi chú. Không có trang báo cáo riêng: Tổng quan có tiến độ, Báo cáo tuần ở ngoài lọc theo Không gian | Làm lại | ✅ | Bạn để Claude chọn 14:56 |
 | 6.11 | Thanh phải giống nhau ở hai tầng: Tìm kiếm, Thông báo, Cài đặt hệ thống, Sáng/Tối, Quản trị (admin), Tài khoản. Tập trung chuyển thành tính năng; khi đang chạy hiện đồng hồ nhỏ trên thanh phải | Đổi | 🟨 | |
 | 6.12 | Cài đặt hai cấp. **Hệ thống:** tài khoản, thông báo (kênh, giờ yên lặng, nhắc trước, bản tin), kết nối (.ics, AI), dữ liệu (nhập, xuất, Thùng rác, Lưu trữ), bảo mật. **Không gian:** chung (tên, biểu tượng, mục tiêu, hạn), tính năng, thành viên & chia sẻ, hoạt động, lưu trữ/xoá | Đổi | 🟨 | Gom trang Chức năng và menu ⋯ của Không gian vào Cài đặt Không gian |
 | 6.13 | Thông báo: **một chuông chung**. Mỗi dòng ghi tên Không gian; ở trong lọc được «Chỉ Không gian này». Chung: hệ thống, bản tin hằng ngày, lời mời. Của Không gian: sắp hạn, quá hạn, sự kiện, hết bị chặn, được giao, bình luận, nhắc tên, thẻ cần ôn. Nút tắt tiếng từng Không gian để sau | Đổi | 🟨 | |
+| 6.14 | Luật lõi: 4 loại mục (Việc, Ghi chú, Sự kiện, Tài liệu) là lõi nên Tổng quan, Việc, Ghi chú, Lịch luôn có; mọi thứ khác là tính năng bật/tắt. Mẫu lúc tạo chọn sẵn tính năng. Bỏ công tắc Ghi chú, Lịch | Chốt | ✅ | Tắt Lịch thì sự kiện của Không gian không có chỗ hiện bên trong |
+| 6.15 | Mỗi mục bắt buộc thuộc ít nhất một Không gian. Khi đăng ký tạo sẵn Không gian trắng «Hộp nhận» (đổi tên được, không xoá được); ＋ Thêm ở ngoài mặc định vào đây | Chốt | ✅ | Ý bạn 14:56. Tên «Hộp nhận» bạn xem lại |
+| 6.16 | Migration: tạo Hộp nhận cho người dùng cũ, chuyển các mục chưa thuộc Không gian nào vào. Chỉ thêm dữ liệu, không xoá | Kỹ thuật | 🟨 | |
+| 6.17 | Tạo Không gian bằng mô tả: AI chọn mẫu, tính năng và vài việc khởi đầu | Để sau | ⏳ | Giai đoạn sau |
+
+**Ba luật để thiết kế về sau (chốt 19/11)**
+1. Ngoài = gộp mọi Không gian, chỉ xem và dẫn vào; không có tính năng.
+2. Trong = một Không gian: lõi luôn có, còn lại là tính năng bật/tắt.
+3. Mục nào cũng thuộc ít nhất một Không gian (mặc định Hộp nhận).
+
+**Thứ tự làm khi code** (mỗi bước bạn xem bằng mắt; test tự động chạy một lần ở cuối)
+1. Khung hai tầng: menu ngoài/trong, ⚙ Cài đặt Không gian (gom trang Chức năng và menu ⋯), bỏ hàng chip, Tập trung thành tính năng.
+2. Hộp nhận: tạo mặc định, migration, ＋ Thêm ở ngoài vào Hộp nhận.
+3. Trang chủ mới (khối tóm tắt từ tính năng), thông báo ghi tên Không gian.
+4. Chạy test tự động một lần, sửa lỗi.
 
