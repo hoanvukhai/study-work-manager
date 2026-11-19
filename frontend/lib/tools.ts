@@ -6,10 +6,8 @@ export type ToolKey =
   | 'enableCalendar'
   | 'enableNotes'
   | 'enableMilestones'
-  | 'enableLearning'
   | 'enableReview'
-  | 'enableProgress'
-  | 'enableReflect';
+  | 'enableProgress';
 
 /** Mặc định khi Không gian chưa đặt khoá đó. */
 export const TOOL_DEFAULTS: Record<ToolKey, boolean> = {
@@ -17,10 +15,8 @@ export const TOOL_DEFAULTS: Record<ToolKey, boolean> = {
   enableCalendar: true,
   enableNotes: true,
   enableMilestones: false,
-  enableLearning: false,
   enableReview: false,
   enableProgress: true,
-  enableReflect: false,
 };
 
 export function toolOn(settings: Record<string, unknown> | undefined | null, key: ToolKey): boolean {
@@ -32,39 +28,39 @@ export interface ToolInfo {
   key: ToolKey;
   label: string;
   hint: string;
-  /** `tool`: công cụ có mục riêng trên menu; `option`: tuỳ chọn hiển thị / nhắc nhở. */
-  group: 'tool' | 'option';
+  /** `work`: công cụ bên Làm; `learn`: công cụ bên Học; `option`: tuỳ chọn hiển thị. */
+  group: 'work' | 'learn' | 'option';
   /** Cần chức năng khác bật trước. */
   requires?: ToolKey;
 }
 
 export const TOOLS: ToolInfo[] = [
-  { key: 'enableKanban', label: 'Bảng Kanban', hint: 'Xem việc theo cột trạng thái trong trang Việc', group: 'tool' },
-  { key: 'enableCalendar', label: 'Lịch', hint: 'Lịch tuần và gợi ý xếp lịch', group: 'tool' },
-  { key: 'enableNotes', label: 'Ghi chú', hint: 'Ghi chú, tài liệu, bản đồ liên kết', group: 'tool' },
-  { key: 'enableMilestones', label: 'Mốc', hint: 'Các mốc lớn kèm tiến độ', group: 'tool' },
-  { key: 'enableLearning', label: 'Cần học', hint: 'Những thứ cần học cho việc đang làm', group: 'tool' },
-  { key: 'enableReview', label: 'Ôn tập', hint: 'Thẻ ôn đúng lúc sắp quên', group: 'tool' },
+  { key: 'enableKanban', label: 'Bảng Kanban', hint: 'Xem việc theo cột trạng thái trong trang Việc', group: 'work' },
+  { key: 'enableCalendar', label: 'Lịch', hint: 'Lịch tuần và gợi ý xếp lịch', group: 'work' },
+  { key: 'enableMilestones', label: 'Mốc', hint: 'Các mốc lớn kèm tiến độ', group: 'work' },
+  { key: 'enableNotes', label: 'Ghi chú', hint: 'Ghi chú, tài liệu, bản đồ liên kết', group: 'learn' },
+  { key: 'enableReview', label: 'Ôn tập', hint: 'Thẻ ôn đúng lúc sắp quên', group: 'learn' },
   { key: 'enableProgress', label: 'Thanh tiến độ', hint: 'Hiện phần trăm việc đã xong trong Tổng quan', group: 'option' },
-  { key: 'enableReflect', label: 'Nhắc đúc kết', hint: 'Hỏi "Bạn rút ra gì?" khi xong việc hoặc sự kiện', group: 'option' },
 ];
 
 export interface NavItem {
   id: string;
   label: string;
   href: string;
+  /** Bên Làm hay bên Học trên menu. */
+  group: 'work' | 'learn';
   /** Công cụ quyết định mục này hiện hay không (không có = luôn hiện). */
   tool?: ToolKey;
 }
 
 /** Menu phẳng của một Không gian, theo thứ tự hiện. */
 export const NAV: NavItem[] = [
-  { id: 'tasks', label: 'Việc', href: '/tasks' },
-  { id: 'calendar', label: 'Lịch', href: '/calendar', tool: 'enableCalendar' },
-  { id: 'notes', label: 'Ghi chú', href: '/notes', tool: 'enableNotes' },
-  { id: 'milestones', label: 'Mốc', href: '/milestones', tool: 'enableMilestones' },
-  { id: 'learning', label: 'Cần học', href: '/learning', tool: 'enableLearning' },
-  { id: 'review', label: 'Ôn tập', href: '/review', tool: 'enableReview' },
+  { id: 'tasks', label: 'Việc', href: '/tasks', group: 'work' },
+  { id: 'calendar', label: 'Lịch', href: '/calendar', group: 'work', tool: 'enableCalendar' },
+  { id: 'milestones', label: 'Mốc', href: '/milestones', group: 'work', tool: 'enableMilestones' },
+  { id: 'notes', label: 'Ghi chú', href: '/notes', group: 'learn', tool: 'enableNotes' },
+  { id: 'review', label: 'Ôn tập', href: '/review', group: 'learn', tool: 'enableReview' },
+  { id: 'focus', label: 'Tập trung', href: '/focus', group: 'learn' },
 ];
 
 /** Việc, Lịch, Ghi chú luôn hiện ở "Tất cả". */

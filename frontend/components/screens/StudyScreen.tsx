@@ -5,7 +5,6 @@ import { Flame } from 'lucide-react';
 import { useStudyStats } from '@/hooks/useStudy';
 import { useScope } from '@/lib/scope-context';
 import ReviewSession from '@/components/study/ReviewSession';
-import Pomodoro from '@/components/study/Pomodoro';
 import styles from '@/components/study/Study.module.css';
 
 const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -53,7 +52,6 @@ export default function StudyScreen({ embedded = false }: { embedded?: boolean }
       <div className={styles.mainGrid}>
         <ReviewSession spaceId={spaceId} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <Pomodoro />
           <section className={styles.panel} aria-label="Hoạt động 7 ngày">
             <div className={styles.panelTitle}>7 ngày gần nhất</div>
             <div className={styles.bars}>

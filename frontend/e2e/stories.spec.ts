@@ -25,22 +25,22 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
     await expect(scopePicker(page)).toContainText('Tất cả');
   });
 
-  await step(page, S, 'Lan chưa có gì nên menu chỉ có phần cơ bản: Việc, Lịch, Ghi chú, Đúc kết; chưa có Mốc, Cần học, Ôn tập', async () => {
-    for (const t of ['Việc', 'Lịch', 'Ghi chú', 'Đúc kết']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
-    for (const t of ['Mốc', 'Cần học', 'Ôn tập']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toHaveCount(0);
+  await step(page, S, 'Lan chưa có gì nên menu chỉ có phần cơ bản: Việc, Lịch, Ghi chú, Tập trung, Báo cáo tuần; chưa có Mốc, Ôn tập', async () => {
+    for (const t of ['Việc', 'Lịch', 'Ghi chú', 'Tập trung', 'Báo cáo tuần']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
+    for (const t of ['Mốc', 'Ôn tập', 'Cần học', 'Đúc kết']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toHaveCount(0);
   });
 
   await step(page, S, 'Lan tạo Không gian «Học Docker» (để trống, không dùng mẫu)', async () => {
     await createSpace(page, 'Học Docker');
   });
 
-  await step(page, S, 'Lan vào «Chức năng» và bật Mốc, Cần học, Ôn tập: menu có thêm ba mục', async () => {
+  await step(page, S, 'Lan vào «Chức năng» và bật Mốc, Ôn tập: menu có thêm hai mục', async () => {
     await nav(page).getByRole('link', { name: 'Chức năng', exact: true }).click();
-    for (const t of ['Mốc', 'Cần học', 'Ôn tập']) {
+    for (const t of ['Mốc', 'Ôn tập']) {
       await page.getByRole('switch', { name: t, exact: true }).click();
       await expect(page.getByRole('switch', { name: t, exact: true })).toBeChecked();
     }
-    for (const t of ['Mốc', 'Cần học', 'Ôn tập']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
+    for (const t of ['Mốc', 'Ôn tập']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
   });
 
   await step(page, S, 'Lan thêm việc bằng câu thường «Bài tập chương 3 mai !cao»: tự điền hạn và ưu tiên', async () => {
@@ -122,35 +122,10 @@ test('Câu chuyện 2 · Minh và Hà làm đồ án nhóm: mốc, cần học t
     await expect(page.getByText('0/1 việc')).toBeVisible();
   });
 
-  await step(page, S, 'Minh nhận ra mình thiếu kiến thức: ở việc đó bấm «Cần học thêm», chọn «chờ học xong»', async () => {
-    await nav(page).getByRole('link', { name: 'Việc', exact: true }).click();
-    await openTask(page, 'Viết module Space');
-    await page.getByRole('button', { name: 'Cần học thêm' }).click();
-    await page.getByLabel('Tên mục cần học').fill('Quan hệ trong Prisma');
-    await page.getByText('Việc này chờ học xong mới làm').click();
-    await page.getByRole('button', { name: 'Thêm vào Cần học' }).click();
-    await expect(page.getByText(/Đã thêm mục cần học/)).toBeVisible();
-    await page.getByRole('button', { name: 'Xong', exact: true }).click();
-  });
-
-  await step(page, S, 'Việc «Viết module Space» giờ bị khoá (đang chờ việc khác); menu có thêm mục «Cần học» tự bật', async () => {
-    await nav(page).getByRole('link', { name: 'Việc', exact: true }).click();
-    await expect(page.locator('ul li', { hasText: 'Viết module Space' }).getByText('đang chờ việc khác')).toBeVisible();
-    await expect(nav(page).getByRole('link', { name: 'Cần học', exact: true })).toBeVisible();
-  });
-
-  await step(page, S, 'Minh học xong: vào «Cần học» bấm «Đã học xong» → việc gốc được mở khoá', async () => {
-    await nav(page).getByRole('link', { name: 'Cần học', exact: true }).click();
-    await expect(page.getByText('Để làm: Viết module Space')).toBeVisible();
-    await page.getByRole('button', { name: 'Đã học xong' }).click();
-    // ứng dụng hỏi «Ghi lại điều vừa học?»: Minh viết một bài học, nó thành ghi chú mới
-    const ask = page.getByRole('dialog');
-    await expect(ask.getByText(/Bạn vừa học để làm «Viết module Space»/)).toBeVisible();
-    await ask.locator('textarea').first().fill('Quan hệ 1-n khai báo bằng @relation ở cả hai phía.');
-    await ask.getByRole('button', { name: /Lưu bài học/ }).click();
-    await expect(ask).toBeHidden();
+  await step(page, S, 'Học và làm tách riêng: Minh ghi chú «Quan hệ trong Prisma» ở phần Học, việc «Viết module Space» không bị khoá', async () => {
     await nav(page).getByRole('link', { name: 'Việc', exact: true }).click();
     await expect(page.locator('ul li', { hasText: 'Viết module Space' }).getByText('đang chờ việc khác')).toHaveCount(0);
+    await expect(nav(page).getByLabel('Học').getByRole('link', { name: 'Ghi chú', exact: true })).toBeVisible();
   });
 
   await step(page, S, 'Minh đổi tên việc ngay trong khung chi tiết (tự lưu, không có nút Lưu)', async () => {

@@ -3,14 +3,14 @@
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import { Library as LibraryIcon, Search } from 'lucide-react';
-import { useLibrary } from '@/hooks/useLoop';
+import { useLibrary } from '@/hooks/useLibrary';
 import { useScope } from '@/lib/scope-context';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
-import type { LibraryParams } from '@/lib/loop-api';
-import styles from '@/components/loop/Loop.module.css';
+import type { LibraryParams } from '@/lib/library-api';
+import styles from '@/components/shared/Shared.module.css';
 
 const PAGE = 24;
 
@@ -25,12 +25,12 @@ function useDebounced<T>(value: T, ms: number): T {
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 
-/** Kho tri thức: mọi Ghi chú và Tài liệu kèm tình trạng "đang sống" của chúng (bài học, áp dụng, thẻ ôn). */
+/** Kho ghi chú: mọi Ghi chú và Tài liệu kèm số thẻ ôn của từng mục. */
 export default function LibraryScreen({ embedded = false }: { embedded?: boolean }) {
   const [search, setSearch] = useState('');
   const { spaceId } = useScope();
   const [type, setType] = useState<'' | 'NOTE' | 'REFERENCE'>('');
-  const [has, setHas] = useState<'' | 'lessons' | 'applied' | 'cards'>('');
+  const [has, setHas] = useState<'' | 'cards'>('');
   const [sort, setSort] = useState<NonNullable<LibraryParams['sort']>>('updated');
   const [page, setPage] = useState(0);
   const router = useRouter();
@@ -55,11 +55,11 @@ export default function LibraryScreen({ embedded = false }: { embedded?: boolean
 {!embedded && (
       <div>
         <h1 style={{ margin: 0, fontSize: 24 }}>
-          <LibraryIcon size={22} style={{ verticalAlign: '-3px', marginRight: 8 }} color="var(--loop-learn)" />
-          Kho tri thức
+          <LibraryIcon size={22} style={{ verticalAlign: '-3px', marginRight: 8 }} color="var(--tone-learn)" />
+          Kho ghi chú
         </h1>
         <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 14 }}>
-          Mọi ghi chú và tài liệu của bạn, kèm số bài học đã đúc kết, tiến độ áp dụng và thẻ cần ôn — để thấy kiến thức nào đang “sống”.
+          Mọi ghi chú và tài liệu của bạn, kèm số thẻ ôn của từng mục.
         </p>
       </div>
 )}
@@ -67,23 +67,19 @@ export default function LibraryScreen({ embedded = false }: { embedded?: boolean
       <div className={styles.libraryBar}>
         <label className={styles.librarySearch}>
           <Search size={14} color="var(--text-secondary)" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm trong tiêu đề và nội dung…" aria-label="Tìm trong kho tri thức" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm trong tiêu đề và nội dung…" aria-label="Tìm trong kho ghi chú" />
         </label>
         <select value={type} onChange={(e) => setType(e.target.value as typeof type)} aria-label="Lọc theo loại">
           <option value="">Ghi chú + Tài liệu</option>
           <option value="NOTE">Chỉ ghi chú</option>
           <option value="REFERENCE">Chỉ tài liệu</option>
         </select>
-        <select value={has} onChange={(e) => setHas(e.target.value as typeof has)} aria-label="Lọc theo tình trạng">
-          <option value="">Mọi tình trạng</option>
-          <option value="lessons">Có bài học</option>
-          <option value="applied">Đang áp dụng (còn việc chưa xong)</option>
+        <select value={has} onChange={(e) => setHas(e.target.value as typeof has)} aria-label="Lọc theo thẻ ôn">
+          <option value="">Tất cả</option>
           <option value="cards">Có thẻ cần ôn</option>
         </select>
         <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sắp xếp">
           <option value="updated">Mới sửa</option>
-          <option value="recentLesson">Có bài học mới</option>
-          <option value="lessons">Nhiều bài học nhất</option>
           <option value="title">Theo tên</option>
         </select>
       </div>
@@ -103,12 +99,6 @@ export default function LibraryScreen({ embedded = false }: { embedded?: boolean
                 </div>
                 <p className={styles.libraryExcerpt}>{it.excerpt || <em>(chưa có nội dung)</em>}</p>
                 <div className={styles.libraryChips}>
-                  {it.lessons > 0 && <span className={`${styles.chip} ${styles.chipLessons}`}>{it.lessons} bài học</span>}
-                  {it.applied.total > 0 && (
-                    <span className={`${styles.chip} ${styles.chipApplied}`}>
-                      → {it.applied.done}/{it.applied.total} đã áp dụng
-                    </span>
-                  )}
                   {it.cards.total > 0 && (
                     <span className={`${styles.chip} ${it.cards.due > 0 ? styles.chipPending : styles.chipSkipped}`}>
                       {it.cards.total} thẻ{it.cards.due > 0 ? ` · ${it.cards.due} cần ôn` : ''}

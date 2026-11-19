@@ -18,8 +18,8 @@ export interface AppNotification {
   title: string;
   message: string;
   objectId: string | null;
-  /** Hành động đi kèm: { action: 'reflect', objectId } hoặc { action: 'open', href }. */
-  data?: { action?: 'reflect' | 'open'; objectId?: string; href?: string } | null;
+  /** Hành động đi kèm: { action: 'open', href }. */
+  data?: { action?: 'open'; objectId?: string; href?: string } | null;
   isRead: boolean;
   createdAt: string;
 }
@@ -40,7 +40,6 @@ export interface NotificationSettings {
   enableDigest: boolean;
   enableStudy: boolean;
   enableUnblocked: boolean;
-  enableReflect: boolean;
   emailDigest: boolean;
   emailWeekly: boolean;
 }

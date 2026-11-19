@@ -144,20 +144,6 @@
   color: var(--text-muted);
 }
 
-.spawnFloat {
-  position: absolute;
-  z-index: 4;
-  border: 0;
-  background: var(--primary-fill);
-  color: var(--on-primary-fill);
-  font-weight: 600;
-  font-size: 12.5px;
-  padding: 5px 11px;
-  border-radius: 8px;
-  cursor: pointer;
-  box-shadow: var(--shadow-md);
-}
-
 .rail {
   position: sticky;
   top: 72px;
@@ -187,3 +173,5 @@
     font-size: 22px;
   }
 }
+
+

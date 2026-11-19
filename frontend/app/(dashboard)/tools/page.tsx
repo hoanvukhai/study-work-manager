@@ -9,7 +9,7 @@ import { useToast } from '@/components/ui/Toast';
 import { TOOLS, toolOn, type ToolInfo } from '@/lib/tools';
 import styles from '@/components/ui/Page.module.css';
 
-/** Thêm hoặc bỏ chức năng của một Không gian (spec/10 §7.4). Tắt chỉ ẩn đi, dữ liệu vẫn giữ. */
+/** Thêm hoặc bỏ chức năng của một Không gian Tắt chỉ ẩn đi, dữ liệu vẫn giữ. */
 export default function ToolsPage() {
   const { space } = useScope();
   const update = useUpdateSpace();
@@ -33,14 +33,14 @@ export default function ToolsPage() {
       { onSuccess: () => toast.success(on ? `Đã bật «${t.label}»` : `Đã tắt «${t.label}». Dữ liệu vẫn được giữ.`), onError: () => toast.error('Không lưu được') },
     );
 
-  const group = (title: string, g: ToolInfo['group']) => (
+  const group = (title: string, g: ToolInfo['group'], always?: { title: string; sub: string }) => (
     <section className={styles.card} aria-label={title}>
       <h2>{title}</h2>
-      {g === 'tool' && (
+      {always && (
         <div className={styles.toolRow}>
           <div className={styles.main}>
-            <div className={styles.title}>Việc</div>
-            <div className={styles.sub}>Danh sách việc, luôn có</div>
+            <div className={styles.title}>{always.title}</div>
+            <div className={styles.sub}>{always.sub}</div>
           </div>
           <span className={styles.muted}>Luôn có</span>
         </div>
@@ -73,7 +73,8 @@ export default function ToolsPage() {
     <div>
       <PageHead title={`Chức năng của «${space.name}»`} sub="Bật những gì bạn cần dùng. Tắt chỉ ẩn đi, dữ liệu vẫn được giữ." />
       {!owner && <p className={styles.hint}>Chỉ chủ Không gian mới đổi được chức năng.</p>}
-      {group('Công cụ', 'tool')}
+      {group('Làm', 'work', { title: 'Việc', sub: 'Danh sách việc, luôn có' })}
+      {group('Học', 'learn', { title: 'Tập trung', sub: 'Đồng hồ Pomodoro, luôn có' })}
       {group('Tuỳ chọn', 'option')}
     </div>
   );

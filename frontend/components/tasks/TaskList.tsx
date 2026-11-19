@@ -32,20 +32,16 @@ export default function TaskList({
   onOpen,
   scope = 'all',
   query = '',
-  spawned = false,
 }: {
   spaceId?: string;
   onOpen: (id: string) => void;
   scope?: TaskScope;
   query?: string;
-  /** Chỉ những việc tạo từ ghi chú (cách xem "Từ việc học"). */
-  spawned?: boolean;
 }) {
   const { data: raw = [], isLoading } = useObjects({
     type: 'TASK',
     plain: true, // Mốc có trang riêng
     ...(spaceId && { spaceId }),
-    ...(spawned && { spawned: true }),
     ...(scope === 'mine' && { assignedToMe: true }),
     ...(scope === 'unassigned' && { unassigned: true }),
   });
@@ -103,7 +99,6 @@ export default function TaskList({
           <span className={styles.meta}>
             {t.status && STATUS_TEXT[t.status] && <span className={`${styles.chip} ${styles.chipBlue}`}>{STATUS_TEXT[t.status]}</span>}
             {pr && <span className={`${styles.chip} ${pr.cls}`}>{pr.label}</span>}
-            {t.kind === 'LEARNING' && <span className={`${styles.chip} ${styles.chipBlue}`}>Cần học</span>}
             {isBlocked && <span className={styles.muted}>đang chờ việc khác</span>}
             {t.estimatedMinutes ? <span className={styles.muted}>{formatMinutes(t.estimatedMinutes)}</span> : null}
           </span>

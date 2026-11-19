@@ -13,37 +13,37 @@ test('P1 đăng ký bằng giao diện rồi vào Tổng quan', async ({ page })
   await expect(page.getByText('Tri Hành').first()).toBeVisible();
 });
 
-test('P2 hàng chờ → Đúc kết nhanh → bài học nằm trong ghi chú mới', async ({ page, request }) => {
+test('P2 Tổng quan chỉ có việc, lịch và thẻ cần ôn; không còn khối đúc kết hay cần học', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
-  await api.post('/objects', { type: 'TASK', title: 'Cấu hình Docker', status: 'DONE', reflectPref: 'ALWAYS' });
+  await api.post('/objects', { type: 'TASK', title: 'Cấu hình Docker', status: 'DONE' });
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker', description: 'Image là gì? :: Khuôn chỉ đọc' });
+  await api.post(`/study/notes/${note.id}/sync-cards`);
   await signIn(page, u);
   await page.goto('/');
-  const card = page.getByRole('region', { name: 'Chờ đúc kết' });
-  await expect(card).toContainText('Cấu hình Docker');
-  await card.getByRole('button', { name: 'Đúc kết' }).first().click();
-
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Đúc kết nhanh');
-  await dialog.locator('textarea').first().fill('Nhớ đặt volume cho dữ liệu Postgres');
-  await dialog.getByRole('button', { name: /Lưu bài học/ }).click();
-  await expect(dialog).toBeHidden();
-
-  const notes = await api.get('/objects?type=NOTE&limit=20');
-  const list = Array.isArray(notes) ? notes : (notes.items ?? notes.data);
-  const withLesson = list.find((o: { description?: string }) => o.description?.includes('## Bài học thực hành'));
-  expect(withLesson?.description).toContain('Nhớ đặt volume cho dữ liệu Postgres');
+  await expect(page.getByRole('region', { name: 'Ôn tập' })).toBeVisible();
+  for (const name of ['Chờ đúc kết', 'Cần học', 'Đang áp dụng']) {
+    await expect(page.getByRole('region', { name })).toHaveCount(0);
+  }
+  await expect(page.getByText(/Xem Đúc kết/)).toHaveCount(0);
 });
 
-test('P3 ghi chú đã sinh việc hiện khối Áp dụng 0/1', async ({ page, request }) => {
+test('P3 ghi chú: ＋ Thêm thẻ ghi dòng «Hỏi :: Đáp» vào ghi chú và tạo thẻ ôn', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
-  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker cơ bản', description: 'Image là khuôn.\nContainer là bản chạy.' });
-  await api.post('/loop/spawn', { sourceId: note.id, excerpt: 'Container là bản chạy.', type: 'TASK', title: 'Chạy thử container' });
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker cơ bản', description: 'Image là khuôn.' });
   await signIn(page, u);
-  await page.goto(`/?open=${note.id}`);
-  await expect(page.getByText('Chạy thử container').first()).toBeVisible();
-  await expect(page.getByText(/0\s*\/\s*1/).first()).toBeVisible();
+  await page.goto(`/notes/${note.id}`);
+  await page.getByRole('button', { name: '＋ Thêm thẻ' }).click();
+  await page.getByLabel('Mặt trước của thẻ').fill('Container là gì?');
+  await page.getByLabel('Mặt sau của thẻ').fill('Bản đang chạy của image');
+  await page.getByRole('button', { name: 'Thêm thẻ', exact: true }).click();
+  await expect(page.getByText('Container là gì?').first()).toBeVisible();
+  const saved = await api.get(`/objects/${note.id}`);
+  expect(saved.description).toContain('## Ghi nhớ');
+  expect(saved.description).toContain('Container là gì? :: Bản đang chạy của image');
+  const cards = await api.get(`/study/notes/${note.id}/cards`);
+  expect(cards).toHaveLength(1);
 });
 
 test('P4 Tổng quan Không gian; Việc và Ghi chú theo phạm vi ?space=', async ({ page, request }) => {
@@ -67,26 +67,28 @@ test('P4 Tổng quan Không gian; Việc và Ghi chú theo phạm vi ?space=', a
   await expect(page).toHaveURL(new RegExp(`space=${space.id}`));
 });
 
-test('P5 bản đồ tri thức có nút lọc vòng Tri–Hành', async ({ page, request }) => {
+test('P5 bản đồ ghi chú: vẽ các liên kết, không còn nút lọc vòng Tri–Hành', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
-  const note = await api.post('/objects', { type: 'NOTE', title: 'Gốc kiến thức', description: 'Một đoạn để sinh việc.' });
-  await api.post('/loop/spawn', { sourceId: note.id, excerpt: 'Một đoạn để sinh việc.', type: 'TASK', title: 'Việc áp dụng' });
+  const a = await api.post('/objects', { type: 'NOTE', title: 'Gốc kiến thức', description: 'Một đoạn.' });
+  const b = await api.post('/objects', { type: 'TASK', title: 'Việc liên quan' });
+  await api.post('/relations', { fromObjectId: b.id, toObjectId: a.id, relationType: 'RELATES_TO' });
   await signIn(page, u);
-  await page.goto('/graph');
-  await expect(page.getByText(/Chỉ vòng Tri–Hành/)).toBeVisible();
-  await page.getByText(/Chỉ vòng Tri–Hành/).click();
-  // đủ 2 nút (ghi chú gốc + việc áp dụng) vẫn còn sau khi lọc
+  await page.goto('/notes?view=map');
+  await expect(page.getByText(/Chỉ vòng Tri–Hành/)).toHaveCount(0);
   await expect.poll(() => page.locator('svg circle').count()).toBeGreaterThanOrEqual(2);
 });
 
-test('P6 Báo cáo tuần có thẻ Vòng Tri–Hành', async ({ page, request }) => {
+test('P6 Báo cáo tuần: số liệu việc, ôn tập, tập trung; không còn thẻ Vòng Tri–Hành', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
-  await api.post('/objects', { type: 'TASK', title: 'Việc xong', status: 'DONE', reflectPref: 'ALWAYS' });
+  await api.post('/objects', { type: 'TASK', title: 'Việc xong', status: 'DONE' });
   await signIn(page, u);
   await page.goto('/reports');
-  await expect(page.getByRole('region', { name: 'Vòng Tri–Hành tuần này' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Báo cáo tuần' }).first()).toBeVisible();
+  await expect(page.getByText('Việc đã hoàn thành')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Vòng Tri–Hành tuần này' })).toHaveCount(0);
+  await expect(page.getByText('Đúc kết tuần')).toHaveCount(0);
 });
 
 test('P7 lời mời hiện ở Tổng quan → chấp nhận → vào Không gian chung, thấy mục của chủ', async ({ page, request }) => {
@@ -145,7 +147,7 @@ test('P9 người chỉ xem: không có nút Thêm mục, có biểu ngữ chỉ
   await expect(page.getByText(/Bạn chỉ có quyền xem mục này/)).toBeVisible();
 });
 
-test('P10 thanh bên: một Sidebar duy nhất, menu phẳng không nhóm, luôn có mục Không gian; không có Rail, ScopeBar', async ({ page, request }) => {
+test('P10 thanh bên: một Sidebar duy nhất, menu chia hai nhóm Làm / Học, luôn có mục Không gian; không có Rail, ScopeBar', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   await signIn(page, u);
@@ -155,10 +157,13 @@ test('P10 thanh bên: một Sidebar duy nhất, menu phẳng không nhóm, luôn
   await expect(nav.getByRole('button', { name: 'Tìm kiếm' })).toBeVisible();
   await expect(nav.getByRole('button', { name: /^Thông báo/ })).toBeVisible();
   await expect(nav.getByRole('button', { name: 'Menu tài khoản' })).toBeVisible();
-  for (const name of ['Hôm nay', 'Không gian', 'Việc', 'Lịch', 'Ghi chú', 'Đúc kết', 'Cài đặt']) {
+  for (const name of ['Hôm nay', 'Không gian', 'Việc', 'Lịch', 'Ghi chú', 'Tập trung', 'Báo cáo tuần', 'Cài đặt']) {
     await expect(nav.getByRole('link', { name })).toBeVisible();
   }
-  // không còn nhóm thu/mở, không còn thanh phải và thanh «Đang xem»
+  // hai nhóm Làm / Học luôn mở (không thu/mở), đã gỡ Đúc kết và Cần học
+  await expect(nav.getByRole('group', { name: 'Làm' }).or(nav.getByLabel('Làm'))).toBeVisible();
+  await expect(nav.getByLabel('Học')).toBeVisible();
+  for (const name of ['Đúc kết', 'Cần học']) await expect(nav.getByRole('link', { name })).toHaveCount(0);
   await expect(nav.getByRole('button', { name: /^(Công việc|Học tập)$/ })).toHaveCount(0);
   await expect(page.getByRole('complementary', { name: 'Tài khoản và công cụ' })).toHaveCount(0);
   await expect(page.getByRole('status', { name: 'Phạm vi đang xem' })).toHaveCount(0);
@@ -200,11 +205,10 @@ test('P12 phím C mở hộp Thêm; tạo Ghi chú thì chuyển sang trang ghi 
   await expect(page.getByLabel('Tiêu đề')).toHaveValue('Ghi chú thử');
 });
 
-test('P13 trang ghi chú: tự lưu nội dung; cột Vòng Tri–Hành hiện việc đã sinh', async ({ page, request }) => {
+test('P13 trang ghi chú: tự lưu nội dung', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const note = await api.post('/objects', { type: 'NOTE', title: 'Docker cơ bản', description: '' });
-  await api.post('/loop/spawn', { sourceId: note.id, excerpt: 'Chạy container', type: 'TASK', title: 'Chạy thử container' });
   await signIn(page, u);
   await page.goto(`/notes/${note.id}`);
   await page.getByRole('tab', { name: 'Soạn' }).click();
@@ -212,10 +216,9 @@ test('P13 trang ghi chú: tự lưu nội dung; cột Vòng Tri–Hành hiện v
   await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
   const saved = await api.get(`/objects/${note.id}`);
   expect(saved.description).toContain('Image là khuôn');
-  await expect(page.getByText('Chạy thử container').first()).toBeVisible();
 });
 
-test('P14 trang Việc đổi cách xem bằng tab: Danh sách / Bảng / Từ việc học; Lịch là trang riêng; Ghi chú: Thẻ / Bản đồ; Đúc kết: Tuần này / Nhật ký', async ({ page, request }) => {
+test('P14 trang Việc đổi cách xem bằng tab: Danh sách / Bảng; Lịch là trang riêng; Ghi chú: Thẻ / Bản đồ; Báo cáo tuần là trang riêng', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   await api.post('/objects', { type: 'TASK', title: 'Việc A', dueDate: new Date(Date.now() + 86400000).toISOString() });
@@ -225,16 +228,14 @@ test('P14 trang Việc đổi cách xem bằng tab: Danh sách / Bảng / Từ v
   await page.getByRole('tab', { name: 'Bảng' }).click();
   await expect(page).toHaveURL(/view=board/);
   await expect(page.getByText('Cần làm').first()).toBeVisible();
-  await page.getByRole('tab', { name: 'Từ việc học' }).click();
-  await expect(page).toHaveURL(/view=spawned/);
+  await expect(page.getByRole('tab', { name: 'Từ việc học' })).toHaveCount(0);
   await page.goto('/calendar');
   await expect(page.getByRole('heading', { name: 'Lịch' }).first()).toBeVisible();
   await page.goto('/notes?view=map');
-  await expect(page.getByText(/Chỉ vòng Tri–Hành/)).toBeVisible();
+  await expect(page.getByText(/Ẩn mục chưa có liên kết/)).toBeVisible();
   await page.goto('/reflect');
-  await expect(page.getByRole('region', { name: 'Vòng Tri–Hành tuần này' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Nhật ký bài học' }).click();
-  await expect(page).toHaveURL(/view=journal/);
+  await expect(page).toHaveURL(/\/reports/);
+  await expect(page.getByRole('heading', { name: 'Báo cáo tuần' }).first()).toBeVisible();
 });
 
 test('P15 khung chi tiết tự lưu (không còn nút Lưu thay đổi); ô ngày giờ gõ kiểu dd/mm/yyyy', async ({ page, request }) => {
@@ -388,27 +389,27 @@ test('P21 trang Không gian dạng thẻ: tìm, lọc Đã ghim, ghim hiện ở
 test('P22 các đường dẫn cũ của cụm trường học chuyển hướng về trang còn tồn tại', async ({ page, request }) => {
   const u = await newUser(request);
   await signIn(page, u);
-  for (const [from, to] of [['/study', /\/review/], ['/timetable', /\/calendar/], ['/courses', /\/$|\/\?/], ['/grades', /\/$|\/\?/]] as const) {
+  for (const [from, to] of [['/study', /\/review/], ['/learning', /\/tasks/], ['/timetable', /\/calendar/], ['/courses', /\/$|\/\?/], ['/grades', /\/$|\/\?/]] as const) {
     await page.goto(from, { waitUntil: 'networkidle' });
     await expect(page).toHaveURL(to);
   }
 });
 
-test('P23 "Cần học thêm" có chờ học xong: việc bị khoá; học xong thì mở khoá', async ({ page, request }) => {
+test('P23 Học và làm tách riêng: Ghi chú/Ôn tập/Tập trung ở nhóm Học, Việc/Lịch/Mốc ở nhóm Làm; /focus có đồng hồ', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const s = await api.post('/spaces', { name: 'Đồ án' });
-  const work = await api.post('/objects', { type: 'TASK', title: 'Viết module Space', spaceId: s.id });
-  await api.post('/loop/need-learning', { sourceId: work.id, title: 'Học quan hệ trong Prisma', wait: true });
+  await api.post('/objects', { type: 'TASK', title: 'Viết module Space', spaceId: s.id });
   await signIn(page, u);
-  await page.goto(`/learning?space=${s.id}`, { waitUntil: 'networkidle' });
-  await expect(page.getByText('Để làm: Viết module Space')).toBeVisible();
-  await page.goto('/tasks', { waitUntil: 'networkidle' });
-  await expect(page.getByText('đang chờ việc khác')).toBeVisible();
-  await page.goto(`/learning?space=${s.id}`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Đã học xong' }).click();
-  await page.goto('/tasks', { waitUntil: 'networkidle' });
+  await page.goto(`/tasks?space=${s.id}`, { waitUntil: 'networkidle' });
+  const nav = page.locator('aside');
+  await expect(nav.getByLabel('Làm').getByRole('link', { name: 'Việc' })).toBeVisible();
+  await expect(nav.getByLabel('Học').getByRole('link', { name: 'Ghi chú' })).toBeVisible();
   await expect(page.getByText('đang chờ việc khác')).toHaveCount(0);
+  await nav.getByLabel('Học').getByRole('link', { name: 'Tập trung' }).click();
+  await expect(page).toHaveURL(/\/focus/);
+  await expect(page.getByRole('heading', { name: 'Tập trung' }).first()).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Đồng hồ tập trung' })).toBeVisible();
 });
 
 test('P24 thành viên không gian chung thấy mục của chủ ở Bảng', async ({ page, request }) => {

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useObjects } from '@/hooks/useObjects';
-import { useLibrary } from '@/hooks/useLoop';
+import { useLibrary } from '@/hooks/useLibrary';
 import { useActivity } from '@/hooks/useCollab';
 import { useCalendar } from '@/hooks/useViews';
 import { useStudyStats } from '@/hooks/useStudy';
@@ -141,10 +141,7 @@ export default function SpaceOverview() {
               notes.items.map((n) => (
                 <Link key={n.id} href={`/notes/${n.id}`} className={styles.row}>
                   <span>{n.title}</span>
-                  <span className={styles.muted}>
-                    {n.applied.total > 0 ? `${n.applied.done}/${n.applied.total} · ` : ''}
-                    {n.lessons} bài học
-                  </span>
+                  {n.cards.total > 0 && <span className={styles.muted}>{n.cards.total} thẻ</span>}
                 </Link>
               ))
             )}

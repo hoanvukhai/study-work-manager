@@ -11,8 +11,6 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
 import LinkTextarea from '@/components/knowledge/LinkTextarea';
 import MarkdownView from '@/components/knowledge/MarkdownView';
-import LoopSection from '@/components/loop/LoopSection';
-import SpawnDialog from '@/components/loop/SpawnDialog';
 import NoteCards from '@/components/study/NoteCards';
 import AttachmentsSection from '@/components/objects/AttachmentsSection';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
@@ -21,8 +19,7 @@ import styles from './NotePage.module.css';
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 /**
- * Trang ghi chú / tài liệu (spec/09 §5): nơi diễn ra phần "Tri". Tự lưu; bôi đen một đoạn để biến thành việc;
- * cột bên phải gom mọi thứ của vòng Tri–Hành (áp dụng, bài học, thẻ ôn, tệp).
+ * Trang ghi chú / tài liệu. Tự lưu; cột bên phải gom thẻ ôn và tệp đính kèm của ghi chú.
  */
 export default function NotePage() {
   const { id } = useParams<{ id: string }>();
@@ -31,19 +28,16 @@ export default function NotePage() {
   const { data: note, isLoading, error } = useObject(id);
   const { data: allObjects = [] } = useObjects();
   const { data: spaces = [] } = useSpaces();
-  const update = useUpdateObject({ reflectionMode: 'none' });
+  const update = useUpdateObject();
   const lifecycle = useUpdateObjectLifecycle();
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [mode, setMode] = useState<'edit' | 'view'>('view');
   const [save, setSave] = useState<SaveState>('idle');
-  const [spawn, setSpawn] = useState<string | null>(null);
-  const [selection, setSelection] = useState<{ text: string; x: number; y: number } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const loadedFor = useRef<string | null>(null);
   const server = useRef({ title: '', body: '' });
-  const bodyRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Nạp một lần cho mỗi ghi chú (không ghi đè khi đang gõ)
@@ -93,21 +87,6 @@ export default function NotePage() {
   const candidates = useMemo(() => allObjects.map((o) => ({ id: o.id, title: o.title, type: o.type })), [allObjects]);
   const resolve = useCallback((t: string) => candidates.find((c) => c.title.toLowerCase() === t.toLowerCase())?.id, [candidates]);
 
-  // Bôi đen → nút nổi "＋ Tạo việc"
-  const readSelection = useCallback(() => {
-    const ta = textareaRef.current;
-    let text = '';
-    if (mode === 'edit' && ta && document.activeElement === ta) text = ta.value.slice(ta.selectionStart, ta.selectionEnd).trim();
-    else text = window.getSelection()?.toString().trim() ?? '';
-    if (!text || text.length < 2) return setSelection(null);
-    const host = bodyRef.current?.getBoundingClientRect();
-    if (!host) return;
-    if (mode === 'edit') return setSelection({ text, x: 16, y: 8 });
-    const r = window.getSelection()?.getRangeAt(0).getBoundingClientRect();
-    if (!r) return;
-    setSelection({ text, x: Math.max(8, r.left - host.left), y: r.bottom - host.top + 6 });
-  }, [mode]);
-
   if (isLoading) return <Skeleton height={360} />;
   if (error || !note) {
     return (
@@ -123,7 +102,6 @@ export default function NotePage() {
   }
 
   const firstSpace = note.spaceObjects?.[0]?.space;
-  const spaceIds = note.spaceObjects?.map((s) => s.spaceId) ?? [];
   const cardsDirty = dirty;
   void spaces;
 
@@ -187,7 +165,7 @@ export default function NotePage() {
       )}
 
       <div className={styles.layout}>
-        <section className={styles.doc} ref={bodyRef} onMouseUp={readSelection} onKeyUp={readSelection}>
+        <section className={styles.doc}>
           <div className={styles.docBar}>
             <div className={styles.seg} role="tablist" aria-label="Chế độ">
               <button type="button" role="tab" aria-selected={mode === 'view'} className={mode === 'view' ? styles.on : ''} onClick={() => setMode('view')}>
@@ -220,40 +198,14 @@ export default function NotePage() {
           ) : (
             <p className={styles.emptyDoc}>Ghi chú còn trống. Bấm <strong>Soạn</strong> để bắt đầu viết.</p>
           )}
-
-          {selection && canEdit && note.type === 'NOTE' && (
-            <button
-              type="button"
-              className={styles.spawnFloat}
-              style={{ left: selection.x, top: selection.y }}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                setSpawn(selection.text);
-                setSelection(null);
-              }}
-            >
-              ＋ Tạo việc
-            </button>
-          )}
         </section>
 
-        <aside className={styles.rail} aria-label="Vòng Tri–Hành">
-          <LoopSection object={note} part="knowledge" onSelectObject={(oid) => (oid === note.id ? undefined : setOpenId(oid))} onSpawn={() => setSpawn('')} />
+        <aside className={styles.rail} aria-label="Thẻ ôn và tệp đính kèm">
           {note.type === 'NOTE' && <NoteCards noteId={note.id} dirty={cardsDirty} />}
           <AttachmentsSection objectId={note.id} readOnly={!canEdit} />
         </aside>
       </div>
 
-      {spawn !== null && (
-        <SpawnDialog
-          sourceId={note.id}
-          sourceTitle={note.title}
-          sourceType={note.type === 'REFERENCE' ? 'REFERENCE' : 'NOTE'}
-          defaultSpaceIds={spaceIds}
-          excerpt={spawn}
-          onClose={() => setSpawn(null)}
-        />
-      )}
       {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={(oid) => setOpenId(oid)} />}
     </div>
   );

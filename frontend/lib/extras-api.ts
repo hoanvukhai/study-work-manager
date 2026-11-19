@@ -46,7 +46,6 @@ export interface AiStatus {
   remainingToday: number;
 }
 export const getAiStatus = () => apiRequest<AiStatus>('/ai/status');
-export const aiLessonDraft = (objectId: string) => apiRequest<{ draft: string }>('/ai/lesson-draft', { method: 'POST', body: JSON.stringify({ objectId }) });
 export const aiCards = (noteId: string) => apiRequest<{ cards: { front: string; back: string }[] }>('/ai/cards', { method: 'POST', body: JSON.stringify({ noteId }) });
 export const aiWeeklySummary = (offset: number) => apiRequest<{ paragraph: string }>('/ai/weekly-summary', { method: 'POST', body: JSON.stringify({ offset }) });
 

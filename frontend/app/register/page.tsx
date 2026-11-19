@@ -60,7 +60,7 @@ export default function RegisterPage() {
           <p className={styles.brandSubtitle}>
             <strong>{APP_TAGLINE}</strong>
             <br />
-            Bắt đầu tổ chức học tập và công việc theo vòng Làm – Đúc kết – Ôn
+            Bắt đầu tổ chức học tập và công việc trong một không gian làm việc
           </p>
         </div>
 

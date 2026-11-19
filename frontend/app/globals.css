@@ -28,10 +28,10 @@
   --success-subtle: #e6f4ea;
   --warning: #f29900;
   --warning-subtle: #fef7e0;
-  --loop-apply: #0b57d0;
-  --loop-apply-subtle: #e8f0fe;
-  --loop-learn: #137333;
-  --loop-learn-subtle: #e6f4ea;
+  --tone-work: #0b57d0;
+  --tone-work-subtle: #e8f0fe;
+  --tone-learn: #137333;
+  --tone-learn-subtle: #e6f4ea;
 
   /* Semantic Object Badges */
   --tag-task-bg: #e8f0fe;
@@ -88,10 +88,10 @@
   --success-subtle: #133926;
   --warning: #fdd663;
   --warning-subtle: #3c3014;
-  --loop-apply: #a78bfa;
-  --loop-apply-subtle: rgba(167, 139, 250, 0.15);
-  --loop-learn: #34d399;
-  --loop-learn-subtle: rgba(52, 211, 153, 0.15);
+  --tone-work: #a78bfa;
+  --tone-work-subtle: rgba(167, 139, 250, 0.15);
+  --tone-learn: #34d399;
+  --tone-learn-subtle: rgba(52, 211, 153, 0.15);
 
   /* Semantic Object Badges in Dark */
   --tag-task-bg: #1c355e;

@@ -1,11 +1,10 @@
 import { apiRequest } from './api';
-import type { ReflectionPrompt, ReflectPref } from './loop-api';
 
 export type ObjectType = 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE';
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 export type ObjectLifecycle = 'ACTIVE' | 'ARCHIVED' | 'TRASH';
-/** Phân loại thêm của Việc: LEARNING (Cần học), MILESTONE (Mốc). */
+/** Phân loại thêm của Việc: MILESTONE (Mốc). LEARNING là giá trị cũ, không còn dùng trên giao diện. */
 export type ObjectKind = 'LEARNING' | 'MILESTONE';
 
 export interface SpaceBadge {
@@ -41,14 +40,8 @@ export interface AppObject {
   recurrence?: { freq: 'DAILY' | 'WEEKLY' | 'MONTHLY'; interval: number; until?: string | null } | null;
   /** Chỉ có trong phản hồi khi sửa: Task lặp lại vừa xong → id lần kế tiếp. */
   nextOccurrenceId?: string;
-  /** Nhắc đúc kết khi xong (chỉ Việc / Sự kiện). */
-  reflectPref?: ReflectPref;
   /** Thứ tự trong cột Kanban (null = chưa được kéo thả). */
   boardRank?: number | null;
-  /** Chỉ có trong phản hồi khi sửa: Việc vừa xong và đáng đúc kết → khung hỏi "Bạn rút ra gì?". */
-  reflection?: ReflectionPrompt;
-  /** Chỉ có trong phản hồi khi đổi loại: số liên kết vòng Tri–Hành bị gỡ vì không còn hợp lệ. */
-  removedLoopLinks?: number;
   /** Chỉ có trong phản hồi khi sửa: các việc phía sau có thể bị trễ do dời hạn. */
   planningWarnings?: { id: string; title: string; dueDate: string | null }[];
   kind?: ObjectKind | null;
@@ -80,7 +73,6 @@ export interface CreateObjectPayload {
   spaceId?: string;
   kind?: ObjectKind;
   estimatedMinutes?: number;
-  reflectPref?: ReflectPref;
   metadata?: any;
 }
 
@@ -94,7 +86,6 @@ export interface UpdateObjectPayload {
   endAt?: string | null;
   url?: string | null;
   estimatedMinutes?: number | null;
-  reflectPref?: ReflectPref;
   recurrence?: { freq: 'DAILY' | 'WEEKLY' | 'MONTHLY'; interval: number; until?: string | null } | null;
   metadata?: any;
   /** C1: người được giao (null = bỏ giao). */
@@ -113,10 +104,9 @@ export interface QueryObjectsParams {
   /** C1: chỉ các việc được giao cho tôi. */
   assignedToMe?: boolean;
   kind?: ObjectKind;
-  /** Bỏ Mốc và mục Cần học (danh sách Việc, Ghi chú thông thường). */
+  /** Bỏ Mốc (danh sách Việc thông thường). */
   plain?: boolean;
   /** Chỉ những mục tạo từ ghi chú (cách xem "Từ việc học"). */
-  spawned?: boolean;
 }
 
 export async function getObjects(params?: QueryObjectsParams): Promise<AppObject[]> {
@@ -131,7 +121,6 @@ export async function getObjects(params?: QueryObjectsParams): Promise<AppObject
   if (params?.assignedToMe) query.set('assignedToMe', 'true');
   if (params?.kind) query.set('kind', params.kind);
   if (params?.plain) query.set('plain', 'true');
-  if (params?.spawned) query.set('spawned', 'true');
 
   const qs = query.toString();
   return apiRequest<AppObject[]>(`/objects${qs ? `?${qs}` : ''}`);

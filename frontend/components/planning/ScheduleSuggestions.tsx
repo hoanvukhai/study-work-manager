@@ -6,7 +6,7 @@ import { CalendarClock } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { acceptScheduleBlocks, getScheduleSuggestions, ScheduleResult } from '@/lib/extras-api';
-import styles from '@/components/loop/Loop.module.css';
+import styles from '@/components/shared/Shared.module.css';
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
@@ -47,7 +47,7 @@ export default function ScheduleSuggestions() {
           Gợi ý cho 7 ngày tới
         </Button>
       </div>
-      {!result && <p className={styles.emptyHint}>Tri Hành tìm chỗ trống trong lịch (08:00–22:00) để đặt các việc có ước lượng thời gian, trước hạn chót của chúng.</p>}
+      {!result && <p className={styles.emptyHint}>Hệ thống tìm chỗ trống trong lịch (08:00–22:00) để đặt các việc có ước lượng thời gian, trước hạn chót của chúng.</p>}
       {result && (
         <>
           {result.blocks.length === 0 && <p className={styles.emptyHint}>Không có việc nào cần xếp (cần việc chưa xong, có ước lượng thời gian, không bị chặn).</p>}

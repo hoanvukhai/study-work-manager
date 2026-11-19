@@ -8,7 +8,6 @@ import MobileNav from '@/components/layout/MobileNav';
 import { ScopeProvider } from '@/lib/scope-context';
 import { useAuth } from '@/lib/auth-context';
 import { LayoutProvider, useLayout } from '@/lib/layout-context';
-import { ReflectionProvider } from '@/components/loop/ReflectionProvider';
 import { CaptureProvider } from '@/components/capture/CaptureProvider';
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -78,7 +77,6 @@ export default function DashboardLayout({
 
   return (
     <LayoutProvider>
-      <ReflectionProvider>
       <Suspense fallback={null}>
         <ScopeProvider>
           <CaptureProvider>
@@ -86,7 +84,6 @@ export default function DashboardLayout({
           </CaptureProvider>
         </ScopeProvider>
       </Suspense>
-      </ReflectionProvider>
     </LayoutProvider>
   );
 }

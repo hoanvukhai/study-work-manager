@@ -18,7 +18,6 @@ function TasksInner() {
   const views = [
     { value: 'list', label: 'Danh sách' },
     ...(boardOn ? [{ value: 'board', label: 'Bảng' }] : []),
-    { value: 'spawned', label: 'Từ việc học' },
   ];
   const [view, setView] = useViewParam(views);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -47,7 +46,7 @@ function TasksInner() {
               {!spaceId && <option value="unassigned">Chưa xếp vào Không gian</option>}
             </select>
           </div>
-          <TaskList onOpen={setOpenId} spaceId={spaceId} scope={scope} query={q} spawned={view === 'spawned'} />
+          <TaskList onOpen={setOpenId} spaceId={spaceId} scope={scope} query={q} />
         </>
       )}
       {view === 'board' && <KanbanScreen embedded />}

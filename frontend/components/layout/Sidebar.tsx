@@ -11,15 +11,15 @@ import {
   FileText,
   Flag,
   LayoutGrid,
-  Lightbulb,
   Moon,
   Plus,
   RefreshCw,
+  Timer,
+  BarChart3,
   Search,
   Settings as SettingsIcon,
   Shield,
   SlidersHorizontal,
-  Sparkles,
   Sun,
   X,
 } from 'lucide-react';
@@ -30,8 +30,6 @@ import { APP_NAME, APP_TAGLINE } from '@/lib/brand';
 import { useScope } from '@/lib/scope-context';
 import { usePinnedSpaces } from '@/lib/pinned-spaces';
 import { visibleNav } from '@/lib/tools';
-import { usePendingReflections } from '@/hooks/useLoop';
-import { useNotificationSettings } from '@/hooks/useNotifications';
 import { useStudyStats } from '@/hooks/useStudy';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import NotificationBell from '@/components/notifications/NotificationBell';
@@ -49,7 +47,7 @@ const ICONS: Record<string, React.ReactNode> = {
   calendar: <CalendarIcon size={18} />,
   notes: <FileText size={18} />,
   milestones: <Flag size={18} />,
-  learning: <Lightbulb size={18} />,
+  focus: <Timer size={18} />,
   review: <RefreshCw size={18} />,
 };
 
@@ -66,10 +64,6 @@ export default function Sidebar() {
   const pins = usePinnedSpaces();
   const palette = useCommandPalette(isDesktop);
 
-  const { data: notifSettings } = useNotificationSettings();
-  const reflectOn = notifSettings ? notifSettings.enableReflect : true;
-  const { data: pending } = usePendingReflections(1, 0, reflectOn, { spaceId });
-  const pendingCount = reflectOn ? (pending?.total ?? 0) : 0;
   const { data: allStats } = useStudyStats();
   const { data: scopedStats } = useStudyStats({ spaceId });
   const dueCards = scopedStats?.dueNow ?? 0;
@@ -164,20 +158,25 @@ export default function Sidebar() {
             </div>
           )}
 
+          {(['work', 'learn'] as const).map((g) => {
+            const items = nav.filter((n) => n.group === g);
+            if (items.length === 0) return null;
+            return (
+              <div key={g} className={styles.navSection} aria-label={g === 'work' ? 'Làm' : 'Học'}>
+                {!slim && (
+                  <span className={styles.sectionTitle} style={{ padding: '4px 12px' }}>
+                    {g === 'work' ? 'Làm' : 'Học'}
+                  </span>
+                )}
+                {items.map((it) =>
+                  link(it.href, it.label, ICONS[it.id], it.id === 'review' && dueCards > 0 ? <span className={styles.countMuted}>{dueCards}</span> : undefined),
+                )}
+              </div>
+            );
+          })}
+
           <div className={styles.navSection}>
-            {nav.map((it) =>
-              link(it.href, it.label, ICONS[it.id], it.id === 'review' && dueCards > 0 ? <span className={styles.countMuted}>{dueCards}</span> : undefined),
-            )}
-            {link(
-              '/reflect',
-              'Đúc kết',
-              <Sparkles size={18} />,
-              pendingCount > 0 ? (
-                <span className={styles.badge} aria-label={`${pendingCount} mục chờ đúc kết`}>
-                  {pendingCount > 9 ? '9+' : pendingCount}
-                </span>
-              ) : undefined,
-            )}
+            {link('/reports', 'Báo cáo tuần', <BarChart3 size={18} />, undefined, true)}
             {isOwner && link('/tools', 'Chức năng', <SlidersHorizontal size={18} />)}
           </div>
 

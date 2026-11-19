@@ -35,8 +35,8 @@ export default function KanbanScreen({ embedded = false }: { embedded?: boolean 
     spaceId: selectedSpaceId,
   });
 
-  // Kéo thẻ: đổi cột + giữ thứ tự; sang cột Xong chỉ hiện toast mời đúc kết, không bật hộp thoại chắn màn hình
-  const moveMutation = useMoveKanbanCard({ reflectionMode: 'toast' });
+  // Kéo thẻ: đổi cột và giữ thứ tự
+  const moveMutation = useMoveKanbanCard();
   const updateLifecycleMutation = useUpdateObjectLifecycle();
 
   // Modals state

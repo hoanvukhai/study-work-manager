@@ -14,13 +14,11 @@ import {
 import type { AppNotification } from '@/lib/notifications-api';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import NotificationItem from './NotificationItem';
-import { useReflection } from '@/components/loop/ReflectionProvider';
 import headerStyles from '../layout/Header.module.css';
 import styles from './Notifications.module.css';
 
 /** Mở nơi liên quan tới thông báo: mục cụ thể → khung chi tiết; ôn tập → /review; còn lại → Tổng quan. */
-export function destinationOf(n: AppNotification): { objectId?: string; href?: string; reflectId?: string } {
-  if (n.data?.action === 'reflect' && n.data.objectId) return { reflectId: n.data.objectId };
+export function destinationOf(n: AppNotification): { objectId?: string; href?: string } {
   if (n.data?.action === 'open' && n.data.href) return { href: n.data.href };
   if (n.objectId) return { objectId: n.objectId };
   if (n.type === 'STUDY_DUE') return { href: '/review' };
@@ -40,7 +38,6 @@ export default function NotificationBell({ align = 'right' }: { align?: 'left' |
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
   const del = useDeleteNotification();
-  const reflection = useReflection();
 
   useEffect(() => {
     if (!open) return;
@@ -62,8 +59,7 @@ export default function NotificationBell({ align = 'right' }: { align?: 'left' |
     if (!n.isRead) markRead.mutate(n.id);
     setOpen(false);
     const dest = destinationOf(n);
-    if (dest.reflectId) void reflection.openFor(dest.reflectId, 'REMINDER');
-    else if (dest.objectId) setDrawerId(dest.objectId);
+    if (dest.objectId) setDrawerId(dest.objectId);
     else if (dest.href) router.push(dest.href);
   };
 

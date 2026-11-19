@@ -24,8 +24,7 @@ const TOGGLES: { key: keyof NotificationSettings; label: string }[] = [
   { key: 'enableStudy', label: 'Đến lúc ôn tập' },
   { key: 'enableUnblocked', label: 'Việc được mở khoá' },
   { key: 'emailDigest', label: 'Gửi bản tin buổi sáng qua email (cần máy chủ đã cấu hình SMTP)' },
-  { key: 'emailWeekly', label: 'Gửi nhắc "Đúc kết tuần" qua email' },
-  { key: 'enableReflect', label: 'Nhắc đúc kết (hỏi "Bạn rút ra gì?" khi xong việc lớn, sau sự kiện, tối Chủ nhật)' },
+  { key: 'emailWeekly', label: 'Gửi nhắc tổng kết tuần qua email' },
 ];
 
 const toTime = (minute: number) =>

@@ -3,10 +3,11 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, useToast } from '@/components/ui';
-import { aiCards, aiLessonDraft, aiWeeklySummary, getAiStatus } from '@/lib/extras-api';
+import { aiCards, aiWeeklySummary, getAiStatus } from '@/lib/extras-api';
 import { getObject, updateObject } from '@/lib/objects-api';
 import { syncNoteCards } from '@/lib/study-api';
-import styles from './Loop.module.css';
+import { appendCardLines } from '@/lib/cards-text';
+import styles from '@/components/shared/Shared.module.css';
 
 const AI_NOTICE_KEY = 'ai:notice-seen';
 
@@ -25,34 +26,6 @@ function confirmFirstUse(provider: string | null): boolean {
   } catch {
     return true;
   }
-}
-
-/** ✨ Gợi ý bài học (trong khung Đúc kết). AI chỉ soạn nháp; người dùng sửa rồi mới lưu. */
-export function AiLessonButton({ objectId, current, onDraft }: { objectId: string; current: string; onDraft: (text: string) => void }) {
-  const toast = useToast();
-  const { data: st } = useAiStatus();
-  const draft = useMutation({
-    mutationFn: () => aiLessonDraft(objectId),
-    onSuccess: (r) => {
-      onDraft(current.trim() ? `${current.trim()}\n\n${r.draft}` : r.draft);
-      toast.info('Đây là bản nháp do AI soạn — hãy đọc và sửa trước khi lưu.');
-    },
-    onError: (e) => toast.error(e instanceof Error ? e.message : 'Không lấy được gợi ý'),
-  });
-  if (!st?.enabled) return null;
-  return (
-    <Button
-      size="sm"
-      variant="ghost"
-      type="button"
-      loading={draft.isPending}
-      disabled={st.remainingToday <= 0}
-      title={st.remainingToday > 0 ? `Còn ${st.remainingToday} lượt AI hôm nay` : 'Hết lượt AI hôm nay'}
-      onClick={() => confirmFirstUse(st.provider) && draft.mutate()}
-    >
-      Gợi ý
-    </Button>
-  );
 }
 
 /** ✨ Đề xuất thẻ ôn từ nội dung ghi chú; người dùng chọn thẻ rồi mới thêm vào ghi chú. */
@@ -75,16 +48,13 @@ export function AiCardsSuggest({ noteId, dirty }: { noteId: string; dirty: boole
     mutationFn: async () => {
       const note = await getObject(noteId);
       const lines = cards!.filter((_, i) => picked.has(i)).map((c) => `${c.front} :: ${c.back}`).join('\n');
-      const text = (note.description ?? '').replace(/\s+$/, '');
-      // Nối vào cuối mục "## Ghi nhớ" nếu có, không thì tạo mục mới ở cuối
-      const next = /^## Ghi nhớ\s*$/m.test(text) ? `${text}\n${lines}` : `${text}${text ? '\n\n' : ''}## Ghi nhớ\n${lines}`;
-      await updateObject(noteId, { description: next });
+      await updateObject(noteId, { description: appendCardLines(note.description, lines.split('\n')) });
       return syncNoteCards(noteId);
     },
     onSuccess: (r) => {
       toast.success(`Đã thêm vào ghi chú (${r.total} thẻ ôn)`);
       setCards(null);
-      for (const k of [['objects'], ['study'], ['loop']]) qc.invalidateQueries({ queryKey: k });
+      for (const k of [['objects'], ['study'], ['library']]) qc.invalidateQueries({ queryKey: k });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Không thêm được'),
   });
@@ -155,7 +125,7 @@ export function AiWeeklySummary({ offset }: { offset: number }) {
           Tóm tắt
         </Button>
       </div>
-      {text ? <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{text}</p> : <p className={styles.emptyHint}>Chỉ số liệu của tuần được gửi đi, không gửi nội dung bài học hay tiêu đề.</p>}
+      {text ? <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{text}</p> : <p className={styles.emptyHint}>Chỉ số liệu của tuần được gửi đi, không gửi nội dung hay tiêu đề.</p>}
     </div>
   );
 }

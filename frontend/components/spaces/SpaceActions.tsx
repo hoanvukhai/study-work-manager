@@ -42,7 +42,7 @@ export default function SpaceActions({ space, align = 'right' }: { space: Space;
     ...(isOwner
       ? [
           { label: 'Chức năng', icon: <SlidersHorizontal size={14} />, onClick: () => router.push(href('/tools')) },
-          { label: 'Mục tiêu, hạn chót & nhắc đúc kết', icon: <Settings size={14} />, onClick: () => setDlg('settings') },
+          { label: 'Mục tiêu và hạn chót', icon: <Settings size={14} />, onClick: () => setDlg('settings') },
           {
             label: 'Lưu trữ Không gian',
             icon: <Archive size={14} />,

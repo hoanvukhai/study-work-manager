@@ -27,12 +27,6 @@ export interface AdminStats {
   flashcardsTotal: number;
   objectsByType: Record<string, number>;
   last14Days: { date: string; newUsers: number; newObjects: number }[];
-  /** Vòng Tri–Hành: chỉ số đếm, không bao giờ có nội dung hay tiêu đề. */
-  loop?: {
-    reflections14d: { date: string; written: number; skipped: number }[];
-    spawned14d: number;
-    usersReflecting14d: number;
-  };
 }
 
 export interface AuditLog {

@@ -9,7 +9,7 @@ import { useToast } from '@/components/ui/Toast';
 import NotificationSettingsCard from '@/components/notifications/NotificationSettingsCard';
 import CalendarFeedCard from '@/components/notifications/CalendarFeedCard';
 import DataExportCard from '@/components/notifications/DataExportCard';
-import { resetOnboarding } from '@/components/loop/OnboardingCard';
+import { resetOnboarding } from '@/components/today/OnboardingCard';
 import PushCard from '@/components/notifications/PushCard';
 import ImportCard from '@/components/notifications/ImportCard';
 
@@ -110,7 +110,7 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
           Hồ sơ & Bảo mật
         </h1>
         <p className={styles.subtitle}>
-          Quản lý thông tin tài khoản cá nhân và cài đặt bảo mật cho hệ thống Tri Hành.
+          Quản lý thông tin tài khoản cá nhân và cài đặt bảo mật cho hệ thống.
         </p>
       </div>
       )}
@@ -213,7 +213,7 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
       {show('account') && (
       <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', background: 'var(--surface)', padding: 16 }}>
         <h3 style={{ margin: '0 0 6px', fontSize: 15 }}>Hướng dẫn làm quen</h3>
-        <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--text-secondary)' }}>Xem lại phần giới thiệu vòng Làm – Đúc kết – Ôn ở trang Tổng quan.</p>
+        <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--text-secondary)' }}>Xem lại phần giới thiệu ngắn ở trang Tổng quan.</p>
         <button
           type="button"
           onClick={() => {

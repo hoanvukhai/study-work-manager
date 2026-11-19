@@ -4,16 +4,11 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { useCalendar } from '@/hooks/useViews';
-import { useLearning } from '@/hooks/useLearning';
-import { useUpdateObject } from '@/hooks/useObjects';
 import { useStudyStats } from '@/hooks/useStudy';
-import { useLibrary, usePendingReflections } from '@/hooks/useLoop';
 import { useDashboardSummary } from '@/hooks/useViews';
-import { useReflection } from '@/components/loop/ReflectionProvider';
 import TodayPlan from '@/components/planning/TodayPlan';
-import PendingCard from '@/components/loop/PendingCard';
-import OnboardingCard from '@/components/loop/OnboardingCard';
-import OpenFromUrl from '@/components/loop/OpenFromUrl';
+import OnboardingCard from '@/components/today/OnboardingCard';
+import OpenFromUrl from '@/components/layout/OpenFromUrl';
 import InvitesCard, { AssignedToMeCard } from '@/components/spaces/InvitesCard';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import PageHead from '@/components/layout/PageHead';
@@ -23,17 +18,12 @@ import styles from './Today.module.css';
 const WEEKDAY_LONG = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** "Hôm nay": việc hôm nay, chờ đúc kết, ôn tập, ghi chú đang áp dụng — mỗi khối dẫn tới một hành động (spec/09 §4). */
+/** "Hôm nay": việc và lịch hôm nay, thẻ cần ôn — mỗi khối dẫn tới một hành động. */
 export default function TodayScreen() {
   const { user } = useAuth();
-  const reflection = useReflection();
   const [openId, setOpenId] = useState<string | null>(null);
   const { data: summary } = useDashboardSummary();
   const { data: stats } = useStudyStats();
-  const { data: applying } = useLibrary({ has: 'applied', sort: 'updated', limit: 4 });
-  const update = useUpdateObject();
-  const { data: learning = [] } = useLearning({ status: 'open' });
-  const { data: pending } = usePendingReflections(1);
 
   const now = new Date();
   const today = localDateKey(now);
@@ -53,7 +43,7 @@ export default function TodayScreen() {
   );
   const firstName = (user?.fullName ?? '').trim().split(/\s+/).pop() ?? '';
   // Không có gì để vẽ ở cột phải thì cột trái rộng hết khung
-  const hasSide = (pending?.total ?? 0) > 0 || learning.length > 0 || (stats?.dueNow ?? 0) > 0 || (applying?.items.length ?? 0) > 0;
+  const hasSide = (stats?.dueNow ?? 0) > 0;
   const hhmm = (iso: string | null) => (iso ? `${pad(new Date(iso).getHours())}:${pad(new Date(iso).getMinutes())}` : '');
 
   return (
@@ -64,7 +54,7 @@ export default function TodayScreen() {
       />
       <div className={styles.stack}>
         <OnboardingCard />
-        <OpenFromUrl onOpen={setOpenId} onReflect={(id) => void reflection.openFor(id, 'REMINDER')} />
+        <OpenFromUrl onOpen={setOpenId} />
         <InvitesCard />
         <AssignedToMeCard onOpen={setOpenId} />
       </div>
@@ -95,32 +85,6 @@ export default function TodayScreen() {
 
         {hasSide && (
         <div className={styles.col}>
-          <PendingCard onOpenObject={setOpenId} />
-
-          {learning.length > 0 && (
-            <section className={styles.card} aria-label="Cần học">
-              <div className={styles.cardHead}>
-                <h2>
-                  <span className={`${styles.dot} ${styles.dotPurple}`} /> Cần học
-                </h2>
-                <Link href="/learning" className={styles.link}>
-                  Xem tất cả →
-                </Link>
-              </div>
-              {learning.slice(0, 4).map((it) => (
-                <div key={it.id} className={styles.slot}>
-                  <button type="button" style={{ flex: 1, border: 0, background: 'transparent', textAlign: 'left', padding: 0, cursor: 'pointer', color: 'inherit' }} onClick={() => setOpenId(it.id)}>
-                    {it.title}
-                    {it.learnFor.length > 0 && <span style={{ color: 'var(--text-secondary)' }}> · để làm: {it.learnFor[0].title}</span>}
-                  </button>
-                  <button type="button" className={styles.link} style={{ border: 0, background: 'transparent', cursor: 'pointer' }} onClick={() => update.mutate({ id: it.id, payload: { status: 'DONE' } })}>
-                    Đã học xong
-                  </button>
-                </div>
-              ))}
-            </section>
-          )}
-
           {stats && stats.dueNow > 0 && (
             <section className={styles.card} aria-label="Ôn tập">
               <div className={styles.cardHead}>
@@ -136,32 +100,6 @@ export default function TodayScreen() {
               </Link>
             </section>
           )}
-
-          {applying && applying.items.length > 0 && (
-            <section className={styles.card} aria-label="Đang áp dụng">
-              <div className={styles.cardHead}>
-                <h2>
-                  <span className={`${styles.dot} ${styles.dotPurple}`} /> Đang áp dụng
-                </h2>
-                <Link href="/notes" className={styles.link}>
-                  Ghi chú →
-                </Link>
-              </div>
-              {applying.items
-                .filter((i) => i.applied.total > 0)
-                .map((i) => (
-                  <Link key={i.id} href={`/notes/${i.id}`} className={styles.apply}>
-                    <span className={styles.applyName}>{i.title}</span>
-                    <span className={styles.bar}>
-                      <i style={{ width: `${Math.round((i.applied.done / i.applied.total) * 100)}%` }} />
-                    </span>
-                    <span className={styles.frac}>
-                      {i.applied.done}/{i.applied.total}
-                    </span>
-                  </Link>
-                ))}
-            </section>
-          )}
         </div>
         )}
       </div>
@@ -169,8 +107,8 @@ export default function TodayScreen() {
       {summary && summary.counts.tasksTotal > 0 && (
         <div className={styles.strip}>
           Đã làm <strong>{summary.counts.done}</strong>/{summary.counts.tasksTotal} việc ({summary.counts.completionRate}%)
-          <Link href="/reflect" className={styles.link}>
-            Xem Đúc kết →
+          <Link href="/reports" className={styles.link}>
+            Xem báo cáo tuần →
           </Link>
         </div>
       )}

@@ -74,7 +74,7 @@ export default function PushCard() {
         <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>Máy chủ chưa cấu hình khoá VAPID nên chưa gửi được thông báo đẩy (xem docs/11).</p>
       ) : (
         <>
-          <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--text-secondary)' }}>Nhận nhắc hạn, nhắc đúc kết ngay cả khi không mở Tri Hành. Cần HTTPS (localhost vẫn được).</p>
+          <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--text-secondary)' }}>Nhận nhắc hạn và nhắc sự kiện ngay cả khi không mở ứng dụng. Cần HTTPS (localhost vẫn được).</p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {on ? (
               <>

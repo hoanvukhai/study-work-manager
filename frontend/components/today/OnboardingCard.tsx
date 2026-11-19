@@ -5,10 +5,9 @@ import { useRouter } from 'next/navigation';
 import { Button, useToast } from '@/components/ui';
 import { createSpaceFromTemplate } from '@/lib/spaces-api';
 import { useQueryClient } from '@tanstack/react-query';
-import { APP_NAME } from '@/lib/brand';
-import styles from './Loop.module.css';
+import styles from '@/components/shared/Shared.module.css';
 
-export const ONBOARDING_KEY = 'onboarding:v1';
+export const ONBOARDING_KEY = 'onboarding:v2';
 
 function read(): string | null {
   try {
@@ -34,7 +33,7 @@ export function resetOnboarding() {
   }
 }
 
-/** A6: lần đầu vào Tổng quan, giải thích vòng Tri–Hành trong 3 bước và cho tạo ngay Không gian mẫu. */
+/** Lần đầu vào Tổng quan: giới thiệu ngắn ba phần chính và cho tạo ngay Không gian mẫu. */
 export default function OnboardingCard() {
   const router = useRouter();
   const toast = useToast();
@@ -70,17 +69,17 @@ export default function OnboardingCard() {
   };
 
   return (
-    <section className={styles.onboarding} aria-label={`Làm quen với ${APP_NAME}`}>
-      <h3 className={styles.pendingTitle}>Làm quen với {APP_NAME} trong 30 giây</h3>
+    <section className={styles.onboarding} aria-label="Làm quen">
+      <h3 className={styles.pendingTitle}>Làm quen trong 30 giây</h3>
       <ol className={styles.onboardingSteps}>
         <li>
-          <strong>Ghi chú → Tạo việc.</strong> Bôi đen một dòng trong ghi chú rồi bấm «＋ Tạo việc» để biến kiến thức thành hành động.
+          <strong>Làm.</strong> Ghi việc và sự kiện, xem trên Bảng và Lịch, đặt hạn chót và mốc cho từng Không gian.
         </li>
         <li>
-          <strong>Xong việc → Đúc kết.</strong> Hệ thống hỏi «Bạn rút ra gì?» và ghi bài học vào chính ghi chú đã sinh ra việc đó.
+          <strong>Học.</strong> Viết ghi chú; dòng «Câu hỏi :: Trả lời» tự thành thẻ ôn, ôn bằng chế độ Ôn tập.
         </li>
         <li>
-          <strong>Ôn đúng lúc.</strong> Dòng «Câu hỏi :: Trả lời» thành thẻ ôn, và được nhắc trước khi bạn làm việc liên quan.
+          <strong>Mỗi Không gian tự chọn công cụ.</strong> Bật phần nào cần dùng; hai phần Học và Làm tách riêng, bạn tự nối bằng liên kết khi muốn.
         </li>
       </ol>
       <div className={styles.footerLeft} style={{ flexWrap: 'wrap' }}>

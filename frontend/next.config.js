@@ -22,8 +22,10 @@ const nextConfig = {
       { source: '/kanban', destination: '/tasks?view=board', permanent: false },
       { source: '/library', destination: '/notes', permanent: false },
       { source: '/graph', destination: '/notes?view=map', permanent: false },
-      { source: '/reports', destination: '/reflect', permanent: false },
-      { source: '/reflections', destination: '/reflect?view=journal', permanent: false },
+      // Trang Đúc kết, Nhật ký bài học và Cần học đã gỡ (tách học khỏi làm)
+      { source: '/reflect', destination: '/reports', permanent: false },
+      { source: '/reflections', destination: '/reports', permanent: false },
+      { source: '/learning', destination: '/tasks', permanent: false },
       { source: '/profile', destination: '/settings', permanent: false },
       { source: '/inbox', destination: '/tasks', permanent: false },
       { source: '/unassigned', destination: '/tasks', permanent: false },

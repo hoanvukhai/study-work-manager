@@ -172,7 +172,7 @@ export default function ShareSpaceDialog({ spaceId, spaceName, onClose, onLeft }
             <hr className={styles.divider} />
             <section className={styles.section} aria-label="Liên kết chỉ xem">
               <h4 className={styles.sectionTitle}>Liên kết chỉ xem (không cần tài khoản)</h4>
-              <p className={styles.hint}>Ai có liên kết đều xem được, không sửa được. Bài học đúc kết, thẻ ôn và thông tin tài khoản không bao giờ được chia sẻ.</p>
+              <p className={styles.hint}>Ai có liên kết đều xem được, không sửa được. Thẻ ôn và thông tin tài khoản không bao giờ được chia sẻ.</p>
               {url && (
                 <div className={styles.row}>
                   <input className={styles.input} readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Liên kết chia sẻ" />

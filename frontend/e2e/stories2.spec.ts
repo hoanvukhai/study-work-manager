@@ -37,8 +37,8 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
     await createSpace(page, 'Khách hàng A', /Freelance/);
   });
 
-  await step(page, S, 'Phong chỉ làm việc, không học: menu KHÔNG có Cần học, Ôn tập', async () => {
-    for (const t of ['Cần học', 'Ôn tập']) {
+  await step(page, S, 'Phong chỉ làm việc, không học: menu KHÔNG có Ôn tập, Cần học', async () => {
+    for (const t of ['Ôn tập', 'Cần học']) {
       await expect(nav(page).getByRole('link', { name: t, exact: true })).toHaveCount(0);
     }
     await expect(nav(page).getByRole('link', { name: 'Việc', exact: true })).toBeVisible();
@@ -143,9 +143,9 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await createSpace(page, 'Đồ án tốt nghiệp', /Đồ án \/ Dự án/);
   });
 
-  await step(page, S, 'Ở «Tất cả», menu là một danh sách phẳng, có đủ Mốc, Cần học, Ôn tập của cả hai Không gian', async () => {
+  await step(page, S, 'Ở «Tất cả», menu có đủ Việc, Mốc, Ôn tập của cả hai Không gian', async () => {
     await viewAll(page);
-    for (const t of ['Việc', 'Mốc', 'Cần học', 'Ôn tập']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
+    for (const t of ['Việc', 'Mốc', 'Ôn tập']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
   });
 
   await step(page, S, 'Trang «Không gian» liệt kê cả hai thẻ, mỗi thẻ ghi các công cụ đang bật', async () => {
@@ -186,9 +186,9 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await page.getByRole('button', { name: 'Xong', exact: true }).click();
   });
 
-  await step(page, S, 'Bình mở «Cần học» và «Ôn tập»: trang tải được dù còn trống', async () => {
-    await nav(page).getByRole('link', { name: 'Cần học', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Cần học' })).toBeVisible();
+  await step(page, S, 'Bình mở «Tập trung» và «Ôn tập»: trang tải được dù còn trống', async () => {
+    await nav(page).getByRole('link', { name: 'Tập trung', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Tập trung' }).first()).toBeVisible();
     await nav(page).getByRole('link', { name: 'Ôn tập', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Ôn tập' })).toBeVisible();
   });
@@ -202,11 +202,11 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     expect(after).toBe(theme);
   });
 
-  await step(page, S, 'Bình xem «Đúc kết»: báo cáo tuần và bản đồ ghi chú hiện được, không lỗi', async () => {
-    await page.goto('/reflect');
-    await expect(page.getByRole('region', { name: 'Vòng Tri–Hành tuần này' })).toBeVisible();
+  await step(page, S, 'Bình xem «Báo cáo tuần» và bản đồ ghi chú: hiện được, không lỗi', async () => {
+    await page.goto('/reports');
+    await expect(page.getByRole('heading', { name: 'Báo cáo tuần' }).first()).toBeVisible();
     await page.goto('/notes?view=map');
-    await expect(page.getByText(/Chỉ vòng Tri–Hành/)).toBeVisible();
+    await expect(page.getByText(/Ẩn mục chưa có liên kết/)).toBeVisible();
   });
 });
 
@@ -392,11 +392,11 @@ test('Câu chuyện 7 · Người mới mắc lỗi và dùng điện thoại: �
   const email = `moi-${Date.now()}@test.local`;
   await step(page, S, 'Đăng ký đúng: vào được, chưa có dữ liệu nên Hôm nay hướng dẫn «Làm quen»', async () => {
     await register(page, 'Người Mới', email);
-    await expect(page.getByText(/Làm quen với Tri Hành/)).toBeVisible();
+    await expect(page.getByText(/Làm quen trong 30 giây/)).toBeVisible();
   });
 
   await step(page, S, 'Người mới đi qua MỌI trang khi chưa có gì: không trang nào lỗi hay trắng trơn', async () => {
-    for (const path of ['/', '/tasks', '/calendar', '/notes', '/notes?view=map', '/spaces', '/reflect', '/reflect?view=journal', '/settings', '/trash', '/archive', '/notifications', '/learning', '/milestones', '/review', '/tools']) {
+    for (const path of ['/', '/tasks', '/calendar', '/notes', '/notes?view=map', '/spaces', '/reports', '/focus', '/settings', '/trash', '/archive', '/notifications', '/milestones', '/review', '/tools']) {
       await page.goto(path);
       await expect(page.locator('main'), `trang ${path}`).toBeVisible();
       await expect(page.getByText(/Application error|Unhandled Runtime Error|Internal Server Error/)).toHaveCount(0);

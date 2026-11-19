@@ -91,7 +91,7 @@ export default function SpacesPage() {
       ) : (
         <div className={styles.grid}>
           {list.map((s) => {
-            const tools = TOOLS.filter((t) => t.group === 'tool' && toolOn(s.settings, t.key));
+            const tools = TOOLS.filter((t) => t.group !== 'option' && toolOn(s.settings, t.key));
             const color = s.color || '#1a73e8';
             const pinned = pins.ids.includes(s.id);
             return (

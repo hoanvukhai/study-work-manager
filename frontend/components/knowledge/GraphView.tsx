@@ -165,12 +165,6 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
       onPointerUp={onUp}
     >
       <defs>
-        <marker id="arrow-apply" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--loop-apply)" />
-        </marker>
-        <marker id="arrow-learn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--loop-learn)" />
-        </marker>
         <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--text-secondary)" />
         </marker>
@@ -183,28 +177,6 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
           if (!a || !b) return null;
           const dim = hasHighlight && !(highlightIds!.has(e.from) && highlightIds!.has(e.to));
           const dependency = e.relationType === 'DEPENDS_ON';
-          // Vòng Tri–Hành: vẽ mũi tên từ nguồn sang kết quả (từ `to` sang `from`) để thấy dòng chảy Ghi chú → Việc → Ghi chú
-          if (e.relationType === 'SPAWNED_FROM' || e.relationType === 'LEARNED_FROM') {
-            const apply = e.relationType === 'SPAWNED_FROM';
-            const tip = endAt(b.x, b.y, a.x, a.y, e.from);
-            // Cặp vừa có cạnh Áp dụng vừa có cạnh Đúc kết: vẽ cong về hai phía để không chồng lên nhau
-            const dx = tip.x - b.x;
-            const dy = tip.y - b.y;
-            const len = Math.hypot(dx, dy) || 1;
-            const cx = (b.x + tip.x) / 2 + (-dy / len) * 16;
-            const cy = (b.y + tip.y) / 2 + (dx / len) * 16;
-            return (
-              <path
-                key={e.id}
-                d={`M ${b.x} ${b.y} Q ${cx} ${cy} ${tip.x} ${tip.y}`}
-                fill="none"
-                stroke={apply ? 'var(--loop-apply)' : 'var(--loop-learn)'}
-                strokeWidth={2}
-                markerEnd={apply ? 'url(#arrow-apply)' : 'url(#arrow-learn)'}
-                opacity={dim ? 0.1 : 0.9}
-              />
-            );
-          }
           const hasArrow = dependency || e.relationType === 'PARENT_OF';
           const end = hasArrow ? endAt(a.x, a.y, b.x, b.y, e.to) : b;
           return (
@@ -259,9 +231,7 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
       </g>
     </svg>
     <div className={styles.legend} aria-label="Chú giải">
-      <span><i style={{ background: 'var(--loop-apply)' }} /> Áp dụng (ghi chú → việc)</span>
-      <span><i style={{ background: 'var(--loop-learn)' }} /> Đúc kết (việc → ghi chú)</span>
-      <span><i style={{ background: 'var(--text-secondary)', opacity: 0.6 }} /> Liên kết khác</span>
+      <span><i style={{ background: 'var(--text-secondary)', opacity: 0.6 }} /> Liên kết giữa các mục</span>
     </div>
     </div>
   );

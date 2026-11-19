@@ -1,5 +1,6 @@
 import { apiRequest } from './api';
 
+/** Ba loại cuối là liên kết cũ của phiên bản trước: vẫn hiển thị nếu dữ liệu còn, nhưng không tạo mới được. */
 export type RelationType = 'RELATES_TO' | 'DEPENDS_ON' | 'REFERENCES' | 'PARENT_OF' | 'SPAWNED_FROM' | 'LEARNED_FROM' | 'LEARN_FOR';
 
 export const RELATION_LABELS: Record<RelationType, string> = {
@@ -7,9 +8,9 @@ export const RELATION_LABELS: Record<RelationType, string> = {
   DEPENDS_ON: 'Phụ thuộc vào',
   REFERENCES: 'Tham chiếu tài liệu',
   PARENT_OF: 'Mục cha của',
-  SPAWNED_FROM: 'Sinh từ',
-  LEARNED_FROM: 'Rút ra từ',
-  LEARN_FOR: 'Học để làm',
+  SPAWNED_FROM: 'Sinh từ (cũ)',
+  LEARNED_FROM: 'Rút ra từ (cũ)',
+  LEARN_FOR: 'Học để làm (cũ)',
 };
 
 export interface RelatedObjectSummary {

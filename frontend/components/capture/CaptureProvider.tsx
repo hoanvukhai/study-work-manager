@@ -15,7 +15,7 @@ import DateTimeInput from '@/components/ui/DateTimeInput';
 export interface CaptureOptions {
   type?: ObjectType;
   spaceId?: string;
-  /** Thêm như một Mốc hoặc mục Cần học (chỉ có tác dụng với việc). */
+  /** Thêm như một Mốc (chỉ có tác dụng với việc). */
   kind?: ObjectKind;
   /** Điền sẵn ô gõ (ví dụ "Nộp chương 2 thứ 6 17h"). */
   text?: string;
@@ -130,7 +130,7 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
   }, [text, type]);
 
   const kind = initial.kind &&
-    (initial.kind === 'LEARNING' || initial.kind === 'MILESTONE') && type === 'TASK'
+    initial.kind === 'MILESTONE' && type === 'TASK'
       ? initial.kind
       : undefined;
   const title = type === 'TASK' && parsed?.title ? parsed.title : text.trim();
@@ -276,7 +276,7 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
           )}
         </div>
         {kind && (
-          <p className={styles.hint}>Sẽ được thêm như {kind === 'MILESTONE' ? 'một Mốc' : 'một mục Cần học'}.</p>
+          <p className={styles.hint}>Sẽ được thêm như một Mốc.</p>
         )}
         {type === 'TASK' && (
           <p className={styles.hint}>

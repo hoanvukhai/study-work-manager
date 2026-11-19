@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Eye, Paperclip, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui';
 import { deleteAttachment, fetchAttachmentBlob, listAttachments, uploadAttachment } from '@/lib/extras-api';
-import styles from '@/components/loop/Loop.module.css';
+import styles from '@/components/shared/Shared.module.css';
 
 const size = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
