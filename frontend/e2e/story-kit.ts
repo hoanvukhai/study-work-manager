@@ -44,29 +44,38 @@ export async function openTask(page: Page, title: string) {
 
 export const nav = (page: Page) => page.locator('aside').first();
 
-/** Ô chọn Không gian ở đầu Sidebar: chữ trong ô là Không gian đang xem (hoặc «Tất cả»). */
+/** Ô ▾ chọn Không gian ở đầu menu trong; chữ trong ô là tên Không gian đang đứng. Chỉ có khi đang ở trong một Không gian. */
 export const scopePicker = (page: Page) => nav(page).getByRole('button', { name: 'Chọn Không gian', exact: true });
 
-/** Bỏ chọn Không gian, về xem Tất cả. */
+/** Ra ngoài: bấm «Trang chủ» ở đầu menu trong (hoặc đã ở ngoài thì thôi). */
 export async function viewAll(page: Page) {
-  await scopePicker(page).click();
-  await page.getByRole('option', { name: 'Tất cả' }).click();
+  const back = nav(page).getByRole('link', { name: 'Trang chủ', exact: true });
+  await back.click();
+  await expect(scopePicker(page)).toHaveCount(0);
 }
 
+/** Tạo Không gian: ngoài thì bấm ＋ ở trang Không gian, trong thì dùng ô ▾; xong luôn đang đứng trong Không gian mới. */
 export async function createSpace(page: Page, name: string, template?: string | RegExp) {
-  await nav(page).getByRole('button', { name: 'Chọn Không gian', exact: true }).click();
-  await page.getByRole('button', { name: 'Tạo Không gian', exact: true }).click();
+  if (await scopePicker(page).count()) {
+    await scopePicker(page).click();
+    await page.getByRole('button', { name: 'Tạo Không gian', exact: true }).click();
+  } else {
+    await page.goto('/spaces');
+    await page.getByRole('button', { name: /＋ Tạo Không gian/ }).first().click();
+  }
   if (template) await page.locator('form', { hasText: 'Bắt đầu từ' }).getByRole('button', { name: template }).click();
   await page.getByPlaceholder('VD: Đồ án tốt nghiệp, Việc Freelance...').fill(name);
   await page.getByRole('button', { name: 'Tạo Không gian', exact: true }).last().click();
   await expect(scopePicker(page)).toContainText(name);
 }
 
-export async function quickAdd(page: Page, type: 'Việc' | 'Ghi chú' | 'Sự kiện', text: string) {
+/** Thêm nhanh bằng phím C; space (tuỳ chọn) là tên Không gian muốn chọn trong hộp thêm. */
+export async function quickAdd(page: Page, type: 'Việc' | 'Ghi chú' | 'Sự kiện', text: string, space?: string) {
   await page.keyboard.press('c');
   const dlg = page.getByRole('dialog');
   await dlg.getByRole('tab', { name: new RegExp(type) }).click();
   await dlg.getByLabel('Nội dung cần thêm').fill(text);
+  if (space) await dlg.getByLabel('Không gian', { exact: true }).selectOption({ label: new RegExp(space) as unknown as string });
   await dlg.getByRole('button', { name: /^Thêm/ }).click();
   await expect(dlg).toBeHidden();
 }

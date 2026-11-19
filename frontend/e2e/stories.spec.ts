@@ -22,20 +22,25 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
 
   await step(page, S, 'Lan đăng ký tài khoản bằng email của mình', async () => {
     await register(page, 'Lan Nguyễn', email);
-    await expect(scopePicker(page)).toContainText('Tất cả');
+    // mới đăng ký thì đang ở tầng ngoài: chưa vào Không gian nào nên chưa có ô ▾
+    await expect(scopePicker(page)).toHaveCount(0);
   });
 
-  await step(page, S, 'Lan chưa có gì nên menu chỉ có phần cơ bản: Việc, Lịch, Ghi chú, Tập trung, Báo cáo tuần; chưa có Mốc, Ôn tập', async () => {
-    for (const t of ['Việc', 'Lịch', 'Ghi chú', 'Báo cáo tuần']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
-    for (const t of ['Mốc', 'Ôn tập', 'Cần học', 'Đúc kết']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toHaveCount(0);
+  await step(page, S, 'Menu ngoài chỉ có Trang chủ, Không gian, Lịch, Báo cáo tuần', async () => {
+    for (const t of ['Trang chủ', 'Không gian', 'Lịch', 'Báo cáo tuần']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
+    for (const t of ['Việc', 'Ghi chú', 'Mốc', 'Ôn tập']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toHaveCount(0);
   });
 
   await step(page, S, 'Lan tạo Không gian «Học Docker» (để trống, không dùng mẫu)', async () => {
     await createSpace(page, 'Học Docker');
+    // vào trong: có Tổng quan, Việc, Ghi chú, Lịch; chưa có Mốc, Ôn tập
+    for (const t of ['Tổng quan', 'Việc', 'Ghi chú', 'Lịch']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
+    for (const t of ['Mốc', 'Ôn tập']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toHaveCount(0);
   });
 
-  await step(page, S, 'Lan vào «Chức năng» và bật Mốc, Ôn tập: menu có thêm hai mục', async () => {
-    await page.getByRole('link', { name: 'Chức năng', exact: true }).click();
+  await step(page, S, 'Lan vào ⚙ Cài đặt Không gian → Tính năng và bật Mốc, Ôn tập: menu có thêm hai mục', async () => {
+    await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
+    await page.getByRole('tab', { name: 'Tính năng' }).click();
     for (const t of ['Mốc', 'Ôn tập']) {
       await page.getByRole('switch', { name: t, exact: true }).click();
       await expect(page.getByRole('switch', { name: t, exact: true })).toBeChecked();
@@ -76,9 +81,9 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
     await expect(page.getByText('Container khác image ở đâu?')).toHaveCount(0);
   });
 
-  await step(page, S, 'Lan chọn lại «Tất cả» ở ô chọn Không gian và thấy lại toàn bộ', async () => {
+  await step(page, S, 'Lan bấm «Trang chủ» để ra ngoài; thẻ Ôn tập theo Không gian hiện «Học Docker»', async () => {
     await viewAll(page);
-    await expect(scopePicker(page)).toContainText('Tất cả');
+    await expect(page.getByRole('region', { name: 'Ôn tập theo Không gian' })).toContainText('Học Docker');
   });
 
   // Kiểm chéo bằng API: những gì Lan làm qua giao diện thật sự nằm trong dữ liệu
@@ -122,10 +127,10 @@ test('Câu chuyện 2 · Minh và Hà làm đồ án nhóm: mốc, chia sẻ, c�
     await expect(page.getByText('0/1 việc')).toBeVisible();
   });
 
-  await step(page, S, 'Học và làm tách riêng: Minh ghi chú «Quan hệ trong Prisma» ở phần Học, việc «Viết module Space» không bị khoá', async () => {
+  await step(page, S, 'Việc «Viết module Space» không bị khoá bởi việc khác, và menu trong có Ghi chú', async () => {
     await nav(page).getByRole('link', { name: 'Việc', exact: true }).click();
     await expect(page.locator('ul li', { hasText: 'Viết module Space' }).getByText('đang chờ việc khác')).toHaveCount(0);
-    await expect(nav(page).getByLabel('Học').getByRole('link', { name: 'Ghi chú', exact: true })).toBeVisible();
+    await expect(nav(page).getByRole('link', { name: 'Ghi chú', exact: true })).toBeVisible();
   });
 
   await step(page, S, 'Minh đổi tên việc ngay trong khung chi tiết (tự lưu, không có nút Lưu)', async () => {
@@ -141,8 +146,8 @@ test('Câu chuyện 2 · Minh và Hà làm đồ án nhóm: mốc, chia sẻ, c�
     const p = await c.newPage();
     await register(p, 'Hà Lê', haEmail);
     await c.close();
-    await page.getByRole('button', { name: 'Tuỳ chọn Không gian' }).click();
-    await page.getByText('Chia sẻ & thành viên').click();
+    await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
+    await page.getByRole('tab', { name: 'Thành viên & chia sẻ' }).click();
     await page.getByPlaceholder('Email người bạn muốn mời').fill(haEmail);
     await page.getByRole('button', { name: 'Mời', exact: true }).click();
     await expect(page.getByText(haEmail).first()).toBeVisible();
@@ -170,8 +175,10 @@ test('Câu chuyện 2 · Minh và Hà làm đồ án nhóm: mốc, chia sẻ, c�
     await expect(ha.getByText('Thiết kế giao diện đăng nhập').first()).toBeVisible();
   });
 
-  await step(ha, S, 'Hà không phải chủ nên KHÔNG thấy mục «Chức năng»', async () => {
-    await expect(ha.getByRole('link', { name: 'Chức năng', exact: true })).toHaveCount(0);
+  await step(ha, S, 'Hà không phải chủ nên KHÔNG thấy «+ Thêm tính năng», và cài đặt chỉ có Thành viên', async () => {
+    await expect(ha.getByRole('link', { name: '+ Thêm tính năng' })).toHaveCount(0);
+    await ha.locator('aside').first().getByRole('link', { name: 'Cài đặt Không gian' }).click();
+    await expect(ha.getByRole('tab', { name: 'Tính năng' })).toHaveCount(0);
   });
 
   await step(page, S, 'Minh tải lại và thấy việc Hà vừa thêm (cùng một Không gian)', async () => {

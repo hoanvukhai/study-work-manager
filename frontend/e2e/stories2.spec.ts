@@ -84,12 +84,15 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  await step(page, S, 'Phong tắt chức năng «Lịch» của Không gian: mục Lịch biến khỏi menu; bật lại thì quay lại', async () => {
-    await page.getByRole('link', { name: 'Chức năng', exact: true }).click();
-    await page.getByRole('switch', { name: 'Lịch', exact: true }).click();
-    await expect(nav(page).getByRole('link', { name: 'Lịch', exact: true })).toHaveCount(0);
-    await page.getByRole('switch', { name: 'Lịch', exact: true }).click();
-    await expect(nav(page).getByRole('link', { name: 'Lịch', exact: true })).toBeVisible();
+  await step(page, S, 'Phong tắt tính năng «Mốc» của Không gian (Cài đặt Không gian → Tính năng): mục Mốc biến khỏi menu; bật lại thì quay lại; Việc, Ghi chú, Lịch luôn có', async () => {
+    await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
+    await page.getByRole('tab', { name: 'Tính năng' }).click();
+    const sw = page.getByRole('switch', { name: 'Mốc', exact: true });
+    if (!(await sw.isChecked())) await sw.click();
+    await expect(nav(page).getByRole('link', { name: 'Mốc', exact: true })).toBeVisible();
+    await sw.click();
+    await expect(nav(page).getByRole('link', { name: 'Mốc', exact: true })).toHaveCount(0);
+    for (const t of ['Việc', 'Ghi chú', 'Lịch']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
   });
 
   await step(page, S, 'Phong thêm một việc nhầm rồi bỏ vào thùng rác', async () => {
@@ -109,15 +112,14 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
     await expect(page.getByText('Việc thêm nhầm').first()).toBeVisible();
   });
 
-  await step(page, S, 'Dự án xong: Phong lưu trữ Không gian (⋯ → Lưu trữ); ô chọn không còn liệt kê nó', async () => {
-    await nav(page).getByRole('button', { name: 'Chọn Không gian', exact: true }).click();
-    await page.getByRole('option', { name: /Khách hàng A/ }).click();
-    await page.getByRole('button', { name: 'Tuỳ chọn Không gian' }).click();
-    await page.getByText('Lưu trữ Không gian').click();
-    await expect(page).toHaveURL(/localhost:3000\/?$/);
-    await nav(page).getByRole('button', { name: 'Chọn Không gian', exact: true }).click();
-    await expect(page.getByRole('option', { name: /Khách hàng A/ })).toHaveCount(0);
-    await page.keyboard.press('Escape');
+  await step(page, S, 'Dự án xong: Phong lưu trữ Không gian (⚙ → Lưu trữ & xoá); danh sách Không gian không còn liệt kê nó', async () => {
+    await page.goto('/spaces', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Mở Không gian Khách hàng A' }).click();
+    await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
+    await page.getByRole('tab', { name: 'Lưu trữ & xoá' }).click();
+    await page.getByRole('button', { name: 'Lưu trữ Không gian' }).click();
+    await expect(page).toHaveURL(/\/spaces/);
+    await expect(page.getByRole('heading', { name: 'Khách hàng A' })).toHaveCount(0);
   });
 
   await step(page, S, 'Phong đăng xuất rồi đăng nhập lại: mọi thứ vẫn còn', async () => {
@@ -140,9 +142,10 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await createSpace(page, 'Đồ án tốt nghiệp', /Đồ án \/ Dự án/);
   });
 
-  await step(page, S, 'Ở «Tất cả», menu có đủ Việc, Mốc, Ôn tập của cả hai Không gian', async () => {
+  await step(page, S, 'Bình bấm «Trang chủ» để ra ngoài: menu ngoài gọn, thẻ Ôn tập chỉ nêu Không gian có bật Ôn tập', async () => {
     await viewAll(page);
-    for (const t of ['Việc', 'Mốc', 'Ôn tập']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
+    for (const t of ['Trang chủ', 'Không gian', 'Lịch', 'Báo cáo tuần']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
+    for (const t of ['Việc', 'Mốc', 'Ôn tập']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toHaveCount(0);
   });
 
   await step(page, S, 'Trang «Không gian» liệt kê cả hai thẻ, mỗi thẻ ghi các công cụ đang bật', async () => {
@@ -151,10 +154,14 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await expect(page.getByRole('article').filter({ hasText: 'Đồ án tốt nghiệp' })).toContainText('Mốc');
   });
 
-  await step(page, S, 'Bình ở trang Việc, đổi qua lại giữa hai Không gian: trang giữ nguyên, danh sách đổi theo', async () => {
-    await nav(page).getByRole('link', { name: 'Việc', exact: true }).click();
+  await step(page, S, 'Bình xem việc của mọi Không gian ở /tasks, rồi vào Học Docker và đổi qua lại bằng ▾: trang giữ nguyên, danh sách đổi theo', async () => {
+    await page.goto('/tasks', { waitUntil: 'networkidle' });
     await expect(page.getByText('Bước 1: Tìm hiểu tổng quan').first()).toBeVisible();
     await expect(page.getByText('Khảo sát và xác định yêu cầu').first()).toBeVisible();
+    await page.goto('/spaces', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Mở Không gian Học Docker' }).click();
+    await nav(page).getByRole('link', { name: 'Việc', exact: true }).click();
+    await expect(page.getByText('Khảo sát và xác định yêu cầu')).toHaveCount(0);
     await scopePicker(page).click();
     await page.getByRole('option', { name: /Học Docker/ }).click();
     await expect(page.getByText('Bước 1: Tìm hiểu tổng quan').first()).toBeVisible();
@@ -185,7 +192,7 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
   });
 
   await step(page, S, 'Bình mở «Tập trung» và «Ôn tập»: trang tải được dù còn trống', async () => {
-    await page.getByRole('toolbar', { name: 'Công cụ cá nhân' }).getByRole('link', { name: 'Tập trung', exact: true }).click();
+    await nav(page).getByRole('link', { name: 'Tập trung', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Tập trung' }).first()).toBeVisible();
     await nav(page).getByRole('link', { name: 'Ôn tập', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Ôn tập' })).toBeVisible();
@@ -203,7 +210,9 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
   await step(page, S, 'Bình xem «Báo cáo tuần» và bản đồ ghi chú: hiện được, không lỗi', async () => {
     await page.goto('/reports');
     await expect(page.getByRole('heading', { name: 'Báo cáo tuần' }).first()).toBeVisible();
-    await page.goto('/notes?view=map');
+    await page.goto('/spaces', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Mở Không gian Học Docker' }).click();
+    await page.goto(page.url().replace(/\/\?/, '/notes?') + '&view=map');
     await expect(page.getByText(/Ẩn mục chưa có liên kết/)).toBeVisible();
   });
 });
@@ -222,11 +231,13 @@ test('Câu chuyện 5 · Khách, được mời với quyền «Chỉ xem»: th�
   const inv = await o.post(`/spaces/${sp.id}/invites`, { email: guest.email, role: 'VIEWER' });
   await client(request, guest).post('/invites/accept', { token: String(inv.url).split('/invites/')[1] });
 
-  await step(page, S, 'Khách đăng nhập và thấy Không gian «Lớp nhóm» trong ô chọn, có nhãn «Chung»', async () => {
+  await step(page, S, 'Khách đăng nhập, vào trang Không gian và thấy «Lớp nhóm» có nhãn «Chung»; bấm vào để vào trong', async () => {
     await login(page, guest.email);
-    await scopePicker(page).click();
-    await expect(page.getByRole('option', { name: /Lớp nhóm/ })).toContainText('Chung');
-    await page.getByRole('option', { name: /Lớp nhóm/ }).click();
+    await expect(nav(page)).toBeVisible();
+    await page.goto('/spaces', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('article').filter({ hasText: 'Lớp nhóm' })).toContainText('Chung');
+    await page.getByRole('button', { name: 'Mở Không gian Lớp nhóm' }).click();
+    await expect(scopePicker(page)).toContainText('Lớp nhóm');
   });
 
   await step(page, S, 'Khách thấy việc, Mốc và ghi chú của chủ', async () => {
@@ -238,10 +249,10 @@ test('Câu chuyện 5 · Khách, được mời với quyền «Chỉ xem»: th�
     await expect(page.getByText('Ghi chú mạng máy tính').first()).toBeVisible();
   });
 
-  await step(page, S, 'Khách KHÔNG có nút ＋ Thêm việc, và không có mục «Chức năng»', async () => {
+  await step(page, S, 'Khách KHÔNG có nút ＋ Thêm việc, và không có «+ Thêm tính năng»', async () => {
     await nav(page).getByRole('link', { name: 'Việc', exact: true }).click();
     await expect(page.getByRole('button', { name: '＋ Thêm việc' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Chức năng', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: '+ Thêm tính năng' })).toHaveCount(0);
   });
 
   await step(page, S, 'Khách mở ghi chú của chủ: chỉ xem, ô soạn bị khoá', async () => {
@@ -250,15 +261,15 @@ test('Câu chuyện 5 · Khách, được mời với quyền «Chỉ xem»: th�
     await expect(page.getByText('Chỉ xem').first()).toBeVisible();
   });
 
-  await step(page, S, 'Khách mở một việc: thấy biểu ngữ chỉ xem; menu ⋯ của Không gian chỉ có «Thành viên»', async () => {
+  await step(page, S, 'Khách mở một việc: thấy biểu ngữ chỉ xem; ⚙ Cài đặt Không gian của Khách chỉ có Thành viên', async () => {
     await page.goto(`/tasks?space=${sp.id}`);
     await openTask(page, 'Bài tập mạng');
     await expect(page.getByText(/chỉ có quyền xem|Chỉ xem/i).first()).toBeVisible();
     await page.getByRole('button', { name: 'Xong', exact: true }).click().catch(() => undefined);
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Tuỳ chọn Không gian' }).click();
-    await expect(page.getByText('Xoá Không gian')).toHaveCount(0);
-    await expect(page.getByText('Thành viên', { exact: true })).toBeVisible();
+    await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
+    await expect(page.getByRole('tab', { name: 'Lưu trữ & xoá' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Thành viên' })).toBeVisible();
   });
 
   await step(page, S, 'Chủ đổi quyền Khách thành «Biên tập viên» → Khách tải lại thì có nút ＋ Thêm việc', async () => {
@@ -272,9 +283,8 @@ test('Câu chuyện 5 · Khách, được mời với quyền «Chỉ xem»: th�
   await step(page, S, 'Chủ «Mời ra» Khách → Khách tải lại thì Không gian biến mất, trang báo không tìm thấy', async () => {
     const r = await request.delete(`${API}/spaces/${sp.id}/members/${guest.user.id}`, { headers: { Authorization: `Bearer ${owner.token}` } });
     expect(r.ok()).toBeTruthy();
-    await page.goto(`/tasks?space=${sp.id}`);
-    await scopePicker(page).click();
-    await expect(page.getByRole('option', { name: /Lớp nhóm/ })).toHaveCount(0);
+    await page.goto('/spaces', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('article').filter({ hasText: 'Lớp nhóm' })).toHaveCount(0);
   });
 });
 
@@ -410,12 +420,14 @@ test('Câu chuyện 7 · Người mới mắc lỗi và dùng điện thoại: �
     await expect(page.locator('ul li', { hasText: 'Bước 2: Làm một bài tập nhỏ' }).getByText('đang chờ việc khác')).toBeVisible();
   });
 
-  await step(page, S, 'Chuyển sang màn hình điện thoại 390×844: ô chọn Không gian ở thanh trên, thanh tab dưới có Hôm nay, Việc, ＋, Ghi chú', async () => {
+  await step(page, S, 'Chuyển sang màn hình điện thoại 390×844: ngoài có Trang chủ, Không gian, Lịch; vào Không gian thì thanh tab dưới có Việc, Ghi chú', async () => {
+    const inside = page.url();
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
-    await expect(nav(page).getByRole('button', { name: 'Chọn Không gian', exact: true })).toBeVisible();
     const bottom = page.getByRole('navigation', { name: 'Thanh điều hướng di động' });
+    await page.goto('/');
     await expect(bottom).toBeVisible();
+    for (const t of ['Trang chủ', 'Không gian', 'Lịch']) await expect(bottom.getByRole('link', { name: t })).toBeVisible();
+    await page.goto(inside);
     for (const t of ['Việc', 'Ghi chú']) await expect(bottom.getByRole('link', { name: t })).toBeVisible();
   });
 
