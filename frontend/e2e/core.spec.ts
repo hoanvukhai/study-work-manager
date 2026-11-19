@@ -33,7 +33,8 @@ test('P2 Trang chủ: thẻ Ôn tập theo Không gian đang bật Ôn tập; kh
 test('P3 ghi chú: ＋ Thêm thẻ ghi dòng «Hỏi :: Đáp» vào ghi chú và tạo thẻ ôn', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
-  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker cơ bản', description: 'Image là khuôn.' });
+  const sp = await api.post('/spaces', { name: 'Học Docker', settings: { enableReview: true } }); // thẻ ôn là tính năng của Không gian
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker cơ bản', description: 'Image là khuôn.', spaceId: sp.id });
   await signIn(page, u);
   await page.goto(`/notes/${note.id}`);
   await page.getByRole('button', { name: '＋ Thêm thẻ' }).click();
@@ -523,7 +524,7 @@ test('P30 hộp Thêm bắt buộc có Không gian: không còn «Chưa xếp»,
   await page.goto('/', { waitUntil: 'networkidle' });
   await page.keyboard.press('c');
   const dlg = page.getByRole('dialog');
-  const select = dlg.getByLabel('Không gian', { exact: true });
+  const select = dlg.locator('label', { has: page.getByText('Không gian', { exact: true }) }).locator('select');
   await expect(select.locator('option', { hasText: 'Chưa xếp' })).toHaveCount(0);
   await expect(select).not.toHaveValue('');
   await expect(select.locator('option:checked')).toContainText('Không gian của tôi');

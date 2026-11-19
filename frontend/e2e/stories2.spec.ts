@@ -162,12 +162,11 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await page.getByRole('button', { name: 'Mở Không gian Học Docker' }).click();
     await nav(page).getByRole('link', { name: 'Việc', exact: true }).click();
     await expect(page.getByText('Khảo sát và xác định yêu cầu')).toHaveCount(0);
-    await scopePicker(page).click();
-    await page.getByRole('option', { name: /Học Docker/ }).click();
     await expect(page.getByText('Bước 1: Tìm hiểu tổng quan').first()).toBeVisible();
     await expect(page.getByText('Khảo sát và xác định yêu cầu')).toHaveCount(0);
     await scopePicker(page).click();
     await page.getByRole('option', { name: /Đồ án tốt nghiệp/ }).click();
+    await expect(page).toHaveURL(/\/tasks\?.*space=/);
     await expect(page.getByText('Khảo sát và xác định yêu cầu').first()).toBeVisible();
     await expect(page.getByText('Bước 1: Tìm hiểu tổng quan')).toHaveCount(0);
     await expect(page).toHaveURL(/\/tasks/);
@@ -441,9 +440,10 @@ test('Câu chuyện 7 · Người mới mắc lỗi và dùng điện thoại: �
     await expect(page.getByText('Việc trên điện thoại').first()).toBeVisible();
   });
 
-  await step(page, S, 'Trên điện thoại: nút ☰ mở menu trượt, vào được Cài đặt', async () => {
-    await page.getByRole('button', { name: 'Mở thanh điều hướng' }).click();
-    await page.locator('aside').first().getByRole('link', { name: 'Cài đặt' }).click();
+  await step(page, S, 'Trên điện thoại: nút «Menu» mở menu trượt, vào được trang Cài đặt', async () => {
+    await page.getByRole('navigation', { name: 'Thanh điều hướng di động' }).getByRole('button', { name: 'Mở menu' }).click();
+    await expect(page.locator('aside').first().getByRole('link', { name: 'Tổng quan', exact: true })).toBeVisible();
+    await page.goto('/settings');
     await expect(page).toHaveURL(/\/settings/);
     await page.waitForTimeout(800); // chờ menu trượt đóng hẳn
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);

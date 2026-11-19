@@ -256,7 +256,8 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
       const s = await api.space(u.token, 'S');
       await api.create(u.token, { type: 'NOTE', title: 'Ghi chú công khai', spaceId: s.id });
       const exp = (await api.get(u.token, '/account/export').expect(200)).body;
-      expect(exp.counts).toMatchObject({ spaces: 1, objects: 1 });
+      // 2 Không gian: «Không gian của tôi» tạo sẵn khi đăng ký và «S»
+      expect(exp.counts).toMatchObject({ spaces: 2, objects: 1 });
       expect(exp.counts.courses).toBeUndefined();
       expect(exp.courses).toBeUndefined();
       expect(exp.gradeItems).toBeUndefined();

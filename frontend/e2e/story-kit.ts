@@ -75,7 +75,11 @@ export async function quickAdd(page: Page, type: 'Việc' | 'Ghi chú' | 'Sự k
   const dlg = page.getByRole('dialog');
   await dlg.getByRole('tab', { name: new RegExp(type) }).click();
   await dlg.getByLabel('Nội dung cần thêm').fill(text);
-  if (space) await dlg.getByLabel('Không gian', { exact: true }).selectOption({ label: new RegExp(space) as unknown as string });
+  if (space) {
+    const sel = dlg.locator('label', { has: page.getByText('Không gian', { exact: true }) }).locator('select');
+    const value = await sel.locator('option', { hasText: space }).first().getAttribute('value');
+    await sel.selectOption(value ?? '');
+  }
   await dlg.getByRole('button', { name: /^Thêm/ }).click();
   await expect(dlg).toBeHidden();
 }

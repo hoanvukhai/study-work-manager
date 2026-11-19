@@ -81,9 +81,9 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
     await expect(page.getByText('Container khác image ở đâu?')).toHaveCount(0);
   });
 
-  await step(page, S, 'Lan bấm «Trang chủ» để ra ngoài; thẻ Ôn tập theo Không gian hiện «Học Docker»', async () => {
+  await step(page, S, 'Lan bấm «Trang chủ» để ra ngoài; vì đã ôn hết thẻ nên thẻ «Ôn tập theo Không gian» không còn hiện', async () => {
     await viewAll(page);
-    await expect(page.getByRole('region', { name: 'Ôn tập theo Không gian' })).toContainText('Học Docker');
+    await expect(page.getByRole('region', { name: 'Ôn tập theo Không gian' })).toHaveCount(0);
   });
 
   // Kiểm chéo bằng API: những gì Lan làm qua giao diện thật sự nằm trong dữ liệu
