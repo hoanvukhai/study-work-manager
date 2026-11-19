@@ -5,11 +5,11 @@
 
 | # | Mục kiểm | Kết quả | Nhận xét / mã |
 |---|---|:-:|---|
-| 1 | Menu trái: nhóm Làm (Việc, Lịch, Mốc) và Học (Ghi chú, Ôn tập, Tập trung), rồi Báo cáo tuần, Chức năng; không có Đúc kết, Cần học | | |
+| 1 | Menu trái: nhóm Làm (Việc, Lịch, Mốc) và Học (Ghi chú, Ôn tập), Báo cáo tuần; không có Đúc kết, Cần học | 🟨 | 19/11 bạn muốn 2 menu mặc định (trái + phải) và menu thứ 3 là thanh công cụ Không gian. MOD-05: đã làm bản đầu, chờ bạn xem lại |
 | 2 | Hôm nay: không còn khối Chờ đúc kết, Đang áp dụng, Ôn nhanh | | |
 | 3 | Làm xong một việc: không hiện hộp «Bạn rút ra gì?» | | |
 | 4 | Ghi chú: ＋ Thêm thẻ tạo dòng `Hỏi :: Đáp` dưới `## Ghi nhớ`, thẻ có trong Ôn tập | | |
-| 5 | Tập trung (/focus): đồng hồ chạy được | | |
+| 5 | Tập trung (/focus, nút đồng hồ ở thanh phải): đồng hồ chạy được | | |
 | 6 | Báo cáo tuần (/reports): có số liệu, không còn thẻ Vòng Tri–Hành | | |
 | 7 | Đường cũ /reflect, /reflections, /learning chuyển về trang còn tồn tại | | |
 | 8 | Dữ liệu cũ (bài học, Cần học) vẫn mở được, nhãn «(cũ)»; xuất dữ liệu còn reflections | | |
@@ -18,3 +18,11 @@
 ## Ý kiến thêm trong lúc dùng
 
 (ghi tại đây)
+
+## Chốt thiết kế 19/11 (MOD-05)
+
+- Mặc định hai menu: **trái** (Hôm nay, Không gian, nhóm Làm, nhóm Học, Báo cáo tuần) và **phải** (thanh hẹp: Tìm kiếm, Thông báo, Tập trung, Cài đặt, Quản trị, sáng/tối, Tài khoản).
+- Menu thứ ba chỉ hiện khi đã chọn Không gian: hàng chip bật/tắt công cụ (Bảng Kanban, Lịch, Mốc, Ghi chú, Ôn tập, thanh tiến độ) và liên kết «Chức năng». Bật/tắt chip đổi menu trái ngay.
+- Điện thoại giữ như cũ: menu trượt có đủ mục, thanh tab dưới.
+- Trợ lý AI trên thanh phải: chưa có chỗ chung nào cho AI nên chưa thêm, để sau (TODO).
+- Chưa chạy được test thật; bạn chạy lại Playwright (có thêm P25).
