@@ -25,7 +25,7 @@ const PRIORITY: Record<string, { label: string; cls: string }> = {
 const STATUS_TEXT: Record<string, string> = { IN_PROGRESS: 'Đang làm' };
 
 /** Danh sách việc nhóm theo hạn (cách xem mặc định của trang Việc). */
-export type TaskScope = 'all' | 'mine' | 'unassigned';
+export type TaskScope = 'all' | 'mine';
 
 export default function TaskList({
   spaceId,
@@ -43,7 +43,6 @@ export default function TaskList({
     plain: true, // Mốc có trang riêng
     ...(spaceId && { spaceId }),
     ...(scope === 'mine' && { assignedToMe: true }),
-    ...(scope === 'unassigned' && { unassigned: true }),
   });
   const q = query.trim().toLowerCase();
   const tasks = q ? raw.filter((t) => t.title.toLowerCase().includes(q)) : raw;

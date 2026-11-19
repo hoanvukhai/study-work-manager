@@ -73,13 +73,13 @@ export default function OnboardingCard() {
       <h3 className={styles.pendingTitle}>Làm quen trong 30 giây</h3>
       <ol className={styles.onboardingSteps}>
         <li>
-          <strong>Làm.</strong> Ghi việc và sự kiện, xem trên Bảng và Lịch, đặt hạn chót và mốc cho từng Không gian.
+          <strong>Trang chủ</strong> (nơi bạn đang đứng) gom việc, lịch và thẻ cần ôn từ mọi Không gian.
         </li>
         <li>
-          <strong>Học.</strong> Viết ghi chú; dòng «Câu hỏi :: Trả lời» tự thành thẻ ôn, ôn bằng chế độ Ôn tập.
+          <strong>Không gian</strong> là một dự án hoặc một chủ đề: bấm vào để vào trong, xem Tổng quan, Việc, Ghi chú, Lịch của riêng nó. Mỗi mục thuộc đúng một Không gian.
         </li>
         <li>
-          <strong>Mỗi Không gian tự chọn công cụ.</strong> Bật phần nào cần dùng; hai phần Học và Làm tách riêng, bạn tự nối bằng liên kết khi muốn.
+          <strong>Tính năng</strong> (Mốc, Ôn tập, Tập trung) bật riêng cho từng Không gian ở ⚙ Cài đặt Không gian. Dòng «Câu hỏi :: Trả lời» trong ghi chú tự thành thẻ ôn khi bật Ôn tập.
         </li>
       </ol>
       <div className={styles.footerLeft} style={{ flexWrap: 'wrap' }}>

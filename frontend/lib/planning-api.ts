@@ -10,6 +10,7 @@ export interface PlanSuggestion {
   estimatedMinutes: number | null;
   score: number;
   reasons: string[];
+  space?: { id: string; name: string; icon: string } | null;
 }
 
 export interface PlanBlockedItem {

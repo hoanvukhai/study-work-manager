@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
+import { useScope } from '@/lib/scope-context';
 import { ChevronLeft, ChevronRight, BarChart3 } from 'lucide-react';
 import { getWeeklyReport } from '@/lib/reports-api';
 import { AiWeeklySummary } from '@/components/ai/AiAssist';
@@ -44,7 +46,18 @@ function Bars({ title, values, dates, className }: { title: string; values: numb
 
 export default function ReportsScreen({ embedded = false }: { embedded?: boolean }) {
   const [offset, setOffset] = useState(0);
-  const { data, isLoading, isError } = useQuery({ queryKey: ['reports', 'weekly', offset], queryFn: () => getWeeklyReport(offset) });
+  // Lọc theo Không gian bằng ?only= (không dùng ?space= vì đó là chuyển vào trong Không gian)
+  const router = useRouter();
+  const params = useSearchParams();
+  const { spaces } = useScope();
+  const only = params.get('only') || undefined;
+  const setOnly = (id: string) => {
+    const next = new URLSearchParams(params.toString());
+    if (id) next.set('only', id);
+    else next.delete('only');
+    router.replace(next.toString() ? `/reports?${next}` : '/reports', { scroll: false });
+  };
+  const { data, isLoading, isError } = useQuery({ queryKey: ['reports', 'weekly', offset, only ?? null], queryFn: () => getWeeklyReport(offset, only) });
 
   return (
     <div className={styles.page}>
@@ -63,6 +76,14 @@ export default function ReportsScreen({ embedded = false }: { embedded?: boolean
           </div>
         </div>
         <div className={styles.nav}>
+          <select className="filter-select" value={only ?? ''} onChange={(e) => setOnly(e.target.value)} aria-label="Lọc theo Không gian">
+            <option value="">Mọi Không gian</option>
+            {spaces.filter((s) => !s.archivedAt).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.icon} {s.name}
+              </option>
+            ))}
+          </select>
           <Button variant="outline" size="sm" onClick={() => setOffset((o) => o + 1)} aria-label="Tuần trước">
             <ChevronLeft size={16} />
           </Button>

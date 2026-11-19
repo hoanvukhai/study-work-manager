@@ -55,6 +55,14 @@ const scopeQs = (s?: StudyScope) => `${s?.spaceId ? `&spaceId=${s.spaceId}` : ''
 export const getDueCards = (limit = 20, noteIds?: string[], scope?: StudyScope) =>
   apiRequest<DueResponse>(`/study/due?limit=${limit}${noteIds?.length ? `&noteIds=${noteIds.join(',')}` : ''}${scopeQs(scope)}`);
 export const getStudyStats = (scope?: StudyScope) => apiRequest<StudyStats>(`/study/stats?${scopeQs(scope).slice(1)}`);
+export interface DueBySpace {
+  spaceId: string;
+  name: string;
+  icon: string;
+  dueNow: number;
+}
+/** Số thẻ đến hạn theo từng Không gian đang bật Ôn tập. */
+export const getDueBySpace = () => apiRequest<DueBySpace[]>('/study/due-by-space');
 export const getNoteCards = (objectId: string) => apiRequest<NoteCard[]>(`/study/notes/${objectId}/cards`);
 export const syncNoteCards = (objectId: string) =>
   apiRequest<SyncResult>(`/study/notes/${objectId}/sync-cards`, { method: 'POST' });

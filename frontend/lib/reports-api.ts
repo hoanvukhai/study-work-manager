@@ -23,4 +23,5 @@ export interface WeeklyReport {
   vsPreviousWeek: { tasksCompleted: number; reviews: number; minutes: number };
 }
 
-export const getWeeklyReport = (offset: number) => apiRequest<WeeklyReport>(`/reports/weekly?offset=${offset}`);
+export const getWeeklyReport = (offset: number, spaceId?: string) =>
+  apiRequest<WeeklyReport>(`/reports/weekly?offset=${offset}${spaceId ? `&spaceId=${spaceId}` : ''}`);

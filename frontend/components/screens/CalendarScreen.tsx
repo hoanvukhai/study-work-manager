@@ -102,6 +102,7 @@ export default function CalendarScreen({ embedded = false }: { embedded?: boolea
         </div>
       ) : (
         <WeeklyCalendar
+          showSpace={!selectedSpaceId}
           tasks={calendarItems}
           onTaskUpdated={handleTaskUpdated}
           onAddTaskOnDate={handleAddTaskOnDate}

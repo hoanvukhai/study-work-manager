@@ -6,6 +6,7 @@ import {
   getDueCards,
   getNoteCards,
   getStudyStats,
+  getDueBySpace,
   reviewCard,
   syncNoteCards,
   Grade,
@@ -23,6 +24,10 @@ export function useDueCards(limit = 20, noteIds?: string[], scope?: StudyScope) 
 
 export function useStudyStats(scope?: StudyScope) {
   return useQuery({ queryKey: [...STUDY_QUERY_KEY, 'stats', scope?.spaceId ?? null], queryFn: () => getStudyStats(scope) });
+}
+
+export function useDueBySpace() {
+  return useQuery({ queryKey: [...STUDY_QUERY_KEY, 'due-by-space'], queryFn: getDueBySpace });
 }
 
 export function useNoteCards(objectId: string | null | undefined, enabled = true) {

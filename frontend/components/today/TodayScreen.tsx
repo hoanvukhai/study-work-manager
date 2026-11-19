@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { useCalendar } from '@/hooks/useViews';
-import { useStudyStats } from '@/hooks/useStudy';
+import { useDueBySpace } from '@/hooks/useStudy';
 import { useDashboardSummary } from '@/hooks/useViews';
 import TodayPlan from '@/components/planning/TodayPlan';
 import OnboardingCard from '@/components/today/OnboardingCard';
@@ -23,7 +23,7 @@ export default function TodayScreen() {
   const { user } = useAuth();
   const [openId, setOpenId] = useState<string | null>(null);
   const { data: summary } = useDashboardSummary();
-  const { data: stats } = useStudyStats();
+  const { data: dueSpaces = [] } = useDueBySpace();
 
   const now = new Date();
   const today = localDateKey(now);
@@ -43,7 +43,7 @@ export default function TodayScreen() {
   );
   const firstName = (user?.fullName ?? '').trim().split(/\s+/).pop() ?? '';
   // Không có gì để vẽ ở cột phải thì cột trái rộng hết khung
-  const hasSide = (stats?.dueNow ?? 0) > 0;
+  const hasSide = dueSpaces.length > 0;
   const hhmm = (iso: string | null) => (iso ? `${pad(new Date(iso).getHours())}:${pad(new Date(iso).getMinutes())}` : '');
 
   return (
@@ -76,7 +76,14 @@ export default function TodayScreen() {
                     {hhmm(e.startAt)}
                     {e.endAt ? `–${hhmm(e.endAt)}` : ''}
                   </span>
-                  <span>{e.title}</span>
+                  <span>
+                    {e.title}
+                    {e.spaceObjects?.[0]?.space && (
+                      <span className={styles.chip}>
+                        {e.spaceObjects[0].space.icon} {e.spaceObjects[0].space.name}
+                      </span>
+                    )}
+                  </span>
                 </button>
               ))}
             </section>
@@ -85,33 +92,42 @@ export default function TodayScreen() {
 
         {hasSide && (
         <div className={styles.col}>
-          {stats && stats.dueNow > 0 && (
-            <section className={styles.card} aria-label="Ôn tập">
+          {dueSpaces.length > 0 && (
+            <section className={styles.card} aria-label="Ôn tập theo Không gian">
               <div className={styles.cardHead}>
                 <h2>
                   <span className={`${styles.dot} ${styles.dotBlue}`} /> Ôn tập
                 </h2>
               </div>
-              <p className={styles.big}>
-                <strong>{stats.dueNow}</strong> thẻ đến hạn · khoảng {Math.max(1, Math.round(stats.dueNow * 0.6))} phút
-              </p>
-              <Link href="/review" className={styles.primary}>
-                Ôn ngay
-              </Link>
+              {dueSpaces.map((d) => (
+                <Link key={d.spaceId} href={`/review?space=${d.spaceId}`} className={styles.dueRow}>
+                  <span>
+                    {d.icon} {d.name}
+                  </span>
+                  <span>
+                    <strong>{d.dueNow}</strong> thẻ
+                  </span>
+                </Link>
+              ))}
             </section>
           )}
         </div>
         )}
       </div>
 
-      {summary && summary.counts.tasksTotal > 0 && (
-        <div className={styles.strip}>
-          Đã làm <strong>{summary.counts.done}</strong>/{summary.counts.tasksTotal} việc ({summary.counts.completionRate}%)
-          <Link href="/reports" className={styles.link}>
-            Xem báo cáo tuần →
-          </Link>
-        </div>
-      )}
+      <div className={styles.strip}>
+        {summary && summary.counts.tasksTotal > 0 && (
+          <span>
+            Đã làm <strong>{summary.counts.done}</strong>/{summary.counts.tasksTotal} việc ({summary.counts.completionRate}%)
+          </span>
+        )}
+        <Link href="/tasks" className={styles.link}>
+          Xem tất cả việc →
+        </Link>
+        <Link href="/reports" className={styles.link}>
+          Xem báo cáo tuần →
+        </Link>
+      </div>
 
       {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={(id) => setOpenId(id)} />}
     </div>

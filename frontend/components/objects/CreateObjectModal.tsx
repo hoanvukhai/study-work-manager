@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   CheckSquare,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ObjectType, Priority, TaskStatus, AppObject, CreateObjectPayload } from '@/lib/objects-api';
 import { useSpaces } from '@/hooks/useSpaces';
+import { useScope } from '@/lib/scope-context';
 import { useCreateObject } from '@/hooks/useObjects';
 import { useToast } from '@/components/ui/Toast';
 
@@ -53,6 +54,11 @@ export default function CreateObjectModal({
   const [error, setError] = useState('');
 
   const { data: spaces = [] } = useSpaces();
+  const { defaultSpace } = useScope();
+  // Mỗi mục thuộc đúng một Không gian: chưa chọn thì dùng Không gian dùng gần nhất
+  useEffect(() => {
+    if (!spaceId && defaultSpace) setSpaceId(defaultSpace.id);
+  }, [spaceId, defaultSpace]);
   const createObjectMutation = useCreateObject();
   const toast = useToast();
 
@@ -483,7 +489,7 @@ export default function CreateObjectModal({
           {/* Space Assignment */}
           <div style={{ marginBottom: '20px' }}>
             <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
-              Gán vào Không gian
+              Không gian
             </label>
             <select
               value={spaceId}
@@ -499,8 +505,7 @@ export default function CreateObjectModal({
                 outline: 'none',
               }}
             >
-              <option value="">Không gán (Lưu vào Hộp nhận tự do / Unassigned)</option>
-              {spaces.map((sp) => (
+              {spaces.filter((sp) => !sp.archivedAt && sp.role !== 'VIEWER').map((sp) => (
                 <option key={sp.id} value={sp.id}>
                   {sp.icon} {sp.name}
                 </option>

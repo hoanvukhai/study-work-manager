@@ -17,7 +17,7 @@ export class PlanningService {
 
   /** A8: phân tích câu thường thành việc (xem trước, không lưu). */
   async quickAddPreview(userId: string, text: string, now: Date = new Date()) {
-    const spaces = await this.prisma.space.findMany({ where: { userId, archivedAt: null }, select: { id: true, name: true }, orderBy: { createdAt: 'asc' } });
+    const spaces = await this.prisma.space.findMany({ where: { userId, archivedAt: null, deletedAt: null }, select: { id: true, name: true }, orderBy: { createdAt: 'asc' } });
     return parseQuickAdd(text, now, spaces);
   }
 
@@ -38,7 +38,7 @@ export class PlanningService {
   }
 
   /** Gợi ý "Hôm nay làm gì?", việc đang bị chặn và mức tải 7 ngày tới của người dùng. */
-  async getOverview(userId: string, now: Date = new Date()): Promise<PlanOverview> {
+  async getOverview(userId: string, now: Date = new Date()) {
     const tasks = await this.prisma.object.findMany({
       where: {
         userId,
@@ -93,7 +93,16 @@ export class PlanningService {
       unblocksCount: unblocks.get(t.id) ?? 0,
     }));
 
-    return buildOverview(planTasks, now);
+    const overview = buildOverview(planTasks, now);
+    // Mỗi gợi ý kèm Không gian của việc (Trang chủ hiện chip tên Không gian)
+    const placed = overview.suggestions.length
+      ? await this.prisma.spaceObject.findMany({
+          where: { objectId: { in: overview.suggestions.map((x) => x.id) } },
+          select: { objectId: true, space: { select: { id: true, name: true, icon: true } } },
+        })
+      : [];
+    const spaceOf = new Map(placed.map((p) => [p.objectId, p.space]));
+    return { ...overview, suggestions: overview.suggestions.map((x) => ({ ...x, space: spaceOf.get(x.id) ?? null })) };
   }
 
   /**

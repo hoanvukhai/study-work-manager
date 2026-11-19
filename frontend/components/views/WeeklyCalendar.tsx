@@ -18,6 +18,8 @@ interface Props {
   onAddTaskOnDate?: (dateStr: string) => void;
   onEditTask?: (task: AppObject) => void;
   onSelectTask?: (task: AppObject) => void;
+  /** Ở Lịch ngoài (mọi Không gian): mỗi mục kèm biểu tượng và tên Không gian. */
+  showSpace?: boolean;
 }
 
 const DAY_NAMES = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
@@ -27,6 +29,7 @@ const MONTH_NAMES = [
 ];
 
 export default function WeeklyCalendar({
+  showSpace,
   tasks,
   onTaskUpdated,
   onAddTaskOnDate,
@@ -388,6 +391,11 @@ export default function WeeklyCalendar({
                           }}
                         >
                           {item.title}
+                          {showSpace && item.spaceObjects?.[0]?.space && (
+                            <span style={{ marginLeft: 6, fontSize: 10, color: 'var(--text-muted)' }} title={item.spaceObjects[0].space.name}>
+                              {item.spaceObjects[0].space.icon} {item.spaceObjects[0].space.name}
+                            </span>
+                          )}
                         </span>
                       </div>
                     );

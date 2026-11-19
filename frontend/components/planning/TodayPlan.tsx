@@ -54,7 +54,14 @@ export default function TodayPlan({ onSelect }: Props) {
               <button type="button" className={styles.item} onClick={() => onSelect(s.id)}>
                 <span className={styles.rank}>{i + 1}</span>
                 <span className={styles.itemBody}>
-                  <div className={styles.itemTitle}>{s.title}</div>
+                  <div className={styles.itemTitle}>
+                    {s.title}
+                    {s.space && (
+                      <span className={styles.spaceChip} title={s.space.name}>
+                        {s.space.icon} {s.space.name}
+                      </span>
+                    )}
+                  </div>
                   {s.reasons.length > 0 && (
                     <div className={styles.reasons}>
                       {s.reasons.map((r) => (
