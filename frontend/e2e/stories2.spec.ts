@@ -176,8 +176,8 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
 
   await step(page, S, 'Bình tìm «tổng quan» bằng Ctrl+K: ra đúng việc, bấm vào thì mở khung chi tiết', async () => {
     await page.keyboard.press('Control+k');
-    await page.getByPlaceholder(/Tìm/).last().fill('Tìm hiểu tổng quan');
     const palette = page.locator('[class*="CommandPalette_overlay"]');
+    await palette.getByPlaceholder(/Tìm/).fill('Tìm hiểu tổng quan');
     await expect(palette.getByText('Bước 1: Tìm hiểu tổng quan')).toBeVisible();
     await palette.getByText('Bước 1: Tìm hiểu tổng quan').click();
     await expect(page.getByPlaceholder('Tiêu đề...')).toHaveValue('Bước 1: Tìm hiểu tổng quan');
