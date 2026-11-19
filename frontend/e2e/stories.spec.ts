@@ -88,7 +88,7 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
   expect(tasks.some((t: { title: string }) => t.title.includes('Bài tập chương 3'))).toBeTruthy();
 });
 
-test('Câu chuyện 2 · Minh và Hà làm đồ án nhóm: mốc, cần học thêm, chia sẻ, cùng sửa', async ({ page, browser }) => {
+test('Câu chuyện 2 · Minh và Hà làm đồ án nhóm: mốc, chia sẻ, cùng sửa', async ({ page, browser }) => {
   const S = 'minh-ha';
   resetCounter();
   const minhEmail = `minh-${Date.now()}@test.local`;
