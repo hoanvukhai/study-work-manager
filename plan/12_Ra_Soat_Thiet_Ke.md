@@ -163,10 +163,33 @@ Sau khi đọc giải thích về Đúc kết, bạn thấy việc học và vi�
 | Mã | Nội dung | Loại | TT | Ghi chú |
 |---|---|---|---|---|
 | 6.1 | Bỏ nhóm Học/Làm trên menu. Hệ thống = lõi chung + tiện ích bật thêm | Làm lại | 🟨 | Thay 5.3 |
-| 6.2 | Lõi luôn có: Hôm nay, Không gian, Việc, Ghi chú, Lịch, Tìm kiếm, Thông báo, Thùng rác/Lưu trữ | Giữ | 🟨 | |
-| 6.3 | Tiện ích (Cài đặt → Tiện ích): Bảng Kanban, Mốc, Ôn tập, Tập trung, Báo cáo tuần, Bản đồ ghi chú, Trợ lý AI, Thanh tiến độ. Mỗi cái có nhãn Học tập / Công việc / Chung | Thêm | 🟨 | Sau này: Thời khoá biểu, Điểm, Theo dõi giờ làm, Khách hàng, Thói quen… |
-| 6.4 | Bật ở cấp tài khoản, không theo từng Không gian (menu không đổi khi đổi Không gian). Cờ cũ trong `spaces.settings` để nguyên, không xoá | Đổi | 🟨 | Cần 1 migration: bảng `users` chưa có chỗ lưu cài đặt |
-| 6.5 | Học/Làm còn lại dưới dạng gợi ý: lần đầu hỏi «Bạn dùng để: Học / Làm việc / Cả hai» rồi bật sẵn bộ tiện ích; mẫu Không gian gợi ý tiện ích | Thêm | 🟨 | Giữ đúng tên đề tài |
-| 6.6 | Ba thanh: trái = đi đâu (lõi + trang của tiện ích đang bật); phải = của tôi; thanh công cụ = làm gì ở trang này. Mỗi tiện ích khai báo chỗ nó gắn vào | Đổi | 🟨 | Thanh chip công cụ Không gian (MOD-05) đổi thành thanh theo trang |
+| 6.2 | Phần luôn có: xem menu ngoài (6.9), menu trong (6.10), thanh phải (6.11) | Giữ | 🟨 | Sửa 14:45 |
+| 6.3 | Tính năng (Cài đặt Không gian → Tính năng): Bảng Kanban, Mốc, Ôn tập, Tập trung, Bản đồ ghi chú, Trợ lý AI, Thanh tiến độ. Mỗi cái có nhãn Học tập / Công việc / Chung | Thêm | 🟨 | Sửa 14:45: dùng chữ «Tính năng» của bạn. Sau này: Thời khoá biểu, Điểm, Theo dõi giờ làm, Khách hàng, Thói quen… |
+| 6.4 | Bật **theo từng Không gian**, như Firebase bật sản phẩm cho từng project; dùng tiếp cờ `spaces.settings`, không cần migration. Vào Không gian khác là sang chỗ khác nên menu khác là đúng | Giữ | 🟨 | Sửa 14:45: bỏ đề xuất bật ở cấp tài khoản |
+| 6.5 | Học/Làm còn lại dưới dạng gợi ý ở **mẫu lúc tạo Không gian**: Học một kỹ năng → Ôn tập, Tập trung; Dự án → Kanban, Mốc; Trống | Giữ | 🟨 | Sửa 14:45: bỏ câu hỏi lần đầu; mẫu đã có sẵn |
+| 6.6 | Thanh công cụ **chỉ có ở trang thật sự cần**: soạn ghi chú (định dạng, ＋ Thêm thẻ khi bật Ôn tập, AI gợi ý khi bật AI), trang Việc (Danh sách/Bảng khi bật Kanban, lọc), Lịch. Bỏ hàng chip bật/tắt (MOD-05) | Bỏ | 🟨 | Sửa 14:45 theo ý bạn |
 | 6.7 | Báo cáo: «một lõi chung + hai bộ tiện ích học tập và công việc», kiến trúc tiện ích có điểm gắn | Báo cáo | ❓ | Viết lại 1.2, 1.3 |
+
+### Phân rõ ngoài / trong (19/11 14:45)
+
+**Ý của bạn**
+- Phân rõ menu ở ngoài (trang chủ) và ở trong (project), theo kiểu Canva, Figma, Firebase như đã nói trước đây.
+- Tính năng chỉ hiện khi vào trong project. Đồng hồ Tập trung là tính năng, không phải thứ của thanh phải.
+- Xác định cài đặt nào của hệ thống, cài đặt nào của project; thông báo có cần chia không.
+- Hàng chip khi chọn Không gian không phải thanh công cụ, nó thuộc phần tính năng. Thanh công cụ chỉ dành cho tính năng thật sự cần.
+
+**Claude phân tích**
+- Đúng là đã nói theo Canva/Figma/Firebase (plan/09 MOD-01, ADD-02; `design/Huong_Thiet_Ke_Giao_Dien_Kieu_Google.md` «khung hai thanh kiểu Firebase»), nhưng mới lấy cái vỏ (lưới thẻ, hai thanh), chưa lấy cấu trúc hai tầng.
+- Hiện Không gian là **bộ lọc** trên cùng một menu (ô chọn Tất cả / Không gian). Ba ứng dụng kia coi project là **một nơi để bước vào**. Hệ quả của kiểu bộ lọc: menu đổi khi chọn Không gian; Hôm nay và Tổng quan chung một mục; tính năng không rõ thuộc đâu; bật/tắt nằm ở ba chỗ (trang Chức năng, menu ⋯, hàng chip).
+- Ý cho báo cáo: ngoài thấy toàn cảnh học và làm cùng lúc; trong tập trung vào một việc học hoặc một dự án với đúng tính năng nó cần.
+- Khi code có thể giữ đường dẫn hiện có (`?space=`): có `?space=` là ở trong, không có là ở ngoài.
+
+| Mã | Nội dung | Loại | TT | Ghi chú |
+|---|---|---|---|---|
+| 6.8 | Hai tầng như Firebase/Figma/Canva: **Ngoài** (Trang chủ) và **Trong** (một Không gian), mỗi tầng một menu. Bỏ ô chọn phạm vi «Tất cả / Không gian» kiểu bộ lọc | Làm lại | 🟨 | Thay hướng B ở 1.6 bằng «thanh trái hai chế độ» |
+| 6.9 | Menu ngoài: + Thêm, Trang chủ, Không gian, Lịch tổng, Báo cáo tuần, Đã ghim. Trang chủ: việc và sự kiện hôm nay của mọi Không gian, khối tóm tắt từ tính năng (vd «5 thẻ cần ôn →»), khối Chưa xếp, gần đây | Làm lại | ❓ | Chờ chốt: có Lịch tổng, Báo cáo tuần không; Chưa xếp hay bắt buộc chọn Không gian |
+| 6.10 | Menu trong: ← Trang chủ, tên Không gian ▾ ⚙, + Thêm, Tổng quan, Việc, Ghi chú, Lịch, các tính năng đang bật, «+ Thêm tính năng». Kanban là cách xem trong Việc, Bản đồ là cách xem trong Ghi chú | Làm lại | ❓ | Chờ chốt: Việc/Ghi chú/Lịch luôn có hay tắt được |
+| 6.11 | Thanh phải giống nhau ở hai tầng: Tìm kiếm, Thông báo, Cài đặt hệ thống, Sáng/Tối, Quản trị (admin), Tài khoản. Tập trung chuyển thành tính năng; khi đang chạy hiện đồng hồ nhỏ trên thanh phải | Đổi | 🟨 | |
+| 6.12 | Cài đặt hai cấp. **Hệ thống:** tài khoản, thông báo (kênh, giờ yên lặng, nhắc trước, bản tin), kết nối (.ics, AI), dữ liệu (nhập, xuất, Thùng rác, Lưu trữ), bảo mật. **Không gian:** chung (tên, biểu tượng, mục tiêu, hạn), tính năng, thành viên & chia sẻ, hoạt động, lưu trữ/xoá | Đổi | 🟨 | Gom trang Chức năng và menu ⋯ của Không gian vào Cài đặt Không gian |
+| 6.13 | Thông báo: **một chuông chung**. Mỗi dòng ghi tên Không gian; ở trong lọc được «Chỉ Không gian này». Chung: hệ thống, bản tin hằng ngày, lời mời. Của Không gian: sắp hạn, quá hạn, sự kiện, hết bị chặn, được giao, bình luận, nhắc tên, thẻ cần ôn. Nút tắt tiếng từng Không gian để sau | Đổi | 🟨 | |
 
