@@ -214,3 +214,12 @@
 - Backend (c4518b0): gỡ module `loop`, thêm `/library`, bỏ nhắc đúc kết, viết lại e2e. Frontend (2414d30): bỏ Đúc kết/Cần học/Áp dụng, menu nhóm Làm/Học, trang Tập trung, «＋ Thêm thẻ», test Playwright đổi theo.
 - Chưa chạy được trong máy ảo: migrate, e2e, Playwright, `next build` (không có Postgres). Cần chạy trên máy: `npx prisma generate`, `npm run test:e2e`, Playwright, `npm run build`.
 - Xoá plan 06, 07, 10 (đã xong). Plan 11 còn nguyên phần bảo mật, chưa làm.
+
+
+## 19/11/2026 (chiều) — Thiết kế lại hai tầng Ngoài/Trong (HT-01 → HT-16)
+
+- Làm hết H0 → H13 trong một lượt theo ý bạn (không dừng giữa chừng), bản thi công `plan/14`. Điểm khôi phục: tag `truoc-hai-tang`. Nhánh `bo-cum-truong-hoc`, chưa push.
+- Backend: mỗi mục thuộc đúng một Không gian (`space_objects.object_id` duy nhất; gắn = chuyển; gỡ báo 400); Không gian mặc định «Không gian của tôi» (tạo khi đăng ký hoặc lazy); xoá Không gian mềm (`spaces.deleted_at`, mục vào Thùng rác kèm `metadata.trashedWithSpace`), `GET /spaces/trash`, `POST /spaces/:id/restore`, `DELETE /spaces/:id/permanent`; không xoá/lưu trữ Không gian cuối cùng; tính năng theo Không gian: `enableMilestones`, `enableReview`, `enableFocus` (+ tuỳ chọn `enableProgress`), Việc/Ghi chú/Lịch/Bản đồ luôn có; báo cáo, ôn tập, thông báo, gợi ý kế hoạch đều theo Không gian (`spaceId`, `/study/due-by-space`). Migration `20261120000000_two_tier_spaces`.
+- Frontend: Sidebar hai chế độ (ngoài: Trang chủ, Không gian, Lịch, Báo cáo tuần, Đã ghim; trong: ← Trang chủ, ▾ đổi Không gian, ⚙, Tổng quan, Việc, Ghi chú, Lịch, tính năng đang bật), Cài đặt Không gian (Chung, Tính năng, Thành viên & chia sẻ, Hoạt động, Lưu trữ & xoá), Trang chủ gom mọi Không gian (chip tên Không gian, Ôn tập theo Không gian), hộp Thêm bắt buộc có Không gian, khung chi tiết một dòng «Không gian» (đổi = chuyển, có hỏi lại), Thùng rác có khối «Không gian đã xoá», thông báo ghi tên Không gian và lọc «Chỉ Không gian này».
+- Test: e2e backend thêm `one-space`, `space-trash`, `by-space` và sửa các file cũ; Playwright core P1–P30, stories 1–7 viết lại theo hai tầng. Chỉ chạy được `tsc` và jest unit trong máy ảo; e2e backend, Playwright, `next build` cần chạy ở máy bạn.
+- Hoãn: bảo mật plan/11, viết lại docs/spec/báo cáo/sơ đồ theo hai tầng, tạo Không gian bằng AI, tắt tiếng từng Không gian, dọn cột cũ trong CSDL, giữ đồng hồ tập trung khi tải lại trang.

@@ -2,7 +2,7 @@
 
 Đồ án tốt nghiệp — **Hệ thống quản lý học tập và công việc cá nhân** (Personal Study & Work Management System). Tên sản phẩm: **Tri Hành** (知行) — *"Biết để làm, làm để biết."*
 
-> **Ý tưởng chính:** một nơi quản lý cả việc học và việc làm, nhưng **hai bên tách riêng, không tự động liên kết**: Học (ghi chú, thẻ ôn, ôn tập ngắt quãng SM-2, tập trung) và Làm (việc, lịch, Kanban, mốc). Muốn nối thì người dùng tự tạo liên kết. Việc, ghi chú, sự kiện và tài liệu là các Object độc lập, gán được vào nhiều Không gian.
+> **Ý tưởng chính:** một nơi quản lý cả việc học và việc làm, nhưng **hai bên tách riêng, không tự động liên kết**: Học (ghi chú, thẻ ôn, ôn tập ngắt quãng SM-2, tập trung) và Làm (việc, lịch, Kanban, mốc). Muốn nối thì người dùng tự tạo liên kết. Việc, ghi chú, sự kiện và tài liệu là các Object độc lập; mỗi mục thuộc đúng một Không gian, nối giữa các Không gian bằng liên kết.
 >
 > Đọc nhanh: [Hướng dẫn sử dụng](docs/14_Huong_Dan_Su_Dung.md) · [Hướng dẫn kiểm thử](docs/15_Kiem_Thu_Thu_Cong.md) · [Đặc tả hướng mới](spec/README.md)
 
@@ -13,10 +13,10 @@
 Ứng dụng hướng tới người học và người làm việc độc lập (sinh viên, freelancer, người tự học), giải quyết bài toán thông tin bị phân mảnh qua nhiều ứng dụng.
 
 **Nền tảng**
-- **Không gian (Space):** người dùng tự tạo theo chủ đề (Đồ án, Học Docker, Freelance...), có mục tiêu, hạn chót, tiến độ, ghim, sắp xếp, và tự bật/tắt công cụ (Bảng Kanban, Lịch, Ghi chú, Mốc, Ôn tập, thanh tiến độ). Có mẫu dựng sẵn.
+- **Không gian (Space):** người dùng tự tạo theo chủ đề (Đồ án, Học Docker, Freelance...), có mục tiêu, hạn chót, tiến độ, ghim, sắp xếp, và tự bật/tắt tính năng (Mốc, Ôn tập, Tập trung; Việc, Ghi chú, Lịch, Bảng Kanban, Bản đồ luôn có). Có mẫu dựng sẵn; xoá Không gian đưa cả Không gian và mục bên trong vào Thùng rác, khôi phục được.
 - **Mô hình Hạt nhân Đa hình (Object):** Task, Note (Markdown), Event, Reference là các thực thể độc lập có vòng đời riêng (Hoạt động → Lưu trữ → Thùng rác → Xoá vĩnh viễn).
-- **Gán đa ngữ cảnh:** một mục nằm ở nhiều Không gian cùng lúc mà không nhân bản dữ liệu.
-- **Nhiều góc nhìn:** danh sách, Kanban, Lịch tuần, bản đồ tri thức; một Sidebar với ô chọn Không gian, Đã ghim và tìm kiếm Ctrl+K.
+- **Hai tầng:** ngoài (Trang chủ gom việc, lịch, thẻ cần ôn của mọi Không gian) và trong (một Không gian với đúng các tính năng nó cần). Mỗi mục thuộc đúng một Không gian; đăng ký xong có sẵn «Không gian của tôi».
+- **Nhiều góc nhìn:** danh sách, Kanban, Lịch tuần, bản đồ tri thức; một Sidebar hai chế độ (ngoài / trong, ▾ đổi Không gian), Đã ghim và tìm kiếm Ctrl+K.
 
 **Học và làm tách riêng (từ 19/11/2026)**
 - Đã bỏ các liên kết tự động: tạo việc từ ghi chú, hộp «Đúc kết», «Cần học», nhắc ôn trước khi làm, báo cáo vòng. Dữ liệu cũ vẫn đọc được.

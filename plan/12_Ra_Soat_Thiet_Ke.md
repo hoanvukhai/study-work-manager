@@ -203,3 +203,8 @@ Sau khi đọc giải thích về Đúc kết, bạn thấy việc học và vi�
 3. Mỗi mục thuộc đúng một Không gian.
 
 **Thi công:** xem [plan/14](14_Thi_Cong_Hai_Tang.md) (H0 → H13). Bạn chốt thêm lúc 15:05–15:10: Bảng Kanban và Bản đồ luôn có; có trang «Tất cả việc» qua link trên Trang chủ; mỗi mục thuộc đúng một Không gian; xoá Không gian vào Thùng rác; Không gian trắng thay cho «Hộp nhận».
+
+
+## Trạng thái thi công (19/11, cuối ngày)
+
+Phần 6 (hai tầng, 6.8 → 6.16) đã làm xong theo `plan/14` (H0 → H13), chờ bạn test một lượt. 6.17 (tạo Không gian bằng AI) để giai đoạn sau. Các phần còn lại của buổi rà soát chưa bàn tới vẫn giữ nguyên.

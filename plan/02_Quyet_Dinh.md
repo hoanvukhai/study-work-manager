@@ -394,3 +394,10 @@ Mọi chỗ người dùng thấy (thư, lịch `.ics`, Swagger, tên tệp xu�
 
 - **Vì sao:** theo đúng cách đã chia quyền sửa mục (`canEdit`); giao diện vốn đã ẩn nút tải lên khi `canEdit` là false. Trước đây thành viên không xem được tệp nào trên mục của người khác (L5).
 - **Thi công:** plan/11 bước C2.
+
+
+---
+
+## HT-01 → HT-16 — Thiết kế lại hai tầng Ngoài/Trong (19/11) ✅
+
+Đã chốt cùng bạn trong buổi rà soát; bảng đầy đủ ở [`14_Thi_Cong_Hai_Tang.md`](14_Thi_Cong_Hai_Tang.md) mục 2 và đã thi công xong. Tóm tắt: hai tầng (ngoài: Trang chủ, Không gian, Lịch, Báo cáo tuần; trong: Tổng quan, Việc, Ghi chú, Lịch + tính năng bật theo Không gian), mỗi mục thuộc đúng một Không gian, Không gian mặc định thay «Hộp nhận», xoá Không gian đi vào Thùng rác cùng các mục. Thay thế các QĐ trước về «gán một mục vào nhiều Không gian» và «ô chọn Tất cả / Không gian».

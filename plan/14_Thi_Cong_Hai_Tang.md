@@ -418,19 +418,19 @@ Gửi Claude lỗi theo từng phần; chỉ chạy lại phần lỗi.
 
 ## 12. Tiến độ
 
-- [ ] H0 Điểm khôi phục
-- [ ] H1 Máy chủ: khoá Tập trung, mẫu mới
-- [ ] H2 Giao diện nền
-- [ ] H3 Khung hai tầng
-- [ ] H4 Cài đặt Không gian
-- [ ] H5 Trang trong
-- [ ] 👁 Xem lần 1
-- [ ] H6 Dữ liệu
-- [ ] H7 Mỗi mục một Không gian
-- [ ] H8 Xoá Không gian vào Thùng rác
-- [ ] H9 Báo cáo, ôn tập, thông báo theo Không gian
-- [ ] H10 Trang ngoài
-- [ ] H11 Thêm nhanh, chi tiết, thông báo, Thùng rác, điện thoại
-- [ ] 👁 Xem lần 2
-- [ ] H12 Test tự động
-- [ ] H13 Tài liệu
+- [x] H0 Điểm khôi phục
+- [x] H1 Máy chủ: khoá Tập trung, mẫu mới
+- [x] H2 Giao diện nền
+- [x] H3 Khung hai tầng
+- [x] H4 Cài đặt Không gian
+- [x] H5 Trang trong
+- [ ] 👁 Xem lần 1 (bỏ qua theo ý bạn 19/11 15:24: làm hết rồi bạn test một lượt)
+- [x] H6 Dữ liệu
+- [x] H7 Mỗi mục một Không gian
+- [x] H8 Xoá Không gian vào Thùng rác
+- [x] H9 Báo cáo, ôn tập, thông báo theo Không gian
+- [x] H10 Trang ngoài
+- [x] H11 Thêm nhanh, chi tiết, thông báo, Thùng rác, điện thoại
+- [ ] 👁 Xem lần 2 (gộp vào lượt test cuối)
+- [x] H12 Test tự động (đã VIẾT và qua `tsc`; **chưa chạy**: máy ảo không có Postgres, bạn chạy ở máy của bạn)
+- [x] H13 Tài liệu
