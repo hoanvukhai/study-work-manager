@@ -290,6 +290,39 @@ Test tự động chạy một lần sau khi xong cả đợt.
 | 8.3 | Màu Không gian là màu nhấn bên trong: ô biểu tượng, mục đang chọn ở thanh biểu tượng, nút ＋ Thêm | Mới | ⬜ | Đổi màu ở Cài đặt Không gian → Chung |
 | 8.4 | Điện thoại: giữ thanh trên và thanh dưới hiện có, thanh trên thêm màu Không gian | Đổi | ⬜ | |
 
+### Tham khảo thêm (20/11 16:18, bạn hỏi Notion, Obsidian và app khác)
+- Notion: một thanh bên cho mọi thứ; bấm tên workspace ở đầu thanh để đổi workspace, vào cài đặt; Teamspaces chỉ là một mục trong cùng thanh. Không đổi khung khi vào.
+- Obsidian: mỗi vault là một thế giới riêng; dải biểu tượng (ribbon) bên trái chứa lệnh hay dùng; đổi vault ở góc dưới trái. Người dùng hay xin cách đổi vault nhanh hơn.
+- Slack (thiết kế 2023): dải trái Home, DMs, Activity, Later, More; đổi workspace ở biểu tượng góc trên trái. Bỏ cột workspace luôn hiện làm người dùng nhiều workspace phản đối, Slack phải cho bật lại.
+- Trello: mỗi bảng có màu hoặc ảnh nền riêng, ai xem cũng thấy; thanh trái đổi màu theo bảng, có người phàn nàn vì làm nhạt màu điều hướng.
+- Jira: từ 1/9/2025 đổi «project» thành «space», tức vùng chứa công việc, đúng ý «Không gian» của mình.
+
+### Ba kiểu
+
+| Kiểu | Ví dụ | Mạnh | Yếu |
+|---|---|---|---|
+| Đổi khung khi vào | Canva, Figma, Firebase, Obsidian | Cảm giác «vào phòng» rõ nhất | Đổi phòng phải ra rồi vào; lối về dễ bị giấu |
+| Một khung, đổi ở góc trên | Notion, Slack | Quen tay, đổi nhanh | Ít cảm giác phòng riêng |
+| Mỗi phòng một màu | Trello | Rẻ, nhìn là biết đang ở đâu | Màu đậm làm khó đọc |
+
+Chọn: kiểu 1 (đúng ý bạn) + màu của kiểu 3 (chỉ làm màu nhấn, không tô cả nền) + đổi nhanh của kiểu 2 (tên ▾ ở thanh trên, Không gian đã ghim lên đầu).
+
+### Nền móng để sau nâng cấp an toàn (làm cùng đợt, chờ chốt)
+
+| Mã | Nội dung | Loại | TT | Ghi chú |
+|---|---|---|---|---|
+| 8.5 | Ranh giới khung: khung trong (`SpaceShell`) và khung ngoài tách riêng, layout chọn theo tầng; các trang không biết mình nằm trong khung nào | Mới | ⬜ | Sau đổi giao diện khung không phải sửa trang |
+| 8.6 | Một danh mục công cụ của Không gian (id, nhãn, biểu tượng, đường dẫn, nhóm, cờ tính năng, quyền); thanh biểu tượng, thanh dưới điện thoại, trang «＋ Tính năng» cùng đọc | Đổi | ⬜ | Sau thêm công cụ mới, cho ghim, sắp xếp, ẩn chỉ cần thêm dữ liệu |
+| 8.7 | Bộ màu Không gian (`--space-accent`, bản nhạt, màu chữ trên nền) tính một lần từ `space.color`, kiểm độ tương phản cho nền sáng và tối | Mới | ⬜ | Sau thêm ảnh bìa, chủ đề riêng |
+| 8.8 | Một hàm tạo đường dẫn vào Không gian, thay khoảng 16 chỗ đang tự ghép `?space=` | Đổi | ⬜ | Sau đổi sang đường dẫn `/s/<id>/…` chỉ sửa một chỗ (cộng chuyển thư mục trang và sửa 33 chỗ trong e2e) |
+
+### Để sau
+- Đường dẫn dạng `/s/<id>/…` như Figma, Firebase.
+- Người dùng tự ghim, sắp xếp, ẩn công cụ trên thanh (như Obsidian, Canva, Firebase).
+- Ảnh bìa Không gian trên Tổng quan (như Trello).
+- Dải biểu tượng các Không gian để đổi một chạm (như cột workspace của Slack).
+- Nhớ trang mở gần nhất của từng Không gian.
+
 ## Đợt riêng — Chi tiết chức năng (thêm, sửa, xoá)
 
 Gom các việc cần liệt kê lại từng chức năng: tạo, sửa, xoá ra sao, ở màn hình nào. Chưa lên lịch.
