@@ -211,7 +211,9 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await expect(page.getByRole('heading', { name: 'Báo cáo tuần' }).first()).toBeVisible();
     await page.goto('/spaces', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Mở Không gian Học Docker' }).click();
-    await page.goto(page.url().replace(/\/\?/, '/notes?') + '&view=map');
+    await expect(page).toHaveURL(/\?.*space=/);
+    await nav(page).getByRole('link', { name: 'Ghi chú', exact: true }).click();
+    await page.getByRole('tab', { name: 'Bản đồ' }).click();
     await expect(page.getByText(/Ẩn mục chưa có liên kết/)).toBeVisible();
   });
 });
