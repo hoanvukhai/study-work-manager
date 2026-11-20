@@ -208,3 +208,46 @@ Sau khi đọc giải thích về Đúc kết, bạn thấy việc học và vi�
 ## Trạng thái thi công (19/11, cuối ngày)
 
 Phần 6 (hai tầng, 6.8 → 6.16) đã làm xong theo `plan/14` (H0 → H13), chờ bạn test một lượt. 6.17 (tạo Không gian bằng AI) để giai đoạn sau. Các phần còn lại của buổi rà soát chưa bàn tới vẫn giữ nguyên.
+
+---
+
+## Phần 7 — Làm lại tầng ngoài: Trang chủ, menu, thêm mục (20/11)
+
+### Ý của bạn
+- Ở ngoài, «＋ Thêm» chỉ nên để thêm Không gian (hoặc bỏ hẳn). Thêm việc, ghi chú… làm bên trong.
+- Bỏ thẻ «Làm quen».
+- Bỏ «.. : ..» vì sẽ thiết kế lại theo hướng khác. Claude hiểu là cú pháp «Câu hỏi :: Trả lời» tạo thẻ ôn trong ghi chú, chờ bạn xác nhận.
+- Trang chủ hiện nhiều thứ nhưng không chi tiết, mỗi thứ một phần: Không gian và mục mới sửa gần đây; Lịch chỉ hôm qua, hôm nay, ngày mai hoặc trong tuần; Báo cáo tuần cũng chỉ tóm tắt.
+- Hỏi: Báo cáo tuần thuộc Tổng quan hay là trang riêng?
+- Không thấy Thùng rác, Lưu trữ, Tất cả việc (chỉ có trong ô tìm kiếm). Có thể bỏ thanh phải, đưa những thứ thiếu sang menu trái vì menu ngoài đang trống.
+
+### Hiện trạng
+- ＋ Thêm ở ngoài mở hộp thêm Việc/Ghi chú/Sự kiện/Tài liệu và bắt chọn Không gian (sửa sáng 20/11, `2c8b03c`).
+- Báo cáo tuần là trang riêng ở menu ngoài, lọc được theo Không gian (`?only=`). Bên trong Không gian không có báo cáo; Tổng quan chỉ có thanh tiến độ.
+- Thùng rác, Lưu trữ nằm ở ⚙ Cài đặt → Dữ liệu và trong Ctrl+K. Tất cả việc là link cuối Trang chủ (HT-13) và lệnh trong Ctrl+K.
+- Thanh phải: thêm 01/11, bỏ 08/11 (DEL-02, «rời rạc»), thêm lại 19/11 (`230b95b`, HT-09).
+
+### Claude phân tích
+- Trang chủ và Tổng quan nên là cùng một kiểu trang ở hai tầng: các khối tóm tắt, mỗi khối có «Xem tất cả →» sang trang chi tiết. Tổng quan đã theo kiểu này; Trang chủ hiện là danh sách gợi ý dài cộng thẻ hướng dẫn nên trông «chi tiết».
+- Menu ngoài chỉ có 4 mục nên trống, trong khi 3 trang hay dùng (Tất cả việc, Lưu trữ, Thùng rác) phải tìm qua Ctrl+K. Đưa vào thanh trái vừa lấp chỗ trống vừa dễ thấy.
+- Thanh phải đã hai lần thêm rồi bỏ. Đề xuất chốt luật: mọi điều hướng và công cụ cá nhân ở thanh trái; phía phải chỉ dành cho khung chi tiết mục (trượt ra khi mở). Nội dung rộng thêm khoảng 56 px.
+- «Ngoài chỉ tạo Không gian» giống Firebase, Figma: ngoài là sảnh, tạo đồ ở trong phòng. Hệ quả: hộp ＋ Thêm bỏ hẳn ô «Không gian» (luôn là Không gian đang đứng), bỏ «@Đồ_án» khỏi dòng gợi ý.
+
+### Đề xuất (chờ bạn chốt)
+
+| Mã | Nội dung | Loại | TT | Ghi chú |
+|---|---|---|---|---|
+| 7.1 | Một thanh trái cho cả hai tầng, bỏ thanh phải. Trên cùng có ô Tìm kiếm (Ctrl K). Cuối thanh: Thông báo, Cài đặt, Sáng/Tối, Tài khoản (Quản trị nếu là admin); đồng hồ Tập trung đang chạy cũng hiện ở đây | Làm lại | ❓ | Thay HT-09. Điện thoại giữ thanh trên và thanh dưới |
+| 7.2 | Menu ngoài: ＋ Không gian mới, Trang chủ, Không gian, Tất cả việc, Lịch, Báo cáo tuần, Đã ghim; dồn cuối: Lưu trữ, Thùng rác | Đổi | ❓ | Thay HT-03, HT-13. Cài đặt → Dữ liệu chỉ còn Nhập, Xuất |
+| 7.3 | Ngoài chỉ tạo Không gian. Thêm mục chỉ ở trong: ＋ Thêm (C) luôn vào Không gian đang đứng, hộp thêm bỏ ô «Không gian». Ở ngoài, Tất cả việc và Lịch không có nút thêm; phím C chỉ nhắc «Vào một Không gian để thêm». Chuyển Không gian vẫn ở khung chi tiết | Đổi | ❓ | Bỏ phần sửa sáng 20/11 (ô chọn bắt buộc, tạo nhanh Không gian trong hộp thêm) |
+| 7.4 | Bỏ thẻ «Làm quen» và dải cuối Trang chủ. Người mới được hướng dẫn bằng khối trống (vd «Chưa có việc. Vào Không gian của tôi để thêm →») | Bỏ | ✅ | Bạn yêu cầu |
+| 7.5 | Trang chủ là các khối tóm tắt, thứ tự cố định, khối rỗng thì ẩn: Lời mời, Được giao (khi có); Hôm nay (≤5 việc, tick xong tại chỗ); Lịch 3 ngày (hôm qua, hôm nay, mai); Không gian gần đây (4 thẻ nhỏ); Mới sửa gần đây (6 mục mọi loại); Tuần này (việc xong, phút tập trung, thẻ đã ôn, so tuần trước); Ôn tập (thẻ đến hạn theo Không gian) | Làm lại | ❓ | Máy chủ cần thêm «mục mới sửa» mọi loại (hiện chỉ có việc) và số việc sắp hạn theo Không gian |
+| 7.6 | Báo cáo tuần giữ trang riêng (chọn tuần, biểu đồ, tóm tắt AI, lọc theo Không gian). Trang chủ có khối «Tuần này» của mọi Không gian; Tổng quan có khối «Tuần này» của riêng Không gian đó, bấm sang trang báo cáo đã lọc sẵn | Đổi | ❓ | Trả lời câu hỏi «báo cáo thuộc đâu» |
+| 7.7 | Bỏ cú pháp «Câu hỏi :: Trả lời». Hướng gợi ý: thẻ ôn là thứ riêng của tính năng Ôn tập (trang Ôn tập có ＋ Thẻ với Mặt trước, Mặt sau); trong ghi chú bôi đen một đoạn → «Tạo thẻ» (thẻ gắn với ghi chú, không ghi gì vào nội dung). Thẻ cũ giữ nguyên | Làm lại | ❓ | Chờ bạn xác nhận. Đụng tới: đồng bộ thẻ khi lưu ghi chú, nút ＋ Thêm thẻ, nhập Markdown, AI gợi ý thẻ, test P3, câu chuyện 1 |
+
+### Thứ tự làm khi đã chốt
+1. 7.1, 7.2, 7.3, 7.4: khung và menu.
+2. 7.5, 7.6: Trang chủ, khối «Tuần này» ở Tổng quan, thêm API.
+3. 7.7 làm một đợt riêng (đụng máy chủ, nhập dữ liệu, test).
+
+Test tự động chạy một lần sau khi xong cả đợt.
