@@ -256,3 +256,4 @@
 
 - plan/12 Phần 9: mô hình ba lớp (khu, tính năng nhỏ, tiện ích), luật thêm tính năng (câu hỏi 0–3, 8 chỗ cắm). Bạn chốt: đổi «Việc» → «Công việc», «Ôn tập» → «Học tập»; Mốc thành tab trong Công việc. Chờ chốt lượt 2: khu «Thời gian» (Lịch + Tập trung, thanh trên chỉ có đồng hồ), tách «Thư viện» (lấy về) khỏi «Ghi chú» (tự viết), kênh thông báo ở Cài đặt tài khoản.
 - Gom hai tài liệu bạn gửi và các ý ở Phần 9 vào `04_Kho_Y_Tuong.md` mục H (Y-01 → Y-40), giữ nguyên văn ở `plan/y-tuong/`. Đánh dấu chỗ trùng ý cũ và bốn mâu thuẫn cần bàn. Chưa đụng code.
+- 23:46: chốt Phần 9 lượt 2 — khu «Thời gian» (Lịch + Tập trung), tách «Thư viện» khỏi «Ghi chú» (trình soạn thảo là tiện ích dùng chung), kênh thông báo đặt ở Cài đặt tài khoản nhưng chưa làm. Ghi phân tích tiện ích trình duyệt, app điện thoại, app máy tính vào plan/04 H6 (Y-41 → Y-44).

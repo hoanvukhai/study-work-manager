@@ -425,7 +425,7 @@ Tính năng nhỏ lớn dần (có loại dữ liệu riêng và từ 3 tab tr�
 - Messenger: chỉ nhắn tự do trong 24 giờ sau khi người dùng nhắn trang; ngoài 24 giờ phải dùng nhãn tin, và từ 10/2/2026 Meta bỏ bớt vài nhãn. Nhắc hạn sau một ngày khó làm.
 - YouTube: API chính thức chỉ tải phụ đề khi người dùng có quyền sửa video đó. Muốn tóm tắt video người khác phải tự chuyển giọng nói thành chữ, hoặc người dùng dán phụ đề.
 
-### Bố cục bên trong sau lượt 2 (chờ chốt)
+### Bố cục bên trong sau lượt 2 (chốt 20/11 23:46)
 - Thanh trái: Tổng quan · Công việc (Danh sách, Bảng, Mốc) · Ghi chú (Tất cả, Bản đồ liên kết) · Thư viện (Tất cả, Tệp, Video, Liên kết) · Thời gian (Lịch, Tập trung) · Học tập (Ôn hôm nay, Bộ thẻ) · dưới cùng Cài đặt Không gian.
 - Thanh trên: tên ▾ · ＋ Thêm · đồng hồ (khi bật Tập trung) · Trợ lý AI (sau) · chuông · tài khoản.
 - Khung chi tiết khi mở một mục: liên kết · bình luận · tệp · nhắc · lặp lại · lịch sử.
@@ -445,10 +445,11 @@ Tính năng nhỏ lớn dần (có loại dữ liệu riêng và từ 3 tab tr�
 ### Kho ý tưởng (20/11 tối)
 - Bạn gửi thêm hai tài liệu (xu hướng 2025–2026; học từ YouTube, tài liệu và AI). Đã gom cùng các ý ở phần này vào `04_Kho_Y_Tuong.md` mục H (Y-01 → Y-40), nguyên văn ở `plan/y-tuong/`. Để phân tích sau; trước mắt hoàn thành phần chức năng cơ bản, phân tích xong thì làm thêm dần.
 
-### Cần bạn chốt (lượt 2)
-- Gộp Lịch và Tập trung thành khu «Thời gian» (tab Lịch, Tập trung)?
-- Tách «Thư viện» (lấy về) khỏi «Ghi chú» (tự viết)?
-- Kênh nhận thông báo đặt ở Cài đặt tài khoản, làm Telegram trước?
+### Cần bạn chốt (lượt 2) → đã chốt 20/11 23:46
+- Gộp Lịch và Tập trung thành khu «Thời gian» (tab Lịch, Tập trung)? → ✅ («nếu bạn thấy ok»)
+- Tách «Thư viện» (lấy về) khỏi «Ghi chú» (tự viết)? → ✅. Bạn hỏi thêm: phần soạn thảo có tách riêng không, có gồm ghi chú không. Trả lời: hai lớp khác nhau. **Khu Ghi chú** là nơi chứa mọi thứ mình tự viết (văn bản, bảng, sơ đồ tư duy, bản vẽ, nhật ký ngày), giữ tên «Ghi chú». **Trình soạn thảo** là tiện ích dùng chung (lớp 3), cùng một khung viết dùng ở Ghi chú, ở ghi chú cạnh video/tài liệu trong Thư viện, ở mô tả việc, ở mặt thẻ ôn. Ghi chú viết khi xem video vẫn là ghi chú của khu Ghi chú, chỉ hiện cạnh video và gắn liên kết với video.
+- Kênh nhận thông báo ở Cài đặt tài khoản? → ✅ về chỗ đặt; **chưa làm kênh nào** (bạn dặn chưa làm thông báo gì).
+- Không còn câu hỏi bắt buộc nào ở Phần 9. Bốn mâu thuẫn trong kho ý tưởng (plan/04 H4) để lúc lấy ý ra làm mới bàn.
 
 ## Đợt riêng — Chi tiết chức năng (thêm, sửa, xoá)
 

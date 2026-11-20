@@ -170,7 +170,7 @@ Vòng khép kín tài liệu đề xuất: **nạp nguồn** (YouTube, web, PDF)
 |---|---|---|---|---|---|:-:|
 | Y-38 | Bảng biểu, sơ đồ tư duy trong ghi chú | Ghi chú, kiểu ghi chú | Chưa | | «Vẽ vời» xem Y-11 | |
 | Y-39 | Chụp hoặc thêm tài liệu, lấy chữ ra để làm ghi chú, việc, học | Thư viện → Tệp + nút Lấy chữ | Chưa | Y-31 | | |
-| Y-40 | Nhận thông báo qua Zalo, Messenger, Telegram | Kênh nhận ở Cài đặt tài khoản | Chưa | TB-K5 | Telegram dễ (người dùng bấm Start một lần); Zalo cần Official Account được duyệt, mẫu tin được duyệt; Messenger chỉ nhắn tự do trong 24 giờ | |
+| Y-40 | Nhận thông báo qua Zalo, Messenger, Telegram | Kênh nhận ở Cài đặt tài khoản (đã chốt chỗ đặt 20/11) | Chưa, bạn dặn chưa làm | TB-K5 | Telegram dễ (người dùng bấm Start một lần); Zalo cần Official Account được duyệt, mẫu tin được duyệt; Messenger chỉ nhắn tự do trong 24 giờ | |
 
 ### H4. Mâu thuẫn cần bàn khi phân tích
 - Phím tắt Ctrl+K, thêm nhanh bằng phím (Y-03) ↔ đã bỏ phím tắt (7.8).
@@ -183,4 +183,15 @@ Vòng khép kín tài liệu đề xuất: **nạp nguồn** (YouTube, web, PDF)
 - Zalo: phải qua ZNS của Official Account; tài khoản OA phải được Zalo duyệt, mẫu tin cũng được duyệt trước khi gửi.
 - Messenger: chỉ nhắn tự do trong 24 giờ sau khi người dùng nhắn trang; ngoài 24 giờ phải dùng nhãn tin, Meta đã bỏ bớt vài nhãn từ 10/2/2026.
 - YouTube: API chính thức chỉ tải phụ đề video mình có quyền sửa; muốn tóm tắt video người khác phải có phụ đề dán vào hoặc tự chuyển giọng nói thành chữ.
+
+### H6. Mở rộng ra ngoài trang web (bạn hỏi 20/11 23:46)
+
+| Mã | Ý tưởng | Làm được gì thêm | Công sức | Đề xuất |
+|---|---|---|---|---|
+| Y-41 | Bản web cài như app (PWA) nhận «Chia sẻ» | Đã có cài như app và thông báo đẩy. Thêm đăng ký làm nơi nhận chia sẻ: trên Chrome Android và máy tính, chia sẻ link YouTube, trang web, tệp → «Orbit» → vào Thư viện | Nhỏ: một mục trong manifest + một trang nhận | **Nên**, làm cùng đợt Thư viện |
+| Y-42 | Tiện ích trình duyệt (Chrome) bản cơ bản | Lưu trang đang xem, đoạn bôi đen, ảnh vào Thư viện bằng một cú bấm; gửi phụ đề YouTube từ trình duyệt người dùng (tránh máy chủ bị chặn IP); chụp khung hình video (trang web thường không làm được) | Vừa: vài ngày cho bản cơ bản (đăng nhập, nút Lưu, menu chuột phải) gọi lại API sẵn có. Lên Chrome Web Store mất phí một lần; bảo vệ đồ án thì cài thẳng từ thư mục là đủ | **Nên, nhưng sau** khi có khu Thư viện; giữ bản cơ bản |
+| Y-43 | App điện thoại thật (Android, iOS) | Gần như chỉ hơn PWA ở chỗ có mặt trên kho ứng dụng | Lớn: viết lại giao diện; Apple 99 USD/năm, Google Play 25 USD một lần và tài khoản cá nhân mới phải có 12 người thử liên tục 14 ngày mới được phát hành | **Không làm**, dùng PWA |
+| Y-44 | App máy tính (Electron, Tauri) | Phím tắt toàn máy, đọc tệp trên máy | Vừa đến lớn; PWA đã cài được thành cửa sổ riêng trên Chrome, Edge | **Không làm** |
+
+Nền móng nên giữ từ giờ (rẻ): API rõ ràng có tài liệu (Swagger đã có), đăng nhập bằng mã Bearer dùng được cho tiện ích và app khác (đang dùng), một API «nạp nguồn» duy nhất cho Thư viện (nhận link, chữ, tệp) để web, tiện ích, chia sẻ PWA cùng gọi, danh sách nguồn được phép (CORS) chỉnh bằng cấu hình.
 
