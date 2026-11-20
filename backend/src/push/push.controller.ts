@@ -4,6 +4,7 @@ import { Type } from 'class-transformer';
 import { IsNotEmpty, IsString, IsUrl, MaxLength, ValidateNested } from 'class-validator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { APP_NAME } from '../common/brand';
 import { PushService } from './push.service';
 
 class KeysDto {
@@ -63,7 +64,7 @@ export class PushController {
   @HttpCode(HttpStatus.OK)
   @Post('test')
   async test(@CurrentUser('id') userId: string) {
-    const sent = await this.push.send(userId, { title: 'Tri Hành', body: 'Thông báo thử: đẩy thông báo đang hoạt động.', url: '/', tag: 'push-test' });
+    const sent = await this.push.send(userId, { title: APP_NAME, body: 'Thông báo thử: đẩy thông báo đang hoạt động.', url: '/', tag: 'push-test' });
     return { sent, configured: this.push.isConfigured };
   }
 }

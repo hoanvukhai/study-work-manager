@@ -102,7 +102,7 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       expect(to.filter((x) => x === on.email)).toHaveLength(1);
       expect(to).not.toContain(off.email);
       const msg = mail.send.mock.calls.find((c) => c[0].to === on.email)![0];
-      expect(msg.subject).toContain('Tri Hành');
+      expect(msg.subject).toContain('Orbit');
       expect(msg.text).toContain('Muốn tắt email này');
       const st = (await api.get(on.token, '/notifications/settings').expect(200)).body;
       expect(st).toMatchObject({ emailDigest: true, emailWeekly: false });
@@ -281,7 +281,7 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       send.mockResolvedValue({});
       const t = (await api.post(u.token, '/push/test').expect(200)).body;
       expect(t).toEqual({ sent: 1, configured: true });
-      expect(JSON.parse(send.mock.calls[send.mock.calls.length - 1][1]).title).toBe('Tri Hành');
+      expect(JSON.parse(send.mock.calls[send.mock.calls.length - 1][1]).title).toBe('Orbit');
       await api.http.delete('/api/v1/push/subscriptions').set(api.auth(u.token)).send({ endpoint: sub('a1').endpoint }).expect(200);
       expect((await api.get(u.token, '/push/subscriptions/count').expect(200)).body.count).toBe(0);
     });

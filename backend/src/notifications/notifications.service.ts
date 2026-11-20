@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { NotificationSettings, ObjectLifecycle, ObjectType, Prisma, RelationType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { APP_NAME } from '../common/brand';
 import { startOfLocalDay, toLocalDateKey } from '../common/timezone';
 import { classifyDue, describeDistance, eventEndedAt, formatVn, isInQuietHours } from './rules';
 import { MailService } from '../mail/mail.service';
@@ -428,7 +429,7 @@ export class NotificationsService {
     try {
       await this.mail.send({
         to,
-        subject: `Tri Hành — ${title}`,
+        subject: `${APP_NAME} — ${title}`,
         text: `${message}\n\nMở ứng dụng: ${base}\n\nMuốn tắt email này: ${base}/profile`,
       });
     } catch (e) {

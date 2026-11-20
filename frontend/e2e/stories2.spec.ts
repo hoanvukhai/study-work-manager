@@ -198,13 +198,12 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await expect(page.getByRole('heading', { name: 'Ôn tập' })).toBeVisible();
   });
 
-  await step(page, S, 'Bình bật nền tối bằng nút đổi giao diện; tải lại vẫn giữ', async () => {
-    await page.getByRole('button', { name: /sáng tối|Sáng|Tối/i }).first().click();
-    const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme') ?? document.documentElement.className);
-    expect(theme).toBeTruthy();
+  await step(page, S, 'Bình mở bảng tài khoản, chọn Giao diện «Tối»; tải lại vẫn giữ', async () => {
+    await nav(page).getByRole('button', { name: 'Menu tài khoản' }).click();
+    await nav(page).getByRole('radio', { name: 'Tối', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.reload();
-    const after = await page.evaluate(() => document.documentElement.getAttribute('data-theme') ?? document.documentElement.className);
-    expect(after).toBe(theme);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 
   await step(page, S, 'Bình xem «Báo cáo tuần» và bản đồ ghi chú: hiện được, không lỗi', async () => {
@@ -297,9 +296,10 @@ test('Câu chuyện 6 · Quản trị viên: khoá/mở khoá tài khoản, thô
   const vApi = client(request, victim);
   await vApi.post('/objects', { type: 'NOTE', title: 'Bí mật của nạn nhân ABC' });
 
-  await step(page, S, 'Quản trị viên đăng nhập, bấm «Quản trị» ở thanh bên', async () => {
+  await step(page, S, 'Quản trị viên đăng nhập, mở bảng tài khoản và bấm «Quản trị»', async () => {
     await login(page, 'admin@example.com', 'Admin12345!');
     await expect(nav(page)).toBeVisible();
+    await nav(page).getByRole('button', { name: 'Menu tài khoản' }).click();
     await nav(page).getByRole('link', { name: 'Quản trị', exact: true }).click();
     await expect(page).toHaveURL(/\/admin/);
   });

@@ -7,6 +7,7 @@ import { apiRequest } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import styles from '../Auth.module.css';
+import OrbitMark from '@/components/brand/OrbitMark';
 
 function ResetForm() {
   const token = useSearchParams().get('token') ?? '';
@@ -79,7 +80,7 @@ export default function ResetPasswordPage() {
     <div className={styles.pageWrapper}>
       <div className={styles.authCard}>
         <div className={styles.brandHeader}>
-          <div className={styles.brandIcon}>TH</div>
+          <div className={styles.brandIcon}><OrbitMark size={28} /></div>
           <h1 className={styles.brandTitle}>Đặt lại mật khẩu</h1>
           <p className={styles.brandSubtitle}>Chọn mật khẩu mới cho tài khoản của bạn.</p>
         </div>

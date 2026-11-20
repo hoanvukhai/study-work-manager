@@ -1,4 +1,4 @@
-// Service worker của Tri Hành: chỉ lo thông báo đẩy (không lưu cache trang).
+// Service worker của Orbit: chỉ lo thông báo đẩy (không lưu cache trang).
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
@@ -10,7 +10,7 @@ self.addEventListener('push', (event) => {
     data = { body: event.data ? event.data.text() : '' };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Tri Hành', {
+    self.registration.showNotification(data.title || 'Orbit', {
       body: data.body || '',
       tag: data.tag || undefined,
       icon: '/icon.svg',

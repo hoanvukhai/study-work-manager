@@ -10,7 +10,7 @@ test('P1 đăng ký bằng giao diện rồi vào Tổng quan', async ({ page })
   await page.getByPlaceholder('Nhập lại mật khẩu...').fill('Password123!');
   await page.locator('form button[type="submit"]').click();
   await expect(page).not.toHaveURL(/\/register/);
-  await expect(page.getByText('Tri Hành').first()).toBeVisible();
+  await expect(page.getByText('Orbit').first()).toBeVisible();
 });
 
 test('P2 Trang chủ: thẻ Ôn tập theo Không gian đang bật Ôn tập; không còn khối đúc kết hay cần học', async ({ page, request }) => {
@@ -150,7 +150,7 @@ test('P9 người chỉ xem: không có nút Thêm, có biểu ngữ chỉ xem �
   await expect(page.getByText(/Bạn chỉ có quyền xem mục này/)).toBeVisible();
 });
 
-test('P10 một thanh trái cho cả hai tầng, không còn thanh phải và ô tìm kiếm: ngoài có Thông báo, Không gian mới, Tất cả việc, Lưu trữ, Thùng rác', async ({ page, request }) => {
+test('P10 một thanh trái cho cả hai tầng, không thanh phải, không ô tìm kiếm; dưới logo là hàng tài khoản (Cài đặt, Giao diện, Đăng xuất trong bảng) và Thông báo', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   await signIn(page, u);
@@ -160,14 +160,24 @@ test('P10 một thanh trái cho cả hai tầng, không còn thanh phải và ô
   await expect(page.getByRole('toolbar', { name: 'Công cụ cá nhân' })).toHaveCount(0);
   // tầng ngoài
   await expect(picker).toHaveCount(0);
-  for (const name of ['Trang chủ', 'Không gian', 'Tất cả việc', 'Lịch', 'Báo cáo tuần', 'Lưu trữ', 'Thùng rác', 'Thông báo', 'Cài đặt']) {
+  for (const name of ['Trang chủ', 'Không gian', 'Tất cả việc', 'Lịch', 'Báo cáo tuần', 'Lưu trữ', 'Thùng rác', 'Thông báo']) {
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   }
   for (const name of ['Việc', 'Ghi chú', 'Mốc', 'Ôn tập', 'Tập trung']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
   await expect(nav.getByRole('button', { name: 'Tìm kiếm' })).toHaveCount(0);
-  for (const name of ['Không gian mới', 'Menu tài khoản', 'Đổi giao diện sáng tối']) {
+  for (const name of ['Không gian mới', 'Menu tài khoản']) {
     await expect(nav.getByRole('button', { name, exact: true })).toBeVisible();
   }
+  // Cài đặt, Giao diện và Đăng xuất nằm trong bảng tài khoản (plan/12 7.10)
+  await expect(nav.getByRole('link', { name: 'Cài đặt', exact: true })).toHaveCount(0);
+  await nav.getByRole('button', { name: 'Menu tài khoản', exact: true }).click();
+  const account = nav.getByRole('region', { name: 'Tài khoản' });
+  await expect(account.getByRole('link', { name: 'Cài đặt', exact: true })).toBeVisible();
+  await expect(account.getByRole('link', { name: 'Quản trị' })).toHaveCount(0);
+  for (const name of ['Sáng', 'Tối', 'Theo máy']) await expect(account.getByRole('radio', { name, exact: true })).toBeVisible();
+  await expect(account.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(account).toHaveCount(0);
   await expect(nav.getByRole('button', { name: 'Thêm', exact: true })).toHaveCount(0);
   for (const name of ['Học hôm nay', 'Môn học', 'Thời khoá biểu', 'Điểm', 'Bảng Kanban', 'Hộp nhận']) {
     await expect(nav.getByRole('link', { name })).toHaveCount(0);
@@ -176,7 +186,7 @@ test('P10 một thanh trái cho cả hai tầng, không còn thanh phải và ô
   const s = await api.post('/spaces', { name: 'Đồ án' });
   await page.goto(`/?space=${s.id}`, { waitUntil: 'networkidle' });
   await expect(picker).toContainText('Đồ án');
-  for (const name of ['Trang chủ', 'Tổng quan', 'Việc', 'Ghi chú', 'Lịch', 'Cài đặt']) {
+  for (const name of ['Trang chủ', 'Tổng quan', 'Việc', 'Ghi chú', 'Lịch']) {
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   }
   for (const name of ['Không gian', 'Báo cáo tuần', 'Tất cả việc', 'Lưu trữ', 'Thùng rác']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
@@ -266,7 +276,7 @@ test('P15 khung chi tiết tự lưu (không còn nút Lưu thay đổi); ô ng�
   expect(new Date(saved.dueDate).toISOString()).toBe(new Date(2026, 10, 6, 17, 30).toISOString());
 });
 
-test('P16 «Thông báo» ở chân thanh trái mở trang thông báo; chi tiết việc không làm tối trang', async ({ page, request }) => {
+test('P16 «Thông báo» ngay dưới logo mở trang thông báo; chi tiết việc không làm tối trang', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   await api.post('/objects', { type: 'TASK', title: 'Việc mở khung' });

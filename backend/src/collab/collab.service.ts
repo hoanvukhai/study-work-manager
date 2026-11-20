@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { SpaceRole } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
+import { APP_NAME } from '../common/brand';
 import { MailService } from '../mail/mail.service';
 import { NOTIFICATION_TYPES, NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -103,7 +104,7 @@ export class CollabService {
     ]);
     const url = `${appUrl()}/invites/${token}`;
     await this.mail
-      .send({ to: email, subject: `${space.user.fullName} mời bạn vào Không gian «${space.name}»`, text: `${space.user.fullName} mời bạn tham gia Không gian «${space.name}» trên Tri Hành.\n\nMở liên kết này (đăng nhập bằng email ${email}), hiệu lực 7 ngày:\n${url}\n` })
+      .send({ to: email, subject: `${space.user.fullName} mời bạn vào Không gian «${space.name}»`, text: `${space.user.fullName} mời bạn tham gia Không gian «${space.name}» trên ${APP_NAME}.\n\nMở liên kết này (đăng nhập bằng email ${email}), hiệu lực 7 ngày:\n${url}\n` })
       .catch(() => undefined);
     if (target) {
       await this.notifications.createOnce({

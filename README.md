@@ -1,6 +1,6 @@
-# Tri Hành — study-work-manager
+# Orbit — study-work-manager
 
-Đồ án tốt nghiệp — **Hệ thống quản lý học tập và công việc cá nhân** (Personal Study & Work Management System). Tên sản phẩm: **Tri Hành** (知行) — *"Biết để làm, làm để biết."*
+Đồ án tốt nghiệp — **Hệ thống quản lý học tập và công việc cá nhân** (Personal Study & Work Management System). Tên trong ứng dụng: **Orbit** — *Học tập và làm việc* (báo cáo và slide không nêu tên sản phẩm, xem QD-40).
 
 > **Ý tưởng chính:** một nơi quản lý cả việc học và việc làm, nhưng **hai bên tách riêng, không tự động liên kết**: Học (ghi chú, thẻ ôn, ôn tập ngắt quãng SM-2, tập trung) và Làm (việc, lịch, Kanban, mốc). Muốn nối thì người dùng tự tạo liên kết. Việc, ghi chú, sự kiện và tài liệu là các Object độc lập; mỗi mục thuộc đúng một Không gian, nối giữa các Không gian bằng liên kết.
 >

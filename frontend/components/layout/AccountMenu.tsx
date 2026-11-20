@@ -1,13 +1,25 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { LogOut } from 'lucide-react';
+import Link from 'next/link';
+import { ChevronDown, LogOut, Monitor, Moon, Settings as SettingsIcon, Shield, Sun } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import { useTheme, type ThemePreference } from '@/lib/theme-context';
 import styles from './AccountMenu.module.css';
 
-/** Tài khoản ở chân Sidebar: bấm mở lên trên, có tên, email và Đăng xuất. Cài đặt và Quản trị có link riêng trên Sidebar. */
-export default function AccountMenu({ showName = true, side = 'left' }: { showName?: boolean; side?: 'left' | 'right' }) {
+const THEMES: { value: ThemePreference; label: string; icon: React.ReactNode }[] = [
+  { value: 'light', label: 'Sáng', icon: <Sun size={14} /> },
+  { value: 'dark', label: 'Tối', icon: <Moon size={14} /> },
+  { value: 'system', label: 'Theo máy', icon: <Monitor size={14} /> },
+];
+
+/**
+ * Khối tài khoản ngay dưới logo (plan/12 7.10). Bấm tên mở bảng: Cài đặt, Quản trị (chỉ ADMIN),
+ * Giao diện Sáng/Tối/Theo máy, Đăng xuất. compact: thanh thu gọn, chỉ còn ảnh đại diện và bảng mở sang phải.
+ */
+export default function AccountMenu({ compact = false }: { compact?: boolean }) {
   const { user, logout } = useAuth();
+  const { preference, setPreference } = useTheme();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -23,21 +35,61 @@ export default function AccountMenu({ showName = true, side = 'left' }: { showNa
     };
   }, [open]);
 
-  const initial = (user?.fullName ?? 'U').trim().split(/\s+/).pop()?.charAt(0).toUpperCase() || 'U';
+  const name = user?.fullName || 'Người dùng';
+  const initial = name.trim().split(/\s+/).pop()?.charAt(0).toUpperCase() || 'U';
+  const close = () => setOpen(false);
 
   return (
-    <div className={styles.account} ref={ref} style={{ flex: showName ? 1 : undefined, minWidth: 0 }}>
-      <button type="button" className={styles.trigger} onClick={() => setOpen((o) => !o)} aria-label="Menu tài khoản" aria-expanded={open} title={user?.fullName}>
+    <div className={`${styles.account} ${compact ? styles.compact : ''}`} ref={ref}>
+      <button
+        type="button"
+        className={`${styles.trigger} ${open ? styles.triggerOpen : ''}`}
+        onClick={() => setOpen((o) => !o)}
+        aria-label="Menu tài khoản"
+        aria-expanded={open}
+        title={compact ? name : undefined}
+      >
         <span className={styles.avatar}>{initial}</span>
-        {showName && <span className={styles.name}>{user?.fullName || 'Người dùng'}</span>}
+        {!compact && (
+          <>
+            <span className={styles.name}>{name}</span>
+            <ChevronDown size={14} className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} />
+          </>
+        )}
       </button>
       {open && (
-        <div className={`${styles.menu} ${styles.menuUp} ${side === 'right' ? styles.menuRight : ''}`} role="region" aria-label="Tài khoản">
+        <div className={`${styles.menu} ${compact ? styles.menuSide : styles.menuDown}`} role="region" aria-label="Tài khoản">
           <div className={styles.who}>
-            <strong>{user?.fullName || 'Người dùng'}</strong>
+            <strong>{name}</strong>
             <span>{user?.email}</span>
           </div>
-          <button type="button" className={`${styles.item} ${styles.danger}`} onClick={() => { setOpen(false); logout(); }}>
+          <Link href="/settings" className={styles.item} onClick={close}>
+            <SettingsIcon size={16} /> Cài đặt
+          </Link>
+          {user?.role === 'ADMIN' && (
+            <Link href="/admin" className={styles.item} onClick={close}>
+              <Shield size={16} /> Quản trị
+            </Link>
+          )}
+          <div className={styles.group}>
+            <span className={styles.groupTitle} id="account-theme-label">Giao diện</span>
+            <div className={styles.segmented} role="radiogroup" aria-labelledby="account-theme-label">
+              {THEMES.map((t) => (
+                <button
+                  key={t.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={preference === t.value}
+                  className={`${styles.segment} ${preference === t.value ? styles.segmentActive : ''}`}
+                  onClick={() => setPreference(t.value)}
+                >
+                  {t.icon}
+                  <span>{t.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <button type="button" className={`${styles.item} ${styles.danger}`} onClick={() => { close(); logout(); }}>
             <LogOut size={16} /> Đăng xuất
           </button>
         </div>

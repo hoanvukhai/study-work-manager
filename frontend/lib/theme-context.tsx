@@ -3,50 +3,68 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
 type Theme = 'light' | 'dark';
+/** Lựa chọn của người dùng: Sáng, Tối hoặc Theo máy (theo cài đặt hệ điều hành, đổi theo khi máy đổi). */
+export type ThemePreference = Theme | 'system';
 
 interface ThemeContextType {
+  /** Giao diện đang hiển thị */
   theme: Theme;
+  preference: ThemePreference;
+  setPreference: (preference: ThemePreference) => void;
   toggleTheme: () => void;
   setTheme: (theme: Theme) => void;
 }
 
+const STORAGE_KEY = 'theme';
+
 const ThemeContext = createContext<ThemeContextType>({
   theme: 'light',
+  preference: 'system',
+  setPreference: () => {},
   toggleTheme: () => {},
   setTheme: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>('light');
-  const [mounted, setMounted] = useState(false);
+  const [preference, setPreferenceState] = useState<ThemePreference>('system');
+  const [ready, setReady] = useState(false);
 
+  // Đọc lựa chọn đã lưu; chưa lưu gì thì theo máy
   useEffect(() => {
-    // Đọc theme từ localStorage hoặc phát hiện cài đặt hệ điều hành
-    const savedTheme = localStorage.getItem('theme') as Theme | null;
-    if (savedTheme === 'dark' || savedTheme === 'light') {
-      setThemeState(savedTheme);
-      document.documentElement.setAttribute('data-theme', savedTheme);
-    } else {
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const initialTheme: Theme = prefersDark ? 'dark' : 'light';
-      setThemeState(initialTheme);
-      document.documentElement.setAttribute('data-theme', initialTheme);
-    }
-    setMounted(true);
+    const saved = localStorage.getItem(STORAGE_KEY);
+    setPreferenceState(saved === 'dark' || saved === 'light' ? saved : 'system');
+    setReady(true);
   }, []);
 
-  const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
-    localStorage.setItem('theme', newTheme);
-    document.documentElement.setAttribute('data-theme', newTheme);
+  useEffect(() => {
+    if (!ready) return;
+    const apply = (t: Theme) => {
+      setThemeState(t);
+      document.documentElement.setAttribute('data-theme', t);
+    };
+    if (preference !== 'system') {
+      apply(preference);
+      return;
+    }
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    apply(media.matches ? 'dark' : 'light');
+    const onChange = (e: MediaQueryListEvent) => apply(e.matches ? 'dark' : 'light');
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, [preference, ready]);
+
+  const setPreference = (next: ThemePreference) => {
+    setPreferenceState(next);
+    if (next === 'system') localStorage.removeItem(STORAGE_KEY);
+    else localStorage.setItem(STORAGE_KEY, next);
   };
 
-  const toggleTheme = () => {
-    setTheme(theme === 'light' ? 'dark' : 'light');
-  };
+  const setTheme = (next: Theme) => setPreference(next);
+  const toggleTheme = () => setPreference(theme === 'light' ? 'dark' : 'light');
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, preference, setPreference, toggleTheme, setTheme }}>
       {children}
     </ThemeContext.Provider>
   );

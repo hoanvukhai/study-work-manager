@@ -2,7 +2,7 @@
 
 > Mỗi quyết định ghi: **chọn gì — vì sao — ảnh hưởng tới đâu — hướng phát triển sau này**.
 > Trạng thái: ✅ Đã chốt · 🟨 Chốt tạm (cần xác nhận lại) · ⬜ Đề xuất, chờ chốt
-> Cập nhật lần cuối: 13/11/2026
+> Cập nhật lần cuối: 20/11/2026
 
 ---
 
@@ -47,8 +47,9 @@
 | QD-35 | Một hộp tạo mục «＋ Thêm» cho cả Lịch và Kanban; bỏ `CreateObjectModal` | 🟨 (13/11) |
 | QD-36 | Thùng rác tự dọn sau 30 ngày | 🟨 (13/11) |
 | QD-37 | Header bảo mật cho frontend, chưa giới hạn script | 🟨 (13/11) |
-| QD-38 | Một tên sản phẩm «Tri Hành» ở mọi chỗ người dùng thấy | 🟨 (13/11) |
+| QD-38 | Một tên sản phẩm ở mọi chỗ người dùng thấy (tên nay là «Orbit», QD-40) | 🟨 (13/11) |
 | QD-39 | Tệp trong Không gian chung: Người xem tải về, Biên tập viên thêm và xoá tệp của mình, chủ mục xoá mọi tệp | 🟨 (13/11) |
+| QD-40 | Tên trong ứng dụng «Orbit», dòng phụ «Học tập và làm việc»; báo cáo, slide vẫn không nêu tên | ✅ (20/11) |
 
 > Từ 31/10/2026, chi tiết các quyết định QD-18…29 và toàn bộ đặc tả hướng mới nằm ở [`spec/`](../spec/README.md). Khi code, **spec/ được ưu tiên** hơn docs/.
 >
@@ -407,3 +408,11 @@ Mọi chỗ người dùng thấy (thư, lịch `.ics`, Swagger, tên tệp xu�
 ## Phần 7 — Làm lại tầng ngoài (20/11) ✅
 
 Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần 7: một thanh trái duy nhất, bỏ thanh phải (thay HT-09); menu ngoài có Tất cả việc, Lưu trữ, Thùng rác (thay HT-03, HT-13); ở ngoài chỉ tạo Không gian, thêm mục chỉ bên trong; bỏ phím tắt; Trang chủ là các khối tóm tắt; Báo cáo tuần giữ trang riêng, Trang chủ và Tổng quan có khối «Tuần này». Thẻ ôn làm lại ở đợt riêng (CT-01).
+
+---
+
+## QD-40 — Tên trong ứng dụng: Orbit (20/11) ✅
+
+- **Chọn gì:** tên «Orbit», dòng phụ «Học tập và làm việc», logo là một hành tinh có quỹ đạo nghiêng và một vệ tinh. Thay tên tạm «Tri Hành» ở mọi chỗ người dùng thấy: thanh trái, trang đăng nhập/đăng ký, tiêu đề tab, biểu tượng tab và PWA, email, thông báo đẩy.
+- **Vì sao:** bạn muốn tên tiếng Anh, ngắn. Orbit dễ đọc và khớp ý Không gian: mỗi Không gian là một hành tinh, Trang chủ là cả quỹ đạo. Đã xét Orbit, Cairn, Deskmate, Duet, Kite; bỏ Tempo, Bento vì trùng app năng suất có tiếng. Tên tiếng Anh ngắn nào cũng đã có vài app nhỏ dùng, với đồ án chấp nhận được.
+- **Ảnh hưởng:** tên ở `frontend/lib/brand.ts`, `backend/src/common/brand.ts` và `frontend/public/sw.js`; logo ở `components/brand/OrbitMark.tsx` và `public/icon.svg`. Báo cáo và slide vẫn không nêu tên sản phẩm (plan/12 mục 1.1). Thay phần tên của QD-22 và QD-38.

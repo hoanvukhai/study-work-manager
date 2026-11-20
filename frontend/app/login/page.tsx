@@ -7,7 +7,8 @@ import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import styles from '../Auth.module.css';
-import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from '@/lib/brand';
+import OrbitMark from '@/components/brand/OrbitMark';
+import { APP_NAME, APP_TAGLINE } from '@/lib/brand';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -50,13 +51,9 @@ export default function LoginPage() {
       <div className={styles.authCard}>
         {/* Brand Header */}
         <div className={styles.brandHeader}>
-          <div className={styles.brandIcon}>TH</div>
+          <div className={styles.brandIcon}><OrbitMark size={28} /></div>
           <h1 className={styles.brandTitle}>{APP_NAME}</h1>
-          <p className={styles.brandSubtitle}>
-            <strong>{APP_TAGLINE}</strong>
-            <br />
-            {APP_DESCRIPTION}
-          </p>
+          <p className={styles.brandSubtitle}>{APP_TAGLINE}</p>
         </div>
 
         {error && <div className={styles.errorBox}>{error}</div>}

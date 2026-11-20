@@ -246,6 +246,7 @@ Phần 6 (hai tầng, 6.8 → 6.16) đã làm xong theo `plan/14` (H0 → H13), 
 | 7.7 | Bỏ cú pháp «Câu hỏi :: Trả lời». Hướng gợi ý: thẻ ôn là thứ riêng của tính năng Ôn tập (trang Ôn tập có ＋ Thẻ với Mặt trước, Mặt sau); trong ghi chú bôi đen một đoạn → «Tạo thẻ» (thẻ gắn với ghi chú, không ghi gì vào nội dung). Thẻ cũ giữ nguyên | Làm lại | ⏳ | Bạn đồng ý hướng này (20/11 14:33) nhưng làm ở đợt riêng «Chi tiết chức năng» (xem cuối phần). Đụng tới: đồng bộ thẻ khi lưu ghi chú, nút ＋ Thêm thẻ, nhập Markdown, AI gợi ý thẻ, test P3, câu chuyện 1 |
 | 7.8 | Bỏ các phím tắt (C mở hộp Thêm, Ctrl+K mở tìm kiếm…) và chữ gợi ý phím tắt. Enter, Esc trong hộp thoại vẫn giữ | Bỏ | ✅ | Bạn yêu cầu 20/11 14:33, «trước hết là thế» |
 | 7.9 | Bỏ ô Tìm kiếm khỏi thanh trái (mọi trang trong ô tìm kiếm đã có trên menu). Thông báo chuyển xuống chân thanh, bấm mở trang Thông báo. Tìm việc dùng ô «Tìm việc» trong trang Việc | Bỏ | ✅ | Bạn yêu cầu 20/11 15:27. Sửa luôn lỗi nút thu gọn bị đẩy ra ngoài mép thanh |
+| 7.10 | Tên trong app «Orbit», logo hành tinh có quỹ đạo, dòng phụ «Học tập và làm việc» (thanh trái, trang đăng nhập/đăng ký; tab, PWA, email, thông báo đẩy đổi theo). Ngay dưới logo là hàng tài khoản [ảnh, tên ▾] cạnh chuông Thông báo; bấm tên mở bảng: Cài đặt, Quản trị (admin), Giao diện Sáng/Tối/Theo máy, Đăng xuất. Bỏ chân thanh: cuối thanh chỉ còn Lưu trữ, Thùng rác (ở ngoài) và đồng hồ Tập trung khi đang chạy. Thanh thu gọn: ảnh và chuông xếp dọc, bảng mở sang phải | Đổi | ✅ | Bạn chốt 20/11 15:53 (QD-40). Thay phần chân thanh của 7.1, 7.9. Sửa lỗi chuông đè lên tên. Báo cáo, slide vẫn không nêu tên (1.1) |
 
 ### Thứ tự làm khi đã chốt
 1. 7.1, 7.2, 7.3, 7.4: khung và menu.
@@ -259,6 +260,11 @@ Test tự động chạy một lần sau khi xong cả đợt.
 - Thẻ ôn: theo hướng Claude gợi ý, nhưng làm ở đợt riêng về chi tiết từng chức năng (thêm, sửa, xoá), vì sau còn phải liệt kê và sửa nhiều.
 - Lịch trên Trang chủ: Claude chọn cho hợp lý (chọn 3 ngày: hôm qua, hôm nay, mai; cả tuần xem ở trang Lịch).
 - Bỏ các phím tắt. Bỏ tạo ở ngoài: phải vào trong Không gian mới tạo được, ở ngoài chỉ tạo Không gian.
+
+### Ý của bạn về đầu và chân thanh trái (20/11 15:39 → 15:53)
+- Dòng giới thiệu dưới tên bị cắt «...» trông xấu, viết ngắn lại. Tìm tên, logo, khẩu hiệu mới; dùng tên tiếng Anh, thử vài cái.
+- Ở góc dưới, Thông báo bị đè lên tên. Đề xuất: gộp Cài đặt với tên (bấm ra bảng), Thông báo cạnh tên, đẩy cả khối lên ngay dưới logo; hỏi Sáng/Tối để đâu, có nên dùng bảng bật ra không.
+- Chốt (15:53): chọn Orbit; dòng phụ chỉ cần «Học tập và làm việc»; menu làm như Claude đề xuất (mục 7.10).
 
 ## Đợt riêng — Chi tiết chức năng (thêm, sửa, xoá)
 

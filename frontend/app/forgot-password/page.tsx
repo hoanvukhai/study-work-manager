@@ -6,6 +6,7 @@ import { apiRequest } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import styles from '../Auth.module.css';
+import OrbitMark from '@/components/brand/OrbitMark';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -31,7 +32,7 @@ export default function ForgotPasswordPage() {
     <div className={styles.pageWrapper}>
       <div className={styles.authCard}>
         <div className={styles.brandHeader}>
-          <div className={styles.brandIcon}>TH</div>
+          <div className={styles.brandIcon}><OrbitMark size={28} /></div>
           <h1 className={styles.brandTitle}>Quên mật khẩu</h1>
           <p className={styles.brandSubtitle}>Nhập email đã đăng ký, chúng tôi sẽ gửi liên kết đặt lại mật khẩu.</p>
         </div>

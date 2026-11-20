@@ -17,20 +17,16 @@ import {
   Home,
   LayoutDashboard,
   LayoutGrid,
-  Moon,
   Plus,
   RefreshCw,
   Settings as SettingsIcon,
-  Shield,
-  Sun,
   Timer,
   Trash2,
   X,
 } from 'lucide-react';
 import { useLayout } from '@/lib/layout-context';
-import { useAuth } from '@/lib/auth-context';
-import { useTheme } from '@/lib/theme-context';
 import { APP_NAME, APP_TAGLINE } from '@/lib/brand';
+import OrbitMark from '@/components/brand/OrbitMark';
 import { useScope } from '@/lib/scope-context';
 import { usePinnedSpaces } from '@/lib/pinned-spaces';
 import { CORE_NAV, OUTSIDE_NAV, insideFeatures } from '@/lib/features';
@@ -57,15 +53,14 @@ const ICONS: Record<string, React.ReactNode> = {
 };
 
 /**
- * Thanh điều hướng duy nhất (plan/12 7.1, 7.2): Tài khoản, Thông báo, Cài đặt, Sáng/Tối ở chân; không có ô tìm kiếm.
+ * Thanh điều hướng duy nhất (plan/12 7.1, 7.2, 7.10). Trên cùng: logo Orbit, rồi hàng tài khoản
+ * (bấm tên mở Cài đặt, Quản trị, Giao diện, Đăng xuất) cạnh chuông Thông báo. Không có ô tìm kiếm, không có chân thanh.
  * Ngoài: ＋ Không gian mới, Trang chủ, Không gian, Tất cả việc, Lịch, Báo cáo tuần, Đã ghim, Lưu trữ, Thùng rác.
  * Trong: Không gian đang mở + ＋ Thêm, Tổng quan, Việc, Ghi chú, Lịch, tính năng.
  */
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const { sidebarOpen, setSidebarOpen, collapsed, toggleCollapsed, isDesktop } = useLayout();
   const slim = collapsed && isDesktop;
   const { spaces, space, spaceId, select, href, level, leave } = useScope();
@@ -111,7 +106,9 @@ export default function Sidebar() {
       <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ''} ${slim ? styles.slim : ''}`}>
         <div className={styles.brand}>
           <Link href="/" className={styles.brandLink}>
-            <div className={styles.logoIcon}>TH</div>
+            <div className={styles.logoIcon}>
+              <OrbitMark size={20} />
+            </div>
             <span className={styles.brandText}>
               <span className={styles.brandName}>{APP_NAME}</span>
               <span className={styles.brandTagline}>{APP_TAGLINE}</span>
@@ -123,6 +120,14 @@ export default function Sidebar() {
           <button className={styles.closeMobileBtn} onClick={() => setSidebarOpen(false)} aria-label="Đóng thanh điều hướng">
             <X size={20} />
           </button>
+        </div>
+
+        <div className={styles.accountRow}>
+          <AccountMenu compact={slim} />
+          <Link href="/notifications" className={`${styles.iconBtn} ${styles.bellLink}`} aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'} title="Thông báo">
+            <Bell size={18} />
+            {unreadCount > 0 && <span className={styles.bellBadge}>{unreadCount > 99 ? '99+' : unreadCount}</span>}
+          </Link>
         </div>
 
         {inside && (
@@ -217,25 +222,6 @@ export default function Sidebar() {
             </Link>
           </div>
         )}
-
-        <div className={styles.footer}>
-          <AccountMenu showName={!slim} />
-          <Link href="/notifications" className={`${styles.themeBtn} ${styles.bellLink}`} aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'} title="Thông báo">
-            <Bell size={16} />
-            {unreadCount > 0 && <span className={styles.bellBadge}>{unreadCount > 99 ? '99+' : unreadCount}</span>}
-          </Link>
-          <Link href="/settings" className={styles.themeBtn} aria-label="Cài đặt" title="Cài đặt">
-            <SettingsIcon size={16} />
-          </Link>
-          {user?.role === 'ADMIN' && (
-            <Link href="/admin" className={styles.themeBtn} aria-label="Quản trị" title="Quản trị">
-              <Shield size={16} />
-            </Link>
-          )}
-          <button type="button" className={styles.themeBtn} onClick={toggleTheme} aria-label="Đổi giao diện sáng tối" title={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}>
-            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-        </div>
       </aside>
 
 

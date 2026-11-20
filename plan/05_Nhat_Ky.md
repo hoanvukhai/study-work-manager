@@ -237,3 +237,10 @@
 - Trang chủ làm lại (7.4–7.6): bỏ thẻ Làm quen và dải link cuối; các khối Hôm nay (5 việc, tick xong tại chỗ), Lịch 3 ngày, Không gian gần đây, Mới sửa gần đây, Tuần này, Ôn tập. Tổng quan thêm khối «Tuần này» của Không gian, bấm sang Báo cáo tuần đã lọc. API `/dashboard/summary` thêm `recentItems`, `recentSpaces` xếp theo hoạt động (kể cả Không gian được mời) kèm `dueSoon`; sửa lỗi đếm cả Không gian đã xoá.
 - Thẻ ôn (7.7) để sang đợt riêng «Chi tiết chức năng» (plan/12, CT-01). Ghi thêm CT-02 (gợi ý xếp lịch ở Lịch ngoài).
 - Test: e2e backend `home` (E-HOME-01, 02); Playwright P9–P12, P16 sửa, P10, P30, P31 viết lại, thêm P32; stories 3, 4, 6, 7 và `quickAdd` đổi theo. Chưa chạy e2e, Playwright, build (chờ bạn xem bằng mắt rồi chạy một lượt cuối).
+
+## 20/11/2026 (chiều, sau) — Bỏ ô tìm kiếm; tên Orbit và khối tài khoản (plan/12 7.9, 7.10)
+
+- 7.9: bỏ ô Tìm kiếm khỏi thanh trái (mọi trang đã có trên menu; điện thoại vẫn còn kính lúp ở thanh trên); sửa lỗi nút thu gọn bị dòng giới thiệu đẩy ra ngoài mép.
+- 7.10 (QD-40): tên trong app đổi thành «Orbit», dòng phụ «Học tập và làm việc», logo hành tinh có quỹ đạo (`components/brand/OrbitMark.tsx`, `public/icon.svg`, tab trình duyệt dùng `icon.svg`). Email, thông báo đẩy lấy tên từ `backend/src/common/brand.ts`.
+- Ngay dưới logo là hàng tài khoản [ảnh, tên ▾] cạnh chuông Thông báo; bấm tên mở bảng Cài đặt, Quản trị (admin), Giao diện Sáng/Tối/Theo máy, Đăng xuất. Bỏ hẳn chân thanh (hết lỗi chuông đè lên tên). Giao diện thêm lựa chọn «Theo máy» (đổi theo hệ điều hành).
+- Test: P1, P10, P16 và câu chuyện 4, 6 sửa theo bảng tài khoản; e2e backend `extras-b` đổi tên mong đợi thành «Orbit». `tsc` sạch cả hai phía, jest unit 143/143. Chưa chạy e2e, Playwright, build.

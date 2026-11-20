@@ -9,6 +9,7 @@ import { APP_DESCRIPTION, APP_NAME } from '@/lib/brand';
 export const metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: APP_DESCRIPTION,
+  icons: { icon: '/icon.svg' },
 };
 
 export default function RootLayout({
