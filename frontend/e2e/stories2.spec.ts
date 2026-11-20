@@ -160,7 +160,9 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await expect(page.getByText('Khảo sát và xác định yêu cầu').first()).toBeVisible();
     await page.goto('/spaces', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Mở Không gian Học Docker' }).click();
+    await expect(page).toHaveURL(/\?.*space=/);
     await nav(page).getByRole('link', { name: 'Việc', exact: true }).click();
+    await expect(page).toHaveURL(/\/tasks\?.*space=/);
     await expect(page.getByText('Khảo sát và xác định yêu cầu')).toHaveCount(0);
     await expect(page.getByText('Bước 1: Tìm hiểu tổng quan').first()).toBeVisible();
     await expect(page.getByText('Khảo sát và xác định yêu cầu')).toHaveCount(0);
