@@ -328,6 +328,75 @@ Chọn: kiểu 1 (đúng ý bạn) + màu của kiểu 3 (chỉ làm màu nhấn
 - Dải biểu tượng các Không gian để đổi một chạm (như cột workspace của Slack).
 - Nhớ trang mở gần nhất của từng Không gian.
 
+## Phần 9 — Tính năng lớn, tính năng nhỏ và tiện ích (20/11, chỉ phân tích)
+
+### Ý của bạn
+- Thiết kế lại các tính năng lớn; bước này chỉ phân tích. Về sau mọi thứ dựa vào tính năng lớn, tính năng nhỏ thuộc tính năng lớn.
+- Ví dụ Mốc thuộc Công việc, mở rộng về sau cũng theo cách đó. Tập trung hiện ở thanh trên.
+- Sẽ còn rất nhiều tính năng thêm dần, cần một cách thống nhất để sau này không phải sửa, gộp tính năng nhỏ vào tính năng lớn.
+
+### Hiện trạng
+- Thanh biểu tượng trộn hai cấp: phần lõi (Tổng quan, Việc, Ghi chú, Lịch) đứng ngang hàng với ba tính năng bật tắt (Mốc, Ôn tập, Tập trung), dù Mốc chỉ là một loại Việc (`ObjectKind.MILESTONE`) và Tập trung không có loại mục riêng (chỉ ghi `StudySession`, gắn tuỳ ý vào một mục).
+- Nhãn nhóm đã có trong code (`FEATURES[].tag`: Công việc, Học tập, Chung) nhưng chưa dùng để xếp chỗ.
+- Dữ liệu: 4 loại mục (`TASK`, `NOTE`, `EVENT`, `REFERENCE`), kind `MILESTONE` và `LEARNING` (cũ); thẻ ôn `Flashcard` bắt buộc gắn một mục (`objectId`); phiên tập trung `StudySession`.
+- Khoá cài đặt Không gian đang dùng: `enableMilestones`, `enableReview`, `enableFocus`, `enableProgress`; khoá cũ không còn dùng: `enableKanban`, `enableCalendar`, `enableNotes`.
+
+### Mô hình ba lớp
+1. **Tính năng lớn (khu):** sở hữu loại mục riêng, có trang riêng; mỗi khu đúng một mục trên thanh biểu tượng.
+2. **Tính năng nhỏ:** thuộc đúng một khu; hiện thành tab, trường, hành động hoặc khối trong trang của khu; bật tắt nằm trong nhóm của khu; không bao giờ có mục riêng trên thanh.
+3. **Tiện ích dùng chung:** dùng được cho mọi khu; ở thanh trên (＋ Thêm, Tập trung, Thông báo, tài khoản; sau: Tìm, AI) hoặc trong khung chi tiết mục (Liên kết, Bình luận, Tệp, Nhắc, Lặp lại, Lịch sử).
+
+### Năm khu đề xuất
+
+| Khu | Sở hữu | Tính năng nhỏ hiện có | Chừa chỗ cho | Bật tắt |
+|---|---|---|---|---|
+| Tổng quan | Không có, gom khối của các khu | Tiến độ, Tuần này, Việc sắp hạn | Khối của khu mới | Luôn có |
+| Công việc (đổi từ «Việc») | Việc, Mốc | Danh sách, Bảng, Mốc | Dòng thời gian, Việc con, Giao việc, Chấm công | Luôn có; Mốc, Tiến độ bật tắt trong nhóm |
+| Ghi chú | Ghi chú, Tài liệu | Thẻ, Bản đồ | Mẫu ghi chú, Bảng trắng | Luôn có |
+| Lịch | Sự kiện, cộng mục có ngày của các khu khác | Tuần, Tháng | Gợi ý xếp lịch (CT-02), đồng bộ lịch | Luôn có |
+| Học tập (đổi từ «Ôn tập») | Thẻ ôn, lượt ôn | Ôn hôm nay | Bộ thẻ (CT-01), Thống kê, Kiểm tra, Lộ trình | Bật tắt cả khu |
+
+Tiện ích: Tập trung (bật tắt), ＋ Thêm, Thông báo, tài khoản; sau này: Tìm trong Không gian, trợ lý AI.
+
+### Hợp đồng của một khu (7 chỗ cắm)
+Mỗi khu khai báo đủ: (1) trang và các tab; (2) loại mục trong ＋ Thêm; (3) khối trên Tổng quan; (4) nguồn cho Lịch (mục có ngày); (5) phần trong Báo cáo tuần; (6) loại thông báo; (7) nhóm trong Cài đặt → Tính năng. Kèm theo: điểm nối sang khu khác phải khai báo rõ (vd Học tập thêm nút «Tạo thẻ» vào Ghi chú; Công việc góp «Tiến độ» cho Tổng quan). Tính năng nhỏ mới chỉ cắm vào chỗ có sẵn của khu, không mở chỗ mới.
+
+Thông báo hiện có xếp theo khu: Công việc (`DEADLINE_SOON`, `OVERDUE`, `UNBLOCKED`, `ASSIGNED`), Lịch (`EVENT_SOON`), Học tập (`STUDY_DUE`), tiện ích (`COMMENTED`, `MENTIONED`, `INVITED`, `DAILY_DIGEST`, `SYSTEM`).
+
+### Luật thêm tính năng (3 câu hỏi)
+1. Có loại dữ liệu mới và cần từ 3 cách xem riêng trở lên? → khu mới (hiếm; phải khai đủ 7 chỗ cắm).
+2. Là cách xem hoặc thao tác trên dữ liệu của một khu? → tính năng nhỏ của khu đó. Dữ liệu thêm bằng `kind` hoặc trường của loại có sẵn (như Mốc = Việc kind `MILESTONE`), không tạo bảng riêng nếu không cần.
+3. Mọi khu đều dùng được? → tiện ích (thanh trên hoặc khung chi tiết mục).
+
+Tính năng nhỏ lớn dần (có loại dữ liệu riêng và từ 3 tab trở lên) mới được nâng thành khu, theo đúng 7 chỗ cắm.
+
+### Thử luật
+
+| Ý tưởng | Thuộc | Vì sao |
+|---|---|---|
+| Gantt, dòng thời gian | Công việc, tab | Cách xem Việc |
+| Việc con, giao việc | Công việc, trường | Thuộc tính của Việc |
+| Kiểm tra trắc nghiệm, từ vựng | Học tập, tab hoặc kiểu bộ thẻ | Dựa trên thẻ ôn |
+| Mẫu ghi chú, bảng trắng | Ghi chú, tab | Cách tạo, xem ghi chú |
+| Thời khoá biểu | Lịch, sự kiện lặp | Sự kiện có lặp |
+| Tìm trong Không gian, trợ lý AI | Tiện ích, thanh trên | Dùng cho mọi khu |
+| Thói quen hằng ngày | Chỉ là việc lặp → Công việc; có chuỗi ngày, đánh dấu hằng ngày → ứng viên khu mới | Câu hỏi 1 |
+
+### Ảnh hưởng nếu chốt (làm ở đợt sau)
+- Danh mục hai cấp trong code: `SPACE_TOOLS` thành danh mục khu, mỗi khu có danh sách tính năng nhỏ và 7 chỗ cắm; thanh biểu tượng chỉ đọc khu, tab trong trang đọc tính năng nhỏ, Cài đặt → Tính năng nhóm theo khu.
+- Mốc: trang `/milestones` thành tab trong Công việc (`/tasks?view=milestones`), đường dẫn cũ tự chuyển.
+- Tập trung: bỏ khỏi thanh biểu tượng; nút đồng hồ ở thanh trên mở bảng nhỏ (bắt đầu, dừng, chọn việc); trang `/focus` thành Lịch sử tập trung.
+- Ôn tập thành khu Học tập; CT-01 làm trong khu này. Thẻ hiện bắt buộc gắn một mục, cần thêm «Bộ thẻ» hoặc cho phép thẻ không gắn ghi chú.
+- Khoá cài đặt giữ nguyên trong CSDL, chỉ nhóm lại trong giao diện; dọn khoá cũ không dùng sau.
+- Ngoài (sảnh) cũng theo khu: Tất cả việc = Công việc gộp, Lịch = Lịch gộp, khối Ôn tập ở Trang chủ = Học tập gộp.
+- Test sẽ đổi: P18, P20 (link Mốc, Tập trung trên thanh), các câu chuyện có Mốc, Ôn tập, Tập trung.
+
+### Cần bạn chốt
+- Đổi nhãn «Việc» → «Công việc», «Ôn tập» → «Học tập» trên thanh?
+- Mốc thành tab trong Công việc?
+- Tập trung lên thanh trên?
+- Ghi chú giữ thành khu riêng (dùng cho cả việc lẫn học), không gộp vào Học tập?
+
 ## Đợt riêng — Chi tiết chức năng (thêm, sửa, xoá)
 
 Gom các việc cần liệt kê lại từng chức năng: tạo, sửa, xoá ra sao, ở màn hình nào. Chưa lên lịch.
