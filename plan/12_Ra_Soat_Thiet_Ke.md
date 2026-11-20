@@ -266,6 +266,30 @@ Test tự động chạy một lần sau khi xong cả đợt.
 - Ở góc dưới, Thông báo bị đè lên tên. Đề xuất: gộp Cài đặt với tên (bấm ra bảng), Thông báo cạnh tên, đẩy cả khối lên ngay dưới logo; hỏi Sáng/Tối để đâu, có nên dùng bảng bật ra không.
 - Chốt (15:53): chọn Orbit; dòng phụ chỉ cần «Học tập và làm việc»; menu làm như Claude đề xuất (mục 7.10).
 
+## Phần 8 — Bên trong Không gian: một phòng làm việc riêng (20/11)
+
+### Ý của bạn
+- Vào một Không gian phải thấy như bước vào một không gian làm việc riêng: menu và mọi thứ bên trong khác hẳn bên ngoài, giống Canva, Figma, Firebase.
+
+### Hiện trạng
+- Bên trong dùng lại đúng thanh trái của bên ngoài (logo Orbit, hàng tài khoản), chỉ đổi danh sách mục: ← Trang chủ, ô chọn Không gian ▾ ⚙, ＋ Thêm, Tổng quan, Việc, Ghi chú, Lịch, Tính năng. Khung giữ nguyên nên không có cảm giác «vào phòng».
+- Màu riêng của Không gian (`space.color`) mới chỉ dùng ở ô biểu tượng trên Tổng quan.
+
+### Canva, Figma, Firebase làm thế nào
+- Figma: ngoài là trình duyệt tệp; mở tệp là khung khác hẳn, có thanh điều hướng riêng của tệp ở bên trái, bảng trái ghi tên tệp, dự án, trang, lớp. Lối về là logo Figma → «Back to files»; nhiều người phàn nàn lối này khó thấy.
+- Canva: trang chủ có thanh bên riêng; mở thiết kế là trình biên tập với thanh bên gồm các thẻ đổi theo loại thiết kế, thanh trên có tên thiết kế và Chia sẻ; nút Home luôn ở góc trái để về.
+- Firebase: ngoài là danh sách dự án; vào dự án thì thanh trái liệt kê sản phẩm theo nhóm, có «Project shortcuts» (sản phẩm hay dùng) và «All products»; tên dự án ▾ ở trên để đổi dự án.
+- Điểm chung: (1) bên trong lấy tên và nhận diện của thứ đang mở thay cho nhận diện ứng dụng; (2) menu là công cụ của riêng thứ đó và thêm bớt được; (3) một lối về rõ ở góc trên trái; (4) tài khoản, thông báo lùi về một góc.
+
+### Đề xuất (chờ chốt)
+
+| Mã | Nội dung | Loại | TT | Ghi chú |
+|---|---|---|---|---|
+| 8.1 | Máy tính, khi ở trong: thay thanh trái bằng thanh biểu tượng hẹp (khoảng 72 px, biểu tượng có chữ nhỏ bên dưới như Canva). Trên cùng «Trang chủ» (logo Orbit nhỏ, lối về luôn thấy); rồi Tổng quan, Việc, Ghi chú, Lịch, các tính năng đang bật, «＋ Tính năng» (chủ); dưới cùng ⚙ Cài đặt Không gian và đồng hồ Tập trung khi đang chạy | Làm lại | ⬜ | Ngoài giữ thanh trái hiện tại. Rút kinh nghiệm Figma: lối về phải có chữ, không giấu sau logo |
+| 8.2 | Thanh trên của Không gian: ô biểu tượng màu Không gian + tên ▾ (đổi Không gian), nhãn «Chỉ xem» với người xem. Bên phải: ảnh thành viên + «Chia sẻ» (chủ), «＋ Thêm» (trừ người xem), chuông Thông báo, ảnh tài khoản (mở bảng tài khoản như ở ngoài) | Mới | ⬜ | Tiêu đề trang (Việc, Ghi chú…) giữ trong nội dung như hiện nay |
+| 8.3 | Màu Không gian là màu nhấn bên trong: ô biểu tượng, mục đang chọn ở thanh biểu tượng, nút ＋ Thêm | Mới | ⬜ | Đổi màu ở Cài đặt Không gian → Chung |
+| 8.4 | Điện thoại: giữ thanh trên và thanh dưới hiện có, thanh trên thêm màu Không gian | Đổi | ⬜ | |
+
 ## Đợt riêng — Chi tiết chức năng (thêm, sửa, xoá)
 
 Gom các việc cần liệt kê lại từng chức năng: tạo, sửa, xoá ra sao, ở màn hình nào. Chưa lên lịch.
