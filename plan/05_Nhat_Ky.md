@@ -223,3 +223,8 @@
 - Frontend: Sidebar hai chế độ (ngoài: Trang chủ, Không gian, Lịch, Báo cáo tuần, Đã ghim; trong: ← Trang chủ, ▾ đổi Không gian, ⚙, Tổng quan, Việc, Ghi chú, Lịch, tính năng đang bật), Cài đặt Không gian (Chung, Tính năng, Thành viên & chia sẻ, Hoạt động, Lưu trữ & xoá), Trang chủ gom mọi Không gian (chip tên Không gian, Ôn tập theo Không gian), hộp Thêm bắt buộc có Không gian, khung chi tiết một dòng «Không gian» (đổi = chuyển, có hỏi lại), Thùng rác có khối «Không gian đã xoá», thông báo ghi tên Không gian và lọc «Chỉ Không gian này».
 - Test: e2e backend thêm `one-space`, `space-trash`, `by-space` và sửa các file cũ; Playwright core P1–P30, stories 1–7 viết lại theo hai tầng. Chỉ chạy được `tsc` và jest unit trong máy ảo; e2e backend, Playwright, `next build` cần chạy ở máy bạn.
 - Hoãn: bảo mật plan/11, viết lại docs/spec/báo cáo/sơ đồ theo hai tầng, tạo Không gian bằng AI, tắt tiếng từng Không gian, dọn cột cũ trong CSDL, giữ đồng hồ tập trung khi tải lại trang.
+
+## 20/11/2026 — Thêm nhanh buộc chọn Không gian
+
+- Theo ý bạn: hộp ＋ Thêm không còn tự gán Không gian mặc định. Đang ở trong Không gian nào thì chọn sẵn Không gian đó; ở ngoài thì phải chọn, hoặc chọn «＋ Tạo Không gian mới…» rồi gõ tên (tạo xong mới thêm mục). Chưa chọn thì nút Thêm bị khoá. Hộp «Thêm việc» ở Lịch/Bảng cũng buộc chọn. Test: P30 viết lại, thêm P31.
+- Server vẫn giữ lối dự phòng (không gửi spaceId thì vào Không gian mặc định) cho API/nhập dữ liệu.

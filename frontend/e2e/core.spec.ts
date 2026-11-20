@@ -518,14 +518,37 @@ test('P29 không xoá được Không gian cuối cùng', async ({ request }) =>
   expect(await res.text()).toContain('giữ ít nhất một Không gian');
 });
 
-test('P30 hộp Thêm bắt buộc có Không gian: không còn «Chưa xếp», mặc định là Không gian của tôi', async ({ page, request }) => {
+test('P30 hộp Thêm ở ngoài buộc chọn Không gian: không có «Chưa xếp», chưa chọn thì không Thêm được, có thể tạo nhanh Không gian mới', async ({ page, request }) => {
   const u = await newUser(request);
+  const api = client(request, u);
   await signIn(page, u);
   await page.goto('/', { waitUntil: 'networkidle' });
   await page.keyboard.press('c');
   const dlg = page.getByRole('dialog');
   const select = dlg.locator('label', { has: page.getByText('Không gian', { exact: true }) }).locator('select');
   await expect(select.locator('option', { hasText: 'Chưa xếp' })).toHaveCount(0);
-  await expect(select).not.toHaveValue('');
-  await expect(select.locator('option:checked')).toContainText('Không gian của tôi');
+  await expect(select).toHaveValue('');
+  await dlg.getByLabel('Nội dung cần thêm').fill('Dọn nhà');
+  await expect(dlg.getByRole('button', { name: /^Thêm/ })).toBeDisabled();
+  await select.selectOption({ label: '＋ Tạo Không gian mới…' });
+  await expect(dlg.getByRole('button', { name: /^Thêm/ })).toBeDisabled(); // còn thiếu tên Không gian
+  await dlg.getByLabel('Tên Không gian mới').fill('Việc nhà');
+  await dlg.getByRole('button', { name: /^Thêm/ }).click();
+  await expect(dlg).toBeHidden();
+  const spaces = await api.get('/spaces');
+  const home = spaces.find((x: { name: string }) => x.name === 'Việc nhà');
+  expect(home).toBeTruthy();
+  const tasks = await api.get(`/objects?type=TASK&spaceId=${home.id}`);
+  expect(tasks.some((t: { title: string }) => t.title.includes('Dọn nhà'))).toBeTruthy();
+});
+
+test('P31 hộp Thêm khi đang ở trong một Không gian: chọn sẵn Không gian đó', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án' });
+  await signIn(page, u);
+  await page.goto(`/?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await page.keyboard.press('c');
+  const select = page.getByRole('dialog').locator('label', { has: page.getByText('Không gian', { exact: true }) }).locator('select');
+  await expect(select.locator('option:checked')).toContainText('Đồ án');
 });

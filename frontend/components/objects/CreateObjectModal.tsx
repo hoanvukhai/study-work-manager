@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   X,
   CheckSquare,
@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { ObjectType, Priority, TaskStatus, AppObject, CreateObjectPayload } from '@/lib/objects-api';
 import { useSpaces } from '@/hooks/useSpaces';
-import { useScope } from '@/lib/scope-context';
 import { useCreateObject } from '@/hooks/useObjects';
 import { useToast } from '@/components/ui/Toast';
 
@@ -54,16 +53,15 @@ export default function CreateObjectModal({
   const [error, setError] = useState('');
 
   const { data: spaces = [] } = useSpaces();
-  const { defaultSpace } = useScope();
-  // Mỗi mục thuộc đúng một Không gian: chưa chọn thì dùng Không gian dùng gần nhất
-  useEffect(() => {
-    if (!spaceId && defaultSpace) setSpaceId(defaultSpace.id);
-  }, [spaceId, defaultSpace]);
   const createObjectMutation = useCreateObject();
   const toast = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!spaceId) {
+      setError('Hãy chọn Không gian cho mục này');
+      return;
+    }
     if (!title.trim()) {
       setError('Vui lòng nhập tiêu đề');
       return;
@@ -505,6 +503,9 @@ export default function CreateObjectModal({
                 outline: 'none',
               }}
             >
+              <option value="" disabled>
+                Chọn Không gian…
+              </option>
               {spaces.filter((sp) => !sp.archivedAt && sp.role !== 'VIEWER').map((sp) => (
                 <option key={sp.id} value={sp.id}>
                   {sp.icon} {sp.name}

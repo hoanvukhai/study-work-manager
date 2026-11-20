@@ -4,13 +4,15 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { useRouter } from 'next/navigation';
 import { Dialog, useToast } from '@/components/ui';
 import { useCreateObject } from '@/hooks/useObjects';
-import { useSpaces } from '@/hooks/useSpaces';
+import { useCreateSpace, useSpaces } from '@/hooks/useSpaces';
 import { useScope } from '@/lib/scope-context';
 import { quickAddPreview, type QuickAddParsed } from '@/lib/planning-api';
 import { isoToLocalInput, localInputToIso } from '@/lib/datetime';
 import type { ObjectKind, ObjectType, Priority } from '@/lib/objects-api';
 import styles from './Capture.module.css';
 import DateTimeInput from '@/components/ui/DateTimeInput';
+
+const NEW_SPACE = '__new__';
 
 export interface CaptureOptions {
   type?: ObjectType;
@@ -86,12 +88,12 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
   const create = useCreateObject();
   const [type, setType] = useState<ObjectType>(initial.type ?? 'TASK');
   const [text, setText] = useState(initial.text ?? '');
-  // Mặc định theo phạm vi đang xem (spec/10 §7.7); đổi được
-  const [spaceId, setSpaceId] = useState(initial.spaceId ?? scope.spaceId ?? scope.defaultSpace?.id ?? '');
-  // Danh sách Không gian tải xong sau khi hộp mở: chưa chọn thì lấy Không gian mặc định
-  useEffect(() => {
-    if (!spaceId && scope.defaultSpace) setSpaceId(scope.defaultSpace.id);
-  }, [spaceId, scope.defaultSpace]);
+  // Mỗi mục phải thuộc một Không gian. Đang ở trong Không gian nào thì chọn sẵn Không gian đó;
+  // ở ngoài thì người dùng phải chọn, hoặc tạo nhanh một Không gian mới (NEW_SPACE).
+  const [spaceId, setSpaceId] = useState(initial.spaceId ?? scope.spaceId ?? '');
+  const [newSpaceName, setNewSpaceName] = useState('');
+  const createSpace = useCreateSpace();
+  const creatingSpace = spaceId === NEW_SPACE;
   const [due, setDue] = useState(isoToLocalInput(initial.dueDate));
   const [priority, setPriority] = useState<Priority | ''>('');
   const [estimate, setEstimate] = useState('');
@@ -140,17 +142,19 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
   const title = type === 'TASK' && parsed?.title ? parsed.title : text.trim();
   const needsUrl = type === 'REFERENCE';
   const needsStart = type === 'EVENT';
-  const canSave = !!title && (!needsUrl || !!url.trim()) && (!needsStart || !!due);
+  const canSave = !!title && !!spaceId && (!creatingSpace || !!newSpaceName.trim()) && (!needsUrl || !!url.trim()) && (!needsStart || !!due);
 
   const save = async () => {
-    if (!canSave || create.isPending) return;
+    if (!canSave || create.isPending || createSpace.isPending) return;
     try {
+      let targetSpace = spaceId;
+      if (creatingSpace) targetSpace = (await createSpace.mutateAsync({ name: newSpaceName.trim() })).id;
       const dueIso = localInputToIso(due) ?? undefined;
       const created = await create.mutateAsync({
         type,
         title,
         ...(desc.trim() && { description: desc.trim() }),
-        spaceId,
+        spaceId: targetSpace,
         ...(kind && { kind }),
         ...(type === 'TASK' && dueIso && { dueDate: dueIso }),
         ...(type === 'TASK' && priority && { priority }),
@@ -184,8 +188,8 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
           <button type="button" className={styles.cancel} onClick={onClose}>
             Huỷ
           </button>
-          <button type="button" className={styles.submit} onClick={save} disabled={!canSave || create.isPending}>
-            {create.isPending ? 'Đang thêm…' : 'Thêm ↵'}
+          <button type="button" className={styles.submit} onClick={save} disabled={!canSave || create.isPending || createSpace.isPending}>
+            {create.isPending || createSpace.isPending ? 'Đang thêm…' : 'Thêm ↵'}
           </button>
         </div>
       }
@@ -249,15 +253,25 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
                 setSpaceId(e.target.value);
               }}
             >
+              <option value="" disabled>
+                Chọn Không gian…
+              </option>
               {spaces
-                .filter((s) => !s.role || s.role !== 'VIEWER')
+                .filter((s) => !s.archivedAt && (!s.role || s.role !== 'VIEWER'))
                 .map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.icon} {s.name}
                   </option>
                 ))}
+              <option value={NEW_SPACE}>＋ Tạo Không gian mới…</option>
             </select>
           </label>
+          {creatingSpace && (
+            <label className={styles.field}>
+              <span>Tên Không gian mới</span>
+              <input value={newSpaceName} maxLength={100} placeholder="VD: Đồ án, Việc nhà…" aria-label="Tên Không gian mới" onChange={(e) => setNewSpaceName(e.target.value)} />
+            </label>
+          )}
           {type === 'TASK' && (
             <label className={styles.field}>
               <span>Ưu tiên</span>
