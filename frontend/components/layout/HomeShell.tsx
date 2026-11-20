@@ -1,0 +1,25 @@
+'use client';
+
+import React from 'react';
+import { useLayout } from '@/lib/layout-context';
+import Header from './Header';
+import MobileNav from './MobileNav';
+import Sidebar from './Sidebar';
+
+/**
+ * Khung bên ngoài (sảnh) và khung điện thoại (plan/12 8.5): thanh trái đầy đủ; điện thoại có thanh trên, thanh dưới
+ * và thanh trái dạng ngăn kéo (cả khi đang ở trong một Không gian, 8.4).
+ */
+export default function HomeShell({ children }: { children: React.ReactNode }) {
+  const { isDesktop } = useLayout();
+  return (
+    <>
+      <Sidebar />
+      <div className="main-wrapper">
+        {!isDesktop && <Header />}
+        <main className="content-container">{children}</main>
+        <MobileNav />
+      </div>
+    </>
+  );
+}

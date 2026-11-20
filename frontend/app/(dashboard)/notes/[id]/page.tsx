@@ -18,6 +18,7 @@ import NoteCards from '@/components/study/NoteCards';
 import AttachmentsSection from '@/components/objects/AttachmentsSection';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import styles from './NotePage.module.css';
+import { spaceUrl } from '@/lib/space-url';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -95,7 +96,7 @@ export default function NotePage() {
   // Mở một ghi chú từ ngoài (hoặc từ Không gian khác) thì vào trong Không gian của chính nó (plan/14 §3.1)
   const ownSpaceId = note?.spaceObjects?.[0]?.space?.id;
   useEffect(() => {
-    if (ownSpaceId && scopeId !== ownSpaceId) router.replace(`/notes/${id}?space=${ownSpaceId}`);
+    if (ownSpaceId && scopeId !== ownSpaceId) router.replace(spaceUrl(ownSpaceId, `/notes/${id}`));
   }, [ownSpaceId, scopeId, id, router]);
 
   if (isLoading) return <Skeleton height={360} />;
@@ -126,7 +127,7 @@ export default function NotePage() {
         {firstSpace && (
           <>
             <span>›</span>
-            <Link href={`/?space=${firstSpace.id}`}>
+            <Link href={spaceUrl(firstSpace.id)}>
               {firstSpace.icon} {firstSpace.name}
             </Link>
           </>

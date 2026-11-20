@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { acceptInvite } from '@/lib/collab-api';
 import { APP_NAME } from '@/lib/brand';
+import { spaceUrl } from '@/lib/space-url';
 
 /** Mở từ liên kết trong email mời: cần đăng nhập bằng đúng email được mời. */
 export default function InviteAcceptPage() {
@@ -56,7 +57,7 @@ export default function InviteAcceptPage() {
         <>
           <p>Bạn đã tham gia Không gian.</p>
           <p>
-            <Link href={`/?space=${spaceId}`}>Mở Không gian</Link>
+            <Link href={spaceUrl(spaceId)}>Mở Không gian</Link>
           </p>
         </>
       )}

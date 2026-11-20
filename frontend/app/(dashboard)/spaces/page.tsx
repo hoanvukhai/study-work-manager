@@ -13,6 +13,7 @@ import { useScope } from '@/lib/scope-context';
 import { usePinnedSpaces } from '@/lib/pinned-spaces';
 import { TOOLS, toolOn } from '@/lib/features';
 import styles from '@/components/spaces/Spaces.module.css';
+import { spaceUrl } from '@/lib/space-url';
 
 type Filter = 'all' | 'pinned' | 'shared';
 const FILTERS: { value: Filter; label: string }[] = [
@@ -138,7 +139,7 @@ export default function SpacesPage() {
           onClose={() => setCreating(false)}
           onCreated={(created) => {
             setCreating(false);
-            router.push(`/?space=${created.id}`);
+            router.push(spaceUrl(created.id));
           }}
         />
       )}

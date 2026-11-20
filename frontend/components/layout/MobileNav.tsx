@@ -3,12 +3,15 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { BarChart3, Calendar as CalendarIcon, CheckCircle2, FileText, Home, LayoutDashboard, LayoutGrid, Menu, Plus } from 'lucide-react';
+import { BarChart3, Calendar as CalendarIcon, Home, LayoutGrid, Menu, Plus } from 'lucide-react';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import { useLayout } from '@/lib/layout-context';
 import { useScope } from '@/lib/scope-context';
+import { MOBILE_TOOL_IDS, spaceTools } from '@/lib/features';
+import { SPACE_TOOL_ICONS } from './spaceToolIcons';
 import CreateSpaceModal from '@/components/spaces/CreateSpaceModal';
 import styles from './MobileNav.module.css';
+import { spaceUrl } from '@/lib/space-url';
 
 /** Thanh tab dưới (điện thoại). Ngoài: Trang chủ · Không gian · ＋ (Không gian mới) · Lịch · Báo cáo. Trong: Tổng quan · Việc · ＋ · Ghi chú · ☰. */
 export default function MobileNav() {
@@ -21,14 +24,16 @@ export default function MobileNav() {
   const inside = level === 'inside' && !!space;
   const starts = (p: string) => pathname === p || pathname.startsWith(`${p}/`);
 
-  const ITEMS: ({ label: string; path: string; icon: React.ReactNode; active: boolean } | { menu: true } | null)[] = inside
-    ? [
-        { label: 'Tổng quan', path: '/', icon: <LayoutDashboard size={20} />, active: pathname === '/' },
-        { label: 'Việc', path: '/tasks', icon: <CheckCircle2 size={20} />, active: starts('/tasks') },
-        null,
-        { label: 'Ghi chú', path: '/notes', icon: <FileText size={20} />, active: starts('/notes') },
-        { menu: true },
-      ]
+  type Item = { label: string; path: string; icon: React.ReactNode; active: boolean };
+  // Ở trong: ba công cụ lấy từ danh mục chung của Không gian (plan/12 8.6)
+  const tools: Item[] = spaceTools(space)
+    .filter((t) => MOBILE_TOOL_IDS.includes(t.id))
+    .map((t) => {
+      const Icon = SPACE_TOOL_ICONS[t.id];
+      return { label: t.label, path: t.href, icon: Icon ? <Icon size={20} /> : null, active: t.href === '/' ? pathname === '/' : starts(t.href) };
+    });
+  const ITEMS: (Item | { menu: true } | null)[] = inside
+    ? [tools[0], tools[1], null, tools[2], { menu: true as const }].filter((x) => x !== undefined)
     : [
         { label: 'Trang chủ', path: '/', icon: <Home size={20} />, active: pathname === '/' },
         { label: 'Không gian', path: '/spaces', icon: <LayoutGrid size={20} />, active: starts('/spaces') },
@@ -63,7 +68,7 @@ export default function MobileNav() {
         onClose={() => setCreating(false)}
         onCreated={(created) => {
           setCreating(false);
-          router.push(`/?space=${created.id}`);
+          router.push(spaceUrl(created.id));
         }}
       />
     )}

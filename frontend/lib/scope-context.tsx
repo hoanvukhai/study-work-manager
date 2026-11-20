@@ -6,6 +6,7 @@ import { useSpaces } from '@/hooks/useSpaces';
 import { useToast } from '@/components/ui/Toast';
 import type { Space } from './spaces-api';
 import { featureOn, isInsideOnly, isOutsideOnly, pageFeature } from './features';
+import { spaceIdFrom, spaceUrl } from './space-url';
 
 /**
  * Hai tầng (plan/14): Ngoài = không có `?space=`, Trong = có `?space=<id>`.
@@ -57,19 +58,11 @@ export function ScopeProvider({ children }: { children: React.ReactNode }) {
   const [lastId, setLastId] = useState<string | undefined>(undefined);
   useEffect(() => setLastId(readLast()), []);
 
-  const spaceId = params.get('space') || undefined;
+  const spaceId = spaceIdFrom(params);
   const space = spaceId ? spaces.find((s) => s.id === spaceId) : undefined;
   const level: 'outside' | 'inside' = spaceId ? 'inside' : 'outside';
 
-  const build = useCallback((path: string, sid?: string | null) => {
-    const [base, query = ''] = path.split('?');
-    const q = new URLSearchParams(query);
-    q.delete('space');
-    q.delete('course');
-    if (sid && !isOutsideOnly(base)) q.set('space', sid);
-    const qs = q.toString();
-    return qs ? `${base}?${qs}` : base;
-  }, []);
+  const build = useCallback((path: string, sid?: string | null) => spaceUrl(sid, path), []);
 
   // Nhớ Không gian đang ở
   useEffect(() => {

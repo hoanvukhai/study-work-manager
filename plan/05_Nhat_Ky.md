@@ -244,3 +244,10 @@
 - 7.10 (QD-40): tên trong app đổi thành «Orbit», dòng phụ «Học tập và làm việc», logo hành tinh có quỹ đạo (`components/brand/OrbitMark.tsx`, `public/icon.svg`, tab trình duyệt dùng `icon.svg`). Email, thông báo đẩy lấy tên từ `backend/src/common/brand.ts`.
 - Ngay dưới logo là hàng tài khoản [ảnh, tên ▾] cạnh chuông Thông báo; bấm tên mở bảng Cài đặt, Quản trị (admin), Giao diện Sáng/Tối/Theo máy, Đăng xuất. Bỏ hẳn chân thanh (hết lỗi chuông đè lên tên). Giao diện thêm lựa chọn «Theo máy» (đổi theo hệ điều hành).
 - Test: P1, P10, P16 và câu chuyện 4, 6 sửa theo bảng tài khoản; e2e backend `extras-b` đổi tên mong đợi thành «Orbit». `tsc` sạch cả hai phía, jest unit 143/143. Chưa chạy e2e, Playwright, build.
+
+## 20/11/2026 (chiều muộn) — Khung riêng bên trong Không gian (plan/12 Phần 8)
+
+- Theo ý bạn: vào một Không gian là vào «phòng riêng», khác hẳn sảnh ngoài (đối chiếu Canva, Figma, Firebase; tham khảo thêm Notion, Obsidian, Slack, Trello, Jira).
+- Máy tính, ở trong: thanh biểu tượng hẹp (Trang chủ có chữ ở trên cùng; Tổng quan, Việc, Ghi chú, Lịch, tính năng đang bật, ＋ Tính năng; dưới cùng Cài đặt Không gian, đồng hồ Tập trung) và thanh trên (biểu tượng màu + tên ▾ để đổi Không gian, nhãn Chỉ xem; thành viên, Chia sẻ, ＋ Thêm, chuông, tài khoản). Màu Không gian làm màu nhấn và dải mỏng ở mép trên. Ở ngoài giữ thanh trái cũ.
+- Nền móng: khung ngoài/trong tách riêng, layout chọn theo tầng; một danh mục công cụ dùng chung; bộ màu Không gian tính một lần có kiểm độ tương phản; một hàm `spaceUrl()` cho mọi đường dẫn vào trong (sau đổi sang `/s/<id>/…` chỉ sửa một chỗ).
+- Test: P9, P10, P12, P30, P31, câu chuyện 3 và `story-kit` (scopePicker, quickAdd, thêm spaceBar) đổi theo thanh trên. `tsc` sạch. Chưa chạy e2e, Playwright, build.

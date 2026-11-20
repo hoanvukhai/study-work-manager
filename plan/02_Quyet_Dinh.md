@@ -416,3 +416,9 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Chọn gì:** tên «Orbit», dòng phụ «Học tập và làm việc», logo là một hành tinh có quỹ đạo nghiêng và một vệ tinh. Thay tên tạm «Tri Hành» ở mọi chỗ người dùng thấy: thanh trái, trang đăng nhập/đăng ký, tiêu đề tab, biểu tượng tab và PWA, email, thông báo đẩy.
 - **Vì sao:** bạn muốn tên tiếng Anh, ngắn. Orbit dễ đọc và khớp ý Không gian: mỗi Không gian là một hành tinh, Trang chủ là cả quỹ đạo. Đã xét Orbit, Cairn, Deskmate, Duet, Kite; bỏ Tempo, Bento vì trùng app năng suất có tiếng. Tên tiếng Anh ngắn nào cũng đã có vài app nhỏ dùng, với đồ án chấp nhận được.
 - **Ảnh hưởng:** tên ở `frontend/lib/brand.ts`, `backend/src/common/brand.ts` và `frontend/public/sw.js`; logo ở `components/brand/OrbitMark.tsx` và `public/icon.svg`. Báo cáo và slide vẫn không nêu tên sản phẩm (plan/12 mục 1.1). Thay phần tên của QD-22 và QD-38.
+
+---
+
+## Phần 8 — Khung riêng bên trong Không gian (20/11) ✅
+
+Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần 8: ở ngoài giữ thanh trái (sảnh); vào một Không gian trên máy tính thì đổi sang khung riêng gồm thanh biểu tượng và thanh trên mang tên, màu của Không gian, như Canva, Figma, Firebase. Lối về Trang chủ luôn có chữ ở đầu thanh biểu tượng. Điện thoại giữ thanh trên, thanh dưới, thêm màu Không gian. Kèm bốn nền móng để nâng cấp sau (8.5–8.8); đường dẫn dạng `/s/<id>/…`, tự sắp xếp công cụ, ảnh bìa để sau.

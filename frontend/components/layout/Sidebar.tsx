@@ -12,13 +12,9 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  FileText,
-  Flag,
   Home,
-  LayoutDashboard,
   LayoutGrid,
   Plus,
-  RefreshCw,
   Settings as SettingsIcon,
   Timer,
   Trash2,
@@ -29,7 +25,8 @@ import { APP_NAME, APP_TAGLINE } from '@/lib/brand';
 import OrbitMark from '@/components/brand/OrbitMark';
 import { useScope } from '@/lib/scope-context';
 import { usePinnedSpaces } from '@/lib/pinned-spaces';
-import { CORE_NAV, OUTSIDE_NAV, insideFeatures } from '@/lib/features';
+import { OUTSIDE_NAV, spaceTools } from '@/lib/features';
+import { SPACE_TOOL_ICONS } from './spaceToolIcons';
 import { useStudyStats } from '@/hooks/useStudy';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import CreateSpaceModal from '../spaces/CreateSpaceModal';
@@ -38,22 +35,25 @@ import SpaceSwitcher from './SpaceSwitcher';
 import { useUnreadCount } from '@/hooks/useNotifications';
 import { formatClock, useFocus } from '@/components/study/FocusProvider';
 import styles from './Sidebar.module.css';
+import { spaceUrl } from '@/lib/space-url';
 
+/** Biểu tượng menu ngoài; công cụ bên trong Không gian lấy từ danh mục chung (plan/12 8.6). */
 const ICONS: Record<string, React.ReactNode> = {
   home: <Home size={18} />,
   spaces: <LayoutGrid size={18} />,
   reports: <BarChart3 size={18} />,
-  overview: <LayoutDashboard size={18} />,
   tasks: <CheckCircle2 size={18} />,
   calendar: <CalendarIcon size={18} />,
-  notes: <FileText size={18} />,
-  milestones: <Flag size={18} />,
-  focus: <Timer size={18} />,
-  review: <RefreshCw size={18} />,
+};
+
+const toolIcon = (id: string) => {
+  const Icon = SPACE_TOOL_ICONS[id];
+  return Icon ? <Icon size={18} /> : <CalendarIcon size={18} />;
 };
 
 /**
- * Thanh điều hướng duy nhất (plan/12 7.1, 7.2, 7.10). Trên cùng: logo Orbit, rồi hàng tài khoản
+ * Thanh trái của sảnh (ngoài) và ngăn kéo trên điện thoại (plan/12 7.1, 7.2, 7.10). Máy tính ở trong Không gian
+ * dùng khung riêng SpaceShell (8.5); thanh này chỉ còn hiện phần «trong» trên điện thoại. Trên cùng: logo Orbit, rồi hàng tài khoản
  * (bấm tên mở Cài đặt, Quản trị, Giao diện, Đăng xuất) cạnh chuông Thông báo. Không có ô tìm kiếm, không có chân thanh.
  * Ngoài: ＋ Không gian mới, Trang chủ, Không gian, Tất cả việc, Lịch, Báo cáo tuần, Đã ghim, Lưu trữ, Thùng rác.
  * Trong: Không gian đang mở + ＋ Thêm, Tổng quan, Việc, Ghi chú, Lịch, tính năng.
@@ -80,7 +80,9 @@ export default function Sidebar() {
     setSidebarOpen(false);
   }, [pathname, setSidebarOpen]);
 
-  const features = useMemo(() => insideFeatures(space), [space]);
+  const tools = useMemo(() => spaceTools(space), [space]);
+  const coreTools = tools.filter((t) => t.group === 'core');
+  const featureTools = tools.filter((t) => t.group === 'feature');
   const inside = level === 'inside' && !!space;
   // Chỉ thêm mục được ở trong một Không gian và không phải người chỉ xem (plan/12 7.3)
   const canAdd = inside && space?.role !== 'VIEWER';
@@ -163,18 +165,18 @@ export default function Sidebar() {
               </button>
             )}
             {inside
-              ? CORE_NAV.map((n) => link(n.href, n.label, ICONS[n.id] ?? <CalendarIcon size={18} />))
+              ? coreTools.map((t) => link(t.href, t.label, toolIcon(t.id)))
               : OUTSIDE_NAV.map((n) => link(n.href, n.label, ICONS[n.id] ?? <CalendarIcon size={18} />, undefined, true))}
           </div>
 
-          {inside && features.length > 0 && (
+          {inside && featureTools.length > 0 && (
             <div className={styles.navSection} aria-label="Tính năng">
               {!slim && (
                 <span className={styles.sectionTitle} style={{ padding: '4px 12px' }}>
                   Tính năng
                 </span>
               )}
-              {features.map((f) => link(f.href, f.label, ICONS[f.id], f.id === 'review' && dueCards > 0 ? <span className={styles.countMuted}>{dueCards}</span> : undefined))}
+              {featureTools.map((f) => link(f.href, f.label, toolIcon(f.id), f.id === 'review' && dueCards > 0 ? <span className={styles.countMuted}>{dueCards}</span> : undefined))}
             </div>
           )}
           {inside && isOwner && (
@@ -230,7 +232,7 @@ export default function Sidebar() {
           onClose={() => setShowCreate(false)}
           onCreated={(created) => {
             setShowCreate(false);
-            router.push(`/?space=${created.id}`);
+            router.push(spaceUrl(created.id));
           }}
         />
       )}

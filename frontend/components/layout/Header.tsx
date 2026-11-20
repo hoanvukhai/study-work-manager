@@ -14,6 +14,7 @@ import SpaceSwitcher from './SpaceSwitcher';
 import CreateSpaceModal from '../spaces/CreateSpaceModal';
 import { useCommandPalette } from './useCommandPalette';
 import styles from './Header.module.css';
+import { spaceUrl } from '@/lib/space-url';
 
 /**
  * Thanh trên (chỉ điện thoại; máy tính chỉ dùng thanh trái).
@@ -30,7 +31,7 @@ export default function Header() {
   const inside = level === 'inside' && !!space;
 
   return (
-    <header className={styles.header}>
+    <header className={`${styles.header} ${inside ? styles.inSpace : ''}`}>
       <div className={styles.leftSection}>
         {inside ? (
           <button className={styles.menuBtn} onClick={() => leave()} aria-label="Về Trang chủ">
@@ -65,7 +66,7 @@ export default function Header() {
           onClose={() => setCreateSpace(false)}
           onCreated={(created) => {
             setCreateSpace(false);
-            router.push(`/?space=${created.id}`);
+            router.push(spaceUrl(created.id));
           }}
         />
       )}

@@ -7,6 +7,7 @@ import { useAcceptInvite, useMyInvites } from '@/hooks/useCollab';
 import { useObjects } from '@/hooks/useObjects';
 import { ROLE_LABEL } from '@/lib/collab-api';
 import styles from './Collab.module.css';
+import { spaceUrl } from '@/lib/space-url';
 
 /** Lời mời cùng làm đang chờ bạn chấp nhận (gửi tới email của bạn). Ẩn khi không có. */
 export default function InvitesCard() {
@@ -32,7 +33,7 @@ export default function InvitesCard() {
                 {
                   onSuccess: (r) => {
                     toast.success('Đã tham gia Không gian');
-                    router.push(`/?space=${r.spaceId}`);
+                    router.push(spaceUrl(r.spaceId));
                   },
                   onError: (e) => toast.error(e instanceof Error ? e.message : 'Không chấp nhận được'),
                 },

@@ -1,28 +1,30 @@
 'use client';
 
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import Sidebar from '@/components/layout/Sidebar';
-import Header from '@/components/layout/Header';
-import MobileNav from '@/components/layout/MobileNav';
+import HomeShell from '@/components/layout/HomeShell';
+import SpaceShell from '@/components/layout/SpaceShell';
 import { FocusProvider } from '@/components/study/FocusProvider';
-import { ScopeProvider } from '@/lib/scope-context';
+import { ScopeProvider, useScope } from '@/lib/scope-context';
 import { useAuth } from '@/lib/auth-context';
 import { LayoutProvider, useLayout } from '@/lib/layout-context';
+import { useTheme } from '@/lib/theme-context';
+import { spaceThemeVars } from '@/lib/space-theme';
 import { CaptureProvider } from '@/components/capture/CaptureProvider';
 
+/**
+ * Chọn khung theo tầng (plan/12 8.5): ngoài là sảnh (HomeShell); vào một Không gian trên máy tính là phòng riêng
+ * (SpaceShell: thanh biểu tượng + thanh trên). Ở trong thì gắn bộ màu của Không gian ở gốc (8.7).
+ */
 function Shell({ children }: { children: React.ReactNode }) {
   const { isDesktop } = useLayout();
+  const { level, space } = useScope();
+  const { theme } = useTheme();
+  const inside = level === 'inside';
+  const vars = useMemo(() => (inside && space ? spaceThemeVars(space.color, theme) : undefined), [inside, space, theme]);
   return (
-    <div className="app-container">
-      <Sidebar />
-      <div className="main-wrapper">
-        {!isDesktop && <Header />}
-        <main className="content-container">
-          {children}
-        </main>
-        <MobileNav />
-      </div>
+    <div className={`app-container${inside ? ' in-space' : ''}`} style={vars}>
+      {inside && isDesktop ? <SpaceShell>{children}</SpaceShell> : <HomeShell>{children}</HomeShell>}
     </div>
   );
 }

@@ -5,7 +5,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { API, newUser, client } from './helpers';
-import { slowMo, resetCounter, step, register, nav, scopePicker, viewAll, createSpace, quickAdd, openTask } from './story-kit';
+import { slowMo, resetCounter, step, register, nav, spaceBar, scopePicker, viewAll, createSpace, quickAdd, openTask } from './story-kit';
 
 test.use({ launchOptions: { slowMo }, actionTimeout: 15_000 }); // lỗi báo sớm kèm ảnh thay vì treo
 test.setTimeout(180_000);
@@ -45,7 +45,7 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
   });
 
   await step(page, S, 'Phong gõ câu thường «Gọi khách xác nhận báo giá mai 9h !cao ~30p»: hạn, ưu tiên, ước lượng tự điền', async () => {
-    await nav(page).getByRole('button', { name: 'Thêm', exact: true }).click();
+    await spaceBar(page).getByRole('button', { name: 'Thêm', exact: true }).click();
     const dlg = page.getByRole('dialog');
     await dlg.getByLabel('Nội dung cần thêm').fill('Gọi khách xác nhận báo giá mai 9h !cao ~30p');
     await expect(dlg.getByText(/Tiêu đề sẽ là/)).toBeVisible();
@@ -60,7 +60,7 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
 
   await step(page, S, 'Phong thêm một sự kiện «Họp khách hàng» vào ngày mai 14:00', async () => {
     const tomorrow = new Date(Date.now() + 86400000);
-    await nav(page).getByRole('button', { name: 'Thêm', exact: true }).click();
+    await spaceBar(page).getByRole('button', { name: 'Thêm', exact: true }).click();
     const dlg = page.getByRole('dialog');
     await dlg.getByRole('tab', { name: /Sự kiện/ }).click();
     await dlg.getByLabel('Nội dung cần thêm').fill('Họp khách hàng');

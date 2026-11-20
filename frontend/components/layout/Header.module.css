@@ -250,3 +250,9 @@
     display: none;
   }
 }
+
+/* Ở trong Không gian: dải màu Không gian ở mép trên (plan/12 8.4) */
+.inSpace {
+  border-top: 3px solid var(--space-color, transparent);
+}
+

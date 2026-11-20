@@ -8,6 +8,7 @@ import { usePinnedSpaces } from '@/lib/pinned-spaces';
 import { useToast } from '@/components/ui/Toast';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
 import styles from './SpaceActions.module.css';
+import { spaceUrl } from '@/lib/space-url';
 
 /** Nút ⋯ trên thẻ Không gian: ghim lên menu, mở cài đặt. Phần còn lại nằm ở Cài đặt Không gian (plan/14 §3.7). */
 export default function SpaceActions({ space, align = 'right' }: { space: Space; align?: 'left' | 'right' }) {
@@ -23,7 +24,7 @@ export default function SpaceActions({ space, align = 'right' }: { space: Space;
         if (!pins.toggle(space.id)) toast.info('Chỉ ghim được tối đa 5 Không gian. Hãy bỏ ghim một cái trước.');
       },
     },
-    { label: 'Cài đặt Không gian', icon: <Settings size={14} />, onClick: () => router.push(`/space-settings?space=${space.id}`) },
+    { label: 'Cài đặt Không gian', icon: <Settings size={14} />, onClick: () => router.push(spaceUrl(space.id, '/space-settings')) },
   ];
   return (
     <DropdownMenu

@@ -145,18 +145,19 @@ test('P9 người chỉ xem: không có nút Thêm, có biểu ngữ chỉ xem �
   await signIn(page, viewer);
   await page.goto(`/spaces/${space.id}`);
   await expect(page.getByText('Việc của chủ').first()).toBeVisible();
-  await expect(page.locator('aside').getByRole('button', { name: 'Thêm', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Thêm', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('banner', { name: 'Thanh Không gian' }).getByText('Chỉ xem', { exact: true })).toBeVisible();
   await page.goto(`/?open=${task.id}`);
   await expect(page.getByText(/Bạn chỉ có quyền xem mục này/)).toBeVisible();
 });
 
-test('P10 một thanh trái cho cả hai tầng, không thanh phải, không ô tìm kiếm; dưới logo là hàng tài khoản (Cài đặt, Giao diện, Đăng xuất trong bảng) và Thông báo', async ({ page, request }) => {
+test('P10 ngoài là thanh trái (dưới logo: tài khoản, Thông báo); vào Không gian là khung riêng: thanh biểu tượng + thanh trên có tên ▾, Thêm, Thông báo', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   await signIn(page, u);
   await page.goto('/');
   const nav = page.locator('aside');
-  const picker = nav.getByRole('button', { name: 'Chọn Không gian', exact: true });
+  const picker = page.getByRole('button', { name: 'Chọn Không gian', exact: true });
   await expect(page.getByRole('toolbar', { name: 'Công cụ cá nhân' })).toHaveCount(0);
   // tầng ngoài
   await expect(picker).toHaveCount(0);
@@ -190,8 +191,14 @@ test('P10 một thanh trái cho cả hai tầng, không thanh phải, không ô 
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   }
   for (const name of ['Không gian', 'Báo cáo tuần', 'Tất cả việc', 'Lưu trữ', 'Thùng rác']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
-  await expect(nav.getByRole('button', { name: 'Thêm', exact: true })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Thông báo', exact: true })).toBeVisible();
+  // Khung riêng (plan/12 phần 8): thanh trên mang tên Không gian, nút Thêm, Thông báo, tài khoản; thanh biểu tượng có Cài đặt Không gian
+  const bar = page.getByRole('banner', { name: 'Thanh Không gian' });
+  await expect(bar.getByRole('button', { name: 'Chọn Không gian', exact: true })).toContainText('Đồ án');
+  await expect(bar.getByRole('button', { name: 'Thêm', exact: true })).toBeVisible();
+  await expect(bar.getByRole('link', { name: 'Thông báo', exact: true })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Menu tài khoản', exact: true })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Cài đặt Không gian' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Không gian mới', exact: true })).toHaveCount(0);
   // «Trang chủ» đưa ra ngoài
   await nav.getByRole('link', { name: 'Trang chủ', exact: true }).click();
   await expect(picker).toHaveCount(0);
@@ -213,12 +220,12 @@ test('P11 ＋ Thêm: gõ câu thường → tự điền hạn, ưu tiên → vi
   await expect(page.getByText('Nộp chương 2').first()).toBeVisible();
 });
 
-test('P12 nút Thêm ở thanh trái mở hộp Thêm; tạo Ghi chú thì chuyển sang trang ghi chú riêng', async ({ page, request }) => {
+test('P12 nút Thêm ở thanh trên của Không gian mở hộp Thêm; tạo Ghi chú thì chuyển sang trang ghi chú riêng', async ({ page, request }) => {
   const u = await newUser(request);
   const sp = await client(request, u).post('/spaces', { name: 'Ghi chép' });
   await signIn(page, u);
   await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
-  await page.locator('aside').getByRole('button', { name: 'Thêm', exact: true }).click();
+  await page.getByRole('banner', { name: 'Thanh Không gian' }).getByRole('button', { name: 'Thêm', exact: true }).click();
   const dlg = page.getByRole('dialog');
   await dlg.getByRole('tab', { name: /Ghi chú/ }).click();
   await dlg.getByLabel('Nội dung cần thêm').fill('Ghi chú thử');
@@ -541,7 +548,7 @@ test('P30 ở ngoài chỉ tạo Không gian: không có nút Thêm, phím C và
   const dlg = page.getByRole('dialog');
   await dlg.getByPlaceholder(/Đồ án tốt nghiệp/).fill('Việc nhà');
   await dlg.getByRole('button', { name: 'Tạo Không gian' }).click();
-  await expect(nav.getByRole('button', { name: 'Chọn Không gian', exact: true })).toContainText('Việc nhà');
+  await expect(page.getByRole('button', { name: 'Chọn Không gian', exact: true })).toContainText('Việc nhà');
 });
 
 test('P31 trong một Không gian: nút Thêm luôn thêm vào Không gian đó, hộp thêm không có ô chọn Không gian', async ({ page, request }) => {
@@ -550,7 +557,7 @@ test('P31 trong một Không gian: nút Thêm luôn thêm vào Không gian đó,
   const sp = await api.post('/spaces', { name: 'Đồ án' });
   await signIn(page, u);
   await page.goto(`/?space=${sp.id}`, { waitUntil: 'networkidle' });
-  await page.locator('aside').getByRole('button', { name: 'Thêm', exact: true }).click();
+  await page.getByRole('banner', { name: 'Thanh Không gian' }).getByRole('button', { name: 'Thêm', exact: true }).click();
   const dlg = page.getByRole('dialog');
   await expect(dlg.getByText(/Thêm vào/)).toContainText('Đồ án');
   await expect(dlg.locator('select').filter({ has: page.locator('option', { hasText: 'Đồ án' }) })).toHaveCount(0);

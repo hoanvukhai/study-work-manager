@@ -42,12 +42,16 @@ export async function openTask(page: Page, title: string) {
   await page.locator('ul li button', { hasText: title }).first().click();
 }
 
+/** Thanh trái: ở ngoài là thanh đầy đủ, ở trong Không gian là thanh biểu tượng (plan/12 8.1). */
 export const nav = (page: Page) => page.locator('aside').first();
 
-/** Ô ▾ chọn Không gian ở đầu menu trong; chữ trong ô là tên Không gian đang đứng. Chỉ có khi đang ở trong một Không gian. */
-export const scopePicker = (page: Page) => nav(page).getByRole('button', { name: 'Chọn Không gian', exact: true });
+/** Thanh trên của Không gian (plan/12 8.2): tên ▾, ＋ Thêm, Thông báo, tài khoản. Chỉ có khi đang ở trong. */
+export const spaceBar = (page: Page) => page.getByRole('banner', { name: 'Thanh Không gian' });
 
-/** Ra ngoài: bấm «Trang chủ» ở đầu menu trong (hoặc đã ở ngoài thì thôi). */
+/** Ô ▾ chọn Không gian ở thanh trên; chữ trong ô là tên Không gian đang đứng. Chỉ có khi đang ở trong một Không gian. */
+export const scopePicker = (page: Page) => page.getByRole('button', { name: 'Chọn Không gian', exact: true });
+
+/** Ra ngoài: bấm «Trang chủ» ở đầu thanh biểu tượng. */
 export async function viewAll(page: Page) {
   const back = nav(page).getByRole('link', { name: 'Trang chủ', exact: true });
   await back.click();
@@ -69,9 +73,9 @@ export async function createSpace(page: Page, name: string, template?: string | 
   await expect(scopePicker(page)).toContainText(name);
 }
 
-/** Thêm nhanh bằng nút «Thêm» ở thanh trái (chỉ có khi đang ở trong một Không gian); mục vào Không gian đang đứng. */
+/** Thêm nhanh bằng nút «Thêm» ở thanh trên của Không gian; mục vào Không gian đang đứng. */
 export async function quickAdd(page: Page, type: 'Việc' | 'Ghi chú' | 'Sự kiện', text: string) {
-  await nav(page).getByRole('button', { name: 'Thêm', exact: true }).click();
+  await spaceBar(page).getByRole('button', { name: 'Thêm', exact: true }).click();
   const dlg = page.getByRole('dialog');
   await dlg.getByRole('tab', { name: new RegExp(type) }).click();
   await dlg.getByLabel('Nội dung cần thêm').fill(text);

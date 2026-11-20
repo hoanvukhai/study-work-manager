@@ -23,6 +23,7 @@ import styles from './CommandPalette.module.css';
 import { useSpaces } from '@/hooks/useSpaces';
 import { useObjects } from '@/hooks/useObjects';
 import { ObjectType } from '@/lib/objects-api';
+import { spaceUrl } from '@/lib/space-url';
 
 interface Props {
   isOpen: boolean;
@@ -109,7 +110,7 @@ export default function CommandPalette({
         type: 'space',
         id: s.id,
         action: () => {
-          router.push(`/?space=${s.id}`);
+          router.push(spaceUrl(s.id));
           onClose();
         },
       }),
@@ -143,7 +144,7 @@ export default function CommandPalette({
         type: 'space',
         id: s.id,
         action: () => {
-          router.push(`/?space=${s.id}`);
+          router.push(spaceUrl(s.id));
           onClose();
         },
       }),
@@ -243,7 +244,7 @@ export default function CommandPalette({
                       isSelected ? styles.resultItemActive : ''
                     }`}
                     onClick={() => {
-                      router.push(`/?space=${s.id}`);
+                      router.push(spaceUrl(s.id));
                       onClose();
                     }}
                   >

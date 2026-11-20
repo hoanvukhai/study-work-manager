@@ -34,7 +34,7 @@
 }
 
 .navItemActive {
-  color: var(--primary-blue) !important;
+  color: var(--space-accent, var(--primary-blue)) !important;
   font-weight: 600;
 }
 
@@ -57,3 +57,10 @@
     display: flex;
   }
 }
+
+/* Ở trong Không gian: nút ＋ mang màu Không gian (plan/12 8.4) */
+:global(.in-space) .addBtn {
+  background: var(--space-accent-soft, var(--primary-fill));
+  color: var(--space-accent, var(--on-primary-fill));
+}
+

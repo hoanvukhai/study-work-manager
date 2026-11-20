@@ -17,6 +17,7 @@ import { localDateKey } from '@/lib/datetime';
 import type { AppObject, ObjectType } from '@/lib/objects-api';
 import WeekSummary from './WeekSummary';
 import styles from './Today.module.css';
+import { spaceUrl } from '@/lib/space-url';
 
 const WEEKDAY_LONG = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 const DAY = 24 * 3600 * 1000;
@@ -120,7 +121,7 @@ export default function TodayScreen() {
             <div className={styles.muted}>
               {noTasksAtAll ? 'Chưa có việc nào. Việc được thêm bên trong từng Không gian. ' : 'Không còn việc nào cần làm. Bạn có thể nghỉ ngơi.'}
               {noTasksAtAll && defaultSpace && (
-                <Link href={`/?space=${defaultSpace.id}`} className={styles.link}>
+                <Link href={spaceUrl(defaultSpace.id)} className={styles.link}>
                   Vào {defaultSpace.name} →
                 </Link>
               )}
@@ -193,7 +194,7 @@ export default function TodayScreen() {
               const cards = dueMap.get(sp.id) ?? 0;
               const sub = cards > 0 ? `${cards} thẻ cần ôn` : sp.dueSoon ? `${sp.dueSoon} việc sắp hạn` : `${sp._count?.spaceObjects ?? 0} mục`;
               return (
-                <Link key={sp.id} href={`/?space=${sp.id}`} className={styles.tile}>
+                <Link key={sp.id} href={spaceUrl(sp.id)} className={styles.tile}>
                   <span className={styles.tileName}>
                     <span aria-hidden>{sp.icon || '📁'}</span> {sp.name}
                   </span>
@@ -243,7 +244,7 @@ export default function TodayScreen() {
               <h2>Ôn tập</h2>
             </div>
             {dueSpaces.map((d) => (
-              <Link key={d.spaceId} href={`/review?space=${d.spaceId}`} className={styles.dueRow}>
+              <Link key={d.spaceId} href={spaceUrl(d.spaceId, '/review')} className={styles.dueRow}>
                 <span>
                   {d.icon} {d.name}
                 </span>

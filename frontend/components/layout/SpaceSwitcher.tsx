@@ -7,7 +7,7 @@ import { usePinnedSpaces } from '@/lib/pinned-spaces';
 import styles from './SpaceSwitcher.module.css';
 
 /** ▾ đổi Không gian ở đầu menu trong (plan/14 §3.3): đã ghim trước, rồi của mình, rồi chung; ＋ Tạo Không gian. */
-export default function SpaceSwitcher({ onCreate, compact = false }: { onCreate: () => void; compact?: boolean }) {
+export default function SpaceSwitcher({ onCreate, compact = false, variant = 'field' }: { onCreate: () => void; compact?: boolean; variant?: 'field' | 'title' }) {
   const { spaces, space, select } = useScope();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -43,7 +43,7 @@ export default function SpaceSwitcher({ onCreate, compact = false }: { onCreate:
   };
 
   return (
-    <div className={`${styles.wrap} ${compact ? styles.compact : ''}`} ref={box}>
+    <div className={`${styles.wrap} ${compact ? styles.compact : ''} ${variant === 'title' ? styles.title : ''}`} ref={box}>
       <button type="button" className={styles.trigger} onClick={() => setOpen((v) => !v)} aria-haspopup="listbox" aria-expanded={open} aria-label="Chọn Không gian" title={space?.name}>
         <span className={styles.icon}>{space?.icon || '📁'}</span>
         <span className={styles.name}>{space?.name ?? 'Không gian'}</span>

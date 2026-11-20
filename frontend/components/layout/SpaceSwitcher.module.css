@@ -162,3 +162,40 @@
   border-radius: 0 0 var(--radius-sm) var(--radius-sm);
   color: var(--primary-blue);
 }
+
+/* Ô biểu tượng mang màu Không gian (plan/12 8.3, 8.4) */
+.icon {
+  height: 24px;
+  width: 24px;
+  border-radius: 6px;
+  background: var(--space-accent-soft, transparent);
+}
+
+/* Thanh trên của Không gian (plan/12 8.2): tên lớn, không viền */
+.title {
+  width: auto;
+  max-width: 440px;
+  min-width: 0;
+}
+.title .trigger {
+  height: 42px;
+  padding: 0 10px 0 4px;
+  gap: 10px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 600;
+}
+.title .trigger:hover {
+  background: var(--surface-hover);
+}
+.title .icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 17px;
+}
+.title .menu {
+  top: 48px;
+}
+

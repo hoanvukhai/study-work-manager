@@ -281,14 +281,14 @@ Test tự động chạy một lần sau khi xong cả đợt.
 - Firebase: ngoài là danh sách dự án; vào dự án thì thanh trái liệt kê sản phẩm theo nhóm, có «Project shortcuts» (sản phẩm hay dùng) và «All products»; tên dự án ▾ ở trên để đổi dự án.
 - Điểm chung: (1) bên trong lấy tên và nhận diện của thứ đang mở thay cho nhận diện ứng dụng; (2) menu là công cụ của riêng thứ đó và thêm bớt được; (3) một lối về rõ ở góc trên trái; (4) tài khoản, thông báo lùi về một góc.
 
-### Đề xuất (chờ chốt)
+### Đề xuất (chốt 20/11 16:23)
 
 | Mã | Nội dung | Loại | TT | Ghi chú |
 |---|---|---|---|---|
-| 8.1 | Máy tính, khi ở trong: thay thanh trái bằng thanh biểu tượng hẹp (khoảng 72 px, biểu tượng có chữ nhỏ bên dưới như Canva). Trên cùng «Trang chủ» (logo Orbit nhỏ, lối về luôn thấy); rồi Tổng quan, Việc, Ghi chú, Lịch, các tính năng đang bật, «＋ Tính năng» (chủ); dưới cùng ⚙ Cài đặt Không gian và đồng hồ Tập trung khi đang chạy | Làm lại | ⬜ | Ngoài giữ thanh trái hiện tại. Rút kinh nghiệm Figma: lối về phải có chữ, không giấu sau logo |
-| 8.2 | Thanh trên của Không gian: ô biểu tượng màu Không gian + tên ▾ (đổi Không gian), nhãn «Chỉ xem» với người xem. Bên phải: ảnh thành viên + «Chia sẻ» (chủ), «＋ Thêm» (trừ người xem), chuông Thông báo, ảnh tài khoản (mở bảng tài khoản như ở ngoài) | Mới | ⬜ | Tiêu đề trang (Việc, Ghi chú…) giữ trong nội dung như hiện nay |
-| 8.3 | Màu Không gian là màu nhấn bên trong: ô biểu tượng, mục đang chọn ở thanh biểu tượng, nút ＋ Thêm | Mới | ⬜ | Đổi màu ở Cài đặt Không gian → Chung |
-| 8.4 | Điện thoại: giữ thanh trên và thanh dưới hiện có, thanh trên thêm màu Không gian | Đổi | ⬜ | |
+| 8.1 | Máy tính, khi ở trong: thay thanh trái bằng thanh biểu tượng hẹp (khoảng 72 px, biểu tượng có chữ nhỏ bên dưới như Canva). Trên cùng «Trang chủ» (logo Orbit nhỏ, lối về luôn thấy); rồi Tổng quan, Việc, Ghi chú, Lịch, các tính năng đang bật, «＋ Tính năng» (chủ); dưới cùng ⚙ Cài đặt Không gian và đồng hồ Tập trung khi đang chạy | Làm lại | ✅ | Ngoài giữ thanh trái hiện tại. Rút kinh nghiệm Figma: lối về phải có chữ, không giấu sau logo |
+| 8.2 | Thanh trên của Không gian: ô biểu tượng màu Không gian + tên ▾ (đổi Không gian), nhãn «Chỉ xem» với người xem. Bên phải: ảnh thành viên + «Chia sẻ» (chủ), «＋ Thêm» (trừ người xem), chuông Thông báo, ảnh tài khoản (mở bảng tài khoản như ở ngoài) | Mới | ✅ | Tiêu đề trang (Việc, Ghi chú…) giữ trong nội dung như hiện nay |
+| 8.3 | Màu Không gian là màu nhấn bên trong: ô biểu tượng, mục đang chọn ở thanh biểu tượng, nút ＋ Thêm | Mới | ✅ | Đổi màu ở Cài đặt Không gian → Chung |
+| 8.4 | Điện thoại: giữ thanh trên và thanh dưới hiện có, thanh trên thêm màu Không gian | Đổi | ✅ | |
 
 ### Tham khảo thêm (20/11 16:18, bạn hỏi Notion, Obsidian và app khác)
 - Notion: một thanh bên cho mọi thứ; bấm tên workspace ở đầu thanh để đổi workspace, vào cài đặt; Teamspaces chỉ là một mục trong cùng thanh. Không đổi khung khi vào.
@@ -307,14 +307,19 @@ Test tự động chạy một lần sau khi xong cả đợt.
 
 Chọn: kiểu 1 (đúng ý bạn) + màu của kiểu 3 (chỉ làm màu nhấn, không tô cả nền) + đổi nhanh của kiểu 2 (tên ▾ ở thanh trên, Không gian đã ghim lên đầu).
 
-### Nền móng để sau nâng cấp an toàn (làm cùng đợt, chờ chốt)
+### Nền móng để sau nâng cấp an toàn (làm cùng đợt)
 
 | Mã | Nội dung | Loại | TT | Ghi chú |
 |---|---|---|---|---|
-| 8.5 | Ranh giới khung: khung trong (`SpaceShell`) và khung ngoài tách riêng, layout chọn theo tầng; các trang không biết mình nằm trong khung nào | Mới | ⬜ | Sau đổi giao diện khung không phải sửa trang |
-| 8.6 | Một danh mục công cụ của Không gian (id, nhãn, biểu tượng, đường dẫn, nhóm, cờ tính năng, quyền); thanh biểu tượng, thanh dưới điện thoại, trang «＋ Tính năng» cùng đọc | Đổi | ⬜ | Sau thêm công cụ mới, cho ghim, sắp xếp, ẩn chỉ cần thêm dữ liệu |
-| 8.7 | Bộ màu Không gian (`--space-accent`, bản nhạt, màu chữ trên nền) tính một lần từ `space.color`, kiểm độ tương phản cho nền sáng và tối | Mới | ⬜ | Sau thêm ảnh bìa, chủ đề riêng |
-| 8.8 | Một hàm tạo đường dẫn vào Không gian, thay khoảng 16 chỗ đang tự ghép `?space=` | Đổi | ⬜ | Sau đổi sang đường dẫn `/s/<id>/…` chỉ sửa một chỗ (cộng chuyển thư mục trang và sửa 33 chỗ trong e2e) |
+| 8.5 | Ranh giới khung: khung trong (`SpaceShell`) và khung ngoài tách riêng, layout chọn theo tầng; các trang không biết mình nằm trong khung nào | Mới | ✅ | Sau đổi giao diện khung không phải sửa trang |
+| 8.6 | Một danh mục công cụ của Không gian (id, nhãn, biểu tượng, đường dẫn, nhóm, cờ tính năng, quyền); thanh biểu tượng, thanh dưới điện thoại, trang «＋ Tính năng» cùng đọc | Đổi | ✅ | Sau thêm công cụ mới, cho ghim, sắp xếp, ẩn chỉ cần thêm dữ liệu |
+| 8.7 | Bộ màu Không gian (`--space-accent`, bản nhạt, màu chữ trên nền) tính một lần từ `space.color`, kiểm độ tương phản cho nền sáng và tối | Mới | ✅ | Sau thêm ảnh bìa, chủ đề riêng |
+| 8.8 | Một hàm tạo đường dẫn vào Không gian, thay khoảng 16 chỗ đang tự ghép `?space=` | Đổi | ✅ | Sau đổi sang đường dẫn `/s/<id>/…` chỉ sửa một chỗ (cộng chuyển thư mục trang và sửa 33 chỗ trong e2e) |
+
+### Chốt và thi công (20/11 16:23)
+- Bạn chốt: trước hết theo hướng ban đầu (8.1–8.4). Nền móng 8.5–8.8 làm luôn vì không đổi giao diện.
+- Đã làm: `SpaceShell` (thanh biểu tượng `SpaceRail` + thanh trên `SpaceTopBar`), `HomeShell` cho sảnh và điện thoại; layout chọn khung theo tầng. Danh mục `SPACE_TOOLS` ở `lib/features.ts` + `spaceToolIcons.ts`; màu ở `lib/space-theme.ts` (màu nhấn tự pha cho đủ tương phản ≥ 5:1 trên nền sáng và tối); hàm `spaceUrl()` ở `lib/space-url.ts` thay 14 chỗ tự ghép `?space=`.
+- Điện thoại: thanh trên có dải màu Không gian, nút ＋ ở thanh dưới mang màu Không gian; ngăn kéo ☰ dùng chung danh mục công cụ.
 
 ### Để sau
 - Đường dẫn dạng `/s/<id>/…` như Figma, Firebase.

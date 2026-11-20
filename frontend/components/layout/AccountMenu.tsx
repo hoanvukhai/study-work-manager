@@ -15,9 +15,11 @@ const THEMES: { value: ThemePreference; label: string; icon: React.ReactNode }[]
 
 /**
  * Khối tài khoản ngay dưới logo (plan/12 7.10). Bấm tên mở bảng: Cài đặt, Quản trị (chỉ ADMIN),
- * Giao diện Sáng/Tối/Theo máy, Đăng xuất. compact: thanh thu gọn, chỉ còn ảnh đại diện và bảng mở sang phải.
+ * Giao diện Sáng/Tối/Theo máy, Đăng xuất. compact: chỉ còn ảnh đại diện (thanh thu gọn: bảng mở sang phải;
+ * thanh trên của Không gian: placement="down-end", bảng mở xuống, canh phải).
  */
-export default function AccountMenu({ compact = false }: { compact?: boolean }) {
+export default function AccountMenu({ compact = false, placement }: { compact?: boolean; placement?: 'down' | 'side' | 'down-end' }) {
+  const where = placement ?? (compact ? 'side' : 'down');
   const { user, logout } = useAuth();
   const { preference, setPreference } = useTheme();
   const [open, setOpen] = useState(false);
@@ -58,7 +60,7 @@ export default function AccountMenu({ compact = false }: { compact?: boolean }) 
         )}
       </button>
       {open && (
-        <div className={`${styles.menu} ${compact ? styles.menuSide : styles.menuDown}`} role="region" aria-label="Tài khoản">
+        <div className={`${styles.menu} ${where === 'side' ? styles.menuSide : where === 'down-end' ? styles.menuDownEnd : styles.menuDown}`} role="region" aria-label="Tài khoản">
           <div className={styles.who}>
             <strong>{name}</strong>
             <span>{user?.email}</span>

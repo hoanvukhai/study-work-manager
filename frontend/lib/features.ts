@@ -67,6 +67,32 @@ export function insideFeatures(space: Space | undefined): FeatureInfo[] {
   return FEATURES.filter((f) => featureOn(space?.settings, f.key));
 }
 
+/**
+ * Danh mục công cụ của một Không gian (plan/12 8.6): một nguồn duy nhất cho thanh biểu tượng (máy tính),
+ * menu điện thoại và trang «＋ Tính năng». Thêm công cụ mới, hoặc sau này cho ghim, sắp xếp, ẩn: sửa ở đây.
+ */
+export interface SpaceTool {
+  id: string;
+  label: string;
+  href: string;
+  /** core: luôn có; feature: bật tắt theo Không gian */
+  group: 'core' | 'feature';
+  feature?: FeatureKey;
+}
+
+export const SPACE_TOOLS: SpaceTool[] = [
+  ...CORE_NAV.map((n): SpaceTool => ({ id: n.id, label: n.label, href: n.href, group: 'core' })),
+  ...FEATURES.map((f): SpaceTool => ({ id: f.id, label: f.label, href: f.href, group: 'feature', feature: f.key })),
+];
+
+/** Ba công cụ hiện ở thanh dưới điện thoại khi ở trong Không gian (phần còn lại trong ☰ Menu). */
+export const MOBILE_TOOL_IDS = ['overview', 'tasks', 'notes'];
+
+/** Công cụ đang có của Không gian: phần lõi luôn có, tính năng theo cài đặt của Không gian. */
+export function spaceTools(space: Space | undefined): SpaceTool[] {
+  return SPACE_TOOLS.filter((t) => !t.feature || featureOn(space?.settings, t.feature));
+}
+
 /** Các trang chỉ có ở ngoài: nếu đang có `?space` thì bỏ. */
 export const OUTSIDE_ONLY = ['/spaces', '/reports', '/settings', '/notifications', '/trash', '/archive', '/admin'];
 /** Các trang chỉ có ở trong: ở ngoài thì chuyển về /spaces. */
