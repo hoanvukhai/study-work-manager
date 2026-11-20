@@ -391,11 +391,61 @@ Tính năng nhỏ lớn dần (có loại dữ liệu riêng và từ 3 tab tr�
 - Ngoài (sảnh) cũng theo khu: Tất cả việc = Công việc gộp, Lịch = Lịch gộp, khối Ôn tập ở Trang chủ = Học tập gộp.
 - Test sẽ đổi: P18, P20 (link Mốc, Tập trung trên thanh), các câu chuyện có Mốc, Ôn tập, Tập trung.
 
-### Cần bạn chốt
-- Đổi nhãn «Việc» → «Công việc», «Ôn tập» → «Học tập» trên thanh?
-- Mốc thành tab trong Công việc?
-- Tập trung lên thanh trên?
-- Ghi chú giữ thành khu riêng (dùng cho cả việc lẫn học), không gộp vào Học tập?
+### Cần bạn chốt (lượt 1)
+- Đổi nhãn «Việc» → «Công việc», «Ôn tập» → «Học tập» trên thanh? → ✅ đồng ý (17:00)
+- Mốc thành tab trong Công việc? → ✅ đồng ý (17:00)
+- Tập trung lên thanh trên? → bạn chỉnh lại, xem 9.A
+- Ghi chú giữ thành khu riêng? → được, nhưng phải xác định rõ vì sẽ thêm rất nhiều, xem 9.B
+
+### Ý của bạn (20/11 17:00)
+- Ghi lại phần «Thử luật» (bảng trên) làm luật chung.
+- Tập trung: thanh trên chỉ là chỗ đếm giờ; Tập trung thuộc quản lý thời gian. Bật tính năng lên, bấm thì đồng hồ chạy trên thanh; còn quản lý vẫn nằm trong khu của nó.
+- Ghi chú sẽ thêm rất nhiều: bảng biểu, sơ đồ tư duy, vẽ; chụp hoặc thêm tài liệu rồi lấy chữ ra để ghi chú, làm việc, học; video YouTube (thêm vào thư viện, vừa xem vừa ghi chú, học…); AI cho tất cả những thứ đó, tóm tắt tài liệu; thông báo qua Zalo, Messenger, Telegram; và nhiều thứ khác.
+- Sơ đồ ba lớp chưa dễ hiểu; cách hiện tại là ổn: bấm từng khu thì mở trang của khu, quản lý bên trong; thiết kế chi tiết từng khu làm sau.
+
+### 9.A — Khu «Thời gian»: Lịch + Tập trung
+- Tập trung là tính năng nhỏ của khu **Thời gian** (quản lý thời gian), cùng với Lịch. Khu có tab Lịch (Tuần, Tháng; thời khoá biểu là sự kiện lặp) và tab Tập trung (khi bật): cài giờ Pomodoro, lịch sử phiên, thống kê phút. Sau này: chấm công, thống kê thời gian.
+- Thanh trên chỉ có nút đồng hồ khi Tập trung đang bật: bấm là đếm giờ ngay trên thanh, bấm lần nữa mở bảng nhỏ (tạm dừng, dừng, chọn việc đang làm, «Quản lý» dẫn vào tab Tập trung).
+- Thành luật chung (chỗ cắm thứ 8): một khu được gửi lên thanh trên **một nút nhanh**; phần quản lý luôn nằm trong khu.
+
+### 9.B — Tách «Ghi chú» (tự viết) và «Thư viện» (lấy về)
+- **Ghi chú** = thứ mình tự viết, tự tạo. Mỗi ghi chú có một kiểu: Văn bản, Bảng, Sơ đồ tư duy, Bản vẽ (tạo bằng ＋ Thêm → Ghi chú → chọn kiểu). Tab: Tất cả, Bản đồ liên kết (đổi tên từ «Bản đồ» cho khỏi lẫn với sơ đồ tư duy).
+- **Thư viện** = thứ lấy từ ngoài vào: tệp (PDF, Word, ảnh chụp), video (YouTube), liên kết web. Tab: Tất cả, Tệp, Video, Liên kết. Mở một mục: trình xem (đọc PDF, phát video) + ghi chú kèm (video thì ghi theo mốc thời gian) + nút Lấy chữ, Tóm tắt, Tạo ghi chú, Tạo việc, Tạo thẻ.
+- Theo luật: Thư viện có loại dữ liệu riêng (`REFERENCE`, «Tài liệu», đã có trong CSDL) và từ 3 cách xem trở lên → đủ điều kiện thành khu. Ghi chú giữ `NOTE`, kiểu ghi chú thêm bằng một trường, không tạo bảng mới.
+- Thư viện là khu luôn có (để các tài liệu cũ không bị ẩn).
+
+### 9.C — AI, thông báo ngoài, cấp tài khoản
+- **AI** là tiện ích có hai mặt: (1) nút Trợ lý trên thanh trên, hỏi về cả Không gian; (2) nút AI trong từng khu, mỗi khu tự khai nút của mình: Tóm tắt tài liệu, video (Thư viện); Tóm tắt ghi chú (Ghi chú); Gợi ý thẻ (Học tập); Chia nhỏ việc (Công việc).
+- **Thông báo qua Zalo, Messenger, Telegram** không phải khu mà là **kênh nhận** của tiện ích Thông báo, đặt ở cấp tài khoản: Cài đặt → Thông báo → Kênh nhận (cùng email, thông báo đẩy). Mỗi Không gian chỉ chọn có báo hay không.
+- Thêm **câu hỏi 0** vào luật: thứ thuộc về người dùng (kênh thông báo, tích hợp, hồ sơ, giao diện) → Cài đặt tài khoản ở ngoài; thứ thuộc về nội dung trong phòng → khu trong Không gian.
+
+### Lưu ý khả thi (kiểm 20/11)
+- Telegram dễ nhất: bot không nhắn trước được, người dùng bấm Start một lần để liên kết, sau đó gửi bình thường.
+- Zalo: phải qua ZNS của Official Account; OA phải được Zalo duyệt, mẫu tin cũng được duyệt trước khi gửi. Nặng với đồ án.
+- Messenger: chỉ nhắn tự do trong 24 giờ sau khi người dùng nhắn trang; ngoài 24 giờ phải dùng nhãn tin, và từ 10/2/2026 Meta bỏ bớt vài nhãn. Nhắc hạn sau một ngày khó làm.
+- YouTube: API chính thức chỉ tải phụ đề khi người dùng có quyền sửa video đó. Muốn tóm tắt video người khác phải tự chuyển giọng nói thành chữ, hoặc người dùng dán phụ đề.
+
+### Bố cục bên trong sau lượt 2 (chờ chốt)
+- Thanh trái: Tổng quan · Công việc (Danh sách, Bảng, Mốc) · Ghi chú (Tất cả, Bản đồ liên kết) · Thư viện (Tất cả, Tệp, Video, Liên kết) · Thời gian (Lịch, Tập trung) · Học tập (Ôn hôm nay, Bộ thẻ) · dưới cùng Cài đặt Không gian.
+- Thanh trên: tên ▾ · ＋ Thêm · đồng hồ (khi bật Tập trung) · Trợ lý AI (sau) · chuông · tài khoản.
+- Khung chi tiết khi mở một mục: liên kết · bình luận · tệp · nhắc · lặp lại · lịch sử.
+- Luôn có: Tổng quan, Công việc, Ghi chú, Thư viện, Thời gian. Bật tắt: khu Học tập; trong khu: Mốc, Tiến độ (Công việc), Tập trung (Thời gian).
+
+### Thử luật thêm với ý của bạn
+
+| Ý tưởng | Thuộc |
+|---|---|
+| Bảng biểu, sơ đồ tư duy, vẽ | Ghi chú, kiểu ghi chú |
+| Chụp, thêm tài liệu | Thư viện, mục Tệp |
+| Lấy chữ từ ảnh, PDF | Thư viện, nút trên tài liệu; chữ lấy được thành Ghi chú, Việc hoặc Thẻ qua điểm nối |
+| Video YouTube, vừa xem vừa ghi | Thư viện, mục Video; ghi chú theo mốc thời gian |
+| Tóm tắt tài liệu, video | Tiện ích AI, nút trong Thư viện |
+| Thông báo qua Zalo, Messenger, Telegram | Kênh nhận của Thông báo, Cài đặt tài khoản |
+
+### Cần bạn chốt (lượt 2)
+- Gộp Lịch và Tập trung thành khu «Thời gian» (tab Lịch, Tập trung)?
+- Tách «Thư viện» (lấy về) khỏi «Ghi chú» (tự viết)?
+- Kênh nhận thông báo đặt ở Cài đặt tài khoản, làm Telegram trước?
 
 ## Đợt riêng — Chi tiết chức năng (thêm, sửa, xoá)
 
