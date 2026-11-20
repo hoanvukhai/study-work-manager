@@ -28,7 +28,7 @@ Một phần của `plan/` sẽ được dùng lại cho báo cáo:
 | [01_Hien_Trang.md](01_Hien_Trang.md) | Đánh giá hiện trạng: tính năng nào đã có/thiếu, danh sách lỗi và vấn đề (có mã) |
 | [02_Quyet_Dinh.md](02_Quyet_Dinh.md) | Sổ quyết định thiết kế: đã chốt / đang chờ chốt, kèm lý do |
 | [03_Lo_Trinh.md](03_Lo_Trinh.md) | Lộ trình theo giai đoạn, checklist việc cần làm, cách kiểm thử, điều kiện "xong" |
-| [04_Kho_Y_Tuong.md](04_Kho_Y_Tuong.md) | Kho ý tưởng mở rộng (giải thích đơn giản, độ khó, ô để tự đánh giá) |
+| [04_Kho_Y_Tuong.md](04_Kho_Y_Tuong.md) | Kho ý tưởng mở rộng (giải thích đơn giản, độ khó, ô để tự đánh giá); mục H (20/11) gom ý tưởng chờ phân tích theo luật ở plan/12 Phần 9, nguyên văn tài liệu gốc ở [`y-tuong/`](y-tuong/) |
 | [05_Nhat_Ky.md](05_Nhat_Ky.md) | Nhật ký làm việc: hôm nay làm gì, gặp vấn đề gì, xử lý thế nào |
 | [08_Checklist_Kiem_Thu.md](08_Checklist_Kiem_Thu.md) | Checklist kiểm thử để tick, gộp từ docs 14, 15, 16 |
 | [09_So_Tay_Ghi_Chu_Va_Thay_Doi.md](09_So_Tay_Ghi_Chu_Va_Thay_Doi.md) | Sổ ghi phản hồi khi kiểm thử (mã BUG, MOD, DEL, ADD, TODO) |
@@ -49,7 +49,7 @@ Một phần của `plan/` sẽ được dùng lại cho báo cáo:
   - `BUG-xx` lỗi chức năng · `SEC-xx` bảo mật · `UI-xx` giao diện/trải nghiệm
   - `TECH-xx` kỹ thuật/hạ tầng · `DOC-xx` tài liệu mâu thuẫn/sai
 - Mã quyết định: `QD-xx` (trong `02_Quyet_Dinh.md`).
-- Mã ý tưởng: `KH-` Kế hoạch · `HT-` Học tập · `TT-` Tri thức · `AI-` · `NH-` Nhóm · `TB-` Thông báo · `KC-` Khác.
+- Mã ý tưởng: `KH-` Kế hoạch · `HT-` Học tập · `TT-` Tri thức · `AI-` · `NH-` Nhóm · `TB-` Thông báo · `KC-` Khác · `Y-` gom 20/11, chờ phân tích theo plan/12 Phần 9.
 - Cỡ việc: **S** ≈ 1–2 ngày · **M** ≈ 3–5 ngày · **L** ≈ 1–2 tuần (làm một mình).
 
 ---

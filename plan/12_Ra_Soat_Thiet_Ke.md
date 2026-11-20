@@ -442,6 +442,9 @@ Tính năng nhỏ lớn dần (có loại dữ liệu riêng và từ 3 tab tr�
 | Tóm tắt tài liệu, video | Tiện ích AI, nút trong Thư viện |
 | Thông báo qua Zalo, Messenger, Telegram | Kênh nhận của Thông báo, Cài đặt tài khoản |
 
+### Kho ý tưởng (20/11 tối)
+- Bạn gửi thêm hai tài liệu (xu hướng 2025–2026; học từ YouTube, tài liệu và AI). Đã gom cùng các ý ở phần này vào `04_Kho_Y_Tuong.md` mục H (Y-01 → Y-40), nguyên văn ở `plan/y-tuong/`. Để phân tích sau; trước mắt hoàn thành phần chức năng cơ bản, phân tích xong thì làm thêm dần.
+
 ### Cần bạn chốt (lượt 2)
 - Gộp Lịch và Tập trung thành khu «Thời gian» (tab Lịch, Tập trung)?
 - Tách «Thư viện» (lấy về) khỏi «Ghi chú» (tự viết)?

@@ -251,3 +251,8 @@
 - Máy tính, ở trong: thanh biểu tượng hẹp (Trang chủ có chữ ở trên cùng; Tổng quan, Việc, Ghi chú, Lịch, tính năng đang bật, ＋ Tính năng; dưới cùng Cài đặt Không gian, đồng hồ Tập trung) và thanh trên (biểu tượng màu + tên ▾ để đổi Không gian, nhãn Chỉ xem; thành viên, Chia sẻ, ＋ Thêm, chuông, tài khoản). Màu Không gian làm màu nhấn và dải mỏng ở mép trên. Ở ngoài giữ thanh trái cũ.
 - Nền móng: khung ngoài/trong tách riêng, layout chọn theo tầng; một danh mục công cụ dùng chung; bộ màu Không gian tính một lần có kiểm độ tương phản; một hàm `spaceUrl()` cho mọi đường dẫn vào trong (sau đổi sang `/s/<id>/…` chỉ sửa một chỗ).
 - Test: P9, P10, P12, P30, P31, câu chuyện 3 và `story-kit` (scopePicker, quickAdd, thêm spaceBar) đổi theo thanh trên. `tsc` sạch. Chưa chạy e2e, Playwright, build.
+
+## 20/11/2026 (tối) — Phân tích tính năng lớn, nhỏ; gom kho ý tưởng
+
+- plan/12 Phần 9: mô hình ba lớp (khu, tính năng nhỏ, tiện ích), luật thêm tính năng (câu hỏi 0–3, 8 chỗ cắm). Bạn chốt: đổi «Việc» → «Công việc», «Ôn tập» → «Học tập»; Mốc thành tab trong Công việc. Chờ chốt lượt 2: khu «Thời gian» (Lịch + Tập trung, thanh trên chỉ có đồng hồ), tách «Thư viện» (lấy về) khỏi «Ghi chú» (tự viết), kênh thông báo ở Cài đặt tài khoản.
+- Gom hai tài liệu bạn gửi và các ý ở Phần 9 vào `04_Kho_Y_Tuong.md` mục H (Y-01 → Y-40), giữ nguyên văn ở `plan/y-tuong/`. Đánh dấu chỗ trùng ý cũ và bốn mâu thuẫn cần bàn. Chưa đụng code.

@@ -1,5 +1,7 @@
 # 04 — Kho ý tưởng mở rộng
 
+> **Cập nhật 20/11/2026:** thêm mục **H** gom ý tưởng mới (hai tài liệu bạn gửi + phân tích của Claude ở `12_Ra_Soat_Thiet_Ke.md` Phần 9). **Ưu tiên hiện tại là hoàn thành phần chức năng cơ bản**; ý tưởng trong kho chỉ được làm sau khi phân tích theo luật ở Phần 9 và bạn chốt, làm dần từng đợt.
+
 > Nơi gom mọi ý tưởng, giải thích đơn giản để dễ chọn. Cột **Bạn đánh giá** để tự điền: 💖 rất thích · 👍 được · ❌ không cần.
 > Độ khó: ⭐ dễ · ⭐⭐ vừa · ⭐⭐⭐ khó · ⭐⭐⭐⭐ rất khó.
 > Cột **GĐ** là giai đoạn dự kiến trong `03_Lo_Trinh.md` (7 = tuỳ thời gian, HPT = hướng phát triển).
@@ -100,3 +102,85 @@
 | KC-04 | Thuộc tính tuỳ biến | Tự thêm trường cho mục ("Môn học", "Khách hàng") — thay cho Tag | ⭐⭐⭐ | | HPT |
 | KC-05 | Mẫu Space | Bộ công cụ gợi ý sẵn khi tạo Space | ⭐ | | 2–3 |
 | KC-06 | Quên mật khẩu qua email | FR-AUTH-08/09 | ⭐⭐ | | 7 |
+
+---
+
+## H. Gom ngày 20/11 — chờ phân tích theo luật Phần 9 (Y)
+
+> Nguồn: (1) tài liệu «Xu hướng ứng dụng học tập và làm việc 2025–2026» và (2) «Học từ YouTube, tài liệu và AI» bạn gửi tối 20/11, giữ nguyên văn ở [`y-tuong/`](y-tuong/); (3) phân tích của Claude ở `12_Ra_Soat_Thiet_Ke.md` Phần 9; (4) ý bạn nêu chiều 20/11.
+> Cột **Khu dự kiến** xếp theo luật ở Phần 9 (bản chờ chốt: Tổng quan, Công việc, Ghi chú, Thư viện, Thời gian, Học tập; tiện ích ở thanh trên hoặc khung chi tiết; thứ thuộc về người dùng ở Cài đặt tài khoản). Cột **Trong app**: Có · Một phần · Chưa. Cột **Trùng** chỉ mã cũ ở các mục A–G để không làm hai lần.
+
+### H0. Cách dùng kho và thứ tự làm
+1. Hoàn thành phần cơ bản trước: chốt Phần 9 lượt 2 (khu Thời gian, tách Thư viện, kênh thông báo) → đợt «Chi tiết chức năng (thêm, sửa, xoá)» từng khu (gồm CT-01 thẻ ôn, CT-02 gợi ý xếp lịch) → chạy đủ test một lượt.
+2. Muốn làm một ý trong kho: chạy qua luật Phần 9 (câu hỏi 0: người dùng hay nội dung trong Không gian; 1: khu mới; 2: tính năng nhỏ của khu nào; 3: tiện ích dùng chung; khai đủ 8 chỗ cắm nếu là khu) → ghi thành đề xuất trong `12_Ra_Soat_Thiet_Ke.md` → bạn chốt → làm.
+3. Ưu tiên ý **gắn được vào khu đã có** và **không cần dịch vụ ngoài phải xin duyệt**.
+
+### H1. Từ tài liệu 1 — Xu hướng 2025–2026
+
+| Mã | Ý tưởng | Khu dự kiến | Trong app | Trùng | Ghi chú | Bạn đánh giá |
+|---|---|---|---|---|---|:-:|
+| Y-01 | Trình soạn ghi chú dạng khối (kéo thả, code, bảng, checklist, công thức) | Ghi chú | Một phần (Markdown) | | Gắn với «kiểu ghi chú» ở Phần 9 (9.B) | |
+| Y-02 | Bảng dữ liệu cho Việc (dạng bảng tính) | Công việc, tab | Chưa | | Đã có Danh sách, Bảng Kanban, Lịch | |
+| Y-03 | Thêm nhanh bằng phím tắt (Ctrl+K), gõ câu thường tự điền hạn, nhãn | Tiện ích ＋ Thêm | Một phần | TT-03 | Gõ câu thường đã có; phím tắt đã bỏ (7.8) → mâu thuẫn, bàn lại | |
+| Y-04 | Ghi chú theo ngày (Daily Notes) | Ghi chú, kiểu «Nhật ký ngày» | Chưa | | | |
+| Y-05 | Pomodoro gắn từng việc, đo thời gian thật cho từng môn, dự án | Thời gian → Tập trung (+ Chấm công) | Một phần | HT-03, HT-04 | Phiên tập trung gắn được một mục | |
+| Y-06 | Theo dõi thói quen + biểu đồ nhiệt | Khu mới «Thói quen» nếu có chuỗi ngày (luật câu 1) | Chưa | | Chỉ là việc lặp thì thuộc Công việc | |
+| Y-07 | Mọi thứ là đối tượng có thuộc tính, liên kết hai chiều, biểu đồ tri thức | Tiện ích Liên kết + Ghi chú (Bản đồ liên kết) | Một phần | TT-01, TT-02, TT-04, KC-04 | | |
+| Y-08 | Kéo việc vào khung giờ trên lịch (time blocking) | Thời gian → Lịch | Chưa | KH-04 | Gần CT-02 (gợi ý xếp lịch) | |
+| Y-09 | Tự dời việc chưa xong sang hôm sau bằng một chạm | Công việc | Chưa | | | |
+| Y-10 | Thẻ ôn ngay trong ghi chú; nhập ngày thi để chia đều thẻ mỗi ngày | Học tập | Một phần | HT-01, HT-02 | Hướng CT-01: bôi đen → Tạo thẻ; «ngày thi» là tính năng nhỏ mới của Học tập | |
+| Y-11 | Bảng trắng vô hạn, vẽ; ghi chú, bôi màu, cắt trích trên PDF | Ghi chú (kiểu Bản vẽ) + Thư viện (đọc PDF) | Chưa | | Tài liệu 2 khuyên bỏ vì rất nặng ↔ bạn muốn «vẽ vời» → bàn lại | |
+| Y-12 | Nhúng một khối vào nhiều trang; trang tổng hợp tự động theo bộ lọc | Ghi chú / Tổng quan | Chưa | | | |
+| Y-13 | Dán link bài viết, YouTube → tự lấy tiêu đề, ảnh bìa, tóm tắt | Thư viện | Chưa | | Trùng Y-24 | |
+| Y-14 | Nghi thức đầu ngày (chọn tối đa 3 mục tiêu) và cuối ngày (tổng kết, dời việc) | Trang chủ / Tổng quan | Chưa | KH-03 | | |
+| Y-15 | Chế độ tập trung đơn nhiệm (ẩn hết, chỉ còn một việc) + âm thanh nền | Thời gian → Tập trung | Chưa | HT-03 | | |
+| Y-16 | AI gia sư: hỏi đáp trên ghi chú của mình, sinh câu hỏi, phản biện kiểu Feynman | Tiện ích AI + Học tập | Chưa | mục D | | |
+| Y-17 | AI tự xếp lại lịch khi có việc chen ngang | Thời gian → Lịch | Chưa | KH-04 | | |
+| Y-18 | Game hoá theo cây kỹ năng (điểm kinh nghiệm, khu vườn, «đánh boss» cuối tuần) | Chưa xếp, cần phân tích riêng | Chưa | | | |
+| Y-19 | Gợi ý việc theo mức năng lượng (Sâu, Trung bình, Thấp) | Công việc (trường «năng lượng») + khối Hôm nay | Chưa | | | |
+| Y-20 | Học, làm cùng nhau trong im lặng (phòng tập trung trực tuyến) | Chưa xếp (cần realtime) | Chưa | mục E | Tài liệu 2 khuyên bỏ | |
+| Y-21 | Dùng được khi ngoại tuyến; xuất Markdown, JSON; tự điền khoá AI | Cài đặt tài khoản | Một phần | KC-02 | Đã có nhập, xuất dữ liệu | |
+| Y-22 | Chọn một hướng định vị: học chuyên sâu / thực thi và kỷ luật / «bộ não thứ hai» | Định vị sản phẩm | — | | Dùng khi viết báo cáo, chọn tính năng mũi nhọn | |
+
+### H2. Từ tài liệu 2 — Học từ YouTube, tài liệu và AI
+
+Vòng khép kín tài liệu đề xuất: **nạp nguồn** (YouTube, web, PDF) → **ghi chú gắn ngữ cảnh** (mốc thời gian, đoạn bôi) → **AI chuyển hoá** (tóm tắt, thẻ, việc) → **làm và ôn**. Khớp với tách Thư viện (9.B) và các điểm nối sang Ghi chú, Học tập, Công việc.
+
+| Mã | Ý tưởng | Khu dự kiến | Tài liệu xếp | Trùng | Ghi chú | Bạn đánh giá |
+|---|---|---|---|---|---|:-:|
+| Y-23 | Chia đôi: video bên trái, ghi chú bên phải; chèn mốc thời gian, bấm mốc thì video tua tới | Thư viện → Video | Làm ngay | | Dùng trình phát nhúng của YouTube, không cần AI | |
+| Y-24 | Tự lấy tiêu đề, kênh, thời lượng, ảnh bìa; tách link tài nguyên trong mô tả | Thư viện | Làm ngay | Y-13 | | |
+| Y-25 | Lặp đoạn A–B, chỉnh tốc độ | Thư viện → Video | Làm ngay | | | |
+| Y-26 | Tóm tắt video theo mốc thời gian từ phụ đề | Tiện ích AI trong Thư viện | Làm ngay nếu có cách dán phụ đề dự phòng | | API chính thức chỉ tải phụ đề video mình có quyền sửa; thư viện không chính thức dễ bị chặn IP khi chạy trên máy chủ | |
+| Y-27 | Một nút: video lý thuyết → thẻ ôn, câu hỏi trắc nghiệm | Học tập (điểm nối từ Thư viện) | Làm ngay, bản gọn | | | |
+| Y-28 | Một nút: video hướng dẫn → checklist, việc thực hành | Công việc (điểm nối từ Thư viện) | Làm ngay, bản gọn | | | |
+| Y-29 | «Giải thích đoạn này» tại giây đang xem | Tiện ích AI | Tầng 2 | | | |
+| Y-30 | Đọc sạch bài viết web, bôi vàng, trích thẳng vào ghi chú | Thư viện → Liên kết | Đợt 2 | | | |
+| Y-31 | PDF, slide: tách chữ, dùng chung bộ AI tóm tắt, tạo thẻ, tạo việc | Thư viện → Tệp | Đợt 2 | Y-39 | | |
+| Y-32 | Gợi ý liên kết theo độ giống nội dung (embedding) | Tiện ích Liên kết | Làm ngay, bản gọn | TT-01 | | |
+| Y-33 | AI chia việc lớn thành 4–5 việc con | Công việc | — | KH-02 | Đã nêu ở Phần 9 (9.C) | |
+| Y-34 | Tổng kết tuần bằng AI từ dữ liệu thật | Tổng quan / Báo cáo tuần | — | | Báo cáo tuần đã có tóm tắt AI | |
+| Y-35 | Tải video về, chuyển giọng nói thành chữ | — | Bỏ qua | | Tốn băng thông, chi phí, dễ vướng điều khoản YouTube | |
+| Y-36 | Chatbot AI hỏi đáp toàn trang | Tiện ích AI | Bỏ qua | | Mâu thuẫn với nút «Trợ lý» ở Phần 9 (9.C) → bàn lại | |
+| Y-37 | Chụp khung hình (slide) trong video | — | Không làm trên web thuần | | Trình duyệt chặn; cần tiện ích trình duyệt | |
+
+### H3. Từ ý bạn nêu (20/11 chiều) chưa có ở trên
+
+| Mã | Ý tưởng | Khu dự kiến | Trong app | Trùng | Ghi chú | Bạn đánh giá |
+|---|---|---|---|---|---|:-:|
+| Y-38 | Bảng biểu, sơ đồ tư duy trong ghi chú | Ghi chú, kiểu ghi chú | Chưa | | «Vẽ vời» xem Y-11 | |
+| Y-39 | Chụp hoặc thêm tài liệu, lấy chữ ra để làm ghi chú, việc, học | Thư viện → Tệp + nút Lấy chữ | Chưa | Y-31 | | |
+| Y-40 | Nhận thông báo qua Zalo, Messenger, Telegram | Kênh nhận ở Cài đặt tài khoản | Chưa | TB-K5 | Telegram dễ (người dùng bấm Start một lần); Zalo cần Official Account được duyệt, mẫu tin được duyệt; Messenger chỉ nhắn tự do trong 24 giờ | |
+
+### H4. Mâu thuẫn cần bàn khi phân tích
+- Phím tắt Ctrl+K, thêm nhanh bằng phím (Y-03) ↔ đã bỏ phím tắt (7.8).
+- Chatbot AI toàn trang: tài liệu 2 khuyên bỏ (Y-36) ↔ Phần 9 (9.C) có nút Trợ lý trên thanh trên.
+- Bảng trắng, vẽ tự do: tài liệu 2 khuyên bỏ ↔ bạn muốn «vẽ vời» (Y-11, Y-38).
+- Thẻ ôn trong ghi chú bằng cú pháp nhanh (Y-10) ↔ đã bỏ cú pháp «Câu hỏi :: Trả lời» (7.7), thay bằng bôi đen → Tạo thẻ (CT-01).
+
+### H5. Lưu ý khả thi đã kiểm (20/11)
+- Telegram: bot không nhắn trước được; người dùng bấm Start một lần, sau đó gửi bình thường.
+- Zalo: phải qua ZNS của Official Account; tài khoản OA phải được Zalo duyệt, mẫu tin cũng được duyệt trước khi gửi.
+- Messenger: chỉ nhắn tự do trong 24 giờ sau khi người dùng nhắn trang; ngoài 24 giờ phải dùng nhãn tin, Meta đã bỏ bớt vài nhãn từ 10/2/2026.
+- YouTube: API chính thức chỉ tải phụ đề video mình có quyền sửa; muốn tóm tắt video người khác phải có phụ đề dán vào hoặc tự chuyển giọng nói thành chữ.
+
