@@ -2,131 +2,258 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { AlertTriangle, Calendar as CalendarIcon, CheckSquare, FileText, Link2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
-import { useCalendar } from '@/hooks/useViews';
+import { useScope } from '@/lib/scope-context';
+import { useCalendar, useDashboardSummary } from '@/hooks/useViews';
 import { useDueBySpace } from '@/hooks/useStudy';
-import { useDashboardSummary } from '@/hooks/useViews';
-import TodayPlan from '@/components/planning/TodayPlan';
-import OnboardingCard from '@/components/today/OnboardingCard';
+import { usePlanOverview } from '@/hooks/usePlanning';
+import { useUpdateObject } from '@/hooks/useObjects';
 import OpenFromUrl from '@/components/layout/OpenFromUrl';
 import InvitesCard, { AssignedToMeCard } from '@/components/spaces/InvitesCard';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import PageHead from '@/components/layout/PageHead';
 import { localDateKey } from '@/lib/datetime';
+import type { AppObject, ObjectType } from '@/lib/objects-api';
+import WeekSummary from './WeekSummary';
 import styles from './Today.module.css';
 
 const WEEKDAY_LONG = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+const DAY = 24 * 3600 * 1000;
 const pad = (n: number) => String(n).padStart(2, '0');
+const hhmm = (iso: string) => `${pad(new Date(iso).getHours())}:${pad(new Date(iso).getMinutes())}`;
+const ddmm = (d: Date) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
 
-/** "Hôm nay": việc và lịch hôm nay, thẻ cần ôn — mỗi khối dẫn tới một hành động. */
+const TYPE_ICON: Record<ObjectType, React.ReactNode> = {
+  TASK: <CheckSquare size={15} />,
+  NOTE: <FileText size={15} />,
+  EVENT: <CalendarIcon size={15} />,
+  REFERENCE: <Link2 size={15} />,
+};
+
+/** Thời gian kể từ lần sửa, nói gọn: «5 phút», «2 giờ», «Hôm qua», «18/11». */
+function ago(iso: string): string {
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (min < 1) return 'Vừa xong';
+  if (min < 60) return `${min} phút`;
+  if (min < 24 * 60) return `${Math.round(min / 60)} giờ`;
+  if (min < 48 * 60) return 'Hôm qua';
+  return ddmm(new Date(iso));
+}
+
+/** Hạn của việc nói gọn: «Quá hạn», «17:00» (hôm nay), «Mai», «dd/mm». */
+function dueLabel(iso: string | null, todayKey: string, tomorrowKey: string): { text: string; late: boolean } {
+  if (!iso) return { text: '', late: false };
+  const d = new Date(iso);
+  if (d.getTime() < Date.now()) return { text: 'Quá hạn', late: true };
+  const key = localDateKey(d);
+  if (key === todayKey) return { text: hhmm(iso), late: false };
+  if (key === tomorrowKey) return { text: 'Mai', late: false };
+  return { text: ddmm(d), late: false };
+}
+
+/**
+ * Trang chủ (plan/12 7.5): các khối tóm tắt của mọi Không gian, mỗi khối chỉ một phần và dẫn tới trang đầy đủ.
+ * Hôm nay · Lịch 3 ngày · Không gian gần đây · Mới sửa gần đây · Tuần này · Ôn tập. Thêm mục chỉ làm bên trong Không gian.
+ */
 export default function TodayScreen() {
   const { user } = useAuth();
+  const { defaultSpace } = useScope();
   const [openId, setOpenId] = useState<string | null>(null);
   const { data: summary } = useDashboardSummary();
+  const { data: plan, isLoading: planLoading } = usePlanOverview();
   const { data: dueSpaces = [] } = useDueBySpace();
+  const update = useUpdateObject();
 
   const now = new Date();
-  const today = localDateKey(now);
-  // Lấy theo ngày thay vì mọi sự kiện: danh sách mục bị cắt ở 500
-  const day = useMemo(() => {
+  // Hôm qua 00:00 → hết ngày mai
+  const range = useMemo(() => {
     const s = new Date();
     s.setHours(0, 0, 0, 0);
-    return { from: s.toISOString(), to: new Date(s.getTime() + 24 * 3600 * 1000 - 1).toISOString() };
+    return { from: new Date(s.getTime() - DAY).toISOString(), to: new Date(s.getTime() + 2 * DAY - 1).toISOString() };
   }, []);
-  const { data: events = [] } = useCalendar(day);
-  const todayEvents = useMemo(
-    () =>
-      events
-        .filter((e) => e.type === 'EVENT' && e.startAt && localDateKey(new Date(e.startAt)) === today)
-        .sort((a, b) => (a.startAt ?? '').localeCompare(b.startAt ?? '')),
-    [events, today],
-  );
+  const { data: items = [] } = useCalendar(range);
+  const days = useMemo(() => {
+    const base = new Date();
+    base.setHours(0, 0, 0, 0);
+    return [-1, 0, 1].map((off) => {
+      const key = localDateKey(new Date(base.getTime() + off * DAY));
+      const list: { o: AppObject; at: string }[] = [];
+      for (const o of items) {
+        if (o.status === 'CANCELLED') continue;
+        const at = o.type === 'EVENT' ? o.startAt : o.dueDate;
+        if (at && localDateKey(new Date(at)) === key) list.push({ o, at });
+      }
+      list.sort((x, y) => x.at.localeCompare(y.at));
+      return { key, label: off === -1 ? 'Hôm qua' : off === 0 ? 'Hôm nay' : 'Ngày mai', today: off === 0, list };
+    });
+  }, [items]);
+
+  const todayKey = days[1].key;
+  const tomorrowKey = days[2].key;
+  const suggestions = (plan?.suggestions ?? []).slice(0, 5);
+  const dueMap = new Map(dueSpaces.map((d) => [d.spaceId, d.dueNow]));
+  const recentSpaces = (summary?.recentSpaces ?? []).slice(0, 4);
+  const recentItems = summary?.recentItems ?? [];
+  const noTasksAtAll = !!summary && summary.counts.tasksTotal === 0;
   const firstName = (user?.fullName ?? '').trim().split(/\s+/).pop() ?? '';
-  // Không có gì để vẽ ở cột phải thì cột trái rộng hết khung
-  const hasSide = dueSpaces.length > 0;
-  const hhmm = (iso: string | null) => (iso ? `${pad(new Date(iso).getHours())}:${pad(new Date(iso).getMinutes())}` : '');
 
   return (
     <div>
-      <PageHead
-        title={`Chào ${firstName}`}
-        sub={`${WEEKDAY_LONG[now.getDay()]}, ${pad(now.getDate())}/${pad(now.getMonth() + 1)}`}
-      />
+      <PageHead title={`Chào ${firstName}`} sub={`${WEEKDAY_LONG[now.getDay()]}, ${ddmm(now)}`} />
       <div className={styles.stack}>
-        <OnboardingCard />
         <OpenFromUrl onOpen={setOpenId} />
         <InvitesCard />
         <AssignedToMeCard onOpen={setOpenId} />
       </div>
 
-      <div className={`${styles.grid} ${hasSide ? '' : styles.gridSingle}`}>
-        <div className={styles.col}>
-          <TodayPlan onSelect={setOpenId} />
-          {todayEvents.length > 0 && (
-            <section className={styles.card} aria-label="Lịch hôm nay">
-              <div className={styles.cardHead}>
-                <h2>Lịch hôm nay</h2>
-                <Link href="/calendar" className={styles.link}>
-                  Xem lịch tuần →
+      <div className={styles.home}>
+        <section className={styles.card} aria-label="Hôm nay">
+          <div className={styles.cardHead}>
+            <h2>Hôm nay</h2>
+            <Link href="/tasks" className={styles.link}>
+              Tất cả việc →
+            </Link>
+          </div>
+          {planLoading && <div className={styles.muted}>Đang tải…</div>}
+          {!planLoading && suggestions.length === 0 && (
+            <div className={styles.muted}>
+              {noTasksAtAll ? 'Chưa có việc nào. Việc được thêm bên trong từng Không gian. ' : 'Không còn việc nào cần làm. Bạn có thể nghỉ ngơi.'}
+              {noTasksAtAll && defaultSpace && (
+                <Link href={`/?space=${defaultSpace.id}`} className={styles.link}>
+                  Vào {defaultSpace.name} →
                 </Link>
-              </div>
-              {todayEvents.map((e) => (
-                <button key={e.id} type="button" className={styles.slot} onClick={() => setOpenId(e.id)}>
-                  <span className={styles.time}>
-                    {hhmm(e.startAt)}
-                    {e.endAt ? `–${hhmm(e.endAt)}` : ''}
-                  </span>
-                  <span>
-                    {e.title}
-                    {e.spaceObjects?.[0]?.space && (
-                      <span className={styles.chip}>
-                        {e.spaceObjects[0].space.icon} {e.spaceObjects[0].space.name}
-                      </span>
-                    )}
-                  </span>
+              )}
+            </div>
+          )}
+          {suggestions.map((s) => {
+            const due = dueLabel(s.dueDate, todayKey, tomorrowKey);
+            return (
+              <div key={s.id} className={styles.row}>
+                <button type="button" className={styles.tick} onClick={() => update.mutate({ id: s.id, payload: { status: 'DONE' } })} aria-label={`Đánh dấu xong «${s.title}»`} title="Đánh dấu xong" />
+                <button type="button" className={styles.rowMain} onClick={() => setOpenId(s.id)} title={s.reasons.length ? `Vì: ${s.reasons.join(' · ')}` : undefined}>
+                  <span className={styles.rowTitle}>{s.title}</span>
+                  {s.space && (
+                    <span className={styles.chip} title={s.space.name}>
+                      {s.space.icon} {s.space.name}
+                    </span>
+                  )}
                 </button>
-              ))}
-            </section>
-          )}
-        </div>
-
-        {hasSide && (
-        <div className={styles.col}>
-          {dueSpaces.length > 0 && (
-            <section className={styles.card} aria-label="Ôn tập theo Không gian">
-              <div className={styles.cardHead}>
-                <h2>
-                  <span className={`${styles.dot} ${styles.dotBlue}`} /> Ôn tập
-                </h2>
+                {due.text && <span className={`${styles.meta} ${due.late ? styles.late : ''}`}>{due.text}</span>}
               </div>
-              {dueSpaces.map((d) => (
-                <Link key={d.spaceId} href={`/review?space=${d.spaceId}`} className={styles.dueRow}>
-                  <span>
-                    {d.icon} {d.name}
-                  </span>
-                  <span>
-                    <strong>{d.dueNow}</strong> thẻ
-                  </span>
-                </Link>
-              ))}
-            </section>
+            );
+          })}
+          {plan?.workload.overloaded && (
+            <div className={styles.warn}>
+              <AlertTriangle size={13} /> 7 ngày tới đang quá tải.
+              <Link href="/tasks" className={styles.link}>
+                Xem tất cả việc →
+              </Link>
+            </div>
           )}
-        </div>
-        )}
-      </div>
+        </section>
 
-      <div className={styles.strip}>
-        {summary && summary.counts.tasksTotal > 0 && (
-          <span>
-            Đã làm <strong>{summary.counts.done}</strong>/{summary.counts.tasksTotal} việc ({summary.counts.completionRate}%)
-          </span>
+        <section className={styles.card} aria-label="Lịch ba ngày">
+          <div className={styles.cardHead}>
+            <h2>Lịch</h2>
+            <Link href="/calendar" className={styles.link}>
+              Mở lịch →
+            </Link>
+          </div>
+          <div className={styles.days}>
+            {days.map((d) => (
+              <div key={d.key} className={`${styles.day} ${d.today ? styles.dayToday : ''}`}>
+                <div className={styles.dayHead}>{d.label}</div>
+                {d.list.length === 0 && <div className={styles.dayEmpty}>Trống</div>}
+                {d.list.slice(0, 3).map(({ o, at }) => (
+                  <button key={o.id} type="button" className={`${styles.dayItem} ${o.status === 'DONE' ? styles.done : ''}`} onClick={() => setOpenId(o.id)} title={o.spaceObjects?.[0]?.space?.name}>
+                    <span className={styles.dayTime}>{hhmm(at)}</span>
+                    <span className={styles.dayTitle}>{o.title}</span>
+                  </button>
+                ))}
+                {d.list.length > 3 && (
+                  <Link href="/calendar" className={styles.more}>
+                    +{d.list.length - 3} mục
+                  </Link>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className={styles.card} aria-label="Không gian gần đây">
+          <div className={styles.cardHead}>
+            <h2>Không gian gần đây</h2>
+            <Link href="/spaces" className={styles.link}>
+              Tất cả →
+            </Link>
+          </div>
+          <div className={styles.tiles}>
+            {recentSpaces.map((sp) => {
+              const cards = dueMap.get(sp.id) ?? 0;
+              const sub = cards > 0 ? `${cards} thẻ cần ôn` : sp.dueSoon ? `${sp.dueSoon} việc sắp hạn` : `${sp._count?.spaceObjects ?? 0} mục`;
+              return (
+                <Link key={sp.id} href={`/?space=${sp.id}`} className={styles.tile}>
+                  <span className={styles.tileName}>
+                    <span aria-hidden>{sp.icon || '📁'}</span> {sp.name}
+                  </span>
+                  <span className={styles.tileSub}>{sub}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {recentItems.length > 0 && (
+          <section className={styles.card} aria-label="Mới sửa gần đây">
+            <div className={styles.cardHead}>
+              <h2>Mới sửa gần đây</h2>
+            </div>
+            {recentItems.map((it) => {
+              const body = (
+                <>
+                  <span className={styles.typeIcon}>{TYPE_ICON[it.type]}</span>
+                  <span className={styles.rowTitle}>{it.title}</span>
+                  {it.space && (
+                    <span className={styles.chip} title={it.space.name}>
+                      {it.space.icon} {it.space.name}
+                    </span>
+                  )}
+                  <span className={styles.meta}>{ago(it.updatedAt)}</span>
+                </>
+              );
+              return it.type === 'NOTE' ? (
+                <Link key={it.id} href={`/notes/${it.id}`} className={styles.recent}>
+                  {body}
+                </Link>
+              ) : (
+                <button key={it.id} type="button" className={styles.recent} onClick={() => setOpenId(it.id)}>
+                  {body}
+                </button>
+              );
+            })}
+          </section>
         )}
-        <Link href="/tasks" className={styles.link}>
-          Xem tất cả việc →
-        </Link>
-        <Link href="/reports" className={styles.link}>
-          Xem báo cáo tuần →
-        </Link>
+
+        <WeekSummary />
+
+        {dueSpaces.length > 0 && (
+          <section className={styles.card} aria-label="Ôn tập theo Không gian">
+            <div className={styles.cardHead}>
+              <h2>Ôn tập</h2>
+            </div>
+            {dueSpaces.map((d) => (
+              <Link key={d.spaceId} href={`/review?space=${d.spaceId}`} className={styles.dueRow}>
+                <span>
+                  {d.icon} {d.name}
+                </span>
+                <span>
+                  <strong>{d.dueNow}</strong> thẻ
+                </span>
+              </Link>
+            ))}
+          </section>
+        )}
       </div>
 
       {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={(id) => setOpenId(id)} />}

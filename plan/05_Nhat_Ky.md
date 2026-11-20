@@ -228,3 +228,12 @@
 
 - Theo ý bạn: hộp ＋ Thêm không còn tự gán Không gian mặc định. Đang ở trong Không gian nào thì chọn sẵn Không gian đó; ở ngoài thì phải chọn, hoặc chọn «＋ Tạo Không gian mới…» rồi gõ tên (tạo xong mới thêm mục). Chưa chọn thì nút Thêm bị khoá. Hộp «Thêm việc» ở Lịch/Bảng cũng buộc chọn. Test: P30 viết lại, thêm P31.
 - Server vẫn giữ lối dự phòng (không gửi spaceId thì vào Không gian mặc định) cho API/nhập dữ liệu.
+
+## 20/11/2026 (chiều) — Làm lại tầng ngoài (plan/12 Phần 7)
+
+- Một thanh trái duy nhất, bỏ thanh phải (7.1): Tìm kiếm và Thông báo ở đầu, Cài đặt, Quản trị, Sáng/Tối, Tài khoản ở chân, đồng hồ Tập trung hiện ở chân khi đang chạy. Menu ngoài thêm Tất cả việc, Lưu trữ, Thùng rác (7.2); Cài đặt → Dữ liệu chỉ còn Nhập, Xuất.
+- Ở ngoài chỉ tạo Không gian (7.3): nút «＋ Không gian mới» (cả thanh dưới điện thoại); hộp ＋ Thêm bỏ ô chọn Không gian, luôn thêm vào Không gian đang đứng; Tất cả việc, Lịch ngoài không còn nút thêm. Bỏ phần sửa sáng nay (`2c8b03c`).
+- Bỏ phím tắt (7.8): C, Ctrl+K, Space và 1–4 ở trang Ôn tập.
+- Trang chủ làm lại (7.4–7.6): bỏ thẻ Làm quen và dải link cuối; các khối Hôm nay (5 việc, tick xong tại chỗ), Lịch 3 ngày, Không gian gần đây, Mới sửa gần đây, Tuần này, Ôn tập. Tổng quan thêm khối «Tuần này» của Không gian, bấm sang Báo cáo tuần đã lọc. API `/dashboard/summary` thêm `recentItems`, `recentSpaces` xếp theo hoạt động (kể cả Không gian được mời) kèm `dueSoon`; sửa lỗi đếm cả Không gian đã xoá.
+- Thẻ ôn (7.7) để sang đợt riêng «Chi tiết chức năng» (plan/12, CT-01). Ghi thêm CT-02 (gợi ý xếp lịch ở Lịch ngoài).
+- Test: e2e backend `home` (E-HOME-01, 02); Playwright P9–P12, P16 sửa, P10, P30, P31 viết lại, thêm P32; stories 3, 4, 6, 7 và `quickAdd` đổi theo. Chưa chạy e2e, Playwright, build (chờ bạn xem bằng mắt rồi chạy một lượt cuối).

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { BookOpenCheck } from 'lucide-react';
 import { useDueCards, useReviewCard } from '@/hooks/useStudy';
 import { Button } from '@/components/ui/Button';
@@ -50,22 +50,6 @@ export default function ReviewSession({ noteIds, spaceId }: { noteIds?: string[]
     },
     [card, reviewMutation, toast],
   );
-
-  // Phím tắt: Space/Enter = hiện đáp án; 1–4 = chấm
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || !card) return;
-      if (!revealed && (e.key === ' ' || e.key === 'Enter')) {
-        e.preventDefault();
-        setRevealed(true);
-      } else if (revealed && ['1', '2', '3', '4'].includes(e.key)) {
-        grade(GRADES[Number(e.key) - 1].grade);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [card, revealed, grade]);
 
   const startAgain = async () => {
     setIndex(0);
@@ -131,7 +115,6 @@ export default function ReviewSession({ noteIds, spaceId }: { noteIds?: string[]
               <Button variant="primary" onClick={() => setRevealed(true)}>
                 Hiện đáp án
               </Button>
-              <div className={styles.hint}>Phím tắt: Space</div>
             </>
           ) : (
             <>

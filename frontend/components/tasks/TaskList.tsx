@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useMemo, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { useObjects, useUpdateObject } from '@/hooks/useObjects';
@@ -73,10 +74,16 @@ export default function TaskList({
   if (tasks.length === 0) {
     return (
       <div className={styles.empty}>
-        <p>{spaceId ? 'Trong phạm vi đang xem chưa có việc nào.' : 'Chưa có việc nào.'}</p>
-        <button type="button" className={styles.primary} onClick={() => capture.open({ type: 'TASK', spaceId })}>
-          ＋ Thêm việc đầu tiên
-        </button>
+        <p>{spaceId ? 'Không gian này chưa có việc nào.' : 'Chưa có việc nào. Việc được thêm bên trong từng Không gian.'}</p>
+        {spaceId ? (
+          <button type="button" className={styles.primary} onClick={() => capture.open({ type: 'TASK', spaceId })}>
+            ＋ Thêm việc đầu tiên
+          </button>
+        ) : (
+          <Link href="/spaces" className={styles.primary}>
+            Mở trang Không gian →
+          </Link>
+        )}
       </div>
     );
   }

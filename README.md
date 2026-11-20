@@ -16,7 +16,7 @@
 - **Không gian (Space):** người dùng tự tạo theo chủ đề (Đồ án, Học Docker, Freelance...), có mục tiêu, hạn chót, tiến độ, ghim, sắp xếp, và tự bật/tắt tính năng (Mốc, Ôn tập, Tập trung; Việc, Ghi chú, Lịch, Bảng Kanban, Bản đồ luôn có). Có mẫu dựng sẵn; xoá Không gian đưa cả Không gian và mục bên trong vào Thùng rác, khôi phục được.
 - **Mô hình Hạt nhân Đa hình (Object):** Task, Note (Markdown), Event, Reference là các thực thể độc lập có vòng đời riêng (Hoạt động → Lưu trữ → Thùng rác → Xoá vĩnh viễn).
 - **Hai tầng:** ngoài (Trang chủ gom việc, lịch, thẻ cần ôn của mọi Không gian) và trong (một Không gian với đúng các tính năng nó cần). Mỗi mục thuộc đúng một Không gian; đăng ký xong có sẵn «Không gian của tôi».
-- **Nhiều góc nhìn:** danh sách, Kanban, Lịch tuần, bản đồ tri thức; một Sidebar hai chế độ (ngoài / trong, ▾ đổi Không gian), Đã ghim và tìm kiếm Ctrl+K.
+- **Nhiều góc nhìn:** danh sách, Kanban, Lịch tuần, bản đồ tri thức; một thanh trái duy nhất có hai chế độ (ngoài / trong, ▾ đổi Không gian) chứa Tìm kiếm, Thông báo, Đã ghim, Lưu trữ, Thùng rác. Ở ngoài chỉ tạo Không gian; việc, ghi chú… thêm bên trong từng Không gian. Trang chủ là các khối tóm tắt: Hôm nay, Lịch 3 ngày, Không gian gần đây, Mới sửa gần đây, Tuần này, Ôn tập.
 
 **Học và làm tách riêng (từ 19/11/2026)**
 - Đã bỏ các liên kết tự động: tạo việc từ ghi chú, hộp «Đúc kết», «Cần học», nhắc ôn trước khi làm, báo cáo vòng. Dữ liệu cũ vẫn đọc được.
@@ -25,7 +25,7 @@
 - Menu chia hai nhóm: **Làm** (Việc, Lịch, Mốc) và **Học** (Ghi chú, Ôn tập, Tập trung); Báo cáo tuần là trang riêng.
 
 **Các trụ nền tảng — "Một Object, nhiều góc nhìn"**
-- **Kế hoạch:** việc phụ thuộc nhau (cấm vòng), việc con, ước lượng thời gian, việc lặp lại, gợi ý *"Hôm nay làm gì?"* kèm lý do, cảnh báo quá tải và cảnh báo khi dời hạn.
+- **Kế hoạch:** việc phụ thuộc nhau (cấm vòng), việc con, ước lượng thời gian, việc lặp lại, gợi ý việc nên làm hôm nay (khối «Hôm nay» trên Trang chủ, lý do hiện khi rê chuột), cảnh báo quá tải và cảnh báo khi dời hạn.
 - **Học tập:** thẻ hỏi–đáp viết ngay trong ghi chú (`Câu hỏi :: Trả lời`), ôn tập ngắt quãng **SM-2**, ưu tiên ôn ghi chú liên quan việc sắp đến hạn, Pomodoro, thống kê và chuỗi ngày học.
 - **Tri thức:** gõ `[[Tiêu đề]]` để tự liên kết, backlink, **bản đồ tri thức** (đồ thị tương tác).
 

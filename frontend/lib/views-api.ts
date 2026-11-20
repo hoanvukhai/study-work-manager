@@ -1,5 +1,5 @@
 import { apiRequest } from './api';
-import { AppObject } from './objects-api';
+import { AppObject, ObjectType, TaskStatus } from './objects-api';
 import { Space } from './spaces-api';
 
 export interface KanbanResponse {
@@ -14,6 +14,15 @@ export interface KanbanResponse {
   };
 }
 
+export interface RecentItem {
+  id: string;
+  type: ObjectType;
+  title: string;
+  status: TaskStatus | null;
+  updatedAt: string;
+  space: { id: string; name: string; icon: string; color: string | null } | null;
+}
+
 export interface DashboardSummaryResponse {
   counts: {
     spacesTotal: number;
@@ -26,7 +35,10 @@ export interface DashboardSummaryResponse {
     completionRate: number;
   };
   upcomingDeadlines: AppObject[];
-  recentSpaces: (Space & { _count?: { spaceObjects: number } })[];
+  /** Không gian có mục mới sửa nhất trước; `dueSoon`: việc chưa xong có hạn trong 7 ngày (kể cả quá hạn). */
+  recentSpaces: (Space & { _count?: { spaceObjects: number }; dueSoon?: number })[];
+  /** Mục mới sửa ở mọi Không gian truy cập được (tối đa 6). */
+  recentItems: RecentItem[];
   recentTasks: AppObject[];
 }
 

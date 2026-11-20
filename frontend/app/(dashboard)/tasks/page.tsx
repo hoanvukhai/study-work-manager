@@ -25,7 +25,8 @@ function TasksInner() {
   const [q, setQ] = useState('');
   const [scope, setScope] = useState<TaskScope>('all');
   const [filterSpace, setFilterSpace] = useState('');
-  const canAdd = !space || space.role !== 'VIEWER';
+  // Thêm việc chỉ ở trong một Không gian (plan/12 7.3)
+  const canAdd = inside && space?.role !== 'VIEWER';
 
   return (
     <div>

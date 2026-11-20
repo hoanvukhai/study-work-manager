@@ -11,7 +11,6 @@ import {
   Clock,
 } from 'lucide-react';
 import { ObjectType, Priority, TaskStatus, AppObject, CreateObjectPayload } from '@/lib/objects-api';
-import { useSpaces } from '@/hooks/useSpaces';
 import { useCreateObject } from '@/hooks/useObjects';
 import { useToast } from '@/components/ui/Toast';
 
@@ -49,10 +48,10 @@ export default function CreateObjectModal({
   const [startAt, setStartAt] = useState('');
   const [endAt, setEndAt] = useState('');
   const [url, setUrl] = useState('');
-  const [spaceId, setSpaceId] = useState<string>(initialSpaceId || propSpaceId || '');
+  // Mục vào Không gian đang đứng; hộp này chỉ mở được bên trong một Không gian (plan/12 7.3)
+  const spaceId = initialSpaceId || propSpaceId || '';
   const [error, setError] = useState('');
 
-  const { data: spaces = [] } = useSpaces();
   const createObjectMutation = useCreateObject();
   const toast = useToast();
 
@@ -483,36 +482,6 @@ export default function CreateObjectModal({
               </div>
             </div>
           )}
-
-          {/* Space Assignment */}
-          <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
-              Không gian
-            </label>
-            <select
-              value={spaceId}
-              onChange={(e) => setSpaceId(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                fontSize: '14px',
-                background: 'var(--surface)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-md)',
-                color: 'var(--text-primary)',
-                outline: 'none',
-              }}
-            >
-              <option value="" disabled>
-                Chọn Không gian…
-              </option>
-              {spaces.filter((sp) => !sp.archivedAt && sp.role !== 'VIEWER').map((sp) => (
-                <option key={sp.id} value={sp.id}>
-                  {sp.icon} {sp.name}
-                </option>
-              ))}
-            </select>
-          </div>
 
           {error && (
             <div

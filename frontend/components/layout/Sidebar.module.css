@@ -332,14 +332,6 @@
   background: var(--primary-fill-hover);
 }
 
-.addAction kbd {
-  margin-left: auto;
-  font-size: 11px;
-  font-family: inherit;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-  padding: 0 6px;
-}
 
 .countMuted {
   margin-left: auto;
@@ -363,7 +355,6 @@
 .slim .spaceItem > :not(:first-child),
 .slim .footerText,
 .slim .addAction span,
-.slim .addAction kbd,
 .slim .sectionHeader button {
   display: none;
 }
@@ -462,12 +453,6 @@
   color: var(--text-primary);
   background: var(--surface-hover);
 }
-.searchBtn kbd {
-  margin-left: auto;
-  font-size: 11px;
-  font-family: inherit;
-  color: var(--text-muted);
-}
 .slim .toolsRow {
   flex-direction: column;
 }
@@ -476,8 +461,7 @@
   padding: 7px 0;
   width: 100%;
 }
-.slim .searchBtn span,
-.slim .searchBtn kbd {
+.slim .searchBtn span {
   display: none;
 }
 
@@ -540,4 +524,18 @@ button.navLink {
 .gear:hover {
   background: var(--bg-hover, rgba(127, 127, 127, 0.12));
   color: var(--text-primary);
+}
+
+.toolsBlock {
+  padding: 10px 12px 0;
+}
+.slim .toolsBlock {
+  padding: 10px 8px 0;
+}
+.focusBlock {
+  padding: 0 12px 8px;
+}
+.focusLink {
+  color: var(--primary-blue);
+  background: var(--primary-blue-subtle);
 }

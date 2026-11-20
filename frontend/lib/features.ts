@@ -50,6 +50,7 @@ export interface NavItem {
 export const OUTSIDE_NAV: NavItem[] = [
   { id: 'home', label: 'Trang chủ', href: '/' },
   { id: 'spaces', label: 'Không gian', href: '/spaces' },
+  { id: 'tasks', label: 'Tất cả việc', href: '/tasks' },
   { id: 'calendar', label: 'Lịch', href: '/calendar' },
   { id: 'reports', label: 'Báo cáo tuần', href: '/reports' },
 ];

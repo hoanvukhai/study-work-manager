@@ -1,20 +1,23 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { BarChart3, Calendar as CalendarIcon, CheckCircle2, FileText, Home, LayoutDashboard, LayoutGrid, Menu, Plus } from 'lucide-react';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import { useLayout } from '@/lib/layout-context';
 import { useScope } from '@/lib/scope-context';
+import CreateSpaceModal from '@/components/spaces/CreateSpaceModal';
 import styles from './MobileNav.module.css';
 
-/** Thanh tab dưới (điện thoại). Ngoài: Trang chủ · Không gian · ＋ · Lịch · Báo cáo. Trong: Tổng quan · Việc · ＋ · Ghi chú · ☰. */
+/** Thanh tab dưới (điện thoại). Ngoài: Trang chủ · Không gian · ＋ (Không gian mới) · Lịch · Báo cáo. Trong: Tổng quan · Việc · ＋ · Ghi chú · ☰. */
 export default function MobileNav() {
   const pathname = usePathname();
   const capture = useCapture();
   const { level, space, href } = useScope();
   const { toggleSidebar } = useLayout();
+  const router = useRouter();
+  const [creating, setCreating] = useState(false);
   const inside = level === 'inside' && !!space;
   const starts = (p: string) => pathname === p || pathname.startsWith(`${p}/`);
 
@@ -35,10 +38,11 @@ export default function MobileNav() {
       ];
 
   return (
+    <>
     <nav className={styles.mobileNav} aria-label="Thanh điều hướng di động">
       {ITEMS.map((item, i) =>
         item === null ? (
-          <button key="add" type="button" className={styles.addBtn} onClick={() => capture.open()} aria-label="Thêm mới">
+          <button key="add" type="button" className={styles.addBtn} onClick={() => (inside ? capture.open() : setCreating(true))} aria-label={inside ? 'Thêm mới' : 'Tạo Không gian mới'}>
             <Plus size={22} />
           </button>
         ) : 'menu' in item ? (
@@ -54,5 +58,15 @@ export default function MobileNav() {
         ),
       )}
     </nav>
+    {creating && (
+      <CreateSpaceModal
+        onClose={() => setCreating(false)}
+        onCreated={(created) => {
+          setCreating(false);
+          router.push(`/?space=${created.id}`);
+        }}
+      />
+    )}
+    </>
   );
 }

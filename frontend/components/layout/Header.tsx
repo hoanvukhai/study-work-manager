@@ -16,7 +16,7 @@ import { useCommandPalette } from './useCommandPalette';
 import styles from './Header.module.css';
 
 /**
- * Thanh trên (chỉ điện thoại; máy tính dùng Sidebar + thanh phải).
+ * Thanh trên (chỉ điện thoại; máy tính chỉ dùng thanh trái).
  * Ngoài: ☰ · Trang chủ · Tìm · Thông báo. Trong: ← · «Đồ án ▾» · Tìm · Thông báo · ⚙ (plan/14 §3.13).
  */
 export default function Header() {
@@ -24,7 +24,7 @@ export default function Header() {
   const { level, space, href, leave } = useScope();
   const router = useRouter();
   const capture = useCapture();
-  const palette = useCommandPalette(true);
+  const palette = useCommandPalette();
   const [createSpace, setCreateSpace] = useState(false);
   const [drawerObjectId, setDrawerObjectId] = useState<string | null>(null);
   const inside = level === 'inside' && !!space;
@@ -58,7 +58,7 @@ export default function Header() {
         )}
       </div>
 
-      <CommandPalette isOpen={palette.open} onClose={() => palette.setOpen(false)} onSelectObject={(id) => setDrawerObjectId(id)} onCreateObject={() => capture.open()} />
+      <CommandPalette isOpen={palette.open} onClose={() => palette.setOpen(false)} onSelectObject={(id) => setDrawerObjectId(id)} onCreateObject={inside && space?.role !== 'VIEWER' ? () => capture.open() : undefined} />
       {drawerObjectId && <ObjectDetailDrawer objectId={drawerObjectId} onClose={() => setDrawerObjectId(null)} onSelectObject={(id) => setDrawerObjectId(id)} />}
       {createSpace && (
         <CreateSpaceModal

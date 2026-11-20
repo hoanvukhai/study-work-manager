@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import MobileNav from '@/components/layout/MobileNav';
-import RightRail from '@/components/layout/RightRail';
 import { FocusProvider } from '@/components/study/FocusProvider';
 import { ScopeProvider } from '@/lib/scope-context';
 import { useAuth } from '@/lib/auth-context';
@@ -24,7 +23,6 @@ function Shell({ children }: { children: React.ReactNode }) {
         </main>
         <MobileNav />
       </div>
-      <RightRail />
     </div>
   );
 }

@@ -233,17 +233,18 @@ Phần 6 (hai tầng, 6.8 → 6.16) đã làm xong theo `plan/14` (H0 → H13), 
 - Thanh phải đã hai lần thêm rồi bỏ. Đề xuất chốt luật: mọi điều hướng và công cụ cá nhân ở thanh trái; phía phải chỉ dành cho khung chi tiết mục (trượt ra khi mở). Nội dung rộng thêm khoảng 56 px.
 - «Ngoài chỉ tạo Không gian» giống Firebase, Figma: ngoài là sảnh, tạo đồ ở trong phòng. Hệ quả: hộp ＋ Thêm bỏ hẳn ô «Không gian» (luôn là Không gian đang đứng), bỏ «@Đồ_án» khỏi dòng gợi ý.
 
-### Đề xuất (chờ bạn chốt)
+### Đề xuất (chốt 20/11 14:33)
 
 | Mã | Nội dung | Loại | TT | Ghi chú |
 |---|---|---|---|---|
-| 7.1 | Một thanh trái cho cả hai tầng, bỏ thanh phải. Trên cùng có ô Tìm kiếm (Ctrl K). Cuối thanh: Thông báo, Cài đặt, Sáng/Tối, Tài khoản (Quản trị nếu là admin); đồng hồ Tập trung đang chạy cũng hiện ở đây | Làm lại | ❓ | Thay HT-09. Điện thoại giữ thanh trên và thanh dưới |
-| 7.2 | Menu ngoài: ＋ Không gian mới, Trang chủ, Không gian, Tất cả việc, Lịch, Báo cáo tuần, Đã ghim; dồn cuối: Lưu trữ, Thùng rác | Đổi | ❓ | Thay HT-03, HT-13. Cài đặt → Dữ liệu chỉ còn Nhập, Xuất |
-| 7.3 | Ngoài chỉ tạo Không gian. Thêm mục chỉ ở trong: ＋ Thêm (C) luôn vào Không gian đang đứng, hộp thêm bỏ ô «Không gian». Ở ngoài, Tất cả việc và Lịch không có nút thêm; phím C chỉ nhắc «Vào một Không gian để thêm». Chuyển Không gian vẫn ở khung chi tiết | Đổi | ❓ | Bỏ phần sửa sáng 20/11 (ô chọn bắt buộc, tạo nhanh Không gian trong hộp thêm) |
+| 7.1 | Một thanh trái cho cả hai tầng, bỏ thanh phải. Trên cùng có ô Tìm kiếm (Ctrl K). Cuối thanh: Thông báo, Cài đặt, Sáng/Tối, Tài khoản (Quản trị nếu là admin); đồng hồ Tập trung đang chạy cũng hiện ở đây | Làm lại | ✅ | Thay HT-09. Điện thoại giữ thanh trên và thanh dưới. Bạn chốt 20/11 14:33 |
+| 7.2 | Menu ngoài: ＋ Không gian mới, Trang chủ, Không gian, Tất cả việc, Lịch, Báo cáo tuần, Đã ghim; dồn cuối: Lưu trữ, Thùng rác | Đổi | ✅ | Thay HT-03, HT-13. Cài đặt → Dữ liệu chỉ còn Nhập, Xuất |
+| 7.3 | Ngoài chỉ tạo Không gian. Thêm mục chỉ ở trong: ＋ Thêm (C) luôn vào Không gian đang đứng, hộp thêm bỏ ô «Không gian». Ở ngoài, Tất cả việc và Lịch không có nút thêm; phím C chỉ nhắc «Vào một Không gian để thêm». Chuyển Không gian vẫn ở khung chi tiết | Đổi | ✅ | Bỏ phần sửa sáng 20/11 (ô chọn bắt buộc, tạo nhanh Không gian trong hộp thêm). Phím C bỏ hẳn (xem 7.8) |
 | 7.4 | Bỏ thẻ «Làm quen» và dải cuối Trang chủ. Người mới được hướng dẫn bằng khối trống (vd «Chưa có việc. Vào Không gian của tôi để thêm →») | Bỏ | ✅ | Bạn yêu cầu |
-| 7.5 | Trang chủ là các khối tóm tắt, thứ tự cố định, khối rỗng thì ẩn: Lời mời, Được giao (khi có); Hôm nay (≤5 việc, tick xong tại chỗ); Lịch 3 ngày (hôm qua, hôm nay, mai); Không gian gần đây (4 thẻ nhỏ); Mới sửa gần đây (6 mục mọi loại); Tuần này (việc xong, phút tập trung, thẻ đã ôn, so tuần trước); Ôn tập (thẻ đến hạn theo Không gian) | Làm lại | ❓ | Máy chủ cần thêm «mục mới sửa» mọi loại (hiện chỉ có việc) và số việc sắp hạn theo Không gian |
-| 7.6 | Báo cáo tuần giữ trang riêng (chọn tuần, biểu đồ, tóm tắt AI, lọc theo Không gian). Trang chủ có khối «Tuần này» của mọi Không gian; Tổng quan có khối «Tuần này» của riêng Không gian đó, bấm sang trang báo cáo đã lọc sẵn | Đổi | ❓ | Trả lời câu hỏi «báo cáo thuộc đâu» |
-| 7.7 | Bỏ cú pháp «Câu hỏi :: Trả lời». Hướng gợi ý: thẻ ôn là thứ riêng của tính năng Ôn tập (trang Ôn tập có ＋ Thẻ với Mặt trước, Mặt sau); trong ghi chú bôi đen một đoạn → «Tạo thẻ» (thẻ gắn với ghi chú, không ghi gì vào nội dung). Thẻ cũ giữ nguyên | Làm lại | ❓ | Chờ bạn xác nhận. Đụng tới: đồng bộ thẻ khi lưu ghi chú, nút ＋ Thêm thẻ, nhập Markdown, AI gợi ý thẻ, test P3, câu chuyện 1 |
+| 7.5 | Trang chủ là các khối tóm tắt, thứ tự cố định, khối rỗng thì ẩn: Lời mời, Được giao (khi có); Hôm nay (≤5 việc, tick xong tại chỗ); Lịch 3 ngày (hôm qua, hôm nay, mai); Không gian gần đây (4 thẻ nhỏ); Mới sửa gần đây (6 mục mọi loại); Tuần này (việc xong, phút tập trung, thẻ đã ôn, so tuần trước); Ôn tập (thẻ đến hạn theo Không gian) | Làm lại | ✅ | Lịch 3 ngày: bạn để Claude chọn. Máy chủ thêm «mục mới sửa» mọi loại và số việc sắp hạn theo Không gian |
+| 7.6 | Báo cáo tuần giữ trang riêng (chọn tuần, biểu đồ, tóm tắt AI, lọc theo Không gian). Trang chủ có khối «Tuần này» của mọi Không gian; Tổng quan có khối «Tuần này» của riêng Không gian đó, bấm sang trang báo cáo đã lọc sẵn | Đổi | ✅ | Trả lời câu hỏi «báo cáo thuộc đâu» |
+| 7.7 | Bỏ cú pháp «Câu hỏi :: Trả lời». Hướng gợi ý: thẻ ôn là thứ riêng của tính năng Ôn tập (trang Ôn tập có ＋ Thẻ với Mặt trước, Mặt sau); trong ghi chú bôi đen một đoạn → «Tạo thẻ» (thẻ gắn với ghi chú, không ghi gì vào nội dung). Thẻ cũ giữ nguyên | Làm lại | ⏳ | Bạn đồng ý hướng này (20/11 14:33) nhưng làm ở đợt riêng «Chi tiết chức năng» (xem cuối phần). Đụng tới: đồng bộ thẻ khi lưu ghi chú, nút ＋ Thêm thẻ, nhập Markdown, AI gợi ý thẻ, test P3, câu chuyện 1 |
+| 7.8 | Bỏ các phím tắt (C mở hộp Thêm, Ctrl+K mở tìm kiếm…) và chữ gợi ý phím tắt. Enter, Esc trong hộp thoại vẫn giữ | Bỏ | ✅ | Bạn yêu cầu 20/11 14:33, «trước hết là thế» |
 
 ### Thứ tự làm khi đã chốt
 1. 7.1, 7.2, 7.3, 7.4: khung và menu.
@@ -251,3 +252,19 @@ Phần 6 (hai tầng, 6.8 → 6.16) đã làm xong theo `plan/14` (H0 → H13), 
 3. 7.7 làm một đợt riêng (đụng máy chủ, nhập dữ liệu, test).
 
 Test tự động chạy một lần sau khi xong cả đợt.
+
+### Ý của bạn khi chốt (20/11 14:33)
+- Dùng 1 menu (chỉ thanh trái); bỏ thanh phải vì đã gộp.
+- Thẻ ôn: theo hướng Claude gợi ý, nhưng làm ở đợt riêng về chi tiết từng chức năng (thêm, sửa, xoá), vì sau còn phải liệt kê và sửa nhiều.
+- Lịch trên Trang chủ: Claude chọn cho hợp lý (chọn 3 ngày: hôm qua, hôm nay, mai; cả tuần xem ở trang Lịch).
+- Bỏ các phím tắt. Bỏ tạo ở ngoài: phải vào trong Không gian mới tạo được, ở ngoài chỉ tạo Không gian.
+
+## Đợt riêng — Chi tiết chức năng (thêm, sửa, xoá)
+
+Gom các việc cần liệt kê lại từng chức năng: tạo, sửa, xoá ra sao, ở màn hình nào. Chưa lên lịch.
+
+| Mã | Nội dung | Nguồn |
+|---|---|---|
+| CT-02 | Gợi ý xếp lịch («đặt khối giờ») đang nằm ở trang Lịch, kể cả Lịch ngoài, và tạo sự kiện vào Không gian của từng việc. Với luật «ngoài chỉ tạo Không gian», cân nhắc chuyển vào trong và chỉ xếp việc của Không gian đó | 7.3 (20/11) |
+| CT-01 | Thẻ ôn: bỏ cú pháp «Câu hỏi :: Trả lời». Thẻ là phần riêng của Ôn tập: trang Ôn tập có «＋ Thẻ» (Mặt trước, Mặt sau); trong ghi chú bôi đen một đoạn → «Tạo thẻ» (gắn với ghi chú, không ghi vào nội dung). Thẻ cũ giữ nguyên | 7.7 |
+

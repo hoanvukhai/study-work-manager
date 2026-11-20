@@ -15,6 +15,7 @@ import { describeActivity } from '@/lib/collab-api';
 import { formatDue } from '@/lib/datetime';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { Skeleton } from '@/components/ui/Skeleton';
+import WeekSummary from '@/components/today/WeekSummary';
 import styles from './SpaceOverview.module.css';
 
 /** Tổng quan của một Không gian (spec/10 §7.2): chỉ các khối của chức năng đang bật, mỗi khối có "Xem tất cả". */
@@ -185,6 +186,8 @@ export default function SpaceOverview() {
             </div>
           </section>
         )}
+
+        <WeekSummary spaceId={spaceId} className={styles.card} />
 
         {shared && (
           <section className={styles.card} aria-label="Hoạt động gần đây">

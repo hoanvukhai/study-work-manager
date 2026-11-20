@@ -20,7 +20,9 @@ export default function CalendarScreen({ embedded = false }: { embedded?: boolea
   const queryClient = useQueryClient();
   const { addToast } = useToast();
 
-  const { spaceId: selectedSpaceId } = useScope();
+  const { spaceId: selectedSpaceId, space } = useScope();
+  // Chỉ thêm được bên trong một Không gian (plan/12 7.3)
+  const canAdd = !!selectedSpaceId && space?.role !== 'VIEWER';
   const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);
 
   // Lấy theo khoảng ngày (±1 năm) thay vì mọi mục: danh sách mục bị cắt ở 500, lấy hết thì có thể mất sự kiện
@@ -79,6 +81,7 @@ export default function CalendarScreen({ embedded = false }: { embedded?: boolea
 
         {/* Space Filter & Add Button */}
         <div className={styles.actions}>
+          {canAdd && (
           <Button
             variant="primary"
             onClick={() => {
@@ -88,6 +91,7 @@ export default function CalendarScreen({ embedded = false }: { embedded?: boolea
           >
             <Plus size={16} /> Thêm việc vào lịch
           </Button>
+          )}
         </div>
       </div>
 
@@ -105,7 +109,7 @@ export default function CalendarScreen({ embedded = false }: { embedded?: boolea
           showSpace={!selectedSpaceId}
           tasks={calendarItems}
           onTaskUpdated={handleTaskUpdated}
-          onAddTaskOnDate={handleAddTaskOnDate}
+          onAddTaskOnDate={canAdd ? handleAddTaskOnDate : undefined}
           onSelectTask={task => setSelectedDrawerId(task.id)}
         />
       )}

@@ -69,17 +69,12 @@ export async function createSpace(page: Page, name: string, template?: string | 
   await expect(scopePicker(page)).toContainText(name);
 }
 
-/** Thêm nhanh bằng phím C; space (tuỳ chọn) là tên Không gian muốn chọn trong hộp thêm. */
-export async function quickAdd(page: Page, type: 'Việc' | 'Ghi chú' | 'Sự kiện', text: string, space?: string) {
-  await page.keyboard.press('c');
+/** Thêm nhanh bằng nút «Thêm» ở thanh trái (chỉ có khi đang ở trong một Không gian); mục vào Không gian đang đứng. */
+export async function quickAdd(page: Page, type: 'Việc' | 'Ghi chú' | 'Sự kiện', text: string) {
+  await nav(page).getByRole('button', { name: 'Thêm', exact: true }).click();
   const dlg = page.getByRole('dialog');
   await dlg.getByRole('tab', { name: new RegExp(type) }).click();
   await dlg.getByLabel('Nội dung cần thêm').fill(text);
-  if (space) {
-    const sel = dlg.locator('label', { has: page.getByText('Không gian', { exact: true }) }).locator('select');
-    const value = await sel.locator('option', { hasText: space }).first().getAttribute('value');
-    await sel.selectOption(value ?? '');
-  }
   await dlg.getByRole('button', { name: /^Thêm/ }).click();
   await expect(dlg).toBeHidden();
 }

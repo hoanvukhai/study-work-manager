@@ -401,3 +401,9 @@ Mọi chỗ người dùng thấy (thư, lịch `.ics`, Swagger, tên tệp xu�
 ## HT-01 → HT-16 — Thiết kế lại hai tầng Ngoài/Trong (19/11) ✅
 
 Đã chốt cùng bạn trong buổi rà soát; bảng đầy đủ ở [`14_Thi_Cong_Hai_Tang.md`](14_Thi_Cong_Hai_Tang.md) mục 2 và đã thi công xong. Tóm tắt: hai tầng (ngoài: Trang chủ, Không gian, Lịch, Báo cáo tuần; trong: Tổng quan, Việc, Ghi chú, Lịch + tính năng bật theo Không gian), mỗi mục thuộc đúng một Không gian, Không gian mặc định thay «Hộp nhận», xoá Không gian đi vào Thùng rác cùng các mục. Thay thế các QĐ trước về «gán một mục vào nhiều Không gian» và «ô chọn Tất cả / Không gian».
+
+---
+
+## Phần 7 — Làm lại tầng ngoài (20/11) ✅
+
+Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần 7: một thanh trái duy nhất, bỏ thanh phải (thay HT-09); menu ngoài có Tất cả việc, Lưu trữ, Thùng rác (thay HT-03, HT-13); ở ngoài chỉ tạo Không gian, thêm mục chỉ bên trong; bỏ phím tắt; Trang chủ là các khối tóm tắt; Báo cáo tuần giữ trang riêng, Trang chủ và Tổng quan có khối «Tuần này». Thẻ ôn làm lại ở đợt riêng (CT-01).

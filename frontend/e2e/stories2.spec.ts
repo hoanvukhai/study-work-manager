@@ -45,7 +45,7 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
   });
 
   await step(page, S, 'Phong gõ câu thường «Gọi khách xác nhận báo giá mai 9h !cao ~30p»: hạn, ưu tiên, ước lượng tự điền', async () => {
-    await page.keyboard.press('c');
+    await nav(page).getByRole('button', { name: 'Thêm', exact: true }).click();
     const dlg = page.getByRole('dialog');
     await dlg.getByLabel('Nội dung cần thêm').fill('Gọi khách xác nhận báo giá mai 9h !cao ~30p');
     await expect(dlg.getByText(/Tiêu đề sẽ là/)).toBeVisible();
@@ -60,7 +60,7 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
 
   await step(page, S, 'Phong thêm một sự kiện «Họp khách hàng» vào ngày mai 14:00', async () => {
     const tomorrow = new Date(Date.now() + 86400000);
-    await page.keyboard.press('c');
+    await nav(page).getByRole('button', { name: 'Thêm', exact: true }).click();
     const dlg = page.getByRole('dialog');
     await dlg.getByRole('tab', { name: /Sự kiện/ }).click();
     await dlg.getByLabel('Nội dung cần thêm').fill('Họp khách hàng');
@@ -103,9 +103,9 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
     await expect(page.locator('ul li button', { hasText: 'Việc thêm nhầm' })).toHaveCount(0);
   });
 
-  await step(page, S, 'Phong đổi ý: Cài đặt → Dữ liệu → Thùng rác → Khôi phục; việc quay về danh sách', async () => {
-    await page.goto('/settings?tab=data');
-    await page.getByRole('link', { name: /Thùng rác/ }).click();
+  await step(page, S, 'Phong đổi ý: ra Trang chủ, bấm «Thùng rác» ở thanh trái → Khôi phục; việc quay về danh sách', async () => {
+    await viewAll(page);
+    await nav(page).getByRole('link', { name: 'Thùng rác', exact: true }).click();
     await expect(page.getByText('Việc thêm nhầm')).toBeVisible();
     await page.getByRole('button', { name: /Khôi phục/ }).first().click();
     await page.goto('/tasks');
@@ -182,8 +182,8 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await expect(nav(page).getByRole('link', { name: 'Ôn tập', exact: true })).toBeVisible();
   });
 
-  await step(page, S, 'Bình tìm «tổng quan» bằng Ctrl+K: ra đúng việc, bấm vào thì mở khung chi tiết', async () => {
-    await page.keyboard.press('Control+k');
+  await step(page, S, 'Bình tìm «tổng quan» bằng ô Tìm kiếm ở thanh trái: ra đúng việc, bấm vào thì mở khung chi tiết', async () => {
+    await nav(page).getByRole('button', { name: 'Tìm kiếm', exact: true }).click();
     const palette = page.locator('[class*="CommandPalette_overlay"]');
     await palette.getByPlaceholder(/Tìm/).fill('Tìm hiểu tổng quan');
     await expect(palette.getByText('Bước 1: Tìm hiểu tổng quan')).toBeVisible();
@@ -301,7 +301,7 @@ test('Câu chuyện 6 · Quản trị viên: khoá/mở khoá tài khoản, thô
   await step(page, S, 'Quản trị viên đăng nhập, bấm «Quản trị» ở thanh bên', async () => {
     await login(page, 'admin@example.com', 'Admin12345!');
     await expect(nav(page)).toBeVisible();
-    await page.getByRole('toolbar', { name: 'Công cụ cá nhân' }).getByRole('link', { name: 'Quản trị', exact: true }).click();
+    await nav(page).getByRole('link', { name: 'Quản trị', exact: true }).click();
     await expect(page).toHaveURL(/\/admin/);
   });
 
@@ -401,9 +401,9 @@ test('Câu chuyện 7 · Người mới mắc lỗi và dùng điện thoại: �
   });
 
   const email = `moi-${Date.now()}@test.local`;
-  await step(page, S, 'Đăng ký đúng: vào được, chưa có dữ liệu nên Hôm nay hướng dẫn «Làm quen»', async () => {
+  await step(page, S, 'Đăng ký đúng: vào Trang chủ, khối «Không gian gần đây» có sẵn «Không gian của tôi»', async () => {
     await register(page, 'Người Mới', email);
-    await expect(page.getByText(/Làm quen trong 30 giây/)).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Không gian gần đây' })).toContainText('Không gian của tôi');
   });
 
   await step(page, S, 'Người mới đi qua MỌI trang khi chưa có gì: không trang nào lỗi hay trắng trơn', async () => {

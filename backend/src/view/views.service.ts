@@ -118,6 +118,8 @@ export class ViewsService {
 
   async getDashboardSummary(userId: string) {
     const now = new Date();
+    // Không gian còn dùng được mà người dùng là chủ hoặc thành viên
+    const accessibleSpace: Prisma.SpaceWhereInput = { deletedAt: null, archivedAt: null, OR: [{ userId }, { members: { some: { userId } } }] };
 
     const [
       spacesCount,
@@ -127,14 +129,14 @@ export class ViewsService {
       doneCount,
       overdueCount,
       notesCount,
-      recentSpaces,
+      recentRows,
       recentTasks,
       upcomingDeadlines,
       upcomingEvents,
       eventsTotal,
     ] = await Promise.all([
       // 1. Số Space hoạt động
-      this.prisma.space.count({ where: { userId, archivedAt: null } }),
+      this.prisma.space.count({ where: { userId, archivedAt: null, deletedAt: null } }),
       // 2. Tổng số task
       this.prisma.object.count({
         where: { userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, status: { not: TaskStatus.CANCELLED } },
@@ -167,12 +169,19 @@ export class ViewsService {
         where: { userId, type: ObjectType.NOTE, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
       }),
       // 8. Không gian gần đây
-      this.prisma.space.findMany({
-        where: { userId, archivedAt: null },
+      // Mục mới sửa (mọi loại, mọi Không gian truy cập được): cho «Mới sửa gần đây» và để xếp «Không gian gần đây»
+      this.prisma.object.findMany({
+        where: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, spaceObjects: { some: { space: accessibleSpace } } },
         orderBy: { updatedAt: 'desc' },
-        take: 6,
-        include: {
-          _count: { select: { spaceObjects: true } },
+        take: 40,
+        select: {
+          id: true,
+          type: true,
+          title: true,
+          status: true,
+          kind: true,
+          updatedAt: true,
+          spaceObjects: { take: 1, select: { space: { select: spaceSelect } } },
         },
       }),
       // 9. Công việc gần đây
@@ -229,6 +238,37 @@ export class ViewsService {
 
     const completionRate = tasksTotal > 0 ? Math.round((doneCount / tasksTotal) * 100) : 0;
 
+    // Không gian gần đây (plan/12 7.5): Không gian có mục mới sửa nhất đứng trước, rồi tới Không gian mới sửa
+    const order: string[] = [];
+    for (const r of recentRows) {
+      const sid = r.spaceObjects[0]?.space.id;
+      if (sid && !order.includes(sid)) order.push(sid);
+    }
+    const allSpaces = await this.prisma.space.findMany({
+      where: accessibleSpace,
+      orderBy: { updatedAt: 'desc' },
+      include: { _count: { select: { spaceObjects: true } } },
+    });
+    const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
+    const recent = [...allSpaces].sort((x, y) => rank(x.id) - rank(y.id)).slice(0, 6);
+    // Số việc chưa xong có hạn trong 7 ngày tới (kể cả quá hạn) của từng Không gian
+    const soon = await this.prisma.object.findMany({
+      where: {
+        type: ObjectType.TASK,
+        lifecycle: ObjectLifecycle.ACTIVE,
+        deletedAt: null,
+        status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] },
+        dueDate: { lte: new Date(now.getTime() + 7 * 24 * 3600 * 1000) },
+        ...NOT_MILESTONE,
+        spaceObjects: { some: { spaceId: { in: recent.map((x) => x.id) } } },
+      },
+      select: { spaceObjects: { select: { spaceId: true } } },
+    });
+    const dueSoon = new Map<string, number>();
+    for (const t of soon) for (const so of t.spaceObjects) dueSoon.set(so.spaceId, (dueSoon.get(so.spaceId) ?? 0) + 1);
+    const recentSpaces = recent.map((x) => ({ ...x, dueSoon: dueSoon.get(x.id) ?? 0 }));
+    const recentItems = recentRows.slice(0, 6).map(({ spaceObjects, ...o }) => ({ ...o, space: spaceObjects[0]?.space ?? null }));
+
     return {
       counts: {
         spacesTotal: spacesCount,
@@ -244,6 +284,7 @@ export class ViewsService {
       upcomingDeadlines,
       upcomingEvents,
       recentSpaces,
+      recentItems,
       recentTasks,
     };
   }

@@ -4,24 +4,27 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  Archive,
+  ArrowLeft,
+  BarChart3,
   Calendar as CalendarIcon,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   FileText,
   Flag,
-  LayoutGrid,
-  Plus,
-  RefreshCw,
-  Timer,
-  BarChart3,
-    Settings as SettingsIcon,
-  Shield,
   Home,
   LayoutDashboard,
-  ArrowLeft,
+  LayoutGrid,
   Moon,
+  Plus,
+  RefreshCw,
+  Search,
+  Settings as SettingsIcon,
+  Shield,
   Sun,
+  Timer,
+  Trash2,
   X,
 } from 'lucide-react';
 import { useLayout } from '@/lib/layout-context';
@@ -36,6 +39,10 @@ import { useCapture } from '@/components/capture/CaptureProvider';
 import CreateSpaceModal from '../spaces/CreateSpaceModal';
 import AccountMenu from './AccountMenu';
 import SpaceSwitcher from './SpaceSwitcher';
+import CommandPalette from './CommandPalette';
+import NotificationBell from '@/components/notifications/NotificationBell';
+import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
+import { formatClock, useFocus } from '@/components/study/FocusProvider';
 import styles from './Sidebar.module.css';
 
 const ICONS: Record<string, React.ReactNode> = {
@@ -51,7 +58,11 @@ const ICONS: Record<string, React.ReactNode> = {
   review: <RefreshCw size={18} />,
 };
 
-/** Thanh trái hai tầng (plan/14): Ngoài = Trang chủ, Không gian, Lịch, Báo cáo, Đã ghim; Trong = Không gian đang mở + việc, ghi chú, lịch, tính năng. */
+/**
+ * Thanh điều hướng duy nhất (plan/12 7.1, 7.2): Tìm kiếm và Thông báo trên cùng, Cài đặt, Sáng/Tối, Tài khoản ở chân.
+ * Ngoài: ＋ Không gian mới, Trang chủ, Không gian, Tất cả việc, Lịch, Báo cáo tuần, Đã ghim, Lưu trữ, Thùng rác.
+ * Trong: Không gian đang mở + ＋ Thêm, Tổng quan, Việc, Ghi chú, Lịch, tính năng.
+ */
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -67,6 +78,9 @@ export default function Sidebar() {
   const dueCards = scopedStats?.dueNow ?? 0;
 
   const [showCreate, setShowCreate] = useState(false);
+  const focus = useFocus();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   // Tự đóng menu trượt trên điện thoại khi chuyển trang
   useEffect(() => {
@@ -75,6 +89,8 @@ export default function Sidebar() {
 
   const features = useMemo(() => insideFeatures(space), [space]);
   const inside = level === 'inside' && !!space;
+  // Chỉ thêm mục được ở trong một Không gian và không phải người chỉ xem (plan/12 7.3)
+  const canAdd = inside && space?.role !== 'VIEWER';
   const pinned = useMemo(() => pins.ids.map((id) => spaces.find((s) => s.id === id && !s.archivedAt)).filter((s) => !!s), [pins.ids, spaces]);
   const isActive = (full: string) => {
     const path = full.split('?')[0];
@@ -128,13 +144,32 @@ export default function Sidebar() {
           </div>
         )}
 
+        {/* Nằm ngoài vùng cuộn để khung thông báo không bị cắt */}
+        <div className={styles.toolsBlock}>
+          <div className={styles.toolsRow}>
+            <button type="button" className={styles.searchBtn} onClick={() => setSearchOpen(true)} aria-label="Tìm kiếm" title="Tìm kiếm">
+              <Search size={15} />
+              <span>Tìm kiếm…</span>
+            </button>
+            <NotificationBell align="left" />
+          </div>
+        </div>
+
         <div className={styles.navContainer}>
           <div className={styles.navSection}>
-            <button type="button" className={styles.addAction} onClick={() => capture.open()} title="Thêm mới (phím tắt: C)">
-              <Plus size={18} />
-              <span>Thêm</span>
-              <kbd>C</kbd>
-            </button>
+            {inside ? (
+              canAdd && (
+                <button type="button" className={styles.addAction} onClick={() => capture.open()} title="Thêm việc, ghi chú, sự kiện hoặc tài liệu vào Không gian này">
+                  <Plus size={18} />
+                  <span>Thêm</span>
+                </button>
+              )
+            ) : (
+              <button type="button" className={styles.addAction} onClick={() => setShowCreate(true)} title="Tạo Không gian mới">
+                <Plus size={18} />
+                <span>Không gian mới</span>
+              </button>
+            )}
             {inside
               ? CORE_NAV.map((n) => link(n.href, n.label, ICONS[n.id] ?? <CalendarIcon size={18} />))
               : OUTSIDE_NAV.map((n) => link(n.href, n.label, ICONS[n.id] ?? <CalendarIcon size={18} />, undefined, true))}
@@ -174,23 +209,46 @@ export default function Sidebar() {
             </div>
           )}
 
-          {!isDesktop && (
+          {!inside && (
             <div className={`${styles.navSection} ${styles.bottomLinks}`}>
-              {link('/settings', 'Cài đặt', <SettingsIcon size={18} />, undefined, true)}
-              {user?.role === 'ADMIN' && link('/admin', 'Quản trị', <Shield size={18} />, undefined, true)}
+              {link('/archive', 'Lưu trữ', <Archive size={18} />, undefined, true)}
+              {link('/trash', 'Thùng rác', <Trash2 size={18} />, undefined, true)}
             </div>
           )}
         </div>
 
-        {!isDesktop && (
-          <div className={styles.footer}>
-            <AccountMenu showName={!slim} />
-            <button type="button" className={styles.themeBtn} onClick={toggleTheme} aria-label="Đổi giao diện sáng tối" title={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}>
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
+        {focus.active && (
+          <div className={styles.focusBlock}>
+            <Link
+              href={focus.startedInSpace ? href('/focus', { spaceId: focus.startedInSpace }) : '/spaces'}
+              className={`${styles.navLink} ${styles.focusLink}`}
+              aria-label={`Đồng hồ tập trung ${formatClock(focus.secondsLeft)}`}
+              title="Đồng hồ tập trung đang chạy"
+            >
+              <Timer size={18} />
+              <span>Tập trung {formatClock(focus.secondsLeft)}</span>
+            </Link>
           </div>
         )}
+
+        <div className={styles.footer}>
+          <AccountMenu showName={!slim} />
+          <Link href="/settings" className={styles.themeBtn} aria-label="Cài đặt" title="Cài đặt">
+            <SettingsIcon size={16} />
+          </Link>
+          {user?.role === 'ADMIN' && (
+            <Link href="/admin" className={styles.themeBtn} aria-label="Quản trị" title="Quản trị">
+              <Shield size={16} />
+            </Link>
+          )}
+          <button type="button" className={styles.themeBtn} onClick={toggleTheme} aria-label="Đổi giao diện sáng tối" title={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}>
+            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+        </div>
       </aside>
+
+      <CommandPalette isOpen={searchOpen} onClose={() => setSearchOpen(false)} onSelectObject={setOpenId} onCreateObject={canAdd ? () => capture.open() : undefined} />
+      {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={setOpenId} />}
 
       {showCreate && (
         <CreateSpaceModal
