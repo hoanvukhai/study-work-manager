@@ -150,7 +150,7 @@ test('P9 người chỉ xem: không có nút Thêm, có biểu ngữ chỉ xem �
   await expect(page.getByText(/Bạn chỉ có quyền xem mục này/)).toBeVisible();
 });
 
-test('P10 một thanh trái cho cả hai tầng, không còn thanh phải: ngoài có Tìm kiếm, Thông báo, Không gian mới, Tất cả việc, Lưu trữ, Thùng rác', async ({ page, request }) => {
+test('P10 một thanh trái cho cả hai tầng, không còn thanh phải và ô tìm kiếm: ngoài có Thông báo, Không gian mới, Tất cả việc, Lưu trữ, Thùng rác', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   await signIn(page, u);
@@ -160,14 +160,14 @@ test('P10 một thanh trái cho cả hai tầng, không còn thanh phải: ngoà
   await expect(page.getByRole('toolbar', { name: 'Công cụ cá nhân' })).toHaveCount(0);
   // tầng ngoài
   await expect(picker).toHaveCount(0);
-  for (const name of ['Trang chủ', 'Không gian', 'Tất cả việc', 'Lịch', 'Báo cáo tuần', 'Lưu trữ', 'Thùng rác', 'Cài đặt']) {
+  for (const name of ['Trang chủ', 'Không gian', 'Tất cả việc', 'Lịch', 'Báo cáo tuần', 'Lưu trữ', 'Thùng rác', 'Thông báo', 'Cài đặt']) {
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   }
   for (const name of ['Việc', 'Ghi chú', 'Mốc', 'Ôn tập', 'Tập trung']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
-  for (const name of ['Tìm kiếm', 'Không gian mới', 'Menu tài khoản', 'Đổi giao diện sáng tối']) {
+  await expect(nav.getByRole('button', { name: 'Tìm kiếm' })).toHaveCount(0);
+  for (const name of ['Không gian mới', 'Menu tài khoản', 'Đổi giao diện sáng tối']) {
     await expect(nav.getByRole('button', { name, exact: true })).toBeVisible();
   }
-  await expect(nav.getByRole('button', { name: /^Thông báo/ })).toBeVisible();
   await expect(nav.getByRole('button', { name: 'Thêm', exact: true })).toHaveCount(0);
   for (const name of ['Học hôm nay', 'Môn học', 'Thời khoá biểu', 'Điểm', 'Bảng Kanban', 'Hộp nhận']) {
     await expect(nav.getByRole('link', { name })).toHaveCount(0);
@@ -181,7 +181,7 @@ test('P10 một thanh trái cho cả hai tầng, không còn thanh phải: ngoà
   }
   for (const name of ['Không gian', 'Báo cáo tuần', 'Tất cả việc', 'Lưu trữ', 'Thùng rác']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
   await expect(nav.getByRole('button', { name: 'Thêm', exact: true })).toBeVisible();
-  await expect(nav.getByRole('button', { name: 'Tìm kiếm', exact: true })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Thông báo', exact: true })).toBeVisible();
   // «Trang chủ» đưa ra ngoài
   await nav.getByRole('link', { name: 'Trang chủ', exact: true }).click();
   await expect(picker).toHaveCount(0);
@@ -266,26 +266,22 @@ test('P15 khung chi tiết tự lưu (không còn nút Lưu thay đổi); ô ng�
   expect(new Date(saved.dueDate).toISOString()).toBe(new Date(2026, 10, 6, 17, 30).toISOString());
 });
 
-test('P16 chuông thông báo trên Sidebar mở danh sách không tràn; chi tiết việc không làm tối trang', async ({ page, request }) => {
+test('P16 «Thông báo» ở chân thanh trái mở trang thông báo; chi tiết việc không làm tối trang', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
-  const task = await api.post('/objects', { type: 'TASK', title: 'Việc mở khung' });
+  await api.post('/objects', { type: 'TASK', title: 'Việc mở khung' });
   await api.post('/objects', { type: 'TASK', title: 'Việc thứ hai' });
   await signIn(page, u);
   await page.goto('/tasks', { waitUntil: 'networkidle' });
-  await page.locator('aside').getByRole('button', { name: /^Thông báo/ }).click();
-  const box = page.getByRole('dialog', { name: 'Danh sách thông báo' });
-  await expect(box).toBeVisible();
-  const r = await box.boundingBox();
-  expect(r && r.x >= 0 && r.x + r.width <= (page.viewportSize()?.width ?? 1280)).toBeTruthy();
-  await page.keyboard.press('Escape');
-  await expect(box).toHaveCount(0);
+  await page.locator('aside').getByRole('link', { name: /^Thông báo/ }).click();
+  await expect(page).toHaveURL(/\/notifications/);
+  await expect(page.getByRole('heading', { name: 'Thông báo' })).toBeVisible();
+  await page.goto('/tasks', { waitUntil: 'networkidle' });
   // chi tiết việc: không có lớp phủ, vẫn bấm được việc khác
   await page.getByText('Việc mở khung').first().click();
   await expect(page.locator('body.dock-open')).toHaveCount(1);
   await page.getByText('Việc thứ hai').first().click();
   await expect(page.getByRole('textbox', { name: 'Tiêu đề' }).or(page.locator('input[value="Việc thứ hai"]')).first()).toBeVisible();
-  void task;
 });
 
 test('P17 trang Việc ngoài có khung lọc: tìm, theo Không gian; không còn «chưa xếp»', async ({ page, request }) => {

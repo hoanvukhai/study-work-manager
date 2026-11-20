@@ -245,6 +245,7 @@ Phần 6 (hai tầng, 6.8 → 6.16) đã làm xong theo `plan/14` (H0 → H13), 
 | 7.6 | Báo cáo tuần giữ trang riêng (chọn tuần, biểu đồ, tóm tắt AI, lọc theo Không gian). Trang chủ có khối «Tuần này» của mọi Không gian; Tổng quan có khối «Tuần này» của riêng Không gian đó, bấm sang trang báo cáo đã lọc sẵn | Đổi | ✅ | Trả lời câu hỏi «báo cáo thuộc đâu» |
 | 7.7 | Bỏ cú pháp «Câu hỏi :: Trả lời». Hướng gợi ý: thẻ ôn là thứ riêng của tính năng Ôn tập (trang Ôn tập có ＋ Thẻ với Mặt trước, Mặt sau); trong ghi chú bôi đen một đoạn → «Tạo thẻ» (thẻ gắn với ghi chú, không ghi gì vào nội dung). Thẻ cũ giữ nguyên | Làm lại | ⏳ | Bạn đồng ý hướng này (20/11 14:33) nhưng làm ở đợt riêng «Chi tiết chức năng» (xem cuối phần). Đụng tới: đồng bộ thẻ khi lưu ghi chú, nút ＋ Thêm thẻ, nhập Markdown, AI gợi ý thẻ, test P3, câu chuyện 1 |
 | 7.8 | Bỏ các phím tắt (C mở hộp Thêm, Ctrl+K mở tìm kiếm…) và chữ gợi ý phím tắt. Enter, Esc trong hộp thoại vẫn giữ | Bỏ | ✅ | Bạn yêu cầu 20/11 14:33, «trước hết là thế» |
+| 7.9 | Bỏ ô Tìm kiếm khỏi thanh trái (mọi trang trong ô tìm kiếm đã có trên menu). Thông báo chuyển xuống chân thanh, bấm mở trang Thông báo. Tìm việc dùng ô «Tìm việc» trong trang Việc | Bỏ | ✅ | Bạn yêu cầu 20/11 15:27. Sửa luôn lỗi nút thu gọn bị đẩy ra ngoài mép thanh |
 
 ### Thứ tự làm khi đã chốt
 1. 7.1, 7.2, 7.3, 7.4: khung và menu.

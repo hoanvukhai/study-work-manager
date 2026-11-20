@@ -182,12 +182,11 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await expect(nav(page).getByRole('link', { name: 'Ôn tập', exact: true })).toBeVisible();
   });
 
-  await step(page, S, 'Bình tìm «tổng quan» bằng ô Tìm kiếm ở thanh trái: ra đúng việc, bấm vào thì mở khung chi tiết', async () => {
-    await nav(page).getByRole('button', { name: 'Tìm kiếm', exact: true }).click();
-    const palette = page.locator('[class*="CommandPalette_overlay"]');
-    await palette.getByPlaceholder(/Tìm/).fill('Tìm hiểu tổng quan');
-    await expect(palette.getByText('Bước 1: Tìm hiểu tổng quan')).toBeVisible();
-    await palette.getByText('Bước 1: Tìm hiểu tổng quan').click();
+  await step(page, S, 'Bình tìm «tổng quan» bằng ô «Tìm việc» trong trang Việc: ra đúng việc, bấm vào thì mở khung chi tiết', async () => {
+    await nav(page).getByRole('link', { name: 'Việc', exact: true }).click();
+    await page.getByLabel('Tìm việc').fill('tổng quan');
+    await expect(page.locator('ul li button', { hasText: 'Bước 1: Tìm hiểu tổng quan' })).toBeVisible();
+    await page.locator('ul li button', { hasText: 'Bước 1: Tìm hiểu tổng quan' }).first().click();
     await expect(page.getByPlaceholder('Tiêu đề...')).toHaveValue('Bước 1: Tìm hiểu tổng quan');
     await page.getByRole('button', { name: 'Xong', exact: true }).click();
   });

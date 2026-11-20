@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Archive,
+  Bell,
   ArrowLeft,
   BarChart3,
   Calendar as CalendarIcon,
@@ -19,7 +20,6 @@ import {
   Moon,
   Plus,
   RefreshCw,
-  Search,
   Settings as SettingsIcon,
   Shield,
   Sun,
@@ -39,9 +39,7 @@ import { useCapture } from '@/components/capture/CaptureProvider';
 import CreateSpaceModal from '../spaces/CreateSpaceModal';
 import AccountMenu from './AccountMenu';
 import SpaceSwitcher from './SpaceSwitcher';
-import CommandPalette from './CommandPalette';
-import NotificationBell from '@/components/notifications/NotificationBell';
-import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
+import { useUnreadCount } from '@/hooks/useNotifications';
 import { formatClock, useFocus } from '@/components/study/FocusProvider';
 import styles from './Sidebar.module.css';
 
@@ -59,7 +57,7 @@ const ICONS: Record<string, React.ReactNode> = {
 };
 
 /**
- * Thanh điều hướng duy nhất (plan/12 7.1, 7.2): Tìm kiếm và Thông báo trên cùng, Cài đặt, Sáng/Tối, Tài khoản ở chân.
+ * Thanh điều hướng duy nhất (plan/12 7.1, 7.2): Tài khoản, Thông báo, Cài đặt, Sáng/Tối ở chân; không có ô tìm kiếm.
  * Ngoài: ＋ Không gian mới, Trang chủ, Không gian, Tất cả việc, Lịch, Báo cáo tuần, Đã ghim, Lưu trữ, Thùng rác.
  * Trong: Không gian đang mở + ＋ Thêm, Tổng quan, Việc, Ghi chú, Lịch, tính năng.
  */
@@ -79,8 +77,8 @@ export default function Sidebar() {
 
   const [showCreate, setShowCreate] = useState(false);
   const focus = useFocus();
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const { data: unread } = useUnreadCount();
+  const unreadCount = unread?.unreadCount ?? 0;
 
   // Tự đóng menu trượt trên điện thoại khi chuyển trang
   useEffect(() => {
@@ -143,17 +141,6 @@ export default function Sidebar() {
             </div>
           </div>
         )}
-
-        {/* Nằm ngoài vùng cuộn để khung thông báo không bị cắt */}
-        <div className={styles.toolsBlock}>
-          <div className={styles.toolsRow}>
-            <button type="button" className={styles.searchBtn} onClick={() => setSearchOpen(true)} aria-label="Tìm kiếm" title="Tìm kiếm">
-              <Search size={15} />
-              <span>Tìm kiếm…</span>
-            </button>
-            <NotificationBell align="left" />
-          </div>
-        </div>
 
         <div className={styles.navContainer}>
           <div className={styles.navSection}>
@@ -233,6 +220,10 @@ export default function Sidebar() {
 
         <div className={styles.footer}>
           <AccountMenu showName={!slim} />
+          <Link href="/notifications" className={`${styles.themeBtn} ${styles.bellLink}`} aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'} title="Thông báo">
+            <Bell size={16} />
+            {unreadCount > 0 && <span className={styles.bellBadge}>{unreadCount > 99 ? '99+' : unreadCount}</span>}
+          </Link>
           <Link href="/settings" className={styles.themeBtn} aria-label="Cài đặt" title="Cài đặt">
             <SettingsIcon size={16} />
           </Link>
@@ -247,8 +238,6 @@ export default function Sidebar() {
         </div>
       </aside>
 
-      <CommandPalette isOpen={searchOpen} onClose={() => setSearchOpen(false)} onSelectObject={setOpenId} onCreateObject={canAdd ? () => capture.open() : undefined} />
-      {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={setOpenId} />}
 
       {showCreate && (
         <CreateSpaceModal
