@@ -430,7 +430,7 @@ export class NotificationsService {
       await this.mail.send({
         to,
         subject: `${APP_NAME} — ${title}`,
-        text: `${message}\n\nMở ứng dụng: ${base}\n\nMuốn tắt email này: ${base}/profile`,
+        text: `${message}\n\nMở ứng dụng: ${base}\n\nMuốn tắt email này: ${base}/settings?tab=notifications`,
       });
     } catch (e) {
       this.logger.error(`Gửi email tới ${to} thất bại`, e instanceof Error ? e.stack : String(e));

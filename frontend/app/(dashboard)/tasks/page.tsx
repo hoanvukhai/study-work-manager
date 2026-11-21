@@ -66,10 +66,10 @@ function TasksInner() {
               <option value="mine">Được giao cho tôi</option>
             </select>
           </div>
-          <TaskList onOpen={setOpenId} spaceId={inside ? spaceId : filterSpace || undefined} scope={scope} query={q} />
+          <TaskList onOpen={setOpenId} spaceId={inside ? spaceId : filterSpace || undefined} scope={scope} query={q} canAdd={canAdd} />
         </>
       )}
-      {view === 'board' && <KanbanScreen embedded />}
+      {view === 'board' && <KanbanScreen />}
       {view === 'milestones' && <MilestoneList />}
       {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={(id) => setOpenId(id)} />}
     </div>

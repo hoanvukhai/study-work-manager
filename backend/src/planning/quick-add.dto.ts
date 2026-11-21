@@ -26,6 +26,11 @@ export class ScheduleQueryDto {
   @IsOptional()
   @Matches(HHMM, { message: 'Giờ kết thúc phải có dạng HH:mm' })
   dayEnd?: string;
+
+  /** Chỉ xếp việc của một Không gian (gợi ý nằm ở khu Thời gian của Không gian đó, plan/12 7.3). Giờ bận vẫn tính mọi sự kiện. */
+  @IsOptional()
+  @IsUUID('4', { message: 'Không gian không hợp lệ' })
+  spaceId?: string;
 }
 
 export class AcceptBlockDto {

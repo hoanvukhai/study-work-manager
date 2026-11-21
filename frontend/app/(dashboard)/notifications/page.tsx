@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useDeleteNotification, useMarkAllRead, useMarkRead, useNotifications } from '@/hooks/useNotifications';
 import NotificationItem from '@/components/notifications/NotificationItem';
@@ -69,7 +70,11 @@ export default function NotificationsPage() {
       </div>
 
       <div className={styles.rowHint}>
-        Chọn khi nào nhận thông báo và giờ yên lặng ở trang <a href="/profile" style={{ color: 'var(--primary-blue)' }}>Hồ sơ & Bảo mật</a>.
+        Chọn khi nào nhận thông báo và giờ yên lặng ở{' '}
+        <Link href="/settings?tab=notifications" style={{ color: 'var(--primary-blue)' }}>
+          Cài đặt → Thông báo
+        </Link>
+        .
       </div>
 
       {drawerId && <ObjectDetailDrawer objectId={drawerId} onClose={() => setDrawerId(null)} onSelectObject={(id) => setDrawerId(id)} />}

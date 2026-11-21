@@ -41,7 +41,7 @@ const hostOf = (url?: string | null) => {
  */
 export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }: { embedded?: boolean; only?: 'NOTE' | 'REFERENCE'; kind?: LibraryKind }) {
   const [search, setSearch] = useState('');
-  const { spaceId } = useScope();
+  const { spaceId, href } = useScope();
   const type = only;
   const isLib = only === 'REFERENCE';
   const [has, setHas] = useState<'' | 'cards'>('');
@@ -105,7 +105,7 @@ export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }:
         <>
           <div className={styles.libraryGrid}>
             {data.items.map((it) => (
-              <button key={it.id} type="button" className={styles.libraryCard} onClick={() => (it.type === 'NOTE' ? router.push(`/notes/${it.id}`) : setOpenId(it.id))}>
+              <button key={it.id} type="button" className={styles.libraryCard} onClick={() => (it.type === 'NOTE' ? router.push(href(`/notes/${it.id}`)) : setOpenId(it.id))}>
                 <div className={styles.libraryTitle}>
                   {it.type === 'NOTE' ? '' : ''} {it.title}
                 </div>

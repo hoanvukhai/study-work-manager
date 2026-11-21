@@ -18,7 +18,10 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import WeekSummary from '@/components/today/WeekSummary';
 import styles from './SpaceOverview.module.css';
 
-/** Tổng quan của một Không gian (spec/10 §7.2): chỉ các khối của chức năng đang bật, mỗi khối có "Xem tất cả". */
+/**
+ * Tổng quan của một Không gian (spec/10 §7.2): mỗi khu một khối tóm tắt (khu và tính năng nhỏ đang bật), mỗi khối có
+ * «Xem tất cả». Ghi chú và Thư viện tách riêng như hai khu (plan/12 9.B).
+ */
 export default function SpaceOverview() {
   const { spaceId, href } = useScope();
   const capture = useCapture();
@@ -27,7 +30,8 @@ export default function SpaceOverview() {
   const shared = !!space && (space.isShared || (space.role && space.role !== 'OWNER'));
   const { data: tasks = [] } = useObjects({ type: 'TASK', plain: true, spaceId }, { refetchInterval: shared ? 30_000 : false });
   const { data: milestones = [] } = useObjects({ type: 'TASK', kind: 'MILESTONE', spaceId });
-  const { data: notes } = useLibrary({ spaceId, sort: 'updated', limit: 3 });
+  const { data: notes } = useLibrary({ spaceId, type: 'NOTE', sort: 'updated', limit: 3 });
+  const { data: docs } = useLibrary({ spaceId, type: 'REFERENCE', sort: 'updated', limit: 3 });
   const { data: activity = [] } = useActivity(shared ? (spaceId ?? '') : '');
   const { data: stats } = useStudyStats({ spaceId });
   const range = React.useMemo(() => ({ from: new Date().toISOString(), to: new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString() }), []);
@@ -140,7 +144,7 @@ export default function SpaceOverview() {
               <p className={styles.muted}>Chưa có ghi chú.</p>
             ) : (
               notes.items.map((n) => (
-                <Link key={n.id} href={`/notes/${n.id}`} className={styles.row}>
+                <Link key={n.id} href={href(`/notes/${n.id}`)} className={styles.row}>
                   <span>{n.title}</span>
                   {n.cards.total > 0 && <span className={styles.muted}>{n.cards.total} thẻ</span>}
                 </Link>
@@ -158,6 +162,30 @@ export default function SpaceOverview() {
             </div>
           </section>
         )}
+
+        <section className={styles.card} aria-label="Thư viện">
+          <h2>Thư viện</h2>
+          {!docs || docs.items.length === 0 ? (
+            <p className={styles.muted}>Chưa có tài liệu.</p>
+          ) : (
+            docs.items.map((d) => (
+              <button key={d.id} type="button" className={styles.row} onClick={() => setOpenId(d.id)}>
+                <span>{d.title}</span>
+                {d.kind && <span className={styles.muted}>{d.kind === 'file' ? 'Tệp' : d.kind === 'video' ? 'Video' : 'Liên kết'}</span>}
+              </button>
+            ))
+          )}
+          <div className={styles.cardFoot}>
+            {canAdd && (
+              <button type="button" className={styles.textBtn} onClick={() => capture.open({ type: 'REFERENCE', spaceId })}>
+                ＋ Thêm tài liệu
+              </button>
+            )}
+            <Link href={href('/library')} className={styles.link}>
+              Xem tất cả →
+            </Link>
+          </div>
+        </section>
 
         {on('enableFocus') && (
           <section className={styles.card} aria-label="Tập trung">

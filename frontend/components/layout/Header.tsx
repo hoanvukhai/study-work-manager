@@ -2,33 +2,27 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Menu, Search, Settings as SettingsIcon } from 'lucide-react';
+import { ArrowLeft, Menu, Settings as SettingsIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useLayout } from '@/lib/layout-context';
 import { useScope } from '@/lib/scope-context';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import FocusButton from '@/components/study/FocusButton';
-import { useCapture } from '@/components/capture/CaptureProvider';
-import ObjectDetailDrawer from '../objects/ObjectDetailDrawer';
-import CommandPalette from './CommandPalette';
 import SpaceSwitcher from './SpaceSwitcher';
 import CreateSpaceModal from '../spaces/CreateSpaceModal';
-import { useCommandPalette } from './useCommandPalette';
 import styles from './Header.module.css';
 import { spaceUrl } from '@/lib/space-url';
 
 /**
- * Thanh trên (chỉ điện thoại; máy tính chỉ dùng thanh trái).
- * Ngoài: ☰ · Trang chủ · Tìm · Thông báo. Trong: ← · «Đồ án ▾» · Tìm · Thông báo · ⚙ (plan/14 §3.13).
+ * Thanh trên (chỉ điện thoại; máy tính dùng thanh trái ở ngoài, thanh biểu tượng + thanh trên ở trong).
+ * Ngoài: ☰ · Trang chủ · Thông báo. Trong: ← · «Đồ án ▾» · đồng hồ Tập trung (khi bật) · Thông báo · ⚙ (plan/14 §3.13).
+ * Không có ô tìm kiếm, giống máy tính (plan/12 7.9): tìm trong từng khu (ô «Tìm việc», «Tìm trong Thư viện»…).
  */
 export default function Header() {
   const { toggleSidebar } = useLayout();
   const { level, space, href, leave } = useScope();
   const router = useRouter();
-  const capture = useCapture();
-  const palette = useCommandPalette();
   const [createSpace, setCreateSpace] = useState(false);
-  const [drawerObjectId, setDrawerObjectId] = useState<string | null>(null);
   const inside = level === 'inside' && !!space;
 
   return (
@@ -49,9 +43,6 @@ export default function Header() {
       </div>
 
       <div className={styles.rightSection}>
-        <button className={styles.iconBtn} onClick={() => palette.setOpen(true)} aria-label="Tìm kiếm" title="Tìm kiếm">
-          <Search size={18} />
-        </button>
         <FocusButton className={styles.iconBtn} />
         <NotificationBell />
         {inside && (
@@ -61,8 +52,6 @@ export default function Header() {
         )}
       </div>
 
-      <CommandPalette isOpen={palette.open} onClose={() => palette.setOpen(false)} onSelectObject={(id) => setDrawerObjectId(id)} onCreateObject={inside && space?.role !== 'VIEWER' ? () => capture.open() : undefined} />
-      {drawerObjectId && <ObjectDetailDrawer objectId={drawerObjectId} onClose={() => setDrawerObjectId(null)} onSelectObject={(id) => setDrawerObjectId(id)} />}
       {createSpace && (
         <CreateSpaceModal
           onClose={() => setCreateSpace(false)}

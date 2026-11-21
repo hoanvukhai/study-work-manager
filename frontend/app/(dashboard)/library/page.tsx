@@ -22,7 +22,7 @@ function LibraryInner() {
   const [view, setView] = useViewParam(VIEWS);
   const capture = useCapture();
   const { spaceId, space } = useScope();
-  const canAdd = !space || space.role !== 'VIEWER';
+  const canAdd = !!space && space.role !== 'VIEWER';
   return (
     <div>
       <PageHead title="Thư viện" sub="Thứ bạn lấy từ ngoài vào: tệp, video và liên kết. Ghi chú tự viết nằm ở khu Ghi chú.">

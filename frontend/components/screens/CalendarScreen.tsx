@@ -1,27 +1,26 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useObjects, useUpdateObject } from '@/hooks/useObjects';
+import { useUpdateObject } from '@/hooks/useObjects';
 import { useScope } from '@/lib/scope-context';
 import { useCalendar } from '@/hooks/useViews';
 import { AppObject } from '@/lib/objects-api';
+import { localInputToIso } from '@/lib/datetime';
 import WeeklyCalendar from '@/components/views/WeeklyCalendar';
 import ScheduleSuggestions from '@/components/planning/ScheduleSuggestions';
-import CreateObjectModal from '@/components/objects/CreateObjectModal';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
-import { Button } from '@/components/ui/Button';
+import { useCapture } from '@/components/capture/CaptureProvider';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { useToast } from '@/components/ui/Toast';
-import { Calendar as CalendarIcon, Plus } from 'lucide-react';
 import styles from './CalendarPage.module.css';
 
-export default function CalendarScreen({ embedded = false }: { embedded?: boolean }) {
-  const queryClient = useQueryClient();
-  const { addToast } = useToast();
-
+/**
+ * Tab «Lịch» của khu Thời gian (trong) và trang Lịch mọi Không gian (ngoài).
+ * Thêm dùng chung hộp ＋ Thêm (dấu ＋ ở một ngày điền sẵn hạn 09:00); ở ngoài không thêm được (plan/12 7.3).
+ * Gợi ý xếp lịch chỉ có bên trong và chỉ xếp việc của Không gian đó.
+ */
+export default function CalendarScreen() {
   const { spaceId: selectedSpaceId, space } = useScope();
-  // Chỉ thêm được bên trong một Không gian (plan/12 7.3)
+  const capture = useCapture();
   const canAdd = !!selectedSpaceId && space?.role !== 'VIEWER';
   const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);
 
@@ -36,12 +35,7 @@ export default function CalendarScreen({ embedded = false }: { embedded?: boolea
 
   const updateObjectMutation = useUpdateObject();
 
-  // Filter tasks & events that have dueDate or startAt
-  const calendarItems = objects.filter(o => o.dueDate || o.startAt);
-
-  // Modal state
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [targetDateStr, setTargetDateStr] = useState<string>('');
+  const calendarItems = objects.filter((o) => o.dueDate || o.startAt);
 
   const handleTaskUpdated = (updated: AppObject) => {
     updateObjectMutation.mutate({
@@ -56,48 +50,13 @@ export default function CalendarScreen({ embedded = false }: { embedded?: boolea
     });
   };
 
-  const handleAddTaskOnDate = (dateStr: string) => {
-    setTargetDateStr(dateStr);
-    setShowCreateModal(true);
-  };
+  const handleAddTaskOnDate = (dateStr: string) =>
+    capture.open({ type: 'TASK', spaceId: selectedSpaceId, dueDate: localInputToIso(`${dateStr}T09:00`) ?? undefined });
 
   return (
     <div className={styles.container}>
-      {/* Header toolbar */}
-      <div className={styles.headerToolbar}>
-{!embedded && (
-        <div className={styles.titleArea}>
-          <div className={styles.titleIcon}>
-            <CalendarIcon size={20} />
-          </div>
-          <div>
-            <h1 className={styles.titleText}>Lịch trình theo tuần</h1>
-            <p className={styles.subtitle}>
-              Theo dõi hạn chót và lịch trình công việc trực quan 7 ngày
-            </p>
-          </div>
-        </div>
-)}
+      {canAdd && <ScheduleSuggestions spaceId={selectedSpaceId} />}
 
-        {/* Space Filter & Add Button */}
-        <div className={styles.actions}>
-          {canAdd && (
-          <Button
-            variant="primary"
-            onClick={() => {
-              setTargetDateStr('');
-              setShowCreateModal(true);
-            }}
-          >
-            <Plus size={16} /> Thêm việc vào lịch
-          </Button>
-          )}
-        </div>
-      </div>
-
-      <ScheduleSuggestions />
-
-      {/* Calendar view */}
       {isLoading ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '12px' }}>
           {Array.from({ length: 7 }).map((_, i) => (
@@ -108,37 +67,17 @@ export default function CalendarScreen({ embedded = false }: { embedded?: boolea
         <WeeklyCalendar
           showSpace={!selectedSpaceId}
           tasks={calendarItems}
-          onTaskUpdated={handleTaskUpdated}
+          onTaskUpdated={space?.role === 'VIEWER' ? () => undefined : handleTaskUpdated}
           onAddTaskOnDate={canAdd ? handleAddTaskOnDate : undefined}
-          onSelectTask={task => setSelectedDrawerId(task.id)}
+          onSelectTask={(task) => setSelectedDrawerId(task.id)}
         />
       )}
 
-      {/* Create Modal */}
-      {showCreateModal && (
-        <CreateObjectModal
-          spaceId={selectedSpaceId}
-          initialDueDate={targetDateStr || undefined}
-          initialType="TASK"
-          onClose={() => setShowCreateModal(false)}
-          onCreated={() => {
-            queryClient.invalidateQueries({ queryKey: ['objects'] });
-            queryClient.invalidateQueries({ queryKey: ['calendar'] });
-            addToast({
-              title: 'Thành công',
-              description: 'Đã thêm công việc vào lịch trình.',
-              variant: 'success',
-            });
-          }}
-        />
-      )}
-
-      {/* Detail Drawer */}
       {selectedDrawerId && (
         <ObjectDetailDrawer
           objectId={selectedDrawerId}
           onClose={() => setSelectedDrawerId(null)}
-          onSelectObject={id => setSelectedDrawerId(id)}
+          onSelectObject={(id) => setSelectedDrawerId(id)}
         />
       )}
     </div>

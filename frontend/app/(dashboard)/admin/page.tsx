@@ -27,7 +27,7 @@ const ACTION_LABEL: Record<string, string> = {
   BROADCAST: 'Gửi thông báo hệ thống',
 };
 
-const TYPE_LABEL: Record<string, string> = { TASK: 'Công việc', NOTE: 'Ghi chú', EVENT: 'Sự kiện', REFERENCE: 'Tài liệu' };
+const TYPE_LABEL: Record<string, string> = { TASK: 'Việc', NOTE: 'Ghi chú', EVENT: 'Sự kiện', REFERENCE: 'Tài liệu' };
 
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 

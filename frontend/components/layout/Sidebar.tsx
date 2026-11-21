@@ -56,7 +56,8 @@ const toolIcon = (id: string) => {
  * dùng khung riêng SpaceShell (8.5); thanh này chỉ còn hiện phần «trong» trên điện thoại. Trên cùng: logo Orbit, rồi hàng tài khoản
  * (bấm tên mở Cài đặt, Quản trị, Giao diện, Đăng xuất) cạnh chuông Thông báo. Không có ô tìm kiếm, không có chân thanh.
  * Ngoài: ＋ Không gian mới, Trang chủ, Không gian, Tất cả việc, Lịch, Báo cáo tuần, Đã ghim, Lưu trữ, Thùng rác.
- * Trong: Không gian đang mở + ＋ Thêm, Tổng quan, Việc, Ghi chú, Lịch, tính năng.
+ * Trong (điện thoại): Không gian đang mở + ＋ Thêm, rồi các khu như thanh biểu tượng của máy tính (Tổng quan, Công việc,
+ * Ghi chú, Thư viện, Thời gian, Học tập khi bật), «+ Thêm tính năng» (chủ).
  */
 export default function Sidebar() {
   const pathname = usePathname();
@@ -80,9 +81,8 @@ export default function Sidebar() {
     setSidebarOpen(false);
   }, [pathname, setSidebarOpen]);
 
+  // Một danh sách khu, giống thanh biểu tượng (plan/12 Phần 9): khu bật tắt (Học tập) đứng cùng hàng, không tách nhóm
   const tools = useMemo(() => spaceTools(space), [space]);
-  const coreTools = tools.filter((t) => t.group === 'core');
-  const featureTools = tools.filter((t) => t.group === 'feature');
   const inside = level === 'inside' && !!space;
   // Chỉ thêm mục được ở trong một Không gian và không phải người chỉ xem (plan/12 7.3)
   const canAdd = inside && space?.role !== 'VIEWER';
@@ -165,20 +165,9 @@ export default function Sidebar() {
               </button>
             )}
             {inside
-              ? coreTools.map((t) => link(t.href, t.label, toolIcon(t.id)))
+              ? tools.map((t) => link(t.href, t.label, toolIcon(t.id), t.id === 'review' && dueCards > 0 ? <span className={styles.countMuted}>{dueCards}</span> : undefined))
               : OUTSIDE_NAV.map((n) => link(n.href, n.label, ICONS[n.id] ?? <CalendarIcon size={18} />, undefined, true))}
           </div>
-
-          {inside && featureTools.length > 0 && (
-            <div className={styles.navSection} aria-label="Tính năng">
-              {!slim && (
-                <span className={styles.sectionTitle} style={{ padding: '4px 12px' }}>
-                  Tính năng
-                </span>
-              )}
-              {featureTools.map((f) => link(f.href, f.label, toolIcon(f.id), f.id === 'review' && dueCards > 0 ? <span className={styles.countMuted}>{dueCards}</span> : undefined))}
-            </div>
-          )}
           {inside && isOwner && (
             <div className={styles.navSection}>
               {link('/space-settings?tab=features', '+ Thêm tính năng', <Plus size={18} />)}

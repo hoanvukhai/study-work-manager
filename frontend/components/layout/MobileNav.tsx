@@ -13,7 +13,7 @@ import CreateSpaceModal from '@/components/spaces/CreateSpaceModal';
 import styles from './MobileNav.module.css';
 import { spaceUrl } from '@/lib/space-url';
 
-/** Thanh tab dưới (điện thoại). Ngoài: Trang chủ · Không gian · ＋ (Không gian mới) · Lịch · Báo cáo. Trong: Tổng quan · Việc · ＋ · Ghi chú · ☰. */
+/** Thanh tab dưới (điện thoại). Ngoài: Trang chủ · Không gian · ＋ (Không gian mới) · Lịch · Báo cáo. Trong: Tổng quan · Công việc · ＋ · Ghi chú · ☰. */
 export default function MobileNav() {
   const pathname = usePathname();
   const capture = useCapture();

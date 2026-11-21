@@ -67,7 +67,8 @@ export interface ScheduleResult {
   blocks: ScheduleBlock[];
   unplaced: { taskId: string; title: string; minutesLeft: number; reason: string }[];
 }
-export const getScheduleSuggestions = (days = 7) => apiRequest<ScheduleResult>(`/planning/schedule-suggestions?days=${days}`);
+export const getScheduleSuggestions = (days = 7, spaceId?: string) =>
+  apiRequest<ScheduleResult>(`/planning/schedule-suggestions?days=${days}${spaceId ? `&spaceId=${spaceId}` : ''}`);
 export const acceptScheduleBlocks = (blocks: { taskId: string; start: string; end: string }[]) =>
   apiRequest<{ created: { id: string; taskId: string }[] }>('/planning/schedule-suggestions/accept', { method: 'POST', body: JSON.stringify({ blocks }) });
 

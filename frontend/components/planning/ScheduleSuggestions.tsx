@@ -12,15 +12,15 @@ const when = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 const mins = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000);
 
-/** B4: gợi ý khung giờ làm cho các việc có ước lượng; người dùng nhận từng khối hoặc tất cả. */
-export default function ScheduleSuggestions() {
+/** B4: gợi ý khung giờ làm cho các việc có ước lượng của Không gian này; người dùng nhận từng khối hoặc tất cả. */
+export default function ScheduleSuggestions({ spaceId }: { spaceId?: string }) {
   const toast = useToast();
   const qc = useQueryClient();
   const [result, setResult] = useState<ScheduleResult | null>(null);
   const [picked, setPicked] = useState<Set<number>>(new Set());
 
   const load = useMutation({
-    mutationFn: () => getScheduleSuggestions(7),
+    mutationFn: () => getScheduleSuggestions(7, spaceId),
     onSuccess: (r) => {
       setResult(r);
       setPicked(new Set(r.blocks.map((_, i) => i)));

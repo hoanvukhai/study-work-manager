@@ -13,7 +13,7 @@ import { neighborhood } from '@/lib/graph-layout';
 import styles from '@/components/knowledge/Knowledge.module.css';
 
 const TYPES = [
-  { value: 'TASK', label: 'Công việc' },
+  { value: 'TASK', label: 'Việc' },
   { value: 'NOTE', label: 'Ghi chú' },
   { value: 'EVENT', label: 'Sự kiện' },
   { value: 'REFERENCE', label: 'Tài liệu' },
@@ -24,7 +24,7 @@ function GraphPageInner({ embedded = false }: { embedded?: boolean }) {
   const params = useSearchParams();
   const focusId = params.get('focus');
 
-  const { spaceId } = useScope();
+  const { spaceId, href } = useScope();
   const [types, setTypes] = useState<Set<string>>(new Set(TYPES.map((t) => t.value)));
   const [hideIsolated, setHideIsolated] = useState(true);
   const [depth, setDepth] = useState(2);
@@ -89,7 +89,7 @@ function GraphPageInner({ embedded = false }: { embedded?: boolean }) {
             <option value={2}>2 bước</option>
             <option value={3}>3 bước</option>
           </select>
-          <Button variant="outline" size="sm" onClick={() => router.push('/notes?view=map')}>
+          <Button variant="outline" size="sm" onClick={() => router.push(href('/notes?view=map'))}>
             Xem toàn bộ bản đồ
           </Button>
         </div>

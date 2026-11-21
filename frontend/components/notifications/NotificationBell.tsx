@@ -21,7 +21,8 @@ import styles from './Notifications.module.css';
 export function destinationOf(n: AppNotification): { objectId?: string; href?: string } {
   if (n.data?.action === 'open' && n.data.href) return { href: n.data.href };
   if (n.objectId) return { objectId: n.objectId };
-  if (n.type === 'STUDY_DUE') return { href: '/review' };
+  // Thẻ đến hạn có thể ở nhiều Không gian: Trang chủ có khối «Học tập» liệt kê từng Không gian
+  if (n.type === 'STUDY_DUE') return { href: '/' };
   if (n.type === 'DAILY_DIGEST') return { href: '/' };
   return {};
 }

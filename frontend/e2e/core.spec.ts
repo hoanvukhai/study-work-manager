@@ -580,7 +580,7 @@ test('P30 ở ngoài chỉ tạo Không gian: không có nút Thêm, phím C và
   await page.goto('/tasks', { waitUntil: 'networkidle' });
   await expect(page.getByRole('button', { name: '＋ Thêm việc' })).toHaveCount(0);
   await page.goto('/calendar', { waitUntil: 'networkidle' });
-  await expect(page.getByRole('button', { name: /Thêm việc vào lịch/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Thêm vào lịch/ })).toHaveCount(0);
   await nav.getByRole('button', { name: 'Không gian mới', exact: true }).click();
   const dlg = page.getByRole('dialog');
   await dlg.getByPlaceholder(/Đồ án tốt nghiệp/).fill('Việc nhà');

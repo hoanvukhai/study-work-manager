@@ -25,6 +25,9 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 /**
  * Trang ghi chú / tài liệu. Tự lưu; cột bên phải gom thẻ ôn và tệp đính kèm của ghi chú.
  */
+/** Trang của khu chứa từng loại mục (mở bằng `?open=`). */
+const KHU_PAGE: Record<string, string> = { TASK: '/tasks', EVENT: '/calendar', REFERENCE: '/library' };
+
 export default function NotePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -95,9 +98,19 @@ export default function NotePage() {
 
   // Mở một ghi chú từ ngoài (hoặc từ Không gian khác) thì vào trong Không gian của chính nó (plan/14 §3.1)
   const ownSpaceId = note?.spaceObjects?.[0]?.space?.id;
+  // Chỉ ghi chú có trang riêng. Việc, sự kiện, tài liệu mở khung chi tiết ở trang của khu chứa nó
+  const elsewhere = note && note.type !== 'NOTE' ? (KHU_PAGE[note.type] ?? '/') : null;
   useEffect(() => {
-    if (ownSpaceId && scopeId !== ownSpaceId) router.replace(spaceUrl(ownSpaceId, `/notes/${id}`));
-  }, [ownSpaceId, scopeId, id, router]);
+    if (!note) return;
+    if (elsewhere) router.replace(spaceUrl(ownSpaceId, `${elsewhere}?open=${note.id}`));
+    else if (ownSpaceId && scopeId !== ownSpaceId) router.replace(spaceUrl(ownSpaceId, `/notes/${id}`));
+  }, [note, elsewhere, ownSpaceId, scopeId, id, router]);
+  // Liên kết [[…]] trong ghi chú: tới ghi chú khác thì sang trang của nó, tới mục khác thì mở khung chi tiết
+  const openLinked = (oid: string) => {
+    const t = candidates.find((c) => c.id === oid)?.type;
+    if (t && t !== 'NOTE') setOpenId(oid);
+    else router.push(href(`/notes/${oid}`));
+  };
 
   if (isLoading) return <Skeleton height={360} />;
   if (error || !note) {
@@ -108,10 +121,7 @@ export default function NotePage() {
       </div>
     );
   }
-  if (note.type !== 'NOTE' && note.type !== 'REFERENCE') {
-    router.replace(`/?open=${note.id}`);
-    return null;
-  }
+  if (note.type !== 'NOTE') return null;
 
   const firstSpace = note.spaceObjects?.[0]?.space;
   const cardsDirty = dirty;
@@ -173,11 +183,6 @@ export default function NotePage() {
         placeholder="Tiêu đề"
         onChange={(e) => setTitle(e.target.value)}
       />
-      {note.type === 'REFERENCE' && note.url && (
-        <a className={styles.url} href={note.url} target="_blank" rel="noreferrer">
-          {note.url}
-        </a>
-      )}
 
       <div className={styles.layout}>
         <section className={styles.doc}>
@@ -201,14 +206,14 @@ export default function NotePage() {
               onChange={setBody}
               candidates={candidates}
               selfId={note.id}
-              onOpen={(oid) => router.push(`/notes/${oid}`)}
+              onOpen={openLinked}
               className={styles.editor}
               placeholder="Viết ghi chú ở đây… Dùng - [ ] cho danh sách việc, ## cho tiêu đề."
               textareaRef={textareaRef}
             />
           ) : body.trim() ? (
             <div className={styles.view}>
-              <MarkdownView text={body} resolve={resolve} onOpen={(oid) => router.push(`/notes/${oid}`)} />
+              <MarkdownView text={body} resolve={resolve} onOpen={openLinked} />
             </div>
           ) : (
             <p className={styles.emptyDoc}>Ghi chú còn trống. Bấm <strong>Soạn</strong> để bắt đầu viết.</p>

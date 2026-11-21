@@ -11,6 +11,7 @@ import { LayoutProvider, useLayout } from '@/lib/layout-context';
 import { useTheme } from '@/lib/theme-context';
 import { spaceThemeVars } from '@/lib/space-theme';
 import { CaptureProvider } from '@/components/capture/CaptureProvider';
+import { ItemOpenerProvider } from '@/components/objects/ItemOpener';
 
 /**
  * Chọn khung theo tầng (plan/12 8.5): ngoài là sảnh (HomeShell); vào một Không gian trên máy tính là phòng riêng
@@ -24,7 +25,10 @@ function Shell({ children }: { children: React.ReactNode }) {
   const vars = useMemo(() => (inside && space ? spaceThemeVars(space.color, theme) : undefined), [inside, space, theme]);
   return (
     <div className={`app-container${inside ? ' in-space' : ''}`} style={vars}>
-      {inside && isDesktop ? <SpaceShell>{children}</SpaceShell> : <HomeShell>{children}</HomeShell>}
+      {/* Khung chi tiết dùng chung và hộp ＋ Thêm nằm trong khung để nhận màu và vị trí của tầng đang đứng */}
+      <ItemOpenerProvider>
+        <CaptureProvider>{inside && isDesktop ? <SpaceShell>{children}</SpaceShell> : <HomeShell>{children}</HomeShell>}</CaptureProvider>
+      </ItemOpenerProvider>
     </div>
   );
 }
@@ -83,9 +87,7 @@ export default function DashboardLayout({
       <Suspense fallback={null}>
         <ScopeProvider>
           <FocusProvider>
-          <CaptureProvider>
             <Shell>{children}</Shell>
-          </CaptureProvider>
           </FocusProvider>
         </ScopeProvider>
       </Suspense>

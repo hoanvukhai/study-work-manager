@@ -109,7 +109,7 @@ export class PlanningService {
    * B4: gợi ý khung giờ làm cho các việc có ước lượng (chưa xong, không bị chặn, chưa có khối giờ).
    * Thứ tự: hạn chót gần trước, rồi ưu tiên cao trước.
    */
-  async scheduleSuggestions(userId: string, opts: { days?: number; dayStart?: string; dayEnd?: string } = {}, now: Date = new Date()) {
+  async scheduleSuggestions(userId: string, opts: { days?: number; dayStart?: string; dayEnd?: string; spaceId?: string } = {}, now: Date = new Date()) {
     const days = opts.days ?? 7;
     const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
     const dayStartMin = toMin(opts.dayStart ?? '08:00');
@@ -119,7 +119,7 @@ export class PlanningService {
 
     const [tasks, events, blockedRows] = await Promise.all([
       this.prisma.object.findMany({
-        where: { userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] }, estimatedMinutes: { not: null }, ...NOT_MILESTONE },
+        where: { userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] }, estimatedMinutes: { not: null }, ...NOT_MILESTONE, ...(opts.spaceId && { spaceObjects: { some: { spaceId: opts.spaceId } } }) },
         select: { id: true, title: true, estimatedMinutes: true, dueDate: true, priority: true },
       }),
       this.prisma.object.findMany({

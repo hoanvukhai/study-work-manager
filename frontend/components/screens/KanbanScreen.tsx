@@ -1,33 +1,35 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useObjects, useUpdateObjectLifecycle } from '@/hooks/useObjects';
 import { useMoveKanbanCard } from '@/hooks/useViews';
 import { useScope } from '@/lib/scope-context';
+import { useAuth } from '@/lib/auth-context';
 import { AppObject, TaskStatus } from '@/lib/objects-api';
 import KanbanBoard from '@/components/views/KanbanBoard';
-import CreateObjectModal from '@/components/objects/CreateObjectModal';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
+import { useCapture } from '@/components/capture/CaptureProvider';
 import { useBlockedIds } from '@/hooks/usePlanning';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { KanbanSquare, Plus } from 'lucide-react';
 import styles from './Kanban.module.css';
 
-export default function KanbanScreen({ embedded = false }: { embedded?: boolean }) {
-  const queryClient = useQueryClient();
+/**
+ * Tab «Bảng» của khu Công việc. Thêm việc dùng chung hộp ＋ Thêm (dấu ＋ ở mỗi cột điền sẵn trạng thái của cột).
+ * Người chỉ xem không thêm, không kéo thả được; chỉ chủ của việc mới thấy nút xoá.
+ */
+export default function KanbanScreen() {
   const { addToast } = useToast();
-
-  // spec/10: phạm vi (Không gian) lấy từ ô chọn ở menu, không còn ô lọc riêng
-  const { spaceId: selectedSpaceId } = useScope();
+  const { user } = useAuth();
+  const capture = useCapture();
+  const { spaceId: selectedSpaceId, space } = useScope();
+  const readOnly = space?.role === 'VIEWER';
+  const canAdd = !!selectedSpaceId && !readOnly;
   const [showCancelled, setShowCancelled] = useState(false);
   const blockedIds = useBlockedIds();
   const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);
-
 
   const { data: tasks = [], isLoading } = useObjects({
     type: 'TASK',
@@ -38,10 +40,6 @@ export default function KanbanScreen({ embedded = false }: { embedded?: boolean 
   // Kéo thẻ: đổi cột và giữ thứ tự
   const moveMutation = useMoveKanbanCard();
   const updateLifecycleMutation = useUpdateObjectLifecycle();
-
-  // Modals state
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [createInitialStatus, setCreateInitialStatus] = useState<TaskStatus>('TODO');
 
   // Confirm delete dialog state
   const [taskToDelete, setTaskToDelete] = useState<AppObject | null>(null);
@@ -54,14 +52,13 @@ export default function KanbanScreen({ embedded = false }: { embedded?: boolean 
     const task = taskToDelete;
     setTaskToDelete(null);
 
-    // Call soft delete / TRASH on backend (Fixing BUG-02)
     updateLifecycleMutation.mutate(
       { id: task.id, action: 'TRASH' },
       {
         onSuccess: () => {
           addToast({
             title: 'Đã chuyển vào Thùng rác',
-            description: `Công việc "${task.title}" đã được đưa vào Thùng rác.`,
+            description: `Việc "${task.title}" đã được đưa vào Thùng rác.`,
             variant: 'info',
             action: {
               label: 'Hoàn tác',
@@ -74,7 +71,7 @@ export default function KanbanScreen({ embedded = false }: { embedded?: boolean 
         onError: () => {
           addToast({
             title: 'Lỗi',
-            description: 'Không thể xoá công việc.',
+            description: 'Không thể xoá việc.',
             variant: 'danger',
           });
         },
@@ -82,52 +79,20 @@ export default function KanbanScreen({ embedded = false }: { embedded?: boolean 
     );
   };
 
-  const handleAddTaskInColumn = (status: TaskStatus) => {
-    setCreateInitialStatus(status);
-    setShowCreateModal(true);
-  };
-
   return (
     <div className={styles.container}>
-      {/* Header toolbar */}
       <div className={styles.headerToolbar}>
-{!embedded && (
-        <div className={styles.titleArea}>
-          <div className={styles.titleIcon}>
-            <KanbanSquare size={20} />
-          </div>
-          <div>
-            <h1 className={styles.titleText}>Bảng việc Kanban</h1>
-            <p className={styles.subtitle}>
-              Kéo thả các thẻ công việc để chuyển đổi trạng thái tiến độ
-            </p>
-          </div>
-        </div>
-)}
-
-        {/* Space Filter & Add Button */}
         <div className={styles.actions}>
           <Button
             variant={showCancelled ? 'secondary' : 'outline'}
             onClick={() => setShowCancelled(!showCancelled)}
-            title="Bật/tắt hiển thị cột công việc đã hủy"
+            title="Bật/tắt hiển thị cột việc đã huỷ"
           >
-            {showCancelled ? 'Ẩn cột Đã hủy' : 'Hiện cột Đã hủy'}
-          </Button>
-
-          <Button
-            variant="primary"
-            onClick={() => {
-              setCreateInitialStatus('TODO');
-              setShowCreateModal(true);
-            }}
-          >
-            <Plus size={16} /> Thêm công việc
+            {showCancelled ? 'Ẩn cột Đã huỷ' : 'Hiện cột Đã huỷ'}
           </Button>
         </div>
       </div>
 
-      {/* Board */}
       <div className={styles.boardContainer}>
         {isLoading ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
@@ -135,68 +100,33 @@ export default function KanbanScreen({ embedded = false }: { embedded?: boolean 
             <Skeleton height="350px" />
             <Skeleton height="350px" />
           </div>
-        ) : tasks.length === 0 && !selectedSpaceId ? (
-          <EmptyState
-            icon={<KanbanSquare size={36} />}
-            title="Chưa có công việc nào"
-            description="Hãy tạo công việc mới để bắt đầu quản lý tiến độ trên bảng Kanban."
-            action={
-              <Button
-                variant="primary"
-                onClick={() => {
-                  setCreateInitialStatus('TODO');
-                  setShowCreateModal(true);
-                }}
-              >
-                <Plus size={16} /> Tạo công việc đầu tiên
-              </Button>
-            }
-          />
         ) : (
           <KanbanBoard
             blockedIds={blockedIds}
             tasks={tasks}
+            readOnly={readOnly}
             onMove={handleMove}
-            onTaskDeleted={task => setTaskToDelete(task)}
-            onAddTask={handleAddTaskInColumn}
-            onSelectTask={task => setSelectedDrawerId(task.id)}
+            onTaskDeleted={readOnly ? undefined : (task) => setTaskToDelete(task)}
+            canDelete={(task) => !task.user || task.user.id === user?.id}
+            onAddTask={canAdd ? (status) => capture.open({ type: 'TASK', spaceId: selectedSpaceId, status }) : undefined}
+            onSelectTask={(task) => setSelectedDrawerId(task.id)}
             showCancelled={showCancelled}
           />
         )}
       </div>
 
-      {/* Create Modal */}
-      {showCreateModal && (
-        <CreateObjectModal
-          spaceId={selectedSpaceId || undefined}
-          initialType="TASK"
-          initialStatus={createInitialStatus}
-          onClose={() => setShowCreateModal(false)}
-          onCreated={() => {
-            queryClient.invalidateQueries({ queryKey: ['objects'] });
-            addToast({
-              title: 'Thành công',
-              description: 'Đã tạo công việc mới.',
-              variant: 'success',
-            });
-          }}
-        />
-      )}
-
-      {/* Detail Drawer */}
       {selectedDrawerId && (
         <ObjectDetailDrawer
           objectId={selectedDrawerId}
           onClose={() => setSelectedDrawerId(null)}
-          onSelectObject={id => setSelectedDrawerId(id)}
+          onSelectObject={(id) => setSelectedDrawerId(id)}
         />
       )}
 
-      {/* Confirm Delete Dialog */}
       <ConfirmDialog
         open={Boolean(taskToDelete)}
-        title="Xoá công việc?"
-        description={`Bạn có chắc muốn chuyển công việc "${taskToDelete?.title}" vào Thùng rác? Bạn có thể khôi phục lại sau.`}
+        title="Xoá việc?"
+        description={`Chuyển việc "${taskToDelete?.title}" vào Thùng rác? Bạn có thể khôi phục lại sau.`}
         confirmLabel="Chuyển vào Thùng rác"
         variant="danger"
         onConfirm={handleConfirmDelete}

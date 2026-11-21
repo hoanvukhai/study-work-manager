@@ -111,7 +111,7 @@ export class CollabService {
         userId: target.id,
         type: NOTIFICATION_TYPES.INVITED,
         title: 'Lời mời vào Không gian chung',
-        message: `${space.user.fullName} mời bạn vào «${space.name}». Mở Hộp thư để chấp nhận.`,
+        message: `${space.user.fullName} mời bạn vào «${space.name}». Lời mời nằm ở Trang chủ, bấm «Chấp nhận» để vào.`,
         dedupeKey: `INVITED:${spaceId}:${Date.now()}`,
         data: { spaceId },
       });

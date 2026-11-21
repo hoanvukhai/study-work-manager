@@ -18,14 +18,17 @@ const VIEWS = [
 function NotesInner() {
   const [view, setView] = useViewParam(VIEWS);
   const capture = useCapture();
-  const { spaceId } = useScope();
+  const { spaceId, space } = useScope();
+  const canAdd = !!space && space.role !== 'VIEWER';
   return (
     <div>
       <PageHead title="Ghi chú" sub="Thứ bạn tự viết. Tệp, video và liên kết lấy từ ngoài vào nằm ở khu Thư viện.">
         <ViewTabs options={VIEWS} value={view} onChange={setView} label="Cách xem" />
-        <Button variant="primary" onClick={() => capture.open({ type: 'NOTE', spaceId })}>
-          ＋ Ghi chú
-        </Button>
+        {canAdd && (
+          <Button variant="primary" onClick={() => capture.open({ type: 'NOTE', spaceId })}>
+            ＋ Ghi chú
+          </Button>
+        )}
       </PageHead>
       {view === 'cards' && <LibraryScreen embedded only="NOTE" />}
       {view === 'map' && <GraphScreen embedded />}

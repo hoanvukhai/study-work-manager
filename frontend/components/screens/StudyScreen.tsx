@@ -17,7 +17,8 @@ function weekdayOf(dateKey: string): string {
 export default function StudyScreen({ embedded = false }: { embedded?: boolean }) {
   const { spaceId } = useScope();
   const { data: stats } = useStudyStats({ spaceId });
-  const maxActivity = Math.max(1, ...(stats?.last7Days ?? []).map((d) => d.reviews + d.minutes));
+  // Học tập chỉ đếm lượt ôn; phút tập trung thuộc tab Tập trung của khu Thời gian (plan/12 Phần 9)
+  const maxActivity = Math.max(1, ...(stats?.last7Days ?? []).map((d) => d.reviews));
 
   return (
     <div className={styles.page}>
@@ -43,10 +44,6 @@ export default function StudyScreen({ embedded = false }: { embedded?: boolean }
           </div>
           <div className={styles.statLabel}>Chuỗi ngày học liên tiếp</div>
         </div>
-        <div className={styles.statCard}>
-          <div className={styles.statValue}>{stats ? stats.minutesWeek : '–'}</div>
-          <div className={styles.statLabel}>Phút tập trung 7 ngày qua</div>
-        </div>
       </div>
 
       <div className={styles.mainGrid}>
@@ -56,12 +53,12 @@ export default function StudyScreen({ embedded = false }: { embedded?: boolean }
             <div className={styles.panelTitle}>7 ngày gần nhất</div>
             <div className={styles.bars}>
               {(stats?.last7Days ?? []).map((d) => {
-                const value = d.reviews + d.minutes;
+                const value = d.reviews;
                 return (
                   <div
                     key={d.date}
                     className={styles.barCol}
-                    title={`${d.date}: ${d.reviews} lượt ôn, ${d.minutes} phút tập trung`}
+                    title={`${d.date}: ${d.reviews} lượt ôn`}
                   >
                     <div
                       className={`${styles.bar} ${value === 0 ? styles.barEmpty : ''}`}
@@ -72,7 +69,7 @@ export default function StudyScreen({ embedded = false }: { embedded?: boolean }
                 );
               })}
             </div>
-            <div className={styles.hint}>Cột = số lượt ôn + số phút tập trung trong ngày</div>
+            <div className={styles.hint}>Cột = số lượt ôn trong ngày</div>
           </section>
         </div>
       </div>

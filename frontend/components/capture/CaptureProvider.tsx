@@ -6,9 +6,11 @@ import { Dialog, useToast } from '@/components/ui';
 import { useCreateObject } from '@/hooks/useObjects';
 import { uploadAttachment } from '@/lib/extras-api';
 import { useScope } from '@/lib/scope-context';
+import { spaceUrl } from '@/lib/space-url';
+import { useItemOpener } from '@/components/objects/ItemOpener';
 import { quickAddPreview, type QuickAddParsed } from '@/lib/planning-api';
 import { isoToLocalInput, localInputToIso } from '@/lib/datetime';
-import type { ObjectKind, ObjectType, Priority } from '@/lib/objects-api';
+import type { ObjectKind, ObjectType, Priority, TaskStatus } from '@/lib/objects-api';
 import styles from './Capture.module.css';
 import DateTimeInput from '@/components/ui/DateTimeInput';
 
@@ -21,6 +23,8 @@ export interface CaptureOptions {
   text?: string;
   /** Hạn (ISO) điền sẵn, ví dụ khi bấm "+" ở một ngày trên Lịch. */
   dueDate?: string;
+  /** Trạng thái của việc mới, ví dụ khi bấm "+" ở một cột của Bảng. */
+  status?: TaskStatus;
 }
 
 interface CaptureApi {
@@ -80,6 +84,7 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
   const toast = useToast();
   const router = useRouter();
   const scope = useScope();
+  const opener = useItemOpener();
   const create = useCreateObject();
   const [type, setType] = useState<ObjectType>(initial.type ?? 'TASK');
   const [text, setText] = useState(initial.text ?? '');
@@ -150,6 +155,7 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
         ...(kind && { kind }),
         ...(type === 'TASK' && dueIso && { dueDate: dueIso }),
         ...(type === 'TASK' && priority && { priority }),
+        ...(type === 'TASK' && initial.status && { status: initial.status }),
         ...(type === 'TASK' && estimate && Number(estimate) > 0 && { estimatedMinutes: Number(estimate) }),
         ...(type === 'EVENT' && dueIso && { startAt: dueIso }),
         ...(type === 'EVENT' && endAt && { endAt: localInputToIso(endAt) ?? undefined }),
@@ -165,10 +171,12 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
       }
       onClose();
       if (uploadFailed) toast.error('Đã tạo tài liệu nhưng chưa tải được tệp. Mở tài liệu để đính kèm lại.');
+      // Ghi chú mở trang riêng; việc, sự kiện, tài liệu mở khung chi tiết ngay tại trang đang đứng (không rời Không gian)
+      const notePath = spaceUrl(spaceId, `/notes/${created.id}`);
       toast.success(`Đã thêm «${created.title}»`, {
-        secondary: { label: 'Mở', onClick: () => router.push(created.type === 'NOTE' ? `/notes/${created.id}` : `/?open=${created.id}`) },
+        secondary: { label: 'Mở', onClick: () => (created.type === 'NOTE' ? router.push(notePath) : opener.openItem(created.id)) },
       });
-      if (created.type === 'NOTE') router.push(`/notes/${created.id}`);
+      if (created.type === 'NOTE') router.push(notePath);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Không thêm được');
     }

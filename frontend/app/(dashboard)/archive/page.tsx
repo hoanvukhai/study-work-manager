@@ -25,7 +25,7 @@ const TYPE_CONFIG: Record<
   { label: string; icon: React.ReactNode; color: string }
 > = {
   TASK: {
-    label: 'Công việc',
+    label: 'Việc',
     icon: <CheckSquare size={16} />,
     color: 'var(--tag-task-text)',
   },
@@ -40,7 +40,7 @@ const TYPE_CONFIG: Record<
     color: 'var(--tag-event-text)',
   },
   REFERENCE: {
-    label: 'Tham khảo',
+    label: 'Tài liệu',
     icon: <Link2 size={16} />,
     color: 'var(--tag-ref-text)',
   },

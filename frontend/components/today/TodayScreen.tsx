@@ -9,7 +9,6 @@ import { useCalendar, useDashboardSummary } from '@/hooks/useViews';
 import { useDueBySpace } from '@/hooks/useStudy';
 import { usePlanOverview } from '@/hooks/usePlanning';
 import { useUpdateObject } from '@/hooks/useObjects';
-import OpenFromUrl from '@/components/layout/OpenFromUrl';
 import InvitesCard, { AssignedToMeCard } from '@/components/spaces/InvitesCard';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import PageHead from '@/components/layout/PageHead';
@@ -103,7 +102,6 @@ export default function TodayScreen() {
     <div>
       <PageHead title={`Chào ${firstName}`} sub={`${WEEKDAY_LONG[now.getDay()]}, ${ddmm(now)}`} />
       <div className={styles.stack}>
-        <OpenFromUrl onOpen={setOpenId} />
         <InvitesCard />
         <AssignedToMeCard onOpen={setOpenId} />
       </div>
