@@ -74,6 +74,7 @@ Nhận xét:
 |---|---|---|---|
 | K1 | Thêm (mọi khu) | Nút ＋ Thêm ở thanh trên: bỏ hoặc đổi cho rõ, đúng ra là «thêm nhanh». Hộp thêm (ảnh 23:15) không ổn vì app đã chia từng phần; phân tích và sửa cả các phần khác | plan/12 «Thêm theo khu» (TK-01 → TK-08), đã làm 21/11 tối |
 | K2 | Xoá (mọi khu) | Thùng rác ngoài là để xoá Không gian; bên trong có cần Thùng rác không, xoá mục thì Ctrl+Z hay sao; lịch sử thì nhiều và phức tạp. Vướng vì phần chia sẻ: bỏ hết phần mời, chỉ còn Riêng tư / Công khai, chia sẻ để làm gì thì phân tích sau. Lưu trữ mục bỏ | plan/12 «Xoá, hoàn tác và chia sẻ», QD-41; Đợt 1 bỏ phần mời xong 22/11 |
+| K3 | Công việc · Trạng thái | Việc có trạng thái nên có ba mức: nhanh là hai trạng thái (chưa / đã như todolist), 3–4 trạng thái như Bảng, tự đặt tên trạng thái rồi xếp việc vào. Trong Không gian chia nhiều phần như vậy thì mỗi phần có cần «thẻ» riêng như tab Google Docs, sheet Excel không, hay tuỳ phần | plan/12 «Trạng thái và thẻ trong Công việc»: đang phân tích, chờ bạn trả lời |
 
 Xem lại phần thêm sau khi sửa:
 

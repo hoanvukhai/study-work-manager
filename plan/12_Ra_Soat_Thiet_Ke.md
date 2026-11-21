@@ -574,6 +574,20 @@ Trước khi làm lại, trả lời «chia sẻ để làm gì»; mỗi mục �
 | Chia sẻ lịch | Người cần biết giờ bận | Lịch `.ics` chỉ xem (đã có đăng ký lịch), có thể ẩn tên sự kiện |
 | Cùng làm thật | Nhóm | Cần sửa đồng thời (khoá hoặc gộp khi hai người cùng sửa ghi chú), quyền, thông báo. Nặng, ngoài phạm vi đồ án |
 
+## Trạng thái và thẻ trong Công việc (22/11, chỉ phân tích)
+
+Ý của bạn (plan/13 K3): việc có trạng thái nên có ba mức: nhanh là hai trạng thái (chưa / đã, như todolist); vừa là 3–4 trạng thái như Bảng; phức tạp là tự đặt tên trạng thái rồi xếp việc vào. Và: trong Không gian chia nhiều phần như vậy thì mỗi phần có cần «thẻ» riêng như tab trong Google Docs, sheet trong Excel không, hay tuỳ phần.
+
+**Hiện có:** mỗi việc có 4 trạng thái cố định (Cần làm, Đang làm, Xong, Đã huỷ). Danh sách là mức hai trạng thái (ô tick; «Đang làm» chỉ là nhãn nhỏ). Bảng là mức 3–4 (3 cột, Đã huỷ ẩn). Chưa có tự đặt. Backend dựa vào Xong / Huỷ ở 26 chỗ trong 9 tệp: ngày hoàn thành, việc lặp, nhắc hạn, gợi ý Trang chủ, việc chờ việc khác, Báo cáo tuần, % tiến độ, Mốc x/y việc, lịch `.ics`.
+
+**Đề xuất: một mô hình, không phải ba chế độ.** Trạng thái tự đặt theo Không gian, nhưng mỗi trạng thái thuộc một trong 4 nhóm cố định: Chưa làm · Đang làm · Xong · Huỷ (Jira, Linear, Notion làm vậy). Ví dụ Đồ án: Cần làm (Chưa làm); Đang viết, Chờ thầy xem (Đang làm); Xong (Xong). Danh sách vẫn là ô tick: tick là sang trạng thái đầu của nhóm Xong, bỏ tick là về trạng thái đầu của nhóm Chưa làm; trạng thái riêng hiện thành nhãn. Bảng mặc định 3 cột như nay, có «Sửa cột» ngay trên Bảng (đổi tên, thêm, xếp lại, xoá; việc của cột bị xoá chuyển sang cột khác). Không có bước chọn chế độ: ai chỉ cần todo thì không thấy phần tự đặt. Kỹ thuật: bảng `task_statuses` (Không gian, tên, nhóm, thứ tự, màu) và `objects.status_id`; cột `status` cũ giữ làm nhóm nên 26 chỗ trên không phải sửa.
+
+**Thẻ — hai nghĩa:**
+- (a) Cách xem cùng một bộ việc: Danh sách · Bảng · Mốc. Đã có; khu nào có nhiều cách nhìn thì có thẻ (Thời gian: Lịch · Tập trung; Thư viện: Tất cả · Tệp · Video · Liên kết; Ghi chú: Thẻ · Bản đồ), không bắt buộc mọi khu.
+- (b) Nhiều bảng việc riêng trong một Không gian, như sheet Excel: mỗi thẻ chứa việc khác nhau, bộ cột riêng. Chưa nên làm: trùng vai với Không gian (người dùng phân vân «Không gian mới hay thẻ mới?», đúng lý do bỏ Tag ở QD-01); thêm một tầng mà Trang chủ, Lịch, Báo cáo đều phải biết. Chia việc thành nhóm đã có Mốc; nếu cần thêm thì «Phần» trong danh sách (như Todoist). Để Kho ý tưởng, xem lại khi có trường hợp thật.
+
+**Cần bạn trả lời:** «thẻ» là (a) hay (b); có trường hợp thật nào cần hai bộ cột khác nhau trong cùng một Không gian không.
+
 ## Đợt riêng — Chi tiết chức năng (thêm, sửa, xoá)
 
 Gom các việc cần liệt kê lại từng chức năng: tạo, sửa, xoá ra sao, ở màn hình nào. Chưa lên lịch.
