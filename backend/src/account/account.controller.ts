@@ -2,6 +2,7 @@ import { Controller, Get, Res, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { AccountService } from './account.service';
+import { APP_SLUG } from '../common/brand';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
@@ -16,7 +17,7 @@ export class AccountController {
   async export(@CurrentUser('id') userId: string, @Res({ passthrough: true }) res: Response) {
     const data = await this.accountService.exportData(userId);
     const day = new Date().toISOString().slice(0, 10);
-    res.setHeader('Content-Disposition', `attachment; filename="study-work-export-${day}.json"`);
+    res.setHeader('Content-Disposition', `attachment; filename="${APP_SLUG}-export-${day}.json"`);
     return data;
   }
 }

@@ -22,7 +22,7 @@ interface AuthContextType {
   logout: () => void;
   refreshUser: () => Promise<void>;
   updateProfile: (data: { fullName?: string; avatarUrl?: string }) => Promise<User>;
-  changePassword: (data: { currentPassword: string; newPassword: string }) => Promise<void>;
+  changePassword: (data: { oldPassword: string; newPassword: string }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -117,7 +117,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return updated;
   };
 
-  const changePassword = async (data: { currentPassword: string; newPassword: string }): Promise<void> => {
+  // Máy chủ nhận trường `oldPassword` (ChangePasswordDto); gửi sai tên trường thì API trả 400 (A13).
+  const changePassword = async (data: { oldPassword: string; newPassword: string }): Promise<void> => {
     await apiRequest<{ message: string }>('/auth/change-password', {
       method: 'POST',
       body: JSON.stringify(data),

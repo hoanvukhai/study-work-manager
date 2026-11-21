@@ -4,6 +4,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
+import { APP_NAME } from './common/brand';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -36,7 +37,7 @@ async function bootstrap() {
 
   // Swagger Documentation tại /api/docs (TECH-03, NFR-MAIN-02)
   const config = new DocumentBuilder()
-    .setTitle('Study & Work Manager API')
+    .setTitle(`${APP_NAME} API`)
     .setDescription('Tài liệu đặc tả API Hệ thống Quản lý Học tập và Công việc Cá nhân')
     .setVersion('1.0')
     .addBearerAuth(

@@ -81,7 +81,7 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
 
     setPasswordSaving(true);
     try {
-      await changePassword({ currentPassword, newPassword });
+      await changePassword({ oldPassword: currentPassword, newPassword });
       toast.success('Đã thay đổi mật khẩu thành công');
       setCurrentPassword('');
       setNewPassword('');

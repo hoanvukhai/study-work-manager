@@ -757,7 +757,7 @@ Tổng endpoint theo cách đếm của docs/07: 109 → 116.
 ## 9. Tiến độ
 
 - [ ] C0 Điểm khôi phục
-- [ ] C1 Việc nhỏ (A13, L6, L7, L8, U4, U5, U8, A7, A8, A10, A12, Q6, biến môi trường)
+- [ ] C1 Việc nhỏ (A13, L6, L7, L8, U4, U5, U8, A7, A8, A10, A12, Q6, biến môi trường) — **21/11 đã làm A13, L8** (tên là «Orbit», `APP_SLUG = 'orbit'`; giữ mã `format` của tệp xuất và UID sự kiện `.ics`). Chưa có test cho đổi mật khẩu, vẫn để ở C3
 - [ ] C2 Thành viên xem tệp, liên kết; Biên tập viên thêm tệp (L5, QD-39)
 - [ ] C3 Phiên và mật khẩu (A2, A9, A11)
 - [ ] C4 Xác thực email, hộp thư dev (A1, T8)

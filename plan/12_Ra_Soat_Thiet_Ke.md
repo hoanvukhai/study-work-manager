@@ -451,6 +451,25 @@ Tính năng nhỏ lớn dần (có loại dữ liệu riêng và từ 3 tab tr�
 - Kênh nhận thông báo ở Cài đặt tài khoản? → ✅ về chỗ đặt; **chưa làm kênh nào** (bạn dặn chưa làm thông báo gì).
 - Không còn câu hỏi bắt buộc nào ở Phần 9. Bốn mâu thuẫn trong kho ý tưởng (plan/04 H4) để lúc lấy ý ra làm mới bàn.
 
+### 9.D — Bật tắt ở đâu, dùng ở đâu (21/11, bạn hỏi)
+- **Cài đặt Không gian → Tính năng** chỉ chứa công tắc và là chỗ bật tắt duy nhất, cả khu lẫn tính năng nhỏ, xếp theo khu: Công việc (luôn có: Mốc, Thanh tiến độ) · Ghi chú, Thư viện (luôn có) · Thời gian (luôn có: Tập trung) · Học tập (bật tắt cả khu). «＋ Tính năng» trên thanh biểu tượng mở trang này.
+- **Bên trong khu** là nơi tính năng nhỏ hiện ra, được dùng và chỉnh cách chạy (vd giờ Pomodoro ở tab Tập trung, không ở Cài đặt).
+- Lý do một chỗ: trước 19/11 công tắc nằm ở ba chỗ (trang Chức năng, menu ⋯, hàng chip) và bị rối (6.8).
+
+## Thứ tự làm tiếp (chốt 21/11)
+
+Cách báo: mỗi bước Claude báo **trước khi sửa** (sửa gì, ở màn hình nào) và **sau khi sửa** (đã đổi gì, xem ở đâu, còn gì chưa làm); mỗi bước một commit.
+
+1. [x] Sửa lỗi đổi mật khẩu (A13) và tên cũ còn sót (L8), 21/11.
+2. [ ] Dựng khung các khu theo Phần 9: đổi tên Công việc, Học tập; Mốc thành tab; khu Thời gian (Lịch, Tập trung, đồng hồ trên thanh trên); khu Thư viện từ tài liệu đang có; «Bản đồ liên kết»; Cài đặt → Tính năng xếp theo khu (9.D).
+3. [ ] Bạn xem giao diện một lượt (hai tầng, Phần 7, 8, 9, Orbit), nhận xét ghi ở plan/13.
+4. [ ] Đợt chi tiết từng khu: CT-01, CT-02, kiểu ghi chú, chi tiết Thư viện.
+5. [ ] Thiết kế chốt thì chạy test một lượt (unit, e2e, build, Playwright), sửa ca đỏ.
+6. [ ] Đợt hoàn thiện plan/11 (C1 → C10), rà lại mục đã cũ sau hai tầng trước khi làm.
+7. [ ] Viết lại docs, spec, báo cáo, sơ đồ, checklist plan/08 theo thiết kế mới.
+
+Để sau hẳn: kho ý tưởng (Y-01 → Y-44), kênh thông báo, tiện ích trình duyệt, tạo Không gian bằng AI.
+
 ## Đợt riêng — Chi tiết chức năng (thêm, sửa, xoá)
 
 Gom các việc cần liệt kê lại từng chức năng: tạo, sửa, xoá ra sao, ở màn hình nào. Chưa lên lịch.

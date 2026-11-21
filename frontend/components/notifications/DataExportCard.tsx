@@ -5,6 +5,7 @@ import { Download } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
+import { APP_SLUG } from '@/lib/brand';
 import profileStyles from '@/components/settings/Profile.module.css';
 import styles from './Notifications.module.css';
 
@@ -24,7 +25,7 @@ export default function DataExportCard() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `study-work-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `${APP_SLUG}-export-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();

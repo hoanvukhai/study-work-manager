@@ -1,6 +1,7 @@
 import { Controller, Get, NotFoundException, Param, Post, Res, UseGuards } from '@nestjs/common';
 import { Response } from 'express';
 import { CalendarService } from './calendar.service';
+import { APP_SLUG } from '../common/brand';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
@@ -32,7 +33,7 @@ export class CalendarController {
     res
       .set({
         'Content-Type': 'text/calendar; charset=utf-8',
-        'Content-Disposition': 'inline; filename="study-work.ics"',
+        'Content-Disposition': `inline; filename="${APP_SLUG}.ics"`,
         'Cache-Control': 'no-store',
       })
       .send(body);

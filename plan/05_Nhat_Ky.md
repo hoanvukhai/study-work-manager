@@ -257,3 +257,8 @@
 - plan/12 Phần 9: mô hình ba lớp (khu, tính năng nhỏ, tiện ích), luật thêm tính năng (câu hỏi 0–3, 8 chỗ cắm). Bạn chốt: đổi «Việc» → «Công việc», «Ôn tập» → «Học tập»; Mốc thành tab trong Công việc. Chờ chốt lượt 2: khu «Thời gian» (Lịch + Tập trung, thanh trên chỉ có đồng hồ), tách «Thư viện» (lấy về) khỏi «Ghi chú» (tự viết), kênh thông báo ở Cài đặt tài khoản.
 - Gom hai tài liệu bạn gửi và các ý ở Phần 9 vào `04_Kho_Y_Tuong.md` mục H (Y-01 → Y-40), giữ nguyên văn ở `plan/y-tuong/`. Đánh dấu chỗ trùng ý cũ và bốn mâu thuẫn cần bàn. Chưa đụng code.
 - 23:46: chốt Phần 9 lượt 2 — khu «Thời gian» (Lịch + Tập trung), tách «Thư viện» khỏi «Ghi chú» (trình soạn thảo là tiện ích dùng chung), kênh thông báo đặt ở Cài đặt tài khoản nhưng chưa làm. Ghi phân tích tiện ích trình duyệt, app điện thoại, app máy tính vào plan/04 H6 (Y-41 → Y-44).
+
+## 21/11/2026 — Chốt thứ tự làm tiếp; sửa đổi mật khẩu, tên cũ
+
+- Đọc lại plan/12, 13, 14, 11, 09, 02; chốt thứ tự 7 bước ở plan/12 «Thứ tự làm tiếp». Từ nay mỗi bước báo trước và sau khi sửa. Ghi 9.D: Cài đặt → Tính năng chỉ chứa công tắc, xếp theo khu; dùng và chỉnh ở trong khu.
+- Bước 1: A13 (Cài đặt → Đổi mật khẩu luôn bị API từ chối vì giao diện gửi `currentPassword`, máy chủ nhận `oldPassword`) → giao diện gửi `oldPassword`. L8: «Study & Work» → «Orbit» ở tiêu đề thư đặt lại mật khẩu, người gửi thư mặc định, tên lịch, `PRODID`, tên tệp `orbit.ics`, tên tệp xuất `orbit-export-…json`, tiêu đề Swagger, chân hộp tìm kiếm, `MAIL_FROM` mẫu. e2e `account-export` đổi mẫu tên tệp. `tsc` sạch hai phía, jest unit 143/143.

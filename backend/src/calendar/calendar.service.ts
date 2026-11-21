@@ -3,6 +3,7 @@ import { ObjectLifecycle, ObjectType, TaskStatus } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildCalendar, IcsEvent } from './ics';
+import { APP_NAME } from '../common/brand';
 
 const DAY = 24 * 3600 * 1000;
 /** Chỉ đưa vào lịch các mục trong khoảng này quanh hiện tại (giữ file nhẹ). */
@@ -79,6 +80,6 @@ export class CalendarService {
       })),
     ];
 
-    return buildCalendar('Study & Work', items, now);
+    return buildCalendar(APP_NAME, items, now);
   }
 }

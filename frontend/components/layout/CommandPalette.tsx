@@ -24,6 +24,7 @@ import { useSpaces } from '@/hooks/useSpaces';
 import { useObjects } from '@/hooks/useObjects';
 import { ObjectType } from '@/lib/objects-api';
 import { spaceUrl } from '@/lib/space-url';
+import { APP_NAME } from '@/lib/brand';
 
 interface Props {
   isOpen: boolean;
@@ -338,7 +339,7 @@ export default function CommandPalette({
             <span>↵ để chọn</span>
             <span>esc để đóng</span>
           </div>
-          <span>study-work-manager</span>
+          <span>{APP_NAME}</span>
         </div>
       </div>
     </div>

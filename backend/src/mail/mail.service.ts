@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
+import { APP_NAME } from '../common/brand';
 
 export interface MailMessage {
   to: string;
@@ -37,7 +38,7 @@ export class MailService {
       return;
     }
     await this.transporter.sendMail({
-      from: process.env.MAIL_FROM ?? 'Study & Work <no-reply@localhost>',
+      from: process.env.MAIL_FROM ?? `${APP_NAME} <no-reply@localhost>`,
       to: message.to,
       subject: message.subject,
       text: message.text,

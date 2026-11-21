@@ -7,6 +7,7 @@ import { LoginDto } from './dto/login.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { MailService } from '../mail/mail.service';
+import { APP_NAME } from '../common/brand';
 import { ensureDefaultSpace } from '../space/default-space';
 import { createHash, randomBytes } from 'crypto';
 
@@ -217,7 +218,7 @@ export class AuthService {
       const base = (process.env.APP_URL ?? 'http://localhost:3000').replace(/\/$/, '');
       await this.mail.send({
         to: user.email,
-        subject: 'Đặt lại mật khẩu Study & Work',
+        subject: `Đặt lại mật khẩu ${APP_NAME}`,
         text:
           `Xin chào ${user.fullName},\n\n` +
           `Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu. Mở liên kết sau trong ${RESET_TOKEN_MINUTES} phút:\n` +

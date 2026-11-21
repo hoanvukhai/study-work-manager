@@ -49,7 +49,7 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
 
   it('trả đủ dữ liệu của người dùng, kể cả mục trong Thùng rác, kèm tệp tải về', async () => {
     const res = await http.get('/api/v1/account/export').set(auth(tokenA)).expect(200);
-    expect(res.headers['content-disposition']).toMatch(/^attachment; filename="study-work-export-\d{4}-\d{2}-\d{2}\.json"$/);
+    expect(res.headers['content-disposition']).toMatch(/^attachment; filename="orbit-export-\d{4}-\d{2}-\d{2}\.json"$/);
     const d = res.body;
     expect(d.format).toBe('study-work-manager-export');
     expect(d.version).toBe(1);
