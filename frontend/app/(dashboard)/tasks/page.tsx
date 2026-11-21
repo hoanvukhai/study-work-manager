@@ -10,13 +10,17 @@ import { useScope } from '@/lib/scope-context';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import KanbanScreen from '@/components/screens/KanbanScreen';
+import MilestoneList from '@/components/tasks/MilestoneList';
+import { featureOn } from '@/lib/features';
 
 function TasksInner() {
   const { space, spaceId, spaces, level } = useScope();
   const inside = level === 'inside';
+  // Mốc là tính năng nhỏ của khu Công việc: tab chỉ hiện khi đã bật (Cài đặt Không gian → Tính năng)
   const views = [
     { value: 'list', label: 'Danh sách' },
     { value: 'board', label: 'Bảng' },
+    ...(inside && featureOn(space?.settings, 'enableMilestones') ? [{ value: 'milestones', label: 'Mốc' }] : []),
   ];
   const [viewRaw, setView] = useViewParam(views);
   const view = inside ? viewRaw : 'list';
@@ -30,15 +34,20 @@ function TasksInner() {
 
   return (
     <div>
-      <PageHead title={inside ? 'Việc' : 'Tất cả việc'} sub={inside ? 'Việc cần làm trong Không gian này.' : 'Việc từ mọi Không gian của bạn.'}>
+      <PageHead title={inside ? 'Công việc' : 'Tất cả việc'} sub={inside ? 'Việc cần làm trong Không gian này.' : 'Việc từ mọi Không gian của bạn.'}>
         {inside && <ViewTabs options={views} value={view} onChange={setView} label="Cách xem" />}
-        {canAdd && (
+        {canAdd && view === 'milestones' && (
+          <Button variant="primary" onClick={() => capture.open({ type: 'TASK', spaceId, kind: 'MILESTONE' })}>
+            ＋ Thêm mốc
+          </Button>
+        )}
+        {canAdd && view !== 'milestones' && (
           <Button variant="primary" onClick={() => capture.open({ type: 'TASK', spaceId })}>
             ＋ Thêm việc
           </Button>
         )}
       </PageHead>
-      {view !== 'board' && (
+      {view === 'list' && (
         <>
           <div className="filter-bar" role="search">
             <input className="filter-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm việc…" aria-label="Tìm việc" />
@@ -61,6 +70,7 @@ function TasksInner() {
         </>
       )}
       {view === 'board' && <KanbanScreen embedded />}
+      {view === 'milestones' && <MilestoneList />}
       {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={(id) => setOpenId(id)} />}
     </div>
   );

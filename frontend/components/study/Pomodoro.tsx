@@ -62,7 +62,7 @@ export default function Pomodoro() {
 
       <label className={styles.field}>
         Đang học / làm gì? (không bắt buộc)
-        <select className={styles.select} value={objectId} disabled={running} onChange={(e) => f.setObjectId(e.target.value)}>
+        <select className={styles.select} value={objectId} onChange={(e) => f.setObjectId(e.target.value)}>
           <option value="">— Không chọn —</option>
           {targets.map((o) => (
             <option key={o.id} value={o.id}>

@@ -214,7 +214,7 @@ export default function Sidebar() {
         {focus.active && (
           <div className={styles.focusBlock}>
             <Link
-              href={focus.startedInSpace ? href('/focus', { spaceId: focus.startedInSpace }) : '/spaces'}
+              href={focus.startedInSpace ? href('/calendar?view=focus', { spaceId: focus.startedInSpace }) : '/spaces'}
               className={`${styles.navLink} ${styles.focusLink}`}
               aria-label={`Đồng hồ tập trung ${formatClock(focus.secondsLeft)}`}
               title="Đồng hồ tập trung đang chạy"

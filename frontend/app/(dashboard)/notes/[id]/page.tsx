@@ -219,15 +219,15 @@ export default function NotePage() {
           {note.type === 'NOTE' && reviewOn && <NoteCards noteId={note.id} dirty={cardsDirty} />}
           {note.type === 'NOTE' && !reviewOn && hasCardLines && (
             <div className={styles.hintBox}>
-              Ghi chú có dòng «Hỏi :: Đáp». Bật Ôn tập để ôn các thẻ này.
+              Ghi chú có dòng «Hỏi :: Đáp». Bật Học tập để ôn các thẻ này.
               {isSpaceOwner && noteSpace && (
                 <button
                   type="button"
                   className={styles.hintBtn}
                   disabled={updateSpace.isPending}
-                  onClick={() => updateSpace.mutate({ id: noteSpace.id, payload: { settings: { enableReview: true } } }, { onSuccess: () => toast.success('Đã bật Ôn tập') })}
+                  onClick={() => updateSpace.mutate({ id: noteSpace.id, payload: { settings: { enableReview: true } } }, { onSuccess: () => toast.success('Đã bật Học tập') })}
                 >
-                  Bật Ôn tập
+                  Bật Học tập
                 </button>
               )}
             </div>

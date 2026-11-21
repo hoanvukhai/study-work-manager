@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { useRouter } from 'next/navigation';
 import { Dialog, useToast } from '@/components/ui';
 import { useCreateObject } from '@/hooks/useObjects';
+import { uploadAttachment } from '@/lib/extras-api';
 import { useScope } from '@/lib/scope-context';
 import { quickAddPreview, type QuickAddParsed } from '@/lib/planning-api';
 import { isoToLocalInput, localInputToIso } from '@/lib/datetime';
@@ -90,6 +91,8 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
   const [estimate, setEstimate] = useState('');
   const [endAt, setEndAt] = useState('');
   const [url, setUrl] = useState('');
+  // Tài liệu: tệp chọn từ máy, được đính kèm ngay sau khi tạo
+  const [file, setFile] = useState<File | null>(null);
   const [desc, setDesc] = useState('');
   const [more, setMore] = useState(false);
   const [parsed, setParsed] = useState<QuickAddParsed | null>(null);
@@ -129,10 +132,11 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
     initial.kind === 'MILESTONE' && type === 'TASK'
       ? initial.kind
       : undefined;
-  const title = type === 'TASK' && parsed?.title ? parsed.title : text.trim();
-  const needsUrl = type === 'REFERENCE';
+  // Tài liệu có tệp mà chưa gõ tên thì lấy tên tệp (bỏ đuôi)
+  const fileTitle = type === 'REFERENCE' && file ? file.name.replace(/\.[^.]+$/, '').slice(0, 255) : '';
+  const title = type === 'TASK' && parsed?.title ? parsed.title : text.trim() || fileTitle;
   const needsStart = type === 'EVENT';
-  const canSave = !!title && !!spaceId && (!needsUrl || !!url.trim()) && (!needsStart || !!due);
+  const canSave = !!title && !!spaceId && (!needsStart || !!due);
 
   const save = async () => {
     if (!canSave || create.isPending) return;
@@ -149,9 +153,18 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
         ...(type === 'TASK' && estimate && Number(estimate) > 0 && { estimatedMinutes: Number(estimate) }),
         ...(type === 'EVENT' && dueIso && { startAt: dueIso }),
         ...(type === 'EVENT' && endAt && { endAt: localInputToIso(endAt) ?? undefined }),
-        ...(type === 'REFERENCE' && { url: url.trim() }),
+        ...(type === 'REFERENCE' && url.trim() && { url: url.trim() }),
       });
+      let uploadFailed = false;
+      if (type === 'REFERENCE' && file) {
+        try {
+          await uploadAttachment(created.id, file);
+        } catch {
+          uploadFailed = true;
+        }
+      }
       onClose();
+      if (uploadFailed) toast.error('Đã tạo tài liệu nhưng chưa tải được tệp. Mở tài liệu để đính kèm lại.');
       toast.success(`Đã thêm «${created.title}»`, {
         secondary: { label: 'Mở', onClick: () => router.push(created.type === 'NOTE' ? `/notes/${created.id}` : `/?open=${created.id}`) },
       });
@@ -232,10 +245,16 @@ function CaptureDialog({ initial, onClose }: { initial: CaptureOptions; onClose:
             </label>
           )}
           {type === 'REFERENCE' && (
-            <label className={`${styles.field} ${styles.wide}`}>
-              <span>Đường dẫn</span>
-              <input type="url" value={url} placeholder="https://…" onChange={(e) => setUrl(e.target.value)} />
-            </label>
+            <>
+              <label className={`${styles.field} ${styles.wide}`}>
+                <span>Đường dẫn (YouTube, bài viết…)</span>
+                <input type="url" value={url} placeholder="https://… (không bắt buộc)" onChange={(e) => setUrl(e.target.value)} />
+              </label>
+              <label className={`${styles.field} ${styles.wide}`}>
+                <span>Hoặc tải tệp lên (PDF, Word, ảnh…)</span>
+                <input type="file" aria-label="Tệp tài liệu" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              </label>
+            </>
           )}
           {type === 'TASK' && (
             <label className={styles.field}>

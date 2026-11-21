@@ -3,41 +3,56 @@
 import React from 'react';
 import { useUpdateSpace } from '@/hooks/useSpaces';
 import { useToast } from '@/components/ui/Toast';
-import { FEATURES, featureOn, type FeatureInfo } from '@/lib/features';
+import { KHU_GROUPS, featureOn, type SettingRow } from '@/lib/features';
 import type { Space } from '@/lib/spaces-api';
 import styles from '@/components/ui/Page.module.css';
 
-/** Tab «Tính năng»: bật Mốc, Ôn tập, Tập trung. Tắt chỉ ẩn đi, dữ liệu vẫn giữ. */
+/**
+ * Tab «Tính năng» (plan/12 9.D): công tắc duy nhất của Không gian, xếp theo khu. Khu luôn có chỉ có công tắc cho tính năng nhỏ
+ * của nó; khu Học tập bật tắt cả khu. Tắt chỉ ẩn đi, dữ liệu vẫn giữ.
+ */
 export default function SpaceFeaturesPanel({ space, readOnly }: { space: Space; readOnly?: boolean }) {
   const update = useUpdateSpace();
   const toast = useToast();
-  const flip = (f: FeatureInfo, on: boolean) =>
+  const flip = (row: SettingRow, on: boolean) =>
     update.mutate(
-      { id: space.id, payload: { settings: { [f.key]: on } } },
-      { onSuccess: () => toast.success(on ? `Đã bật «${f.label}»` : `Đã tắt «${f.label}». Dữ liệu vẫn được giữ.`), onError: () => toast.error('Không lưu được') },
+      { id: space.id, payload: { settings: { [row.key]: on } } },
+      { onSuccess: () => toast.success(on ? `Đã bật «${row.label}»` : `Đã tắt «${row.label}». Dữ liệu vẫn được giữ.`), onError: () => toast.error('Không lưu được') },
     );
   return (
-    <section className={styles.card} aria-label="Tính năng" style={{ maxWidth: 640 }}>
-      <p className={styles.hint}>Việc, Ghi chú, Lịch, Bảng Kanban và Bản đồ luôn có. Bật thêm những gì bạn cần.</p>
-      {FEATURES.map((f) => (
-        <label key={f.key} className={styles.toolRow}>
-          <div className={styles.main}>
-            <div className={styles.title}>
-              {f.label} <span className={styles.muted}>· {f.tag}</span>
+    <div aria-label="Tính năng" style={{ maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <p className={styles.hint} style={{ margin: 0 }}>
+        Mỗi khu là một mục trên thanh bên trái. Tính năng nhỏ hiện thành tab hoặc nút trong khu của nó.
+      </p>
+      {KHU_GROUPS.map((g) => (
+        <section key={g.id} className={styles.card} aria-label={g.label}>
+          <div className={styles.toolRow} style={{ cursor: 'default' }}>
+            <div className={styles.main}>
+              <div className={styles.title}>
+                {g.label} {g.always && <span className={styles.muted}>· luôn có</span>}
+              </div>
+              <div className={styles.sub}>{g.intro}</div>
             </div>
-            <div className={styles.sub}>{f.hint}</div>
           </div>
-          <input
-            type="checkbox"
-            role="switch"
-            className={styles.switch}
-            checked={featureOn(space.settings, f.key)}
-            disabled={readOnly || update.isPending}
-            onChange={(e) => flip(f, e.target.checked)}
-            aria-label={f.label}
-          />
-        </label>
+          {g.rows.map((row) => (
+            <label key={row.key} className={styles.toolRow}>
+              <div className={styles.main}>
+                <div className={styles.title}>{row.label}</div>
+                <div className={styles.sub}>{row.hint}</div>
+              </div>
+              <input
+                type="checkbox"
+                role="switch"
+                className={styles.switch}
+                checked={featureOn(space.settings, row.key)}
+                disabled={readOnly || update.isPending}
+                onChange={(e) => flip(row, e.target.checked)}
+                aria-label={row.label}
+              />
+            </label>
+          ))}
+        </section>
       ))}
-    </section>
+    </div>
   );
 }

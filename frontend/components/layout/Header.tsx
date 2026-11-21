@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useLayout } from '@/lib/layout-context';
 import { useScope } from '@/lib/scope-context';
 import NotificationBell from '@/components/notifications/NotificationBell';
+import FocusButton from '@/components/study/FocusButton';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import ObjectDetailDrawer from '../objects/ObjectDetailDrawer';
 import CommandPalette from './CommandPalette';
@@ -51,6 +52,7 @@ export default function Header() {
         <button className={styles.iconBtn} onClick={() => palette.setOpen(true)} aria-label="Tìm kiếm" title="Tìm kiếm">
           <Search size={18} />
         </button>
+        <FocusButton className={styles.iconBtn} />
         <NotificationBell />
         {inside && (
           <Link href={href('/space-settings')} className={styles.iconBtn} aria-label="Cài đặt Không gian" title="Cài đặt Không gian">

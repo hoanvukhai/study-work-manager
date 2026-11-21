@@ -22,7 +22,9 @@ const nextConfig = {
       { source: '/tools', has: [{ type: 'query', key: 'space', value: '(?<id>.*)' }], destination: '/space-settings?space=:id&tab=features', permanent: false },
       { source: '/tools', destination: '/spaces', permanent: false },
       { source: '/kanban', destination: '/tasks?view=board', permanent: false },
-      { source: '/library', destination: '/notes', permanent: false },
+      // Mốc và Tập trung đã thành tab của Công việc và Thời gian (plan/12 Phần 9); tham số ?space được giữ
+      { source: '/milestones', destination: '/tasks?view=milestones', permanent: false },
+      { source: '/focus', destination: '/calendar?view=focus', permanent: false },
       { source: '/graph', destination: '/notes?view=map', permanent: false },
       // Trang Đúc kết, Nhật ký bài học và Cần học đã gỡ (tách học khỏi làm)
       { source: '/reflect', destination: '/reports', permanent: false },

@@ -77,11 +77,6 @@
   padding-top: 6px;
 }
 
-.focus {
-  background: var(--space-accent-soft, var(--primary-blue-subtle));
-  color: var(--space-accent, var(--primary-blue));
-}
-
 .iconWrap {
   position: relative;
   display: grid;

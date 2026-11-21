@@ -10,6 +10,7 @@ import { useMembers } from '@/hooks/useCollab';
 import { useUnreadCount } from '@/hooks/useNotifications';
 import { useScope } from '@/lib/scope-context';
 import { spaceUrl } from '@/lib/space-url';
+import FocusButton from '@/components/study/FocusButton';
 import AccountMenu from './AccountMenu';
 import SpaceSwitcher from './SpaceSwitcher';
 import styles from './SpaceTopBar.module.css';
@@ -18,7 +19,7 @@ const initial = (name: string) => (name || 'U').trim().split(/\s+/).pop()?.charA
 
 /**
  * Thanh trên của Không gian (plan/12 8.2): ô biểu tượng màu Không gian + tên ▾ để đổi Không gian, nhãn «Chỉ xem».
- * Bên phải: thành viên, Chia sẻ (chủ), ＋ Thêm (trừ người chỉ xem), chuông Thông báo, tài khoản.
+ * Bên phải: thành viên, Chia sẻ (chủ), ＋ Thêm (trừ người chỉ xem), đồng hồ Tập trung (khi bật), chuông Thông báo, tài khoản.
  */
 export default function SpaceTopBar() {
   const router = useRouter();
@@ -62,6 +63,7 @@ export default function SpaceTopBar() {
             <span>Thêm</span>
           </button>
         )}
+        <FocusButton className={styles.iconBtn} />
         <Link href="/notifications" className={styles.iconBtn} aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'} title="Thông báo">
           <Bell size={18} />
           {unreadCount > 0 && <span className={styles.badge}>{unreadCount > 99 ? '99+' : unreadCount}</span>}

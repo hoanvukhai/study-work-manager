@@ -122,6 +122,27 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
       await api.get(u.token, '/library?type=TASK').expect(400);
     });
 
+    it('E-LB-01b Thư viện: tài liệu không cần link; loại tệp, video, liên kết', async () => {
+      const u = await api.newUser();
+      const s = await api.space(u.token, 'S');
+      const video = (await api.post(u.token, '/objects', { type: 'REFERENCE', title: 'Bài giảng', url: 'https://www.youtube.com/watch?v=abc', spaceId: s.id }).expect(201)).body;
+      const link = (await api.post(u.token, '/objects', { type: 'REFERENCE', title: 'Bài viết', url: 'https://example.com/a', spaceId: s.id }).expect(201)).body;
+      const book = (await api.post(u.token, '/objects', { type: 'REFERENCE', title: 'Giáo trình', spaceId: s.id }).expect(201)).body;
+      await api.note(u.token, 'Ghi chú', 'x', s.id);
+
+      const ids = (r: { body: { items: { id: string }[] } }) => r.body.items.map((x) => x.id).sort();
+      expect(ids(await api.get(u.token, '/library?type=REFERENCE&kind=video').expect(200))).toEqual([video.id]);
+      expect(ids(await api.get(u.token, '/library?type=REFERENCE&kind=link').expect(200))).toEqual([link.id]);
+      // Chưa có link lẫn tệp thì nằm ở «Tệp»
+      expect(ids(await api.get(u.token, '/library?type=REFERENCE&kind=file').expect(200))).toEqual([book.id]);
+      const all = (await api.get(u.token, '/library?type=REFERENCE').expect(200)).body.items;
+      expect(all.find((x: { id: string }) => x.id === video.id)).toMatchObject({ kind: 'video', url: 'https://www.youtube.com/watch?v=abc', attachments: 0 });
+      // Ghi chú không có loại tài liệu
+      const notes = (await api.get(u.token, '/library?type=NOTE').expect(200)).body.items;
+      expect(notes[0].kind).toBeNull();
+      await api.get(u.token, '/library?kind=audio').expect(400);
+    });
+
     it('E-LB-02 người khác không thấy ghi chú của mình; cần đăng nhập', async () => {
       const a = await api.newUser();
       const b = await api.newUser();

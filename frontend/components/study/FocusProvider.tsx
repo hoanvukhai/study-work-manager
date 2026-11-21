@@ -20,9 +20,9 @@ interface FocusValue {
   secondsLeft: number;
   running: boolean;
   objectId: string;
-  /** Không gian đã bấm «Bắt đầu» (để nút ⏱ ở thanh phải dẫn về đúng chỗ). */
+  /** Không gian đã bấm «Bắt đầu» (để nút đồng hồ dẫn về đúng chỗ). */
   startedInSpace?: string;
-  /** Có phiên đang chạy hoặc tạm dừng giữa chừng (để thanh phải hiện ⏱). */
+  /** Có phiên đang chạy hoặc tạm dừng giữa chừng (để nút đồng hồ hiện số phút). */
   active: boolean;
   pristine: boolean;
   start: (spaceId?: string) => void;
@@ -50,6 +50,9 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
   const [secondsLeft, setSecondsLeft] = useState(25 * 60);
   const [running, setRunning] = useState(false);
   const [objectId, setObjectId] = useState('');
+  // Đọc qua ref: đổi «đang làm gì» khi đồng hồ đang chạy vẫn được ghi đúng lúc hết giờ
+  const objectIdRef = useRef('');
+  objectIdRef.current = objectId;
   const [startedInSpace, setStartedInSpace] = useState<string | undefined>();
 
   // Mốc kết thúc tuyệt đối → đồng hồ không bị trôi khi tab bị trình duyệt làm chậm
@@ -59,13 +62,13 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
     async (minutes: number) => {
       if (minutes < 1) return;
       try {
-        await sessionMutation.mutateAsync({ minutes, objectId: objectId || undefined });
+        await sessionMutation.mutateAsync({ minutes, objectId: objectIdRef.current || undefined });
         toast.success(`Đã ghi ${minutes} phút tập trung`);
       } catch {
         toast.error('Không lưu được phiên tập trung');
       }
     },
-    [sessionMutation, objectId, toast],
+    [sessionMutation, toast],
   );
 
   useEffect(() => {

@@ -172,9 +172,11 @@ describe('API (e2e) — cách ly dữ liệu, vòng đời, ràng buộc', () =>
         .expect(400);
     });
 
-    it('Reference thiếu hoặc sai URL → 400', async () => {
-      await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'REFERENCE', title: 'R' }).expect(400);
+    it('Reference sai URL → 400; không có URL thì được (tài liệu là tệp hoặc chỉ có tên)', async () => {
       await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'REFERENCE', title: 'R', url: 'khong-phai-url' }).expect(400);
+      const res = await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'REFERENCE', title: 'Sách giáo trình' }).expect(201);
+      expect(res.body.type).toBe('REFERENCE');
+      expect(res.body.url).toBeNull();
     });
 
     it('Note không có status/priority; Task mặc định TODO + MEDIUM', async () => {

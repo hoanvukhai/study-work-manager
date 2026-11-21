@@ -60,13 +60,13 @@ export class ObjectsService {
         }
       }
     } else if (dto.type === ObjectType.REFERENCE) {
-      if (!dto.url?.trim()) {
-        throw new BadRequestException('Tài liệu tham khảo bắt buộc phải có đường dẫn URL');
-      }
-      try {
-        new URL(dto.url);
-      } catch {
-        throw new BadRequestException('Đường dẫn URL không hợp lệ');
+      // Tài liệu có thể chỉ là tệp đính kèm hoặc một cái tên (plan/12 9.B): đường dẫn không bắt buộc, có thì phải hợp lệ
+      if (dto.url?.trim()) {
+        try {
+          new URL(dto.url);
+        } catch {
+          throw new BadRequestException('Đường dẫn URL không hợp lệ');
+        }
       }
     }
 

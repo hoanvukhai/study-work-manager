@@ -10,6 +10,11 @@ export class LibraryQueryDto {
   @IsIn(['NOTE', 'REFERENCE'], { message: 'Loại phải là NOTE hoặc REFERENCE' })
   type?: 'NOTE' | 'REFERENCE';
 
+  /** Loại tài liệu (chỉ có nghĩa với Tài liệu): tệp, video (YouTube), liên kết web. */
+  @IsOptional()
+  @IsIn(['file', 'video', 'link'], { message: 'Loại tài liệu phải là file, video hoặc link' })
+  kind?: 'file' | 'video' | 'link';
+
   /** `cards`: chỉ các mục đang có thẻ đến hạn ôn. */
   @IsOptional()
   @IsIn(['cards'], { message: 'Bộ lọc không hợp lệ' })

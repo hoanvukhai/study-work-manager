@@ -461,7 +461,7 @@ Tính năng nhỏ lớn dần (có loại dữ liệu riêng và từ 3 tab tr�
 Cách báo: mỗi bước Claude báo **trước khi sửa** (sửa gì, ở màn hình nào) và **sau khi sửa** (đã đổi gì, xem ở đâu, còn gì chưa làm); mỗi bước một commit.
 
 1. [x] Sửa lỗi đổi mật khẩu (A13) và tên cũ còn sót (L8), 21/11.
-2. [ ] Dựng khung các khu theo Phần 9: đổi tên Công việc, Học tập; Mốc thành tab; khu Thời gian (Lịch, Tập trung, đồng hồ trên thanh trên); khu Thư viện từ tài liệu đang có; «Bản đồ liên kết»; Cài đặt → Tính năng xếp theo khu (9.D).
+2. [x] (21/11, chưa chạy e2e) Dựng khung các khu theo Phần 9: đổi tên Công việc, Học tập; Mốc thành tab; khu Thời gian (Lịch, Tập trung, đồng hồ trên thanh trên); khu Thư viện từ tài liệu đang có; «Bản đồ liên kết»; Cài đặt → Tính năng xếp theo khu (9.D).
 3. [ ] Bạn xem giao diện một lượt (hai tầng, Phần 7, 8, 9, Orbit), nhận xét ghi ở plan/13.
 4. [ ] Đợt chi tiết từng khu: CT-01, CT-02, kiểu ghi chú, chi tiết Thư viện.
 5. [ ] Thiết kế chốt thì chạy test một lượt (unit, e2e, build, Playwright), sửa ca đỏ.

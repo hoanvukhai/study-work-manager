@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useUpdateSpace } from '@/hooks/useSpaces';
 import { isoToLocalInput, localInputToIso } from '@/lib/datetime';
-import { featureOn } from '@/lib/features';
 import type { Space } from '@/lib/spaces-api';
 import styles from './SpaceGeneralForm.module.css';
 
@@ -19,7 +18,6 @@ export default function SpaceGeneralForm({ space, readOnly }: { space: Space; re
   const [desc, setDesc] = useState('');
   const [goal, setGoal] = useState('');
   const [due, setDue] = useState('');
-  const [progress, setProgress] = useState(true);
 
   useEffect(() => {
     setName(space.name);
@@ -28,7 +26,6 @@ export default function SpaceGeneralForm({ space, readOnly }: { space: Space; re
     setDesc(space.description ?? '');
     setGoal(space.goal ?? '');
     setDue(isoToLocalInput(space.dueDate).slice(0, 10));
-    setProgress(featureOn(space.settings, 'enableProgress'));
   }, [space]);
 
   const submit = (e: React.FormEvent) => {
@@ -44,7 +41,6 @@ export default function SpaceGeneralForm({ space, readOnly }: { space: Space; re
           description: desc.trim(),
           goal: goal.trim() || null,
           dueDate: due ? localInputToIso(`${due}T23:59`) : null,
-          settings: { enableProgress: progress },
         },
       },
       { onSuccess: () => toast.success('Đã lưu'), onError: () => toast.error('Không lưu được') },
@@ -78,10 +74,6 @@ export default function SpaceGeneralForm({ space, readOnly }: { space: Space; re
       <label className={styles.field}>
         Hạn chót của Không gian
         <input className={styles.input} type="date" value={due} onChange={(e) => setDue(e.target.value)} disabled={readOnly} />
-      </label>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
-        <input type="checkbox" checked={progress} onChange={(e) => setProgress(e.target.checked)} disabled={readOnly} />
-        Hiện thanh tiến độ ở Tổng quan
       </label>
       {!readOnly && (
         <div className={styles.actions}>

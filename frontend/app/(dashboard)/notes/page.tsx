@@ -11,8 +11,8 @@ import LibraryScreen from '@/components/screens/LibraryScreen';
 import GraphScreen from '@/components/screens/GraphScreen';
 
 const VIEWS = [
-  { value: 'cards', label: 'Thẻ' },
-  { value: 'map', label: 'Bản đồ' },
+  { value: 'cards', label: 'Tất cả' },
+  { value: 'map', label: 'Bản đồ liên kết' },
 ];
 
 function NotesInner() {
@@ -21,13 +21,13 @@ function NotesInner() {
   const { spaceId } = useScope();
   return (
     <div>
-      <PageHead title="Ghi chú" sub="Kiến thức của bạn: ghi chú và tài liệu, kèm tiến độ áp dụng, bài học và thẻ ôn.">
+      <PageHead title="Ghi chú" sub="Thứ bạn tự viết. Tệp, video và liên kết lấy từ ngoài vào nằm ở khu Thư viện.">
         <ViewTabs options={VIEWS} value={view} onChange={setView} label="Cách xem" />
         <Button variant="primary" onClick={() => capture.open({ type: 'NOTE', spaceId })}>
           ＋ Ghi chú
         </Button>
       </PageHead>
-      {view === 'cards' && <LibraryScreen embedded />}
+      {view === 'cards' && <LibraryScreen embedded only="NOTE" />}
       {view === 'map' && <GraphScreen embedded />}
     </div>
   );

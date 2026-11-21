@@ -3,9 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Plus, Settings as SettingsIcon, Timer } from 'lucide-react';
+import { Plus, Settings as SettingsIcon } from 'lucide-react';
 import OrbitMark from '@/components/brand/OrbitMark';
-import { formatClock, useFocus } from '@/components/study/FocusProvider';
 import { useStudyStats } from '@/hooks/useStudy';
 import { spaceTools } from '@/lib/features';
 import { useScope } from '@/lib/scope-context';
@@ -14,12 +13,12 @@ import styles from './SpaceRail.module.css';
 
 /**
  * Thanh biểu tượng bên trong Không gian trên máy tính (plan/12 8.1). Trên cùng là lối về Trang chủ, có chữ hẳn hoi
- * (không giấu sau logo như Figma); rồi công cụ của Không gian lấy từ danh mục chung (8.6); dưới cùng Cài đặt Không gian.
+ * (không giấu sau logo như Figma); rồi các khu của Không gian lấy từ danh mục chung (8.6); dưới cùng Cài đặt Không gian.
+ * Đồng hồ Tập trung không còn ở đây: nằm ở thanh trên (plan/12 9.A).
  */
 export default function SpaceRail() {
   const pathname = usePathname();
   const { space, spaceId, href, leave } = useScope();
-  const focus = useFocus();
   const { data: stats } = useStudyStats({ spaceId });
   const due = stats?.dueNow ?? 0;
   const tools = spaceTools(space);
@@ -68,19 +67,6 @@ export default function SpaceRail() {
         )}
       </nav>
       <div className={styles.bottom}>
-        {focus.active && (
-          <Link
-            href={focus.startedInSpace ? href('/focus', { spaceId: focus.startedInSpace }) : '/spaces'}
-            className={`${styles.item} ${styles.focus}`}
-            aria-label={`Đồng hồ tập trung ${formatClock(focus.secondsLeft)}`}
-            title="Đồng hồ tập trung đang chạy"
-          >
-            <span className={styles.iconWrap}>
-              <Timer size={20} />
-            </span>
-            <span className={styles.label}>{formatClock(focus.secondsLeft)}</span>
-          </Link>
-        )}
         <Link
           href={href('/space-settings')}
           className={`${styles.item} ${isActive('/space-settings') ? styles.active : ''}`}

@@ -9,11 +9,19 @@ export interface LibraryItem {
   updatedAt: string;
   spaces: { id: string; name: string; icon: string }[];
   cards: { total: number; due: number };
+  /** Chỉ Tài liệu: đường dẫn, số tệp đính kèm và loại (tệp, video, liên kết). Ghi chú: null. */
+  url?: string | null;
+  attachments?: number;
+  kind?: LibraryKind | null;
 }
+
+export type LibraryKind = 'file' | 'video' | 'link';
 
 export interface LibraryParams {
   spaceId?: string;
   type?: 'NOTE' | 'REFERENCE';
+  /** Loại tài liệu (Thư viện): tệp, video, liên kết. */
+  kind?: LibraryKind;
   /** `cards`: chỉ mục có thẻ đến hạn ôn. */
   has?: 'cards';
   sort?: 'updated' | 'title';
@@ -22,7 +30,7 @@ export interface LibraryParams {
   offset?: number;
 }
 
-/** Kho ghi chú: Ghi chú và Tài liệu kèm số thẻ ôn. */
+/** Ghi chú (`type=NOTE`) hoặc Thư viện (`type=REFERENCE`), kèm số thẻ ôn. */
 export const getLibrary = (p: LibraryParams = {}) => {
   const q = new URLSearchParams();
   Object.entries(p).forEach(([k, v]) => v !== undefined && v !== '' && q.set(k, String(v)));

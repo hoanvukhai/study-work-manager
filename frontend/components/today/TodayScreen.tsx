@@ -55,7 +55,7 @@ function dueLabel(iso: string | null, todayKey: string, tomorrowKey: string): { 
 
 /**
  * Trang chủ (plan/12 7.5): các khối tóm tắt của mọi Không gian, mỗi khối chỉ một phần và dẫn tới trang đầy đủ.
- * Hôm nay · Lịch 3 ngày · Không gian gần đây · Mới sửa gần đây · Tuần này · Ôn tập. Thêm mục chỉ làm bên trong Không gian.
+ * Hôm nay · Lịch 3 ngày · Không gian gần đây · Mới sửa gần đây · Tuần này · Học tập. Thêm mục chỉ làm bên trong Không gian.
  */
 export default function TodayScreen() {
   const { user } = useAuth();
@@ -239,9 +239,9 @@ export default function TodayScreen() {
         <WeekSummary />
 
         {dueSpaces.length > 0 && (
-          <section className={styles.card} aria-label="Ôn tập theo Không gian">
+          <section className={styles.card} aria-label="Học tập theo Không gian">
             <div className={styles.cardHead}>
-              <h2>Ôn tập</h2>
+              <h2>Học tập</h2>
             </div>
             {dueSpaces.map((d) => (
               <Link key={d.spaceId} href={spaceUrl(d.spaceId, '/review')} className={styles.dueRow}>

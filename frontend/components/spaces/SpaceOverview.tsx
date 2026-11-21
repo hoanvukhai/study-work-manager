@@ -105,7 +105,7 @@ export default function SpaceOverview() {
               ))
             )}
             <div className={styles.cardFoot}>
-              <Link href={href('/milestones')} className={styles.link}>
+              <Link href={href('/tasks?view=milestones')} className={styles.link}>
                 Xem tất cả →
               </Link>
             </div>
@@ -166,7 +166,7 @@ export default function SpaceOverview() {
               <strong>{stats?.minutesWeek ?? 0}</strong> phút trong 7 ngày qua
             </p>
             <div className={styles.cardFoot}>
-              <Link href={href('/focus')} className={styles.link}>
+              <Link href={href('/calendar?view=focus')} className={styles.link}>
                 Bấm giờ →
               </Link>
             </div>
@@ -174,8 +174,8 @@ export default function SpaceOverview() {
         )}
 
         {on('enableReview') && (stats?.dueNow ?? 0) > 0 && (
-          <section className={styles.card} aria-label="Ôn tập">
-            <h2>Ôn tập</h2>
+          <section className={styles.card} aria-label="Học tập">
+            <h2>Học tập</h2>
             <p className={styles.big}>
               <strong>{stats?.dueNow}</strong> thẻ đến hạn
             </p>

@@ -1,9 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import PageHead from '@/components/layout/PageHead';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
-import { useCapture } from '@/components/capture/CaptureProvider';
 import { useObjects } from '@/hooks/useObjects';
 import { useObjectRelations } from '@/hooks/useRelations';
 import { useScope } from '@/lib/scope-context';
@@ -28,23 +26,16 @@ function Progress({ id }: { id: string }) {
   );
 }
 
-export default function MilestonesPage() {
-  const { spaceId, space } = useScope();
-  const capture = useCapture();
+/** Tab «Mốc» trong Công việc: các mốc lớn của Không gian kèm tiến độ (nút ＋ Thêm mốc nằm ở đầu trang Công việc). */
+export default function MilestoneList() {
+  const { spaceId } = useScope();
   const [openId, setOpenId] = useState<string | null>(null);
   const { data = [], isLoading } = useObjects({ type: 'TASK', kind: 'MILESTONE', spaceId });
-  const canAdd = !space || space.role !== 'VIEWER';
   const list = [...data].sort((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9'));
 
   return (
     <div>
-      <PageHead title="Mốc" sub="Các mốc lớn của dự án. Gắn việc vào mốc ở khung chi tiết của việc để theo dõi tiến độ.">
-        {canAdd && (
-          <button type="button" className={styles.primary} onClick={() => capture.open({ type: 'TASK', spaceId, kind: 'MILESTONE' })}>
-            ＋ Thêm mốc
-          </button>
-        )}
-      </PageHead>
+      <p className={styles.hint}>Các mốc lớn của dự án. Gắn việc vào mốc ở khung chi tiết của việc để theo dõi tiến độ.</p>
       {isLoading ? (
         <Skeleton height={160} />
       ) : list.length === 0 ? (

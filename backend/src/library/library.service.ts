@@ -4,9 +4,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AccessService } from '../collab/access.service';
 import { plainExcerpt } from '../common/text';
 import { LibraryQueryDto } from './dto/library-query.dto';
+import { libraryKind } from './kind';
 
 /**
- * Kho ghi chú: Ghi chú và Tài liệu đang hoạt động kèm số thẻ ôn của từng mục.
+ * Kho ghi chú và Thư viện: Ghi chú hoặc Tài liệu đang hoạt động kèm số thẻ ôn của từng mục (loại chọn bằng `type`).
+ * Tài liệu kèm link, số tệp đính kèm và loại (tệp, video, liên kết) để Thư viện chia tab.
  * Nạp theo lô, lọc/sắp xếp/phân trang trong bộ nhớ (tối đa 1.000 mục).
  */
 @Injectable()
@@ -42,7 +44,9 @@ export class LibraryService {
         type: true,
         title: true,
         description: true,
+        url: true,
         updatedAt: true,
+        _count: { select: { attachments: true } },
         spaceObjects: { select: { space: { select: { id: true, name: true, icon: true } } } },
       },
     });
@@ -63,11 +67,15 @@ export class LibraryService {
       type: o.type,
       title: o.title,
       excerpt: plainExcerpt(o.description, 200),
+      url: o.url,
+      attachments: o._count.attachments,
+      kind: o.type === ObjectType.REFERENCE ? libraryKind(o.url, o._count.attachments) : null,
       updatedAt: o.updatedAt,
       spaces: o.spaceObjects.map((s) => s.space),
       cards: { total: totals.get(o.id) ?? 0, due: dues.get(o.id) ?? 0 },
     }));
 
+    if (q.kind) items = items.filter((i) => i.kind === q.kind);
     if (q.has === 'cards') items = items.filter((i) => i.cards.due > 0);
     if (q.sort === 'title') items.sort((a, b) => a.title.localeCompare(b.title, 'vi'));
 

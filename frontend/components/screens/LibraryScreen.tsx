@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
-import type { LibraryParams } from '@/lib/library-api';
+import type { LibraryKind, LibraryParams } from '@/lib/library-api';
 import styles from '@/components/shared/Shared.module.css';
 
 const PAGE = 24;
@@ -25,11 +25,25 @@ function useDebounced<T>(value: T, ms: number): T {
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 
-/** Kho ghi chú: mọi Ghi chú và Tài liệu kèm số thẻ ôn của từng mục. */
-export default function LibraryScreen({ embedded = false }: { embedded?: boolean }) {
+const KIND_LABEL: Record<LibraryKind, string> = { file: 'Tệp', video: 'Video', link: 'Liên kết' };
+const hostOf = (url?: string | null) => {
+  if (!url) return '';
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+};
+
+/**
+ * Danh sách dạng thẻ. `only="NOTE"`: các Ghi chú (khu Ghi chú, tab Tất cả). `only="REFERENCE"`: các Tài liệu (khu Thư viện),
+ * lọc thêm theo `kind` (tệp, video, liên kết).
+ */
+export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }: { embedded?: boolean; only?: 'NOTE' | 'REFERENCE'; kind?: LibraryKind }) {
   const [search, setSearch] = useState('');
   const { spaceId } = useScope();
-  const [type, setType] = useState<'' | 'NOTE' | 'REFERENCE'>('');
+  const type = only;
+  const isLib = only === 'REFERENCE';
   const [has, setHas] = useState<'' | 'cards'>('');
   const [sort, setSort] = useState<NonNullable<LibraryParams['sort']>>('updated');
   const [page, setPage] = useState(0);
@@ -40,13 +54,14 @@ export default function LibraryScreen({ embedded = false }: { embedded?: boolean
   const { data, isLoading } = useLibrary({
     search: q || undefined,
     spaceId,
-    type: type || undefined,
-    has: has || undefined,
+    type,
+    kind: isLib ? kind : undefined,
+    has: !isLib && has ? has : undefined,
     sort,
     limit: PAGE,
     offset: page * PAGE,
   });
-  useEffect(() => setPage(0), [q, spaceId, type, has, sort]);
+  useEffect(() => setPage(0), [q, spaceId, type, kind, has, sort]);
 
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE)) : 1;
 
@@ -56,10 +71,10 @@ export default function LibraryScreen({ embedded = false }: { embedded?: boolean
       <div>
         <h1 style={{ margin: 0, fontSize: 24 }}>
           <LibraryIcon size={22} style={{ verticalAlign: '-3px', marginRight: 8 }} color="var(--tone-learn)" />
-          Kho ghi chú
+          {isLib ? 'Thư viện' : 'Kho ghi chú'}
         </h1>
         <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 14 }}>
-          Mọi ghi chú và tài liệu của bạn, kèm số thẻ ôn của từng mục.
+          {isLib ? 'Tệp, video và liên kết bạn đã lấy về.' : 'Mọi ghi chú của bạn, kèm số thẻ ôn của từng mục.'}
         </p>
       </div>
 )}
@@ -67,17 +82,14 @@ export default function LibraryScreen({ embedded = false }: { embedded?: boolean
       <div className={styles.libraryBar}>
         <label className={styles.librarySearch}>
           <Search size={14} color="var(--text-secondary)" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm trong tiêu đề và nội dung…" aria-label="Tìm trong kho ghi chú" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm trong tiêu đề và nội dung…" aria-label={isLib ? 'Tìm trong Thư viện' : 'Tìm trong kho ghi chú'} />
         </label>
-        <select value={type} onChange={(e) => setType(e.target.value as typeof type)} aria-label="Lọc theo loại">
-          <option value="">Ghi chú + Tài liệu</option>
-          <option value="NOTE">Chỉ ghi chú</option>
-          <option value="REFERENCE">Chỉ tài liệu</option>
-        </select>
-        <select value={has} onChange={(e) => setHas(e.target.value as typeof has)} aria-label="Lọc theo thẻ ôn">
-          <option value="">Tất cả</option>
-          <option value="cards">Có thẻ cần ôn</option>
-        </select>
+        {!isLib && (
+          <select value={has} onChange={(e) => setHas(e.target.value as typeof has)} aria-label="Lọc theo thẻ ôn">
+            <option value="">Tất cả</option>
+            <option value="cards">Có thẻ cần ôn</option>
+          </select>
+        )}
         <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sắp xếp">
           <option value="updated">Mới sửa</option>
           <option value="title">Theo tên</option>
@@ -86,7 +98,7 @@ export default function LibraryScreen({ embedded = false }: { embedded?: boolean
 
       {isLoading && <Skeleton height={220} />}
       {data && data.items.length === 0 && (
-        <EmptyState icon={<LibraryIcon size={32} />} title="Chưa có gì phù hợp" description="Thử bỏ bớt bộ lọc, hoặc tạo ghi chú đầu tiên của bạn." />
+        <EmptyState icon={<LibraryIcon size={32} />} title="Chưa có gì phù hợp" description={isLib ? 'Thử bỏ bớt bộ lọc, hoặc thêm tài liệu đầu tiên bằng nút ＋ Tài liệu.' : 'Thử bỏ bớt bộ lọc, hoặc tạo ghi chú đầu tiên của bạn.'} />
       )}
 
       {data && data.items.length > 0 && (
@@ -97,8 +109,14 @@ export default function LibraryScreen({ embedded = false }: { embedded?: boolean
                 <div className={styles.libraryTitle}>
                   {it.type === 'NOTE' ? '' : ''} {it.title}
                 </div>
-                <p className={styles.libraryExcerpt}>{it.excerpt || <em>(chưa có nội dung)</em>}</p>
+                <p className={styles.libraryExcerpt}>{it.excerpt || (isLib && it.url ? hostOf(it.url) : <em>(chưa có nội dung)</em>)}</p>
                 <div className={styles.libraryChips}>
+                  {isLib && it.kind && (
+                    <span className={`${styles.chip} ${styles.chipSkipped}`}>
+                      {KIND_LABEL[it.kind]}
+                      {it.kind === 'file' && it.attachments ? ` · ${it.attachments}` : ''}
+                    </span>
+                  )}
                   {it.cards.total > 0 && (
                     <span className={`${styles.chip} ${it.cards.due > 0 ? styles.chipPending : styles.chipSkipped}`}>
                       {it.cards.total} thẻ{it.cards.due > 0 ? ` · ${it.cards.due} cần ôn` : ''}
