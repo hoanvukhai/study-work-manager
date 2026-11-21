@@ -45,12 +45,14 @@
 | QD-33 | Xoá tài khoản là xoá hẳn, kèm mọi Không gian và liên kết công khai (không còn thành viên, QD-41) | 🟨 (13/11) |
 | QD-34 | Tìm không dấu bằng extension `unaccent`, không thêm cột | 🟨 (13/11) |
 | QD-35 | Một hộp tạo mục «＋ Thêm» cho cả Lịch và Kanban; bỏ `CreateObjectModal` | 🟨 (13/11) |
-| QD-36 | Thùng rác tự dọn sau 30 ngày | 🟨 (13/11) |
+| QD-36 | Thùng rác tự dọn sau 30 ngày | ✅ (làm 22/11) |
 | QD-37 | Header bảo mật cho frontend, chưa giới hạn script | 🟨 (13/11) |
 | QD-38 | Một tên sản phẩm ở mọi chỗ người dùng thấy (tên nay là «Orbit», QD-40) | 🟨 (13/11) |
 | QD-39 | Tệp trong Không gian chung: Người xem tải về, Biên tập viên thêm và xoá tệp của mình, chủ mục xoá mọi tệp | ⛔ thay bằng QD-41 (22/11) |
 | QD-40 | Tên trong ứng dụng «Orbit», dòng phụ «Học tập và làm việc»; báo cáo, slide vẫn không nêu tên | ✅ (20/11) |
 | QD-41 | Bỏ mời thành viên; chia sẻ chỉ còn Riêng tư / Công khai (liên kết chỉ xem); thiết kế lại chia sẻ để sau | ✅ (22/11) |
+| QD-42 | Bên trong Không gian không có Thùng rác riêng: xoá ngay, không hỏi, kèm «Hoàn tác»; Thùng rác ở ngoài gom theo Không gian | ✅ (22/11) |
+| QD-43 | Bỏ Lưu trữ cho từng mục; chỉ còn Lưu trữ cả Không gian | ✅ (22/11) |
 
 > Từ 31/10/2026, chi tiết các quyết định QD-18…29 và toàn bộ đặc tả hướng mới nằm ở [`spec/`](../spec/README.md). Khi code, **spec/ được ưu tiên** hơn docs/.
 >
@@ -362,11 +364,11 @@ Lịch và Kanban mở hộp «＋ Thêm» với ngày hoặc cột điền sẵ
 
 ---
 
-## QD-36 — Thùng rác tự dọn sau 30 ngày (13/11) 🟨
+## QD-36 — Thùng rác tự dọn sau 30 ngày (13/11) ✅
 
-Cron mỗi ngày lúc 00:30 giờ Việt Nam xoá vĩnh viễn các mục nằm trong Thùng rác quá 30 ngày, kèm tệp đính kèm. Trang Thùng rác ghi rõ điều này.
+Cron mỗi ngày lúc 00:30 giờ Việt Nam xoá vĩnh viễn các mục và Không gian nằm trong Thùng rác quá 30 ngày, kèm tệp đính kèm. Trang Thùng rác ghi rõ điều này và cho biết mỗi mục còn bao nhiêu ngày.
 
-- **Thi công:** plan/11 bước C8.
+- **Thi công:** 22/11 cùng QD-42 (`ObjectsService.purgeExpiredTrash`, `TRASH_KEEP_DAYS = 30`; e2e E-ST-07).
 
 ---
 
@@ -432,3 +434,19 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Vì sao:** bạn test thấy phần cộng tác rối (ai được bình luận, @ là gì) và nó vướng mọi quyết định khác: Thùng rác bên trong, hoàn tác, ai xoá được gì. Ghi chú tự lưu kiểu ghi đè (không khoá, không gộp), hai người cùng sửa sẽ mất chữ của nhau. Đề tài là quản lý cá nhân; cộng tác thật cần thiết kế riêng.
 - **Ảnh hưởng:** migration `20261122000000_bo_moi_chi_con_lien_ket` trả mọi mục về chủ Không gian rồi xoá bảng `space_members`, `space_invites`, `comments`, `activities`, cột `assignee_id`, `is_shared`. Backend: module `collab` thay bằng `access` (chỉ chủ); `GET /spaces` có thêm cờ `isPublic`. Frontend: bỏ trang `/invites`, tab Thành viên, Hoạt động; thêm tab «Chia sẻ»; thanh trên có nút Chia sẻ / Công khai. Thay QD-23, QD-27, QD-39; sửa một phần QD-31, QD-33.
 - **Hướng phát triển:** thiết kế lại chia sẻ theo mục đích (plan/12 «Thiết kế lại chia sẻ»): thầy xem tiến độ, chia sẻ một ghi chú, Không gian làm mẫu, chia sẻ lịch.
+
+---
+
+## QD-42 — Xoá ngay kèm «Hoàn tác»; Thùng rác chỉ ở ngoài (22/11) ✅
+
+- **Chọn gì:** bên trong Không gian không có Thùng rác riêng. Bấm xoá (khung chi tiết, thẻ ở Bảng, menu ghi chú) là xoá ngay, không hộp hỏi lại; hiện thông báo «Đã xoá «…»» kèm nút **Hoàn tác** 8 giây. Muộn hơn thì khôi phục ở **Thùng rác** ngoài sảnh: Không gian đã xoá ở trên, mục đã xoá gom theo Không gian của nó, mỗi dòng ghi còn bao nhiêu ngày (QD-36). Xoá vĩnh viễn và dọn sạch vẫn hỏi lại vì không hoàn tác được. Xoá cả Không gian vẫn hỏi (việc lớn), xong cũng có Hoàn tác.
+- **Vì sao:** như Gmail, Google Docs, Todoist: hỏi lại mỗi lần làm chậm và người ta quen tay bấm «Có»; hoàn tác ngay sau khi xoá an toàn hơn. Thùng rác trong từng Không gian thì trùng với Thùng rác ngoài và khó tìm khi không nhớ mục ở đâu. Lịch sử phiên bản bỏ: mỗi lần sửa đều lưu thì quá nhiều.
+- **Ảnh hưởng:** `useTrashWithUndo` (hooks/useObjects) là chỗ duy nhất xoá có hoàn tác; nút ↶ ↷ và Ctrl+Z làm ở đợt 3 dựa trên nó.
+
+---
+
+## QD-43 — Bỏ Lưu trữ cho từng mục (22/11) ✅
+
+- **Chọn gì:** mục chỉ còn hai trạng thái: đang dùng và trong Thùng rác. Lưu trữ chỉ còn cho cả Không gian (ẩn khỏi menu, giữ nguyên bên trong). Trang «Lưu trữ» ngoài sảnh chỉ liệt kê Không gian.
+- **Vì sao:** việc xong đã có trạng thái Xong, ghi chú cũ vẫn nằm trong Không gian; lưu trữ từng mục là chỗ thứ ba để tìm, dễ lẫn với Thùng rác. Lưu trữ cả Không gian thì vẫn cần khi xong một dự án.
+- **Ảnh hưởng:** migration `20261122010000_bo_luu_tru_muc`: mục đang lưu trữ về bình thường, bỏ cột `objects.archived_at` và giá trị `ARCHIVED` của `ObjectLifecycle`. API `PATCH /objects/:id/lifecycle` chỉ nhận `TRASH`, `RESTORE` (`ARCHIVE` trả 400); khôi phục luôn về bình thường. Sửa một phần QD-05.

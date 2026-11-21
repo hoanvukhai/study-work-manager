@@ -114,16 +114,17 @@ describe('API (e2e) — cách ly dữ liệu, vòng đời, ràng buộc', () =>
       await http.patch(`/api/v1/objects/${noteA}`).set(auth(tokenA)).send({ type: 'TASK' }).expect(400);
     });
 
-    it('Lưu trữ → Thùng rác → Khôi phục thì quay về Lưu trữ; Khôi phục lần nữa về ACTIVE', async () => {
+    it('Thùng rác → Khôi phục về ACTIVE; không còn Lưu trữ từng mục (ARCHIVE và lọc ARCHIVED trả 400)', async () => {
       const id = (await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'NOTE', title: 'Vòng đời' }).expect(201)).body.id;
-      await http.patch(`/api/v1/objects/${id}/lifecycle`).set(auth(tokenA)).send({ action: 'ARCHIVE' }).expect(200);
+      await http.patch(`/api/v1/objects/${id}/lifecycle`).set(auth(tokenA)).send({ action: 'ARCHIVE' }).expect(400);
+      await http.get('/api/v1/objects?lifecycle=ARCHIVED').set(auth(tokenA)).expect(400);
       const trashed = await http.patch(`/api/v1/objects/${id}/lifecycle`).set(auth(tokenA)).send({ action: 'TRASH' }).expect(200);
       expect(trashed.body.lifecycle).toBe('TRASH');
-      const r1 = await http.patch(`/api/v1/objects/${id}/lifecycle`).set(auth(tokenA)).send({ action: 'RESTORE' }).expect(200);
-      expect(r1.body.lifecycle).toBe('ARCHIVED');
-      const r2 = await http.patch(`/api/v1/objects/${id}/lifecycle`).set(auth(tokenA)).send({ action: 'RESTORE' }).expect(200);
-      expect(r2.body.lifecycle).toBe('ACTIVE');
-      expect(r2.body.archivedAt).toBeNull();
+      expect(trashed.body.deletedAt).not.toBeNull();
+      const r = await http.patch(`/api/v1/objects/${id}/lifecycle`).set(auth(tokenA)).send({ action: 'RESTORE' }).expect(200);
+      expect(r.body.lifecycle).toBe('ACTIVE');
+      expect(r.body.deletedAt).toBeNull();
+      expect('archivedAt' in r.body).toBe(false);
     });
 
     it('chuyển vào Thùng rác xong thì xoá vĩnh viễn được và dọn sạch gán Space + liên kết', async () => {

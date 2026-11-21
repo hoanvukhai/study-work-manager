@@ -9,7 +9,6 @@ import {
   Calendar,
   Link2,
   Trash2,
-  Archive,
   RotateCcw,
   Plus,
   ExternalLink,
@@ -30,6 +29,7 @@ import {
   useObject,
   useUpdateObject,
   useUpdateObjectLifecycle,
+  useTrashWithUndo,
   useConvertObjectType,
   useDeleteObject,
   useAttachObjectToSpace,
@@ -128,6 +128,7 @@ export default function ObjectDetailDrawer({
 
   const updateObjectMutation = useUpdateObject();
   const updateLifecycleMutation = useUpdateObjectLifecycle();
+  const trashWithUndo = useTrashWithUndo();
   const convertTypeMutation = useConvertObjectType();
   const deleteObjectMutation = useDeleteObject();
   const attachSpaceMutation = useAttachObjectToSpace();
@@ -281,44 +282,10 @@ export default function ObjectDetailDrawer({
     }
   };
 
-  const handleArchive = async () => {
-    if (!object) return;
-    try {
-      await updateLifecycleMutation.mutateAsync({
-        id: object.id,
-        action: 'ARCHIVE',
-      });
-      toast.success('Đã lưu trữ mục', {
-        action: {
-          label: 'Hoàn tác',
-          onClick: () =>
-            updateLifecycleMutation.mutate({ id: object.id, action: 'RESTORE' }),
-        },
-      });
-      onClose();
-    } catch {
-      toast.error('Không thể lưu trữ mục');
-    }
-  };
-
+  /** Xoá ngay, không hỏi lại; thông báo có «Hoàn tác» (plan/12 «Xoá, hoàn tác và chia sẻ»). */
   const handleTrash = async () => {
     if (!object) return;
-    try {
-      await updateLifecycleMutation.mutateAsync({
-        id: object.id,
-        action: 'TRASH',
-      });
-      toast.success('Đã chuyển vào Thùng rác', {
-        action: {
-          label: 'Hoàn tác',
-          onClick: () =>
-            updateLifecycleMutation.mutate({ id: object.id, action: 'RESTORE' }),
-        },
-      });
-      onClose();
-    } catch {
-      toast.error('Không thể chuyển vào thùng rác');
-    }
+    if (await trashWithUndo({ id: object.id, title: title.trim() || object.title })) onClose();
   };
 
   const handleRestore = async () => {
@@ -468,18 +435,10 @@ export default function ObjectDetailDrawer({
     <>
       {!isDesktop && <div className={styles.overlay} onClick={() => void closeSafely()} />}
       <div className={`${styles.drawer} ${isDesktop ? styles.docked : ''}`} ref={drawerRef}>
-        {/* Banner if TRASH or ARCHIVE */}
+        {/* Mục đang ở Thùng rác (mở từ trang Thùng rác) */}
         {object?.lifecycle === 'TRASH' && (
           <div className={`${styles.lifecycleBanner} ${styles.bannerTrash}`}>
             <span>Mục này đang ở trong Thùng rác</span>
-            <Button size="sm" variant="outline" onClick={handleRestore}>
-              Khôi phục
-            </Button>
-          </div>
-        )}
-        {object?.lifecycle === 'ARCHIVED' && (
-          <div className={`${styles.lifecycleBanner} ${styles.bannerArchive}`}>
-            <span>Mục này đã được Lưu trữ</span>
             <Button size="sm" variant="outline" onClick={handleRestore}>
               Khôi phục
             </Button>
@@ -537,22 +496,14 @@ export default function ObjectDetailDrawer({
 
           <div className={styles.headerRight}>
             {object?.lifecycle === 'ACTIVE' && (
-              <>
-                <button
-                  className={styles.iconBtn}
-                  onClick={handleArchive}
-                  title="Lưu trữ mục này"
-                >
-                  <Archive size={18} />
-                </button>
-                <button
-                  className={styles.iconBtn}
-                  onClick={handleTrash}
-                  title="Chuyển vào thùng rác"
-                >
-                  <Trash2 size={18} />
-                </button>
-              </>
+              <button
+                className={styles.iconBtn}
+                onClick={handleTrash}
+                aria-label="Xoá mục này"
+                title="Xoá (hoàn tác được ngay; khôi phục ở Thùng rác trong 30 ngày)"
+              >
+                <Trash2 size={18} />
+              </button>
             )}
             {object?.lifecycle === 'TRASH' && (
               <button

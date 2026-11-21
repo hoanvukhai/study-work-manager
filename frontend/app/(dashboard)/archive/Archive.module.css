@@ -35,32 +35,6 @@
   color: var(--text-secondary);
 }
 
-.tabList {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-bottom: 1px solid var(--border-subtle);
-  padding-bottom: 8px;
-}
-
-.tabBtn {
-  padding: 6px 14px;
-  border-radius: var(--radius-md);
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.tabBtnActive {
-  background-color: var(--surface-active);
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
 .list {
   display: flex;
   flex-direction: column;
@@ -76,13 +50,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.itemCard:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-sm);
 }
 
 .itemLeft {

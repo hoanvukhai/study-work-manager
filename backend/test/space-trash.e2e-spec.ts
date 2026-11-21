@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createApp, makeApi, D } from './helpers';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { ObjectsService } from '../src/object/objects.service';
 
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
 type Id = { id: string };
@@ -53,18 +54,17 @@ describe('Xoá Không gian vào Thùng rác (e2e, plan/14 §3.11)', () => {
     expect(trash[0]._count.spaceObjects).toBe(3);
   });
 
-  it('E-ST-02 khôi phục → mục về đúng trạng thái cũ; mục đã ở Thùng rác hoặc Lưu trữ từ trước giữ đúng', async () => {
+  it('E-ST-02 khôi phục → mục về bình thường; mục đã ở Thùng rác từ trước vẫn ở Thùng rác', async () => {
     const { u, space, task, noteObj } = await setup();
     const alreadyTrash = await api.note(u.token, 'Đã vứt từ trước', undefined, space.id);
     await api.patch(u.token, `/objects/${alreadyTrash.id}/lifecycle`, { action: 'TRASH' }).expect(200);
-    await api.patch(u.token, `/objects/${noteObj.id}/lifecycle`, { action: 'ARCHIVE' }).expect(200);
 
     await del(u.token, `/spaces/${space.id}`).expect(200);
     await api.post(u.token, `/spaces/${space.id}/restore`).expect(200);
 
     expect((await api.get(u.token, `/spaces/${space.id}`).expect(200)).body.deletedAt).toBeNull();
     expect((await api.get(u.token, `/objects/${task.id}`).expect(200)).body.lifecycle).toBe('ACTIVE');
-    expect((await api.get(u.token, `/objects/${noteObj.id}`).expect(200)).body.lifecycle).toBe('ARCHIVED');
+    expect((await api.get(u.token, `/objects/${noteObj.id}`).expect(200)).body.lifecycle).toBe('ACTIVE');
     const stillTrash = (await api.get(u.token, `/objects/${alreadyTrash.id}`).expect(200)).body;
     expect(stillTrash.lifecycle).toBe('TRASH');
     expect(stillTrash.metadata?.trashedWithSpace).toBeUndefined();
@@ -115,5 +115,29 @@ describe('Xoá Không gian vào Thùng rác (e2e, plan/14 §3.11)', () => {
     await api.post(other.token, `/spaces/${space.id}/restore`).expect(404);
     await del(other.token, `/spaces/${space.id}/permanent`).expect(404);
     expect((await api.get(other.token, '/spaces/trash').expect(200)).body).toHaveLength(0);
+  });
+
+  it('E-ST-07 Thùng rác tự dọn: Không gian và mục nằm quá 30 ngày thì xoá hẳn (kèm tệp), mới xoá thì còn (QD-36)', async () => {
+    const { u, space, task, noteObj } = await setup();
+    const keep = await api.space(u.token, 'Còn giữ');
+    const oldItem = await api.note(u.token, 'Vứt lâu rồi', undefined, keep.id);
+    const newItem = await api.note(u.token, 'Mới vứt', undefined, keep.id);
+    const f = (await api.up(u.token, `/objects/${oldItem.id}/attachments`).attach('file', PNG, 'cu.png').expect(201)).body;
+    const abs = path.join(process.env.UPLOAD_DIR as string, (await prisma.attachment.findUnique({ where: { id: f.id } }))!.storageKey);
+    await api.patch(u.token, `/objects/${oldItem.id}/lifecycle`, { action: 'TRASH' }).expect(200);
+    await api.patch(u.token, `/objects/${newItem.id}/lifecycle`, { action: 'TRASH' }).expect(200);
+    await del(u.token, `/spaces/${space.id}`).expect(200);
+    const old = new Date(Date.now() - 31 * D);
+    await prisma.object.update({ where: { id: oldItem.id }, data: { deletedAt: old } });
+    await prisma.space.update({ where: { id: space.id }, data: { deletedAt: old } });
+
+    const r = await app.get(ObjectsService).purgeExpiredTrash(new Date());
+    expect(r.spaces).toBeGreaterThanOrEqual(1);
+    expect(r.items).toBeGreaterThanOrEqual(4); // việc, ghi chú, sự kiện của Không gian + mục lẻ
+    expect(await prisma.space.count({ where: { id: space.id } })).toBe(0);
+    expect(await prisma.object.count({ where: { id: { in: [task.id, noteObj.id, oldItem.id] } } })).toBe(0);
+    expect(fs.existsSync(abs)).toBe(false);
+    expect(await prisma.object.count({ where: { id: newItem.id } })).toBe(1);
+    expect(await prisma.space.count({ where: { id: keep.id } })).toBe(1);
   });
 });

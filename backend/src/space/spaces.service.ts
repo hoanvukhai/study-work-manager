@@ -245,7 +245,7 @@ export class SpacesService {
   }
 
   /**
-   * Xoá mềm (plan/14 §3.11): Không gian vào Thùng rác cùng mọi mục ACTIVE/ARCHIVED bên trong,
+   * Xoá mềm (plan/14 §3.11): Không gian vào Thùng rác cùng mọi mục đang dùng bên trong,
    * mỗi mục ghi `metadata.trashedWithSpace` để khôi phục đúng. Mục đã ở Thùng rác từ trước giữ nguyên.
    */
   async remove(userId: string, id: string) {
@@ -280,13 +280,13 @@ export class SpacesService {
     return space;
   }
 
-  /** Khôi phục: mục đi theo Không gian trở lại trạng thái cũ (Lưu trữ nếu trước đó đã lưu trữ), bỏ dấu đánh dấu. */
+  /** Khôi phục: mục đi theo Không gian trở lại bình thường, bỏ dấu đánh dấu; mục đã ở Thùng rác từ trước vẫn ở đó. */
   async restore(userId: string, id: string) {
     await this.findDeleted(userId, id);
     await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`
         UPDATE "objects"
-        SET "lifecycle" = (CASE WHEN "archived_at" IS NOT NULL THEN 'ARCHIVED' ELSE 'ACTIVE' END)::"ObjectLifecycle",
+        SET "lifecycle" = 'ACTIVE'::"ObjectLifecycle",
             "deleted_at" = NULL,
             "metadata" = "metadata" - 'trashedWithSpace'
         WHERE "metadata"->>'trashedWithSpace' = ${id}
@@ -312,6 +312,14 @@ export class SpacesService {
     ]);
     await this.attachments.removeFiles(fileKeys);
     return { message: 'Đã xoá vĩnh viễn Không gian', items: objectIds.length };
+  }
+
+  /** Thùng rác tự dọn (QD-36): xoá hẳn mọi Không gian (của mọi người) đã xoá trước mốc `cutoff`. */
+  async purgeDeletedBefore(cutoff: Date) {
+    const spaces = await this.prisma.space.findMany({ where: { deletedAt: { lt: cutoff } }, select: { id: true } });
+    let items = 0;
+    for (const s of spaces) items += (await this.purgeRow(s.id)).items;
+    return { spaces: spaces.length, items };
   }
 
   /** Dọn sạch Thùng rác: xoá hẳn mọi Không gian đã xoá của mình. Trả về số Không gian đã xoá. */

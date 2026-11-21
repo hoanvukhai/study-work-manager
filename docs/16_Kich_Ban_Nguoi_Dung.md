@@ -51,8 +51,8 @@
 5. Phong đổi sang cách xem «Bảng» (Kanban): việc nằm ở cột «Cần làm»
 6. Phong đánh dấu xong: Không gian freelance bật «nhắc đúc kết» nên được hỏi «Bạn rút ra gì?»; Phong chọn Bỏ qua
 7. Phong tắt chức năng «Lịch» của Không gian: mục Lịch biến khỏi menu; bật lại thì quay lại
-8. Phong thêm một việc nhầm rồi bỏ vào thùng rác
-9. Phong đổi ý: Cài đặt → Dữ liệu → Thùng rác → Khôi phục; việc quay về danh sách
+8. Phong thêm một việc nhầm rồi xoá: không hỏi lại, thông báo «Đã xoá …» có nút Hoàn tác
+9. Phong đổi ý sau khi thông báo đã tắt: ra Trang chủ, «Thùng rác» ở thanh trái (mục gom theo Không gian, còn 30 ngày) → Khôi phục; việc quay về danh sách
 10. Dự án xong: Phong lưu trữ Không gian (⋯ → Lưu trữ); ô chọn không còn liệt kê nó
 11. Phong đăng xuất rồi đăng nhập lại: mọi thứ vẫn còn
 

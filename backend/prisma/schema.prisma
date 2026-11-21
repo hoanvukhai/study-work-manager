@@ -34,9 +34,9 @@ enum Priority {
   URGENT
 }
 
+// Không còn ARCHIVED từ 22/11: bỏ Lưu trữ cho từng mục, chỉ còn Lưu trữ cả Không gian (spaces.archived_at)
 enum ObjectLifecycle {
   ACTIVE
-  ARCHIVED
   TRASH
 }
 
@@ -165,7 +165,6 @@ model Object {
   // Phân loại thêm cho Việc (Cần học, Mốc)
   kind              ObjectKind?
   metadata          Json            @default("{}")
-  archivedAt        DateTime?       @map("archived_at") @db.Timestamptz
   deletedAt         DateTime?       @map("deleted_at") @db.Timestamptz
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz

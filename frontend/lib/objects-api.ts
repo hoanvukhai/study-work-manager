@@ -3,7 +3,17 @@ import { apiRequest } from './api';
 export type ObjectType = 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE';
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
-export type ObjectLifecycle = 'ACTIVE' | 'ARCHIVED' | 'TRASH';
+/** Lưu trữ từng mục đã bỏ 22/11 (chỉ còn Lưu trữ cả Không gian). */
+export type ObjectLifecycle = 'ACTIVE' | 'TRASH';
+/** Mục và Không gian nằm trong Thùng rác ngần này ngày thì tự xoá hẳn (QD-36, khớp backend). */
+export const TRASH_KEEP_DAYS = 30;
+
+/** Số ngày còn lại trước khi Thùng rác tự xoá hẳn (ít nhất 0). */
+export function trashDaysLeft(deletedAt: string | null | undefined, now = Date.now()): number {
+  if (!deletedAt) return TRASH_KEEP_DAYS;
+  const passed = (now - new Date(deletedAt).getTime()) / (24 * 3600 * 1000);
+  return Math.max(0, Math.ceil(TRASH_KEEP_DAYS - passed));
+}
 /** Phân loại thêm của Việc: MILESTONE (Mốc). LEARNING là giá trị cũ, không còn dùng trên giao diện. */
 export type ObjectKind = 'LEARNING' | 'MILESTONE';
 
@@ -46,7 +56,6 @@ export interface AppObject {
   planningWarnings?: { id: string; title: string; dueDate: string | null }[];
   kind?: ObjectKind | null;
   metadata: any;
-  archivedAt: string | null;
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -135,7 +144,7 @@ export async function updateObject(id: string, payload: UpdateObjectPayload): Pr
 
 export async function updateObjectLifecycle(
   id: string,
-  action: 'ARCHIVE' | 'TRASH' | 'RESTORE',
+  action: 'TRASH' | 'RESTORE',
 ): Promise<AppObject> {
   return apiRequest<AppObject>(`/objects/${id}/lifecycle`, {
     method: 'PATCH',

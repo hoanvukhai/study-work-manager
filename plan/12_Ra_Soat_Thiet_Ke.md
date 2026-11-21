@@ -536,7 +536,7 @@ Bạn test khu Công việc, hỏi: Thùng rác ở ngoài là để xoá Không
 3. **Thùng rác ở ngoài giữ như cũ** (mục đã xoá và Không gian đã xoá), thêm: gom theo Không gian; tự xoá hẳn sau 30 ngày (QD-36).
 4. **Bỏ Lưu trữ cho từng mục**, chỉ còn Lưu trữ cả Không gian.
 
-Thi công ba đợt, mỗi đợt một commit; bạn test sau: Đợt 1 bỏ phần mời (xong 22/11), Đợt 2 Thùng rác và bỏ Lưu trữ mục, Đợt 3 Hoàn tác / Làm lại.
+Thi công ba đợt, mỗi đợt một commit; bạn test sau: Đợt 1 bỏ phần mời (xong 22/11), Đợt 2 xoá ngay kèm Hoàn tác, Thùng rác, bỏ Lưu trữ mục (xong 22/11), Đợt 3 nút ↶ ↷ và Ctrl+Z.
 
 ### Đợt 1 — Bỏ phần mời (xong 22/11)
 
@@ -545,6 +545,14 @@ Thi công ba đợt, mỗi đợt một commit; bạn test sau: Đợt 1 bỏ ph
 - **Frontend:** Cài đặt Không gian còn 4 tab: Chung, Tính năng, **Chia sẻ**, Lưu trữ & xoá. Tab Chia sẻ có hai lựa chọn Riêng tư / Công khai bằng liên kết; liên kết chỉ hiện một lần lúc tạo (máy chủ chỉ giữ bản băm), cần gửi lại thì «Tạo liên kết mới». Thanh trên: nút «Chia sẻ» (thành «Công khai» khi đang công khai). Trang Không gian: bộ lọc «Công khai» thay «Chung nhóm», nhãn 🌐 Công khai trên thẻ. Bỏ trang `/invites`, thẻ Lời mời và Việc được giao ở Trang chủ, «Giao cho» khi thêm việc, bình luận và người được giao ở khung chi tiết, khối Hoạt động ở Tổng quan, mọi chỗ «Chỉ xem».
 - **Kiểm thử:** backend e2e bỏ `collab.e2e-spec.ts`, sửa E-VR-01/02 (chỉ chủ; `/invites`, `/members`, `/comments` trả 404), thêm E-SH-03 (cờ `isPublic`, Thùng rác tắt liên kết). Playwright: P7 (bật Công khai, mở liên kết, về Riêng tư), P8 (4 tab, lọc Công khai) thay P7–P9 cũ; bỏ P24; câu chuyện 2 thành «Minh chia sẻ chỉ xem cho Hà», câu chuyện 5 thành «Khách xem qua liên kết». Chưa chạy (máy ảo không có Postgres); tsc và jest đơn vị qua.
 - **Còn lại:** docs/02–15 vẫn nhắc phần mời; sửa khi viết báo cáo.
+
+### Đợt 2 — Xoá ngay kèm Hoàn tác, Thùng rác, bỏ Lưu trữ mục (xong 22/11)
+
+- **Xoá (QD-42):** khung chi tiết (nút 🗑 «Xoá mục này»), thẻ ở Bảng, menu ⋯ của ghi chú («Xoá ghi chú») xoá ngay, không hỏi; thông báo «Đã xoá «…»» có **Hoàn tác** 8 giây. Một chỗ làm: `useTrashWithUndo` trong `hooks/useObjects.ts`. Bỏ hộp «Xoá việc?» ở Bảng. Xoá Không gian vẫn hỏi, xong có Hoàn tác. Xoá vĩnh viễn, dọn sạch vẫn hỏi.
+- **Thùng rác ngoài:** «Không gian đã xoá» ở trên, rồi mỗi Không gian một khối «Đã xoá trong …» (mới xoá lên trên); mỗi dòng ghi lúc xoá và «còn N ngày». Nút «Dọn sạch» hiện cả khi chỉ có Không gian đã xoá (trước chỉ hiện khi có mục).
+- **Tự dọn 30 ngày (QD-36):** cron 00:30 giờ Việt Nam, `ObjectsService.purgeExpiredTrash` xoá hẳn Không gian và mục quá 30 ngày kèm tệp.
+- **Bỏ Lưu trữ mục (QD-43):** migration `20261122010000_bo_luu_tru_muc` (mục đang lưu trữ về bình thường; bỏ cột `objects.archived_at`, giá trị `ARCHIVED`). `ARCHIVE` trả 400; khôi phục luôn về bình thường. Bỏ nút Lưu trữ ở khung chi tiết và menu ghi chú; trang «Lưu trữ» chỉ còn Không gian, không còn tab.
+- **Kiểm thử:** e2e E-ST-07 (tự dọn), sửa E-ST-02, api, calendar-feed, knowledge, notifications; unit test vòng đời. Playwright P33 (xoá không hỏi, Hoàn tác, Bảng), P34 (Thùng rác gom theo Không gian, Lưu trữ chỉ Không gian); câu chuyện 2, 3 bấm «Xoá mục này». Chưa chạy.
 
 ### Thiết kế lại chia sẻ (để sau, chỉ ghi lại)
 

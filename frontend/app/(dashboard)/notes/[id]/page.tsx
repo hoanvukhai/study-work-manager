@@ -4,8 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { Archive, MoreHorizontal, Network, Trash2 } from 'lucide-react';
-import { OBJECTS_QUERY_KEY, useCreateObject, useObject, useObjects, useUpdateObject, useUpdateObjectLifecycle } from '@/hooks/useObjects';
+import { MoreHorizontal, Network, Trash2 } from 'lucide-react';
+import { OBJECTS_QUERY_KEY, useCreateObject, useObject, useObjects, useTrashWithUndo, useUpdateObject } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
 import { useScope } from '@/lib/scope-context';
 import { featureOn } from '@/lib/features';
@@ -51,7 +51,7 @@ export default function NotePage() {
   const updateSpace = useUpdateSpace();
   const update = useUpdateObject();
   const create = useCreateObject();
-  const lifecycle = useUpdateObjectLifecycle();
+  const trashWithUndo = useTrashWithUndo();
   const creating = useRef(false);
 
   const [title, setTitle] = useState(() => (isNew ? (search.get('title') ?? '') : ''));
@@ -214,15 +214,14 @@ export default function NotePage() {
             { label: 'Xem trên bản đồ', icon: <Network size={14} />, onClick: () => router.push(href('/notes?view=map')) },
             { label: 'Mở khung chi tiết (liên kết, không gian…)', icon: <MoreHorizontal size={14} />, onClick: () => setOpenId(note.id) },
             {
-              label: 'Lưu trữ',
-              icon: <Archive size={14} />,
-              onClick: () => lifecycle.mutate({ id: note.id, action: 'ARCHIVE' }, { onSuccess: () => router.push(href('/notes')) }),
-            },
-            {
-              label: 'Bỏ vào Thùng rác',
+              // Xoá ngay, không hỏi; thông báo có «Hoàn tác» (plan/12 «Xoá, hoàn tác và chia sẻ»)
+              label: 'Xoá ghi chú',
               icon: <Trash2 size={14} />,
               danger: true,
-              onClick: () => lifecycle.mutate({ id: note.id, action: 'TRASH' }, { onSuccess: () => router.push(href('/notes')) }),
+              onClick: () => {
+                flush();
+                void trashWithUndo({ id: note.id, title: effTitle }).then((ok) => ok && router.push(href('/notes')));
+              },
             },
           ]}
         />

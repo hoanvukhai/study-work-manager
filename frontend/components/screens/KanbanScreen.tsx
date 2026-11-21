@@ -1,24 +1,22 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useObjects, useUpdateObjectLifecycle } from '@/hooks/useObjects';
+import { useObjects, useTrashWithUndo } from '@/hooks/useObjects';
 import { useMoveKanbanCard } from '@/hooks/useViews';
 import { useScope } from '@/lib/scope-context';
-import { AppObject, TaskStatus } from '@/lib/objects-api';
+import type { TaskStatus } from '@/lib/objects-api';
 import KanbanBoard from '@/components/views/KanbanBoard';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { useBlockedIds } from '@/hooks/usePlanning';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import styles from './Kanban.module.css';
 
 /**
  * Tab «Bảng» của khu Công việc. Thêm việc ngay trong cột (ô gõ như nói, trạng thái theo cột).
+ * Xoá thẻ là xoá ngay, không hỏi; thông báo có «Hoàn tác» (plan/12 «Xoá, hoàn tác và chia sẻ»).
  */
 export default function KanbanScreen() {
-  const { addToast } = useToast();
   const { spaceId: selectedSpaceId, space } = useScope();
   const canAdd = !!selectedSpaceId && !!space;
   const [showCancelled, setShowCancelled] = useState(false);
@@ -33,45 +31,10 @@ export default function KanbanScreen() {
 
   // Kéo thẻ: đổi cột và giữ thứ tự
   const moveMutation = useMoveKanbanCard();
-  const updateLifecycleMutation = useUpdateObjectLifecycle();
-
-  // Confirm delete dialog state
-  const [taskToDelete, setTaskToDelete] = useState<AppObject | null>(null);
+  const trashWithUndo = useTrashWithUndo();
 
   const handleMove = (p: { taskId: string; status: TaskStatus; beforeId?: string; afterId?: string }) =>
     moveMutation.mutateAsync({ objectId: p.taskId, status: p.status, beforeId: p.beforeId, afterId: p.afterId });
-
-  const handleConfirmDelete = () => {
-    if (!taskToDelete) return;
-    const task = taskToDelete;
-    setTaskToDelete(null);
-
-    updateLifecycleMutation.mutate(
-      { id: task.id, action: 'TRASH' },
-      {
-        onSuccess: () => {
-          addToast({
-            title: 'Đã chuyển vào Thùng rác',
-            description: `Việc "${task.title}" đã được đưa vào Thùng rác.`,
-            variant: 'info',
-            action: {
-              label: 'Hoàn tác',
-              onClick: () => {
-                updateLifecycleMutation.mutate({ id: task.id, action: 'RESTORE' });
-              },
-            },
-          });
-        },
-        onError: () => {
-          addToast({
-            title: 'Lỗi',
-            description: 'Không thể xoá việc.',
-            variant: 'danger',
-          });
-        },
-      },
-    );
-  };
 
   return (
     <div className={styles.container}>
@@ -99,7 +62,7 @@ export default function KanbanScreen() {
             blockedIds={blockedIds}
             tasks={tasks}
             onMove={handleMove}
-            onTaskDeleted={(task) => setTaskToDelete(task)}
+            onTaskDeleted={(task) => void trashWithUndo(task)}
             addSpaceId={canAdd ? selectedSpaceId : undefined}
             onSelectTask={(task) => setSelectedDrawerId(task.id)}
             showCancelled={showCancelled}
@@ -114,16 +77,6 @@ export default function KanbanScreen() {
           onSelectObject={(id) => setSelectedDrawerId(id)}
         />
       )}
-
-      <ConfirmDialog
-        open={Boolean(taskToDelete)}
-        title="Xoá việc?"
-        description={`Chuyển việc "${taskToDelete?.title}" vào Thùng rác? Bạn có thể khôi phục lại sau.`}
-        confirmLabel="Chuyển vào Thùng rác"
-        variant="danger"
-        onConfirm={handleConfirmDelete}
-        onCancel={() => setTaskToDelete(null)}
-      />
     </div>
   );
 }

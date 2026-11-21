@@ -699,3 +699,61 @@ test('P32 Trang chủ là các khối tóm tắt: Hôm nay, Lịch 3 ngày, Khô
   await expect(page).toHaveURL(new RegExp(`space=${sp.id}`));
   await expect(page.getByRole('region', { name: 'Tuần này' }).getByRole('link', { name: /Báo cáo tuần/ })).toHaveAttribute('href', `/reports?only=${sp.id}`);
 });
+
+test('P33 xoá không hỏi lại: khung chi tiết và Bảng xoá ngay, thông báo «Đã xoá …» có Hoàn tác; bấm Hoàn tác thì mục trở lại', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Xoá nhanh', settings: { enableKanban: true } });
+  const a = await api.post('/objects', { type: 'TASK', title: 'Việc xoá ở khung', spaceId: sp.id });
+  await api.post('/objects', { type: 'TASK', title: 'Việc xoá ở Bảng', spaceId: sp.id });
+  await signIn(page, u);
+
+  await page.goto(`/tasks?space=${sp.id}&open=${a.id}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Xoá mục này' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(page.getByText('Đã xoá «Việc xoá ở khung»')).toBeVisible();
+  await expect(page.locator('ul li', { hasText: 'Việc xoá ở khung' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
+  await expect(page.getByText('Đã khôi phục «Việc xoá ở khung»')).toBeVisible();
+  await expect(page.locator('ul li', { hasText: 'Việc xoá ở khung' })).toHaveCount(1);
+  expect((await api.get(`/objects/${a.id}`)).lifecycle).toBe('ACTIVE');
+
+  await page.goto(`/tasks?space=${sp.id}&view=board`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Xoá «Việc xoá ở Bảng»' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(page.getByText('Đã xoá «Việc xoá ở Bảng»')).toBeVisible();
+  await expect(page.getByText('Việc xoá ở Bảng', { exact: true })).toHaveCount(0);
+});
+
+test('P34 Thùng rác gom theo Không gian, ghi còn bao nhiêu ngày; Lưu trữ chỉ còn Không gian, mục không còn nút Lưu trữ', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const headers = { Authorization: `Bearer ${u.token}` };
+  const s1 = await api.post('/spaces', { name: 'Nhóm Một' });
+  const s2 = await api.post('/spaces', { name: 'Nhóm Hai' });
+  const gone = await api.post('/spaces', { name: 'Đã bỏ' });
+  const t1 = await api.post('/objects', { type: 'TASK', title: 'Rác của Một', spaceId: s1.id });
+  const t2 = await api.post('/objects', { type: 'NOTE', title: 'Rác của Hai', spaceId: s2.id });
+  for (const id of [t1.id, t2.id]) expect((await request.patch(`${API}/objects/${id}/lifecycle`, { headers, data: { action: 'TRASH' } })).ok()).toBeTruthy();
+  expect((await request.delete(`${API}/spaces/${gone.id}`, { headers })).ok()).toBeTruthy();
+  expect((await request.patch(`${API}/spaces/${s2.id}`, { headers, data: { isArchived: true } })).ok()).toBeTruthy();
+  await signIn(page, u);
+
+  await page.goto('/trash', { waitUntil: 'networkidle' });
+  await expect(page.getByText(/nằm ở đây 30 ngày rồi tự xoá hẳn/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Không gian đã xoá' })).toContainText('Đã bỏ');
+  const g1 = page.getByRole('region', { name: 'Đã xoá trong Nhóm Một' });
+  await expect(g1).toContainText('Rác của Một');
+  await expect(g1).toContainText('còn 30 ngày');
+  await expect(page.getByRole('region', { name: 'Đã xoá trong Nhóm Hai' })).toContainText('Rác của Hai');
+  await g1.getByRole('button', { name: /Khôi phục/ }).click();
+  await expect(g1).toHaveCount(0);
+
+  await page.goto('/archive', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('list', { name: 'Không gian đã lưu trữ' })).toContainText('Nhóm Hai');
+  await expect(page.getByRole('tab')).toHaveCount(0);
+
+  await page.goto(`/tasks?space=${s1.id}&open=${t1.id}`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('button', { name: 'Xoá mục này' })).toBeVisible();
+  await expect(page.getByTitle(/Lưu trữ/)).toHaveCount(0);
+});

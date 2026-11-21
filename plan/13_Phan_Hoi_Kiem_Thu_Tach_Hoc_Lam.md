@@ -103,6 +103,16 @@ Xem phần chia sẻ sau Đợt 1 (22/11):
 | S4 | Chọn lại «Riêng tư»; hoặc «Tạo liên kết mới»; hoặc xoá Không gian | Liên kết cũ báo «Liên kết không dùng được»; khôi phục Không gian từ Thùng rác thì liên kết (nếu chưa tạo mới) mở lại | |
 | S5 | Trang chủ, thêm việc, khung chi tiết việc | Không còn thẻ Lời mời, Việc được giao, ô «Giao cho», bình luận | |
 
+Xem phần xoá sau Đợt 2 (22/11):
+
+| # | Xem gì | Kỳ vọng | Nhận xét |
+|---|---|---|---|
+| X1 | Khung chi tiết một việc: nút 🗑; thẻ ở Bảng: nút 🗑; ghi chú: ⋯ → Xoá ghi chú | Xoá ngay, không hộp hỏi; «Đã xoá «…»» kèm Hoàn tác khoảng 8 giây | |
+| X2 | Bấm Hoàn tác | Mục trở lại đúng chỗ, báo «Đã khôi phục» | |
+| X3 | Thùng rác ở thanh trái (ngoài) | Không gian đã xoá ở trên; mục gom theo Không gian, ghi lúc xoá và «còn N ngày»; Khôi phục, Xoá vĩnh viễn (có hỏi) | |
+| X4 | Lưu trữ ở thanh trái | Chỉ còn Không gian đã lưu trữ; mục không còn nút Lưu trữ ở đâu | |
+| X5 | Cài đặt Không gian → Lưu trữ & xoá → Xoá Không gian | Vẫn hỏi; xong có Hoàn tác | |
+
 ### Thi công xong (19/11)
 
 H0 → H13 đã làm hết, chưa có lần xem nào. Khi test, ghi nhận xét vào hai mục 👁 phía trên (đánh dấu theo mã HT-xx hoặc tên màn hình). Danh sách nên xem kỹ bằng mắt: menu ngoài và menu trong, Trang chủ (thẻ Ôn tập theo Không gian, chip trên sự kiện), Lịch toàn cục, Báo cáo tuần có bộ lọc, khung chi tiết (đổi Không gian), Thùng rác (khối Không gian đã xoá), thông báo (tên Không gian), giao diện điện thoại.

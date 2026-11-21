@@ -1,6 +1,8 @@
 'use client';
 
+import { useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/components/ui/Toast';
 import {
   getObjects,
   getObject,
@@ -80,11 +82,12 @@ export function useUpdateObjectLifecycle() {
       action,
     }: {
       id: string;
-      action: 'ARCHIVE' | 'TRASH' | 'RESTORE';
+      action: 'TRASH' | 'RESTORE';
     }) => updateObjectLifecycle(id, action),
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: OBJECTS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...OBJECTS_QUERY_KEY, id] });
+      queryClient.invalidateQueries({ queryKey: ['library'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['planning'] });
       queryClient.invalidateQueries({ queryKey: ['knowledge'] });
@@ -112,12 +115,47 @@ export function useConvertObjectType() {
   });
 }
 
+/**
+ * Xoá một mục: vào Thùng rác ngay, không hỏi lại, rồi hiện «Đã xoá … · Hoàn tác» 8 giây
+ * (plan/12 «Xoá, hoàn tác và chia sẻ»). Trả về true khi đã xoá được.
+ */
+export function useTrashWithUndo() {
+  const { mutateAsync, mutate } = useUpdateObjectLifecycle();
+  const toast = useToast();
+  return useCallback(
+    async (item: { id: string; title: string }): Promise<boolean> => {
+      try {
+        await mutateAsync({ id: item.id, action: 'TRASH' });
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'Không xoá được');
+        return false;
+      }
+      const name = item.title.length > 40 ? `${item.title.slice(0, 40)}…` : item.title;
+      toast.success(`Đã xoá «${name}»`, {
+        undoText: 'Hoàn tác',
+        onUndo: () =>
+          mutate(
+            { id: item.id, action: 'RESTORE' },
+            {
+              onSuccess: () => toast.info(`Đã khôi phục «${name}»`),
+              onError: () => toast.error('Không hoàn tác được. Khôi phục ở Thùng rác.'),
+            },
+          ),
+        duration: 8000,
+      });
+      return true;
+    },
+    [mutateAsync, mutate, toast],
+  );
+}
+
 export function useDeleteObject() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteObject(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: OBJECTS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: ['library'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['planning'] });
       queryClient.invalidateQueries({ queryKey: ['knowledge'] });
@@ -134,6 +172,7 @@ export function useEmptyTrash() {
     mutationFn: () => emptyTrash(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: OBJECTS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: ['spaces'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['planning'] });
       queryClient.invalidateQueries({ queryKey: ['knowledge'] });

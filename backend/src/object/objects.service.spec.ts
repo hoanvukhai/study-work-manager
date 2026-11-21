@@ -145,45 +145,24 @@ describe('ObjectsService (Unit Tests)', () => {
       });
     });
 
-    it('5. Nên cập nhật vòng đời sang ARCHIVED và ghi nhận archivedAt (QD-05)', async () => {
-      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId });
-      mockPrismaService.object.update.mockResolvedValue({
-        id: objectId,
-        lifecycle: ObjectLifecycle.ARCHIVED,
-        archivedAt: new Date(),
-      });
-
-      await service.updateLifecycle(userId, objectId, 'ARCHIVE');
-
-      expect(mockPrismaService.object.update).toHaveBeenCalledWith({
-        where: { id: objectId },
-        data: expect.objectContaining({
-          lifecycle: ObjectLifecycle.ARCHIVED,
-          archivedAt: expect.any(Date),
-          deletedAt: null,
-        }),
-      });
-    });
-
-    it('6. Nên khôi phục vòng đời về ACTIVE và xoá archivedAt, deletedAt (QD-05)', async () => {
-      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId });
-      mockPrismaService.object.update.mockResolvedValue({
-        id: objectId,
-        lifecycle: ObjectLifecycle.ACTIVE,
-        archivedAt: null,
-        deletedAt: null,
-      });
+    it('5. Khôi phục từ Thùng rác luôn về ACTIVE, bỏ deletedAt (không còn Lưu trữ từng mục, 22/11)', async () => {
+      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId, lifecycle: ObjectLifecycle.TRASH, deletedAt: new Date() });
+      mockPrismaService.object.update.mockResolvedValue({ id: objectId, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null });
 
       await service.updateLifecycle(userId, objectId, 'RESTORE');
 
       expect(mockPrismaService.object.update).toHaveBeenCalledWith({
         where: { id: objectId },
-        data: expect.objectContaining({
-          lifecycle: ObjectLifecycle.ACTIVE,
-          archivedAt: null,
-          deletedAt: null,
-        }),
+        data: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
       });
+    });
+
+    it('6. Không khôi phục được mục khi Không gian của nó còn trong Thùng rác (QD-05)', async () => {
+      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId, lifecycle: ObjectLifecycle.TRASH });
+      mockPrismaService.spaceObject.findFirst.mockResolvedValueOnce({ space: { name: 'Đồ án' } });
+
+      await expect(service.updateLifecycle(userId, objectId, 'RESTORE')).rejects.toThrow('Khôi phục Không gian «Đồ án» trước');
+      expect(mockPrismaService.object.update).not.toHaveBeenCalled();
     });
   });
 

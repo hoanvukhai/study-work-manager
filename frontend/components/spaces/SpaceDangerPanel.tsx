@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { useDeleteSpace, useUpdateSpace } from '@/hooks/useSpaces';
+import { useDeleteSpace, useRestoreSpace, useUpdateSpace } from '@/hooks/useSpaces';
 import type { Space } from '@/lib/spaces-api';
 import styles from '@/components/ui/Page.module.css';
 
@@ -15,6 +15,7 @@ export default function SpaceDangerPanel({ space }: { space: Space }) {
   const toast = useToast();
   const update = useUpdateSpace();
   const del = useDeleteSpace();
+  const restore = useRestoreSpace();
   const [confirm, setConfirm] = useState(false);
   const count = space._count?.spaceObjects ?? 0;
 
@@ -42,7 +43,7 @@ export default function SpaceDangerPanel({ space }: { space: Space }) {
       <section className={styles.card}>
         <h2>Xoá</h2>
         <p className={styles.hint}>
-          Không gian và mọi mục bên trong ({count}) chuyển vào Thùng rác. Khôi phục được ở Cài đặt → Dữ liệu → Thùng rác; xoá vĩnh viễn ở đó.
+          Không gian và mọi mục bên trong ({count}) chuyển vào Thùng rác (ở thanh trái, ngoài Trang chủ). Khôi phục được trong 30 ngày, sau đó tự xoá hẳn.
         </p>
         <Button variant="danger" onClick={() => setConfirm(true)}>
           Xoá Không gian
@@ -58,7 +59,15 @@ export default function SpaceDangerPanel({ space }: { space: Space }) {
           setConfirm(false);
           del.mutate(space.id, {
             onSuccess: () => {
-              toast.success(`Đã chuyển «${space.name}» vào Thùng rác`);
+              toast.success(`Đã chuyển «${space.name}» vào Thùng rác`, {
+                undoText: 'Hoàn tác',
+                onUndo: () =>
+                  restore.mutate(space.id, {
+                    onSuccess: () => toast.info(`Đã khôi phục «${space.name}»`),
+                    onError: () => toast.error('Không hoàn tác được. Khôi phục ở Thùng rác.'),
+                  }),
+                duration: 8000,
+              });
               router.push('/spaces');
             },
             onError: (e) => toast.error(e instanceof Error ? e.message : 'Không xoá được'),

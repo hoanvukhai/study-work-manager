@@ -269,7 +269,8 @@ export default function KanbanBoard({
                               e.stopPropagation();
                               onTaskDeleted(task);
                             }}
-                            title="Xoá"
+                            aria-label={`Xoá «${task.title}»`}
+                            title="Xoá (hoàn tác được ngay)"
                             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', padding: '2px' }}
                           >
                             <Trash2 size={13} />

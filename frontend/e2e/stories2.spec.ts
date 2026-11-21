@@ -103,18 +103,23 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
     for (const t of ['Công việc', 'Ghi chú', 'Thư viện', 'Thời gian']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
   });
 
-  await step(page, S, 'Phong thêm một việc nhầm rồi bỏ vào thùng rác', async () => {
+  await step(page, S, 'Phong thêm một việc nhầm rồi xoá: không hỏi lại, thông báo «Đã xoá …» có nút Hoàn tác', async () => {
     await quickAdd(page, 'Việc', 'Việc thêm nhầm');
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
     await openTask(page, 'Việc thêm nhầm');
-    await page.getByTitle('Chuyển vào thùng rác').click();
+    await page.getByRole('button', { name: 'Xoá mục này' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByText('Đã xoá «Việc thêm nhầm»')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Hoàn tác', exact: true })).toBeVisible();
     await expect(page.locator('ul li button', { hasText: 'Việc thêm nhầm' })).toHaveCount(0);
   });
 
-  await step(page, S, 'Phong đổi ý: ra Trang chủ, bấm «Thùng rác» ở thanh trái → Khôi phục; việc quay về danh sách', async () => {
+  await step(page, S, 'Phong đổi ý sau khi thông báo đã tắt: ra Trang chủ, bấm «Thùng rác» ở thanh trái (mục gom theo Không gian, còn 30 ngày) → Khôi phục', async () => {
     await viewAll(page);
     await nav(page).getByRole('link', { name: 'Thùng rác', exact: true }).click();
-    await expect(page.getByText('Việc thêm nhầm')).toBeVisible();
+    const group = page.getByRole('region', { name: 'Đã xoá trong Khách hàng A' });
+    await expect(group).toContainText('Việc thêm nhầm');
+    await expect(group).toContainText('còn 30 ngày');
     await page.getByRole('button', { name: /Khôi phục/ }).first().click();
     await page.goto('/tasks');
     await expect(page.getByText('Việc thêm nhầm').first()).toBeVisible();

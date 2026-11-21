@@ -474,12 +474,6 @@
   border-bottom: 1px solid var(--danger);
 }
 
-.bannerArchive {
-  background-color: var(--warning-subtle);
-  color: var(--warning);
-  border-bottom: 1px solid var(--warning);
-}
-
 @media (max-width: 640px) {
   .drawer {
     width: 100vw;

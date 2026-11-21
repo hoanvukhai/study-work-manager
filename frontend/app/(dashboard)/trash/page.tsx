@@ -1,23 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
-import {
-  Trash2,
-  RotateCcw,
-  AlertTriangle,
-  CheckSquare,
-  FileText,
-  Calendar,
-  Link2,
-} from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Trash2, RotateCcw, CheckSquare, FileText, Calendar, Link2 } from 'lucide-react';
 import styles from './Trash.module.css';
-import {
-  useObjects,
-  useUpdateObjectLifecycle,
-  useDeleteObject,
-  useEmptyTrash,
-} from '@/hooks/useObjects';
-import { ObjectType } from '@/lib/objects-api';
+import { useObjects, useUpdateObjectLifecycle, useDeleteObject, useEmptyTrash } from '@/hooks/useObjects';
+import { type AppObject, type ObjectType, TRASH_KEEP_DAYS, trashDaysLeft } from '@/lib/objects-api';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -26,32 +13,32 @@ import { useToast } from '@/components/ui/Toast';
 import { useSpaceTrash, useRestoreSpace, usePurgeSpace } from '@/hooks/useSpaces';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 
-const TYPE_CONFIG: Record<
-  ObjectType,
-  { label: string; icon: React.ReactNode; color: string }
-> = {
-  TASK: {
-    label: 'Việc',
-    icon: <CheckSquare size={16} />,
-    color: 'var(--tag-task-text)',
-  },
-  NOTE: {
-    label: 'Ghi chú',
-    icon: <FileText size={16} />,
-    color: 'var(--tag-note-text)',
-  },
-  EVENT: {
-    label: 'Sự kiện',
-    icon: <Calendar size={16} />,
-    color: 'var(--tag-event-text)',
-  },
-  REFERENCE: {
-    label: 'Tài liệu',
-    icon: <Link2 size={16} />,
-    color: 'var(--tag-ref-text)',
-  },
+const TYPE_CONFIG: Record<ObjectType, { label: string; icon: React.ReactNode; color: string }> = {
+  TASK: { label: 'Việc', icon: <CheckSquare size={16} />, color: 'var(--tag-task-text)' },
+  NOTE: { label: 'Ghi chú', icon: <FileText size={16} />, color: 'var(--tag-note-text)' },
+  EVENT: { label: 'Sự kiện', icon: <Calendar size={16} />, color: 'var(--tag-event-text)' },
+  REFERENCE: { label: 'Tài liệu', icon: <Link2 size={16} />, color: 'var(--tag-ref-text)' },
 };
 
+const when = (iso: string) => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const left = (iso: string | null) => {
+  const n = trashDaysLeft(iso);
+  return n === 0 ? 'tự xoá hẳn trong hôm nay' : `còn ${n} ngày`;
+};
+
+interface Group {
+  key: string;
+  name: string;
+  icon: string;
+  items: AppObject[];
+  latest: string;
+}
+
+/**
+ * Thùng rác ở ngoài (plan/12 «Xoá, hoàn tác và chia sẻ»): Không gian đã xoá, rồi mục đã xoá gom theo Không gian của nó.
+ * Mọi thứ nằm đây TRASH_KEEP_DAYS ngày rồi tự xoá hẳn (QD-36). Bên trong Không gian không có Thùng rác riêng:
+ * xoá là xoá ngay kèm «Hoàn tác»; muộn hơn thì khôi phục ở đây.
+ */
 export default function TrashPage() {
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const [showEmptyConfirm, setShowEmptyConfirm] = useState(false);
@@ -60,23 +47,37 @@ export default function TrashPage() {
   const { data: trashedSpaces = [] } = useSpaceTrash();
   const restoreSpaceMut = useRestoreSpace();
   const purgeSpaceMut = usePurgeSpace();
-
-  const { data: objects = [], isLoading } = useObjects({
-    lifecycle: 'TRASH',
-  });
-
+  const { data: objects = [], isLoading } = useObjects({ lifecycle: 'TRASH' });
   const updateLifecycleMutation = useUpdateObjectLifecycle();
   const deleteObjectMutation = useDeleteObject();
   const emptyTrashMutation = useEmptyTrash();
   const toast = useToast();
 
-  const handleRestore = async (e: React.MouseEvent, id: string) => {
+  // Mục lẻ gom theo Không gian (đang dùng) của nó; nhóm mới xoá gần nhất lên trên
+  const groups = useMemo<Group[]>(() => {
+    const map = new Map<string, Group>();
+    for (const o of objects) {
+      const sp = o.spaceObjects?.[0]?.space;
+      const key = sp?.id ?? 'none';
+      const g = map.get(key) ?? { key, name: sp?.name ?? 'Không thuộc Không gian nào', icon: sp?.icon || '📁', items: [], latest: '' };
+      g.items.push(o);
+      if ((o.deletedAt ?? '') > g.latest) g.latest = o.deletedAt ?? '';
+      map.set(key, g);
+    }
+    const list = Array.from(map.values());
+    for (const g of list) g.items.sort((a, b) => (b.deletedAt ?? '').localeCompare(a.deletedAt ?? ''));
+    return list.sort((a, b) => b.latest.localeCompare(a.latest));
+  }, [objects]);
+
+  const empty = objects.length === 0 && trashedSpaces.length === 0;
+
+  const handleRestore = async (e: React.MouseEvent, o: AppObject) => {
     e.stopPropagation();
     try {
-      await updateLifecycleMutation.mutateAsync({ id, action: 'RESTORE' });
-      toast.success('Đã khôi phục thành công');
-    } catch {
-      toast.error('Không thể khôi phục mục');
+      await updateLifecycleMutation.mutateAsync({ id: o.id, action: 'RESTORE' });
+      toast.success(`Đã khôi phục «${o.title}»`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể khôi phục mục');
     }
   };
 
@@ -91,10 +92,10 @@ export default function TrashPage() {
     }
   };
 
-  const handleRestoreSpace = async (id: string) => {
+  const handleRestoreSpace = async (id: string, name: string) => {
     try {
       await restoreSpaceMut.mutateAsync(id);
-      toast.success('Đã khôi phục Không gian cùng các mục bên trong');
+      toast.success(`Đã khôi phục «${name}» cùng các mục bên trong`);
     } catch {
       toast.error('Không thể khôi phục Không gian');
     }
@@ -115,15 +116,14 @@ export default function TrashPage() {
     try {
       await emptyTrashMutation.mutateAsync();
       setShowEmptyConfirm(false);
-      toast.success('Đã dọn sạch thùng rác thành công');
+      toast.success('Đã dọn sạch Thùng rác');
     } catch {
-      toast.error('Không thể dọn sạch thùng rác');
+      toast.error('Không thể dọn sạch Thùng rác');
     }
   };
 
   return (
     <div className={styles.container}>
-      {/* Header */}
       <div className={styles.header}>
         <div className={styles.titleArea}>
           <h1 className={styles.title}>
@@ -131,25 +131,25 @@ export default function TrashPage() {
             Thùng rác
           </h1>
           <p className={styles.subtitle}>
-            Các mục bị xoá được lưu trữ tạm thời tại đây. Khôi phục một mục sẽ đưa nó về Không gian của nó; muốn khôi phục cả Không gian thì dùng khối «Không gian đã xoá».
+            Mục và Không gian đã xoá nằm ở đây {TRASH_KEEP_DAYS} ngày rồi tự xoá hẳn. Khôi phục một mục là đưa nó về Không gian cũ; mục của Không gian đã xoá thì khôi phục cả Không gian.
           </p>
         </div>
 
-        {objects.length > 0 && (
+        {!empty && (
           <Button
             variant="outline"
             style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}
             onClick={() => setShowEmptyConfirm(true)}
             disabled={emptyTrashMutation.isPending}
           >
-            <Trash2 size={16} /> Dọn sạch thùng rác
+            <Trash2 size={16} /> Dọn sạch Thùng rác
           </Button>
         )}
       </div>
 
       {trashedSpaces.length > 0 && (
-        <section aria-label="Không gian đã xoá" style={{ marginBottom: 20 }}>
-          <h2 style={{ fontSize: 15, margin: '0 0 8px' }}>Không gian đã xoá</h2>
+        <section aria-label="Không gian đã xoá" className={styles.group}>
+          <h2 className={styles.groupTitle}>Không gian đã xoá</h2>
           <div className={styles.list}>
             {trashedSpaces.map((sp) => (
               <div key={sp.id} className={styles.itemCard}>
@@ -159,12 +159,13 @@ export default function TrashPage() {
                     <span className={styles.itemTitle}>{sp.name}</span>
                     <div className={styles.itemMeta}>
                       <span>{sp._count.spaceObjects} mục bên trong</span>
-                      <span>Xoá lúc: {new Date(sp.deletedAt).toLocaleString('vi-VN')}</span>
+                      <span>xoá {when(sp.deletedAt)}</span>
+                      <span className={styles.left}>{left(sp.deletedAt)}</span>
                     </div>
                   </div>
                 </div>
                 <div className={styles.itemActions}>
-                  <Button size="sm" variant="outline" onClick={() => handleRestoreSpace(sp.id)} disabled={restoreSpaceMut.isPending}>
+                  <Button size="sm" variant="outline" onClick={() => handleRestoreSpace(sp.id, sp.name)} disabled={restoreSpaceMut.isPending}>
                     <RotateCcw size={14} /> Khôi phục
                   </Button>
                   <Button size="sm" variant="outline" style={{ color: 'var(--danger)' }} onClick={() => setPurgeSpaceId(sp.id)}>
@@ -177,76 +178,63 @@ export default function TrashPage() {
         </section>
       )}
 
-      {/* List */}
       {isLoading ? (
         <div className={styles.list}>
           <Skeleton height="56px" />
           <Skeleton height="56px" />
           <Skeleton height="56px" />
         </div>
-      ) : objects.length === 0 && trashedSpaces.length > 0 ? null : objects.length === 0 ? (
-        <EmptyState
-          icon={<Trash2 size={36} />}
-          title="Thùng rác trống"
-          description="Hiện tại không có mục nào trong thùng rác."
-        />
+      ) : empty ? (
+        <EmptyState icon={<Trash2 size={36} />} title="Thùng rác trống" description="Mục và Không gian bạn xoá sẽ nằm ở đây 30 ngày." />
       ) : (
-        <div className={styles.list}>
-          {objects.map((obj) => (
-            <div
-              key={obj.id}
-              className={styles.itemCard}
-              onClick={() => setSelectedObjectId(obj.id)}
-            >
-              <div className={styles.itemLeft}>
-                <span style={{ color: TYPE_CONFIG[obj.type].color }}>
-                  {TYPE_CONFIG[obj.type].icon}
-                </span>
-                <div className={styles.itemInfo}>
-                  <span className={styles.itemTitle}>{obj.title}</span>
-                  <div className={styles.itemMeta}>
-                    <span>{TYPE_CONFIG[obj.type].label}</span>
-                    {obj.deletedAt && (
-                      <span>
-                        Xoá lúc: {new Date(obj.deletedAt).toLocaleString('vi-VN')}
-                      </span>
-                    )}
+        groups.map((g) => (
+          <section key={g.key} aria-label={`Đã xoá trong ${g.name}`} className={styles.group}>
+            <h2 className={styles.groupTitle}>
+              <span aria-hidden>{g.icon}</span> {g.name} <span className={styles.groupCount}>· {g.items.length} mục đã xoá</span>
+            </h2>
+            <div className={styles.list}>
+              {g.items.map((obj) => (
+                <div key={obj.id} className={`${styles.itemCard} ${styles.clickable}`} onClick={() => setSelectedObjectId(obj.id)}>
+                  <div className={styles.itemLeft}>
+                    <span style={{ color: TYPE_CONFIG[obj.type].color }}>{TYPE_CONFIG[obj.type].icon}</span>
+                    <div className={styles.itemInfo}>
+                      <span className={styles.itemTitle}>{obj.title}</span>
+                      <div className={styles.itemMeta}>
+                        <span>{TYPE_CONFIG[obj.type].label}</span>
+                        {obj.deletedAt && <span>xoá {when(obj.deletedAt)}</span>}
+                        <span className={styles.left}>{left(obj.deletedAt)}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className={styles.itemActions}>
+                    <Button size="sm" variant="outline" onClick={(e) => handleRestore(e, obj)} title="Đưa về Không gian cũ">
+                      <RotateCcw size={14} /> Khôi phục
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      style={{ color: 'var(--danger)' }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteTargetId(obj.id);
+                      }}
+                      title="Xoá vĩnh viễn"
+                    >
+                      <Trash2 size={14} /> Xoá
+                    </Button>
                   </div>
                 </div>
-              </div>
-
-              <div className={styles.itemActions}>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={(e) => handleRestore(e, obj.id)}
-                  title="Khôi phục lại"
-                >
-                  <RotateCcw size={14} /> Khôi phục
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  style={{ color: 'var(--danger)' }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setDeleteTargetId(obj.id);
-                  }}
-                  title="Xoá vĩnh viễn"
-                >
-                  <Trash2 size={14} /> Xoá
-                </Button>
-              </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </section>
+        ))
       )}
 
-      {/* Empty Trash Confirm Dialog */}
+      {/* Xoá hẳn thì không hoàn tác được nên vẫn hỏi lại */}
       <ConfirmDialog
         isOpen={showEmptyConfirm}
         title="Dọn sạch Thùng rác?"
-        message="Hành động này sẽ xoá vĩnh viễn tất cả các mục trong thùng rác và không thể khôi phục lại. Bạn có chắc chắn?"
+        message="Mọi mục và Không gian trong Thùng rác sẽ bị xoá vĩnh viễn, không khôi phục được. Bạn có chắc chắn?"
         confirmLabel="Dọn sạch"
         cancelLabel="Hủy"
         variant="danger"
@@ -265,7 +253,6 @@ export default function TrashPage() {
         onCancel={() => setPurgeSpaceId(null)}
       />
 
-      {/* Delete Single Item Confirm Dialog */}
       <ConfirmDialog
         isOpen={Boolean(deleteTargetId)}
         title="Xoá vĩnh viễn mục này?"
@@ -277,13 +264,8 @@ export default function TrashPage() {
         onCancel={() => setDeleteTargetId(null)}
       />
 
-      {/* Object Detail Drawer */}
       {selectedObjectId && (
-        <ObjectDetailDrawer
-          objectId={selectedObjectId}
-          onClose={() => setSelectedObjectId(null)}
-          onSelectObject={(id) => setSelectedObjectId(id)}
-        />
+        <ObjectDetailDrawer objectId={selectedObjectId} onClose={() => setSelectedObjectId(null)} onSelectObject={(id) => setSelectedObjectId(id)} />
       )}
     </div>
   );

@@ -50,13 +50,40 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+
+.clickable {
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.itemCard:hover {
+.clickable:hover {
   border-color: var(--border-strong);
   box-shadow: var(--shadow-sm);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.groupCount {
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.left {
+  color: var(--text-secondary);
+  font-weight: 500;
 }
 
 .itemLeft {

@@ -371,7 +371,7 @@ export class NotificationsService {
 
   // ---------- Móc từ các thao tác khác ----------
 
-  /** Xoá các nhắc hạn chưa đọc của một mục (khi mục xong/huỷ/vào Thùng rác/Lưu trữ). */
+  /** Xoá các nhắc hạn chưa đọc của một mục (khi mục xong/huỷ/vào Thùng rác). */
   async clearPendingReminders(userId: string, objectId: string) {
     await this.prisma.notification.deleteMany({
       where: {

@@ -120,21 +120,18 @@ describe('Trụ Tri thức (e2e) — liên kết [[ ]], backlink, bản đồ', 
   });
 
   describe('Bản đồ tri thức GET /knowledge/graph', () => {
-    it('trả các mục đang hoạt động và liên kết giữa chúng; không có mục Thùng rác/Lưu trữ', async () => {
+    it('trả các mục đang hoạt động và liên kết giữa chúng; không có mục Thùng rác', async () => {
       const a = await create({ type: 'TASK', title: 'G-Task' });
       const b = await create({ type: 'NOTE', title: 'G-Note' });
       const gone = await create({ type: 'NOTE', title: 'G-Gone' });
-      const arch = await create({ type: 'NOTE', title: 'G-Archived' });
       await http.post('/api/v1/relations').set(auth(token)).send({ fromObjectId: a.id, toObjectId: b.id, relationType: 'REFERENCES' }).expect(201);
       await http.post('/api/v1/relations').set(auth(token)).send({ fromObjectId: a.id, toObjectId: gone.id, relationType: 'RELATES_TO' }).expect(201);
       await http.patch(`/api/v1/objects/${gone.id}/lifecycle`).set(auth(token)).send({ action: 'TRASH' }).expect(200);
-      await http.patch(`/api/v1/objects/${arch.id}/lifecycle`).set(auth(token)).send({ action: 'ARCHIVE' }).expect(200);
 
       const g = (await http.get('/api/v1/knowledge/graph').set(auth(token)).expect(200)).body;
       const ids = g.nodes.map((n: { id: string }) => n.id);
       expect(ids).toEqual(expect.arrayContaining([a.id, b.id]));
       expect(ids).not.toContain(gone.id);
-      expect(ids).not.toContain(arch.id);
       expect(g.edges.some((e: { from: string; to: string }) => e.from === a.id && e.to === b.id)).toBe(true);
       // cạnh dẫn tới mục đã bỏ khỏi đồ thị không được xuất hiện
       expect(g.edges.every((e: { from: string; to: string }) => ids.includes(e.from) && ids.includes(e.to))).toBe(true);

@@ -99,21 +99,19 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
       expect(items.some((i) => i.objectId === far.id)).toBe(false);
     });
 
-    it('sự kiện sắp diễn ra được nhắc; việc đã xong / Thùng rác / Lưu trữ thì không', async () => {
+    it('sự kiện sắp diễn ra được nhắc; việc đã xong / huỷ / Thùng rác thì không', async () => {
       const u = await newUser();
       const soon = new Date(Date.now() + 2 * H).toISOString();
       const ev = await createObj(u.token, { type: 'EVENT', title: 'Họp thầy', startAt: soon });
       const done = await createObj(u.token, { type: 'TASK', title: 'Đã xong', dueDate: soon, status: 'DONE' });
       const cancelled = await createObj(u.token, { type: 'TASK', title: 'Đã huỷ', dueDate: soon, status: 'CANCELLED' });
       const trashed = await createObj(u.token, { type: 'TASK', title: 'Trong rác', dueDate: soon });
-      const archived = await createObj(u.token, { type: 'TASK', title: 'Lưu trữ', dueDate: soon });
       await http.patch(`/api/v1/objects/${trashed.id}/lifecycle`).set(auth(u.token)).send({ action: 'TRASH' }).expect(200);
-      await http.patch(`/api/v1/objects/${archived.id}/lifecycle`).set(auth(u.token)).send({ action: 'ARCHIVE' }).expect(200);
 
       await service.scanAndCreate(new Date());
       const items = (await list(u.token)).items;
       expect(items.filter((i) => i.objectId === ev.id).map((i) => i.type)).toEqual(['EVENT_SOON']);
-      for (const o of [done, cancelled, trashed, archived]) {
+      for (const o of [done, cancelled, trashed]) {
         expect(items.some((i) => i.objectId === o.id)).toBe(false);
       }
     });

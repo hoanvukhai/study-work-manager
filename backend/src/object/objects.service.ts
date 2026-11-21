@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateObjectDto } from './dto/create-object.dto';
@@ -17,6 +18,9 @@ import { SpacesService } from '../space/spaces.service';
 /** Giới hạn cứng số mục trả về một lần (chống truy vấn quá nặng). */
 export const MAX_PAGE_SIZE = 500;
 
+/** Mục và Không gian nằm trong Thùng rác quá ngần này ngày thì tự xoá hẳn (QD-36). */
+export const TRASH_KEEP_DAYS = 30;
+
 /** `kind` (Mốc; LEARNING là cũ) chỉ dùng cho Việc (CHECK objects_kind_type); báo lỗi tiếng Việt thay vì lỗi CSDL. */
 export function assertKindFits(type: ObjectType, kind: ObjectKind | null | undefined) {
   if (!kind) return;
@@ -25,6 +29,8 @@ export function assertKindFits(type: ObjectType, kind: ObjectKind | null | undef
 
 @Injectable()
 export class ObjectsService {
+  private readonly logger = new Logger(ObjectsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly knowledge: KnowledgeService,
@@ -307,41 +313,22 @@ export class ObjectsService {
     };
   }
 
-  async updateLifecycle(userId: string, id: string, action: 'ARCHIVE' | 'TRASH' | 'RESTORE') {
-    const existing = await this.findOne(userId, id);
-
-    let lifecycle: ObjectLifecycle = ObjectLifecycle.ACTIVE;
-    let archivedAt: Date | null | undefined = null;
-    let deletedAt: Date | null = null;
+  /** Vào Thùng rác hoặc khôi phục (lưu trữ từng mục đã bỏ 22/11; khôi phục luôn về bình thường). */
+  async updateLifecycle(userId: string, id: string, action: 'TRASH' | 'RESTORE') {
+    await this.findOne(userId, id);
 
     if (action === 'RESTORE') {
       const inDeleted = await this.prisma.spaceObject.findFirst({ where: { objectId: id, space: { deletedAt: { not: null } } }, select: { space: { select: { name: true } } } });
       if (inDeleted) throw new ConflictException(`Khôi phục Không gian «${inDeleted.space.name}» trước`);
     }
 
-    if (action === 'TRASH') {
-      lifecycle = ObjectLifecycle.TRASH;
-      deletedAt = new Date();
-      archivedAt = undefined; // giữ nguyên để khôi phục về đúng trạng thái trước đó
-    } else if (action === 'ARCHIVE') {
-      lifecycle = ObjectLifecycle.ARCHIVED;
-      archivedAt = new Date();
-    } else if (action === 'RESTORE') {
-      // Từ Thùng rác: nếu trước đó đã Lưu trữ thì quay về Lưu trữ, ngược lại về ACTIVE
-      if (existing.lifecycle === ObjectLifecycle.TRASH && existing.archivedAt) {
-        lifecycle = ObjectLifecycle.ARCHIVED;
-        archivedAt = existing.archivedAt;
-      }
-    }
-
+    const trash = action === 'TRASH';
     await this.prisma.object.update({
       where: { id },
-      data: { lifecycle, deletedAt, ...(archivedAt !== undefined && { archivedAt }) },
+      data: trash ? { lifecycle: ObjectLifecycle.TRASH, deletedAt: new Date() } : { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
     });
 
-    if (action === 'TRASH' || action === 'ARCHIVE') {
-      await this.notifications.clearPendingReminders(userId, id);
-    }
+    if (trash) await this.notifications.clearPendingReminders(userId, id);
 
     return this.findOne(userId, id);
   }
@@ -469,5 +456,30 @@ export class ObjectsService {
     await this.attachments.removeFiles(fileKeys);
     const total = count + purged.items;
     return { message: `Đã dọn sạch ${total} mục trong Thùng rác`, count: total, spaces: purged.spaces };
+  }
+
+  /**
+   * Thùng rác tự dọn (QD-36): Không gian đã xoá và mục nằm trong Thùng rác quá TRASH_KEEP_DAYS ngày thì xoá hẳn,
+   * kèm tệp đính kèm. Nhận `now` để kiểm thử được. Trả về số Không gian và số mục đã xoá.
+   */
+  async purgeExpiredTrash(now: Date) {
+    const cutoff = new Date(now.getTime() - TRASH_KEEP_DAYS * 24 * 3600 * 1000);
+    const purged = await this.spaces.purgeDeletedBefore(cutoff);
+    const ids = (await this.prisma.object.findMany({ where: { lifecycle: ObjectLifecycle.TRASH, deletedAt: { lt: cutoff } }, select: { id: true } })).map((o) => o.id);
+    const fileKeys = await this.attachments.keysOfObjects({ objectIds: ids });
+    const { count } = await this.prisma.object.deleteMany({ where: { id: { in: ids } } });
+    await this.attachments.removeFiles(fileKeys);
+    return { spaces: purged.spaces, items: count + purged.items };
+  }
+
+  /** 00:30 giờ Việt Nam mỗi ngày. */
+  @Cron('30 0 * * *', { timeZone: 'Asia/Ho_Chi_Minh' })
+  async scheduledTrashCleanup() {
+    try {
+      const r = await this.purgeExpiredTrash(new Date());
+      if (r.items + r.spaces > 0) this.logger.log(`Thùng rác tự dọn: ${r.spaces} Không gian, ${r.items} mục`);
+    } catch (e) {
+      this.logger.error('Tự dọn Thùng rác thất bại', e instanceof Error ? e.stack : String(e));
+    }
   }
 }

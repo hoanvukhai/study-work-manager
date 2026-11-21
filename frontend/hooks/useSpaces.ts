@@ -115,7 +115,7 @@ function useSpaceTrashMutation(fn: (id: string) => Promise<unknown>) {
   return useMutation({
     mutationFn: fn,
     onSuccess: () => {
-      for (const k of [['spaces'], ['objects'], ['dashboard'], ['calendar'], ['study']]) qc.invalidateQueries({ queryKey: k });
+      for (const k of [['spaces'], ['objects'], ['library'], ['dashboard'], ['calendar'], ['study']]) qc.invalidateQueries({ queryKey: k });
     },
   });
 }

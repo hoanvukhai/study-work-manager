@@ -52,16 +52,14 @@ describe('Xuất lịch .ics (e2e)', () => {
     await http.get('/api/v1/calendar/feed-token').expect(401); // lấy token thì phải đăng nhập
   });
 
-  it('chứa Task chưa xong có hạn và Event; không chứa việc đã xong/huỷ, Thùng rác, Lưu trữ, Note, Tài liệu', async () => {
+  it('chứa Task chưa xong có hạn và Event; không chứa việc đã xong/huỷ, Thùng rác, Note, Tài liệu', async () => {
     const due = new Date(Date.now() + 2 * D).toISOString();
     await create(tokenA, { type: 'TASK', title: 'Việc mở', dueDate: due });
     await create(tokenA, { type: 'TASK', title: 'Việc xong', dueDate: due, status: 'DONE' });
     await create(tokenA, { type: 'TASK', title: 'Việc huỷ', dueDate: due, status: 'CANCELLED' });
     await create(tokenA, { type: 'TASK', title: 'Việc không hạn' });
     const trashed = await create(tokenA, { type: 'TASK', title: 'Việc trong rác', dueDate: due });
-    const archived = await create(tokenA, { type: 'TASK', title: 'Việc lưu trữ', dueDate: due });
     await http.patch(`/api/v1/objects/${trashed.id}/lifecycle`).set(auth(tokenA)).send({ action: 'TRASH' }).expect(200);
-    await http.patch(`/api/v1/objects/${archived.id}/lifecycle`).set(auth(tokenA)).send({ action: 'ARCHIVE' }).expect(200);
     await create(tokenA, { type: 'EVENT', title: 'Họp, nhóm; quan trọng', startAt: due, endAt: new Date(Date.now() + 2 * D + 3600000).toISOString() });
     await create(tokenA, { type: 'NOTE', title: 'Ghi chú không vào lịch' });
     await create(tokenA, { type: 'REFERENCE', title: 'Tài liệu không vào lịch', url: 'https://example.com' });
@@ -69,7 +67,7 @@ describe('Xuất lịch .ics (e2e)', () => {
     const ics = await getFeed(tokenA);
     expect(ics).toContain('SUMMARY:Hạn: Việc mở');
     expect(ics).toContain('SUMMARY:Họp\\, nhóm\\; quan trọng');
-    for (const hidden of ['Việc xong', 'Việc huỷ', 'Việc không hạn', 'Việc trong rác', 'Việc lưu trữ', 'Ghi chú không vào lịch', 'Tài liệu không vào lịch']) {
+    for (const hidden of ['Việc xong', 'Việc huỷ', 'Việc không hạn', 'Việc trong rác', 'Ghi chú không vào lịch', 'Tài liệu không vào lịch']) {
       expect(ics).not.toContain(hidden);
     }
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
