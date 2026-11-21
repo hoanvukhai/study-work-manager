@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Pin, PinOff, Search, Users } from 'lucide-react';
+import { Globe, Pin, PinOff, Search } from 'lucide-react';
 import PageHead from '@/components/layout/PageHead';
 import CreateSpaceModal from '@/components/spaces/CreateSpaceModal';
 import SpaceActions from '@/components/spaces/SpaceActions';
@@ -15,11 +15,11 @@ import { TOOLS, toolOn } from '@/lib/features';
 import styles from '@/components/spaces/Spaces.module.css';
 import { spaceUrl } from '@/lib/space-url';
 
-type Filter = 'all' | 'pinned' | 'shared';
+type Filter = 'all' | 'pinned' | 'public';
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'Tất cả' },
   { value: 'pinned', label: 'Đã ghim' },
-  { value: 'shared', label: 'Chung nhóm' },
+  { value: 'public', label: 'Công khai' },
 ];
 
 /** Danh sách Không gian dạng thẻ: tìm, lọc, ghim; bấm thẻ để vào Tổng quan Không gian. */
@@ -33,13 +33,12 @@ export default function SpacesPage() {
   const [filter, setFilter] = useState<Filter>('all');
 
   const all = useMemo(() => spaces.filter((s) => !s.archivedAt), [spaces]);
-  const isShared = (s: (typeof all)[number]) => !!s.isShared || (!!s.role && s.role !== 'OWNER');
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     return all.filter((s) => {
       if (t && !s.name.toLowerCase().includes(t) && !(s.goal ?? '').toLowerCase().includes(t)) return false;
       if (filter === 'pinned') return pins.ids.includes(s.id);
-      if (filter === 'shared') return isShared(s);
+      if (filter === 'public') return !!s.isPublic;
       return true;
     });
   }, [all, q, filter, pins.ids]);
@@ -87,7 +86,13 @@ export default function SpacesPage() {
         </div>
       ) : list.length === 0 ? (
         <div className={styles.empty}>
-          <p>{filter === 'pinned' && !q ? 'Chưa ghim Không gian nào. Bấm biểu tượng ghim ở chân thẻ.' : 'Không có Không gian nào khớp.'}</p>
+          <p>
+            {filter === 'pinned' && !q
+              ? 'Chưa ghim Không gian nào. Bấm biểu tượng ghim ở chân thẻ.'
+              : filter === 'public' && !q
+                ? 'Chưa có Không gian nào công khai. Bật ở Cài đặt Không gian → Chia sẻ.'
+                : 'Không có Không gian nào khớp.'}
+          </p>
         </div>
       ) : (
         <div className={styles.grid}>
@@ -104,9 +109,9 @@ export default function SpacesPage() {
                       {s.icon || '📁'}
                     </span>
                     <h2 className={styles.name}>{s.name}</h2>
-                    {isShared(s) && (
-                      <span className={styles.shared}>
-                        <Users size={11} /> Chung
+                    {s.isPublic && (
+                      <span className={styles.shared} title="Ai có liên kết đều xem được (chỉ xem)">
+                        <Globe size={11} /> Công khai
                       </span>
                     )}
                   </span>

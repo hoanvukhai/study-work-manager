@@ -2,7 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { SpacesService, sanitizeSettings } from './spaces.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { AccessService } from '../collab/access.service';
 import { AttachmentsService } from '../attachments/attachments.service';
 
 describe('SpacesService (Unit Tests)', () => {
@@ -27,7 +26,6 @@ describe('SpacesService (Unit Tests)', () => {
       providers: [
         SpacesService,
         { provide: PrismaService, useValue: mockPrismaService },
-        { provide: AccessService, useValue: { spaceRole: jest.fn().mockResolvedValue('OWNER') } },
         { provide: AttachmentsService, useValue: { keysOfObjects: jest.fn().mockResolvedValue([]), removeFiles: jest.fn() } },
       ],
     }).compile();
@@ -79,12 +77,12 @@ describe('SpacesService (Unit Tests)', () => {
 
       expect(mockPrismaService.space.findMany).toHaveBeenCalledWith({
         where: {
-          OR: [{ userId }, { members: { some: { userId } } }],
+          userId,
           deletedAt: null,
           archivedAt: null,
         },
         orderBy: { createdAt: 'asc' },
-        include: expect.objectContaining({ _count: { select: { spaceObjects: true } } }),
+        include: expect.objectContaining({ _count: { select: expect.objectContaining({ spaceObjects: true }) } }),
       });
     });
   });

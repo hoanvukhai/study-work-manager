@@ -49,8 +49,6 @@ import LinkTextarea from '@/components/knowledge/LinkTextarea';
 import MarkdownView from '@/components/knowledge/MarkdownView';
 import RecurrenceField, { RecurrenceValue } from '@/components/objects/RecurrenceField';
 import AttachmentsSection from '@/components/objects/AttachmentsSection';
-import { AssigneePicker, CommentsSection } from '@/components/objects/CollabSection';
-import { useAuth } from '@/lib/auth-context';
 import { useLayout } from '@/lib/layout-context';
 import mdStyles from '@/components/knowledge/Markdown.module.css';
 import { useRouter } from 'next/navigation';
@@ -118,7 +116,6 @@ export default function ObjectDetailDrawer({
 }: Props) {
   const { data: object, isLoading } = useObject(objectId || '');
   const { data: spaces = [] } = useSpaces();
-  const { user: authUser } = useAuth();
   const { isDesktop } = useLayout();
   // Máy tính: khung gắn bên cạnh trang (không tối nền, nội dung co lại) nên vẫn bấm được việc khác
   useEffect(() => {
@@ -211,10 +208,10 @@ export default function ObjectDetailDrawer({
   // Tự lưu 800ms sau khi ngừng sửa (spec/09: một kiểu lưu duy nhất). Dùng ref để luôn gọi bản handleSave mới nhất.
   const saveRef = useRef<(silent?: boolean) => Promise<void>>(async () => undefined);
   useEffect(() => {
-    if (!isDirty || !title.trim() || object?.canEdit === false) return;
+    if (!isDirty || !title.trim()) return;
     const t = setTimeout(() => void saveRef.current(true), 800);
     return () => clearTimeout(t);
-  }, [isDirty, title, description, status, priority, dueDate, startAt, endAt, url, estimated, recurrence, object?.canEdit]);
+  }, [isDirty, title, description, status, priority, dueDate, startAt, endAt, url, estimated, recurrence]);
 
   if (!objectId) return null;
 
@@ -259,13 +256,13 @@ export default function ObjectDetailDrawer({
 
   saveRef.current = handleSave;
   closeRef.current = async () => {
-    if (isDirty && title.trim() && object?.canEdit !== false) await handleSave(true);
+    if (isDirty && title.trim()) await handleSave(true);
     onClose();
   };
 
   /** Đóng khung: lưu nốt thay đổi chưa lưu trước khi đóng. */
   const closeSafely = async () => {
-    if (isDirty && title.trim() && object?.canEdit !== false) await handleSave(true);
+    if (isDirty && title.trim()) await handleSave(true);
     onClose();
   };
 
@@ -452,13 +449,8 @@ export default function ObjectDetailDrawer({
   const assignedSpaceIds = new Set(
     object?.spaceObjects?.map((so) => so.spaceId) || [],
   );
-  const availableSpaces = spaces.filter((s) => !assignedSpaceIds.has(s.id) && !s.archivedAt && s.role !== 'VIEWER');
+  const availableSpaces = spaces.filter((s) => !assignedSpaceIds.has(s.id) && !s.archivedAt);
   const currentSpace = object?.spaceObjects?.[0]?.space;
-  // C1: Không gian chung chứa mục (nếu có) — bật phần giao việc và bình luận
-  const sharedSpaceId = object?.spaceObjects?.find((so) => spaces.find((s) => s.id === so.spaceId)?.isShared)?.spaceId ?? null;
-  const viewOnly = object?.canEdit === false;
-  // Lưu trữ, Thùng rác, khôi phục, xoá hẳn, đổi loại: máy chủ chỉ cho chủ của mục (thành viên khác bấm sẽ bị từ chối)
-  const isItemOwner = object?.isOwner !== false;
   // Tính năng nhỏ chỉ hiện khi Không gian của mục đang bật (plan/12 9.D)
   const itemSpace = spaces.find((s) => s.id === object?.spaceObjects?.[0]?.spaceId);
   const reviewOn = featureOn(itemSpace?.settings, 'enableReview');
@@ -480,26 +472,17 @@ export default function ObjectDetailDrawer({
         {object?.lifecycle === 'TRASH' && (
           <div className={`${styles.lifecycleBanner} ${styles.bannerTrash}`}>
             <span>Mục này đang ở trong Thùng rác</span>
-            {isItemOwner && (
-              <Button size="sm" variant="outline" onClick={handleRestore}>
-                Khôi phục
-              </Button>
-            )}
-          </div>
-        )}
-        {viewOnly && (
-          <div className={`${styles.lifecycleBanner} ${styles.bannerArchive}`}>
-            <span>Bạn chỉ có quyền xem mục này. Thay đổi sẽ không được lưu, nhưng bạn vẫn bình luận được.</span>
+            <Button size="sm" variant="outline" onClick={handleRestore}>
+              Khôi phục
+            </Button>
           </div>
         )}
         {object?.lifecycle === 'ARCHIVED' && (
           <div className={`${styles.lifecycleBanner} ${styles.bannerArchive}`}>
             <span>Mục này đã được Lưu trữ</span>
-            {isItemOwner && (
-              <Button size="sm" variant="outline" onClick={handleRestore}>
-                Khôi phục
-              </Button>
-            )}
+            <Button size="sm" variant="outline" onClick={handleRestore}>
+              Khôi phục
+            </Button>
           </div>
         )}
 
@@ -513,13 +496,12 @@ export default function ObjectDetailDrawer({
                   color: TYPE_CONFIG[object.type].color,
                   backgroundColor: TYPE_CONFIG[object.type].bg,
                 }}
-                onClick={() => isItemOwner && setShowTypeMenu(!showTypeMenu)}
-                disabled={!isItemOwner}
-                title={isItemOwner ? 'Bấm để đổi loại mục' : undefined}
+                onClick={() => setShowTypeMenu(!showTypeMenu)}
+                title="Bấm để đổi loại mục"
               >
                 {TYPE_CONFIG[object.type].icon}
                 <span>{TYPE_CONFIG[object.type].label}</span>
-                {isItemOwner && <ChevronDown size={14} />}
+                <ChevronDown size={14} />
               </button>
             )}
 
@@ -554,7 +536,7 @@ export default function ObjectDetailDrawer({
           </div>
 
           <div className={styles.headerRight}>
-            {object?.lifecycle === 'ACTIVE' && isItemOwner && (
+            {object?.lifecycle === 'ACTIVE' && (
               <>
                 <button
                   className={styles.iconBtn}
@@ -572,7 +554,7 @@ export default function ObjectDetailDrawer({
                 </button>
               </>
             )}
-            {object?.lifecycle === 'TRASH' && isItemOwner && (
+            {object?.lifecycle === 'TRASH' && (
               <button
                 className={styles.iconBtn}
                 onClick={() => setShowDeleteConfirm(true)}
@@ -620,7 +602,7 @@ export default function ObjectDetailDrawer({
                     <span>{currentSpace.name}</span>
                   </span>
                 )}
-                {!viewOnly && availableSpaces.length > 0 && (
+                {availableSpaces.length > 0 && (
                   <div className={styles.addSpaceWrapper}>
                     <button className={styles.addSpaceBtn} onClick={() => setShowSpaceMenu(!showSpaceMenu)} aria-haspopup="listbox">
                       Chuyển sang… ▾
@@ -640,7 +622,7 @@ export default function ObjectDetailDrawer({
               </div>
             </div>
 
-            {(milestonesOn || object.kind === 'MILESTONE') && <MilestoneField object={object} readOnly={viewOnly} onSelectObject={onSelectObject} />}
+            {(milestonesOn || object.kind === 'MILESTONE') && <MilestoneField object={object} readOnly={object.lifecycle === 'TRASH'} onSelectObject={onSelectObject} />}
 
             {/* Properties Grid based on Object Type */}
             <div className={styles.propsGrid}>
@@ -922,27 +904,18 @@ export default function ObjectDetailDrawer({
               </div>
             )}
 
-            <AttachmentsSection objectId={object.id} readOnly={object.lifecycle === 'TRASH' || viewOnly} />
-
-            {sharedSpaceId && object.lifecycle === 'ACTIVE' && (
-              <>
-                <AssigneePicker object={object} spaceId={sharedSpaceId} readOnly={viewOnly} />
-                <CommentsSection objectId={object.id} myId={authUser?.id} />
-              </>
-            )}
+            <AttachmentsSection objectId={object.id} readOnly={object.lifecycle === 'TRASH'} />
 
             {/* 2-Way Cross-Linking Section (BUG-11, BUG-15) */}
             <div className={styles.section}>
               <div className={styles.sectionHeader}>
                 <span className={styles.sectionTitle}>Liên kết liên quan</span>
-                {isItemOwner && (
-                  <button
-                    className={styles.addSpaceBtn}
-                    onClick={() => setShowAddRelation(!showAddRelation)}
-                  >
-                    <Plus size={14} /> Thêm liên kết
-                  </button>
-                )}
+                <button
+                  className={styles.addSpaceBtn}
+                  onClick={() => setShowAddRelation(!showAddRelation)}
+                >
+                  <Plus size={14} /> Thêm liên kết
+                </button>
                 <button
                   className={styles.addSpaceBtn}
                   onClick={() => router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/notes?view=map&focus=${object.id}`))}
@@ -1044,15 +1017,13 @@ export default function ObjectDetailDrawer({
                       </span>
                       {renderRelationLabel(rel)}
                     </div>
-                    {isItemOwner && (
-                      <button
-                        className={styles.spaceChipRemove}
-                        onClick={() => handleDeleteRelation(rel.id)}
-                        title="Xoá liên kết"
-                      >
-                        <X size={14} />
-                      </button>
-                    )}
+                    <button
+                      className={styles.spaceChipRemove}
+                      onClick={() => handleDeleteRelation(rel.id)}
+                      title="Xoá liên kết"
+                    >
+                      <X size={14} />
+                    </button>
                   </div>
                 ))}
 
@@ -1079,15 +1050,13 @@ export default function ObjectDetailDrawer({
                       </span>
                       {renderRelationLabel(rel)}
                     </div>
-                    {isItemOwner && (
-                      <button
-                        className={styles.spaceChipRemove}
-                        onClick={() => handleDeleteRelation(rel.id)}
-                        title="Xoá liên kết"
-                      >
-                        <X size={14} />
-                      </button>
-                    )}
+                    <button
+                      className={styles.spaceChipRemove}
+                      onClick={() => handleDeleteRelation(rel.id)}
+                      title="Xoá liên kết"
+                    >
+                      <X size={14} />
+                    </button>
                   </div>
                 ))}
 

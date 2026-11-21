@@ -19,7 +19,7 @@ function NotesInner() {
   const [view, setView] = useViewParam(VIEWS);
   const capture = useCapture();
   const { spaceId, space } = useScope();
-  const canAdd = !!space && space.role !== 'VIEWER';
+  const canAdd = !!space;
   return (
     <div>
       <PageHead title="Ghi chú" sub="Thứ bạn tự viết. Tệp, video và liên kết lấy từ ngoài vào nằm ở khu Thư viện.">

@@ -106,11 +106,6 @@ model User {
   studySessions        StudySession[]
   reflections          Reflection[]
   attachments          Attachment[]
-  assignedObjects      Object[]              @relation("ObjectAssignee")
-  spaceMemberships     SpaceMember[]
-  invitesSent          SpaceInvite[]
-  comments             Comment[]
-  activities           Activity[]
   pushSubscriptions    PushSubscription[]
   aiUsage              AiUsage[]
   notificationSettings NotificationSettings?
@@ -140,12 +135,8 @@ model Space {
 
   user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   spaceObjects SpaceObject[]
+  // Liên kết chỉ xem công khai (Riêng tư / Công khai)
   shareLinks   SpaceShareLink[]
-  members      SpaceMember[]
-  invites      SpaceInvite[]
-  activities   Activity[]
-  // C1: true khi đã có người được mời vào (hiện huy hiệu 'chung' trên danh sách)
-  isShared     Boolean          @default(false) @map("is_shared")
 
   @@index([userId, archivedAt])
   @@map("spaces")
@@ -171,8 +162,6 @@ model Object {
   reflectPref       ReflectPref     @default(AUTO) @map("reflect_pref")
   // Thứ tự trong cột Kanban (số thực để chèn giữa hai thẻ); null = chưa sắp
   boardRank         Float?          @map("board_rank")
-  // C1: người được giao (chỉ Việc; phải là thành viên Không gian chung chứa việc)
-  assigneeId        String?         @map("assignee_id") @db.Uuid
   // Phân loại thêm cho Việc (Cần học, Mốc)
   kind              ObjectKind?
   metadata          Json            @default("{}")
@@ -182,9 +171,6 @@ model Object {
   updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz
 
   user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  assignee      User?            @relation("ObjectAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  comments      Comment[]
-  activities    Activity[]
   spaceObjects  SpaceObject[]
   outgoingRel   ObjectRelation[] @relation("OutgoingRelations")
   incomingRel   ObjectRelation[] @relation("IncomingRelations")
@@ -200,7 +186,6 @@ model Object {
   @@index([userId, dueDate])
   @@index([userId, startAt])
   @@index([userId, status, boardRank])
-  @@index([assigneeId])
   @@index([userId, kind])
   @@map("objects")
 }
@@ -463,77 +448,4 @@ model SpaceShareLink {
 
   @@index([spaceId])
   @@map("space_share_links")
-}
-
-// ---- C1: Cộng tác nhóm ----
-
-enum SpaceRole {
-  OWNER
-  EDITOR
-  VIEWER
-}
-
-model SpaceMember {
-  spaceId  String    @map("space_id") @db.Uuid
-  userId   String    @map("user_id") @db.Uuid
-  role     SpaceRole @default(EDITOR)
-  joinedAt DateTime  @default(now()) @map("joined_at") @db.Timestamptz
-
-  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([spaceId, userId])
-  @@index([userId])
-  @@map("space_members")
-}
-
-model SpaceInvite {
-  id         String    @id @default(uuid()) @db.Uuid
-  spaceId    String    @map("space_id") @db.Uuid
-  email      String    @db.VarChar(255)
-  role       SpaceRole @default(EDITOR)
-  tokenHash  String    @unique @map("token_hash") @db.Char(64)
-  invitedBy  String    @map("invited_by") @db.Uuid
-  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
-  acceptedAt DateTime? @map("accepted_at") @db.Timestamptz
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
-
-  space   Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  inviter User  @relation(fields: [invitedBy], references: [id], onDelete: Cascade)
-
-  @@index([spaceId, email])
-  @@map("space_invites")
-}
-
-model Comment {
-  id        String    @id @default(uuid()) @db.Uuid
-  objectId  String    @map("object_id") @db.Uuid
-  userId    String    @map("user_id") @db.Uuid
-  content   String
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  editedAt  DateTime? @map("edited_at") @db.Timestamptz
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
-
-  object Object @relation(fields: [objectId], references: [id], onDelete: Cascade)
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([objectId, createdAt])
-  @@map("comments")
-}
-
-model Activity {
-  id        String   @id @default(uuid()) @db.Uuid
-  spaceId   String   @map("space_id") @db.Uuid
-  actorId   String   @map("actor_id") @db.Uuid
-  objectId  String?  @map("object_id") @db.Uuid
-  action    String   @db.VarChar(40)
-  data      Json     @default("{}")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
-
-  space  Space   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  actor  User    @relation(fields: [actorId], references: [id], onDelete: Cascade)
-  object Object? @relation(fields: [objectId], references: [id], onDelete: SetNull)
-
-  @@index([spaceId, createdAt(sort: Desc)])
-  @@map("activities")
 }

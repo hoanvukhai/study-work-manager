@@ -73,6 +73,7 @@ Nhận xét:
 | # | Khu | Nhận xét của bạn | Xử lý |
 |---|---|---|---|
 | K1 | Thêm (mọi khu) | Nút ＋ Thêm ở thanh trên: bỏ hoặc đổi cho rõ, đúng ra là «thêm nhanh». Hộp thêm (ảnh 23:15) không ổn vì app đã chia từng phần; phân tích và sửa cả các phần khác | plan/12 «Thêm theo khu» (TK-01 → TK-08), đã làm 21/11 tối |
+| K2 | Xoá (mọi khu) | Thùng rác ngoài là để xoá Không gian; bên trong có cần Thùng rác không, xoá mục thì Ctrl+Z hay sao; lịch sử thì nhiều và phức tạp. Vướng vì phần chia sẻ: bỏ hết phần mời, chỉ còn Riêng tư / Công khai, chia sẻ để làm gì thì phân tích sau. Lưu trữ mục bỏ | plan/12 «Xoá, hoàn tác và chia sẻ», QD-41; Đợt 1 bỏ phần mời xong 22/11 |
 
 Xem lại phần thêm sau khi sửa:
 
@@ -80,7 +81,7 @@ Xem lại phần thêm sau khi sửa:
 |---|---|---|---|
 | T1 | Công việc · Danh sách: gõ `Nộp chương 2 thứ 6 17h !cao ~2h` vào dòng đầu danh sách | Hiện «→ Nộp chương 2», thẻ hạn thứ 6 17:00, Ưu tiên Cao, 2 giờ; Enter thêm, ô trống lại, vẫn còn con trỏ; dòng «Đã thêm … · Mở» | |
 | T2 | Dòng thêm: Hôm nay / Mai / Tuần sau / Chọn ngày…; × trên thẻ hạn | Đặt và bỏ hạn được, ô gõ không mất con trỏ | |
-| T3 | Bật Mốc và có một mốc; Không gian chung có thành viên | Dòng thêm có ô Mốc và Giao cho; việc vào đúng mốc, đúng người | |
+| T3 | Bật Mốc và có một mốc | Dòng thêm có ô Mốc; việc vào đúng mốc («Giao cho» bỏ 22/11) | |
 | T4 | Bảng: ＋ ở cột «Đang thực hiện», hoặc «＋ Thêm việc» cuối cột | Ô gõ ngay trong cột; việc vào đúng cột; Esc đóng | |
 | T5 | Tab Mốc: «＋ Thêm mốc» | Hộp «Mốc mới» (tên, ngày đích, mô tả), không có chip loại | |
 | T6 | Ghi chú: «＋ Ghi chú mới», rồi quay lại khi chưa gõ gì | Mở trang viết trống; quay lại thì không có ghi chú nào được tạo | |
@@ -90,7 +91,17 @@ Xem lại phần thêm sau khi sửa:
 | T10 | Thư viện: kéo thả 1–2 tệp vào trang | Hiện khung «Thả tệp…»; mỗi tệp thành một tài liệu | |
 | T11 | Tổng quan: các nút ＋ ở khối | Mở đúng cách thêm của từng loại | |
 | T12 | «Thêm nhanh» ở thanh trên trong từng khu; điện thoại: nút ＋ giữa thanh dưới | Mặc định đúng loại của khu; đổi chip giữ chữ đã gõ; ở khu khác thì báo «Đã thêm vào …» | |
-| T13 | Người chỉ xem | Không có dòng thêm, ô thêm ở Bảng, «＋ Ghi chú mới», «＋ Sự kiện», «＋ Tài liệu», «Thêm nhanh»; kéo thả tệp vào Thư viện không làm gì | |
+| T13 | ~~Người chỉ xem~~ | Bỏ 22/11: không còn người chỉ xem trong ứng dụng; người xem dùng liên kết công khai (S1–S4) | |
+
+Xem phần chia sẻ sau Đợt 1 (22/11):
+
+| # | Xem gì | Kỳ vọng | Nhận xét |
+|---|---|---|---|
+| S1 | Cài đặt Không gian | Còn 4 tab: Chung, Tính năng, Chia sẻ, Lưu trữ & xoá; không còn Thành viên, Hoạt động | |
+| S2 | Tab Chia sẻ: chọn «Công khai bằng liên kết» | Hiện liên kết + Sao chép; thanh trên đổi thành «Công khai»; trang Không gian có nhãn 🌐 Công khai, lọc «Công khai» ra đúng | |
+| S3 | Mở liên kết ở cửa sổ ẩn danh | Thấy tên, việc, ghi chú; không sửa được gì; không thấy bài học đúc kết, thẻ ôn, tệp | |
+| S4 | Chọn lại «Riêng tư»; hoặc «Tạo liên kết mới»; hoặc xoá Không gian | Liên kết cũ báo «Liên kết không dùng được»; khôi phục Không gian từ Thùng rác thì liên kết (nếu chưa tạo mới) mở lại | |
+| S5 | Trang chủ, thêm việc, khung chi tiết việc | Không còn thẻ Lời mời, Việc được giao, ô «Giao cho», bình luận | |
 
 ### Thi công xong (19/11)
 

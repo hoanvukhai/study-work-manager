@@ -96,61 +96,50 @@ test('P6 Báo cáo tuần: số liệu việc, ôn tập, tập trung; không c�
   await expect(page.getByText('Đúc kết tuần')).toHaveCount(0);
 });
 
-test('P7 lời mời hiện ở Tổng quan → chấp nhận → vào Không gian chung, thấy mục của chủ', async ({ page, request }) => {
-  const owner = await newUser(request);
-  const guest = await newUser(request);
-  const a = client(request, owner);
-  const space = await a.post('/spaces', { name: 'Đồ án nhóm' });
-  await a.post('/objects', { type: 'TASK', title: 'Viết chương 3', spaceId: space.id });
-  await a.post(`/spaces/${space.id}/invites`, { email: guest.email, role: 'EDITOR' });
+test('P7 Chia sẻ: chủ bật «Công khai» → có liên kết chỉ xem mở được; về «Riêng tư» thì liên kết thôi dùng được', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const space = await api.post('/spaces', { name: 'Đồ án công khai' });
+  await api.post('/objects', { type: 'TASK', title: 'Viết chương 3', spaceId: space.id });
+  await signIn(page, u);
+  const settings = `/space-settings?space=${space.id}&tab=share`;
+  await page.goto(settings);
+  const modes = page.getByRole('radiogroup', { name: 'Chế độ chia sẻ' });
+  await expect(modes.getByRole('radio', { name: /Riêng tư/ })).toHaveAttribute('aria-checked', 'true');
+  await modes.getByRole('radio', { name: /Công khai bằng liên kết/ }).click();
+  const link = page.getByLabel('Liên kết chia sẻ');
+  await expect(link).toHaveValue(/\/shared\//);
+  const path = new URL(await link.inputValue()).pathname;
+  // Thanh trên báo đang công khai
+  await expect(page.getByRole('banner', { name: 'Thanh Không gian' }).getByRole('link', { name: /Công khai/ })).toBeVisible();
 
-  await signIn(page, guest);
-  await page.goto('/');
-  const card = page.getByRole('region', { name: 'Lời mời tham gia' });
-  await expect(card).toContainText('Đồ án nhóm');
-  await card.getByRole('button', { name: 'Chấp nhận' }).click();
-  await expect(page).toHaveURL(new RegExp(`space=${space.id}`));
-  await expect(page.getByText('Viết chương 3').first()).toBeVisible();
-  await expect(page.getByText(/^Chung/)).toBeVisible();
+  await page.goto(path);
+  await expect(page.getByRole('heading', { name: /Đồ án công khai/ })).toBeVisible();
+  await expect(page.getByText('Viết chương 3')).toBeVisible();
+  await expect(page.getByText(/Chỉ xem/).first()).toBeVisible();
+
+  await page.goto(settings);
+  await modes.getByRole('radio', { name: /Riêng tư/ }).click();
+  await expect(modes.getByRole('radio', { name: /Riêng tư/ })).toHaveAttribute('aria-checked', 'true');
+  await page.goto(path);
+  await expect(page.getByRole('heading', { name: 'Liên kết không dùng được' })).toBeVisible();
 });
 
-test('P8 bình luận trong mục của Không gian chung; chủ thấy bình luận', async ({ page, request }) => {
-  const owner = await newUser(request);
-  const guest = await newUser(request);
-  const a = client(request, owner);
-  const space = await a.post('/spaces', { name: 'Nhóm' });
-  const task = await a.post('/objects', { type: 'TASK', title: 'Làm slide', spaceId: space.id });
-  const inv = await a.post(`/spaces/${space.id}/invites`, { email: guest.email, role: 'EDITOR' });
-  const g = client(request, guest);
-  await g.post('/invites/accept', { token: inv.url.split('/invites/')[1] });
+test('P8 không còn mời thành viên: Cài đặt Không gian chỉ có Chung, Tính năng, Chia sẻ, Lưu trữ & xoá; trang Không gian lọc được «Công khai»', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const pub = await api.post('/spaces', { name: 'Đang công khai' });
+  await api.post('/spaces', { name: 'Để riêng' });
+  await api.post(`/spaces/${pub.id}/share-link`);
+  await signIn(page, u);
+  await page.goto(`/space-settings?space=${pub.id}`);
+  const tabs = page.getByRole('tablist', { name: 'Nhóm cài đặt Không gian' });
+  await expect(tabs.getByRole('tab')).toHaveText(['Chung', 'Tính năng', 'Chia sẻ', 'Lưu trữ & xoá']);
 
-  await signIn(page, guest);
-  await page.goto(`/?open=${task.id}`);
-  const box = page.getByRole('region', { name: 'Bình luận' });
-  await box.getByLabel('Viết bình luận').fill('Mình lo phần mở đầu');
-  await box.getByRole('button', { name: 'Gửi' }).click();
-  await expect(box).toContainText('Mình lo phần mở đầu');
-
-  const comments = await a.get(`/objects/${task.id}/comments`);
-  expect(comments).toHaveLength(1);
-});
-
-test('P9 người chỉ xem: không có nút Thêm, có biểu ngữ chỉ xem ở khung chi tiết', async ({ page, request }) => {
-  const owner = await newUser(request);
-  const viewer = await newUser(request);
-  const a = client(request, owner);
-  const space = await a.post('/spaces', { name: 'Chỉ xem' });
-  const task = await a.post('/objects', { type: 'TASK', title: 'Việc của chủ', spaceId: space.id });
-  const inv = await a.post(`/spaces/${space.id}/invites`, { email: viewer.email, role: 'VIEWER' });
-  await client(request, viewer).post('/invites/accept', { token: inv.url.split('/invites/')[1] });
-
-  await signIn(page, viewer);
-  await page.goto(`/spaces/${space.id}`);
-  await expect(page.getByText('Việc của chủ').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Thêm nhanh', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('banner', { name: 'Thanh Không gian' }).getByText('Chỉ xem', { exact: true })).toBeVisible();
-  await page.goto(`/?open=${task.id}`);
-  await expect(page.getByText(/Bạn chỉ có quyền xem mục này/)).toBeVisible();
+  await page.goto('/spaces');
+  await page.getByRole('button', { name: 'Công khai', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Mở Không gian Đang công khai' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mở Không gian Để riêng' })).toHaveCount(0);
 });
 
 test('P10 ngoài là thanh trái (dưới logo: tài khoản, Thông báo); vào Không gian là khung riêng: thanh biểu tượng + thanh trên có tên ▾, Thêm nhanh, Thông báo', async ({ page, request }) => {
@@ -569,20 +558,6 @@ test('P23 Tập trung là tính năng nhỏ của khu Thời gian: nút đồng 
   await page.goto('/focus', { waitUntil: 'networkidle' });
   await expect(page).toHaveURL(/\/calendar/);
   await expect(page.getByRole('tab', { name: 'Tập trung' })).toHaveCount(0);
-});
-
-test('P24 thành viên không gian chung thấy mục của chủ ở Bảng', async ({ page, request }) => {
-  const owner = await newUser(request);
-  const guest = await newUser(request);
-  const a = client(request, owner);
-  const s = await a.post('/spaces', { name: 'Nhóm' });
-  await a.post('/objects', { type: 'TASK', title: 'Việc của chủ', spaceId: s.id });
-  const inv = await a.post(`/spaces/${s.id}/invites`, { email: guest.email, role: 'EDITOR' });
-  const g = client(request, guest);
-  await g.post('/invites/accept', { token: String(inv.url).split('/invites/')[1] });
-  await signIn(page, guest);
-  await page.goto(`/tasks?space=${s.id}&view=board`, { waitUntil: 'networkidle' });
-  await expect(page.getByText('Việc của chủ').first()).toBeVisible();
 });
 
 test('P25 Báo cáo tuần: lọc theo một Không gian bằng ?only=', async ({ page, request }) => {

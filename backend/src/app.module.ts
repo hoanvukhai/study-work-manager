@@ -25,7 +25,6 @@ import { AiModule } from './ai/ai.module';
 import { PushModule } from './push/push.module';
 import { ShareModule } from './share/share.module';
 
-import { CollabModule } from './collab/collab.module';
 
 @Module({
   imports: [
@@ -54,7 +53,6 @@ import { CollabModule } from './collab/collab.module';
     AiModule,
     PushModule,
     ShareModule,
-    CollabModule,
   ],
   controllers: [],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

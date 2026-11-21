@@ -19,7 +19,7 @@ function CalendarInner() {
   const capture = useCapture();
   const inside = level === 'inside';
   // Thêm chỉ ở trong một Không gian (plan/12 7.3). Khu Thời gian thêm Sự kiện; hộp có lựa chọn «Việc có hạn» (plan/12 «Thêm theo khu»)
-  const canAdd = inside && !!space && space.role !== 'VIEWER';
+  const canAdd = inside && !!space;
   const views = [
     { value: 'calendar', label: 'Lịch' },
     ...(inside && featureOn(space?.settings, 'enableFocus') ? [{ value: 'focus', label: 'Tập trung' }] : []),

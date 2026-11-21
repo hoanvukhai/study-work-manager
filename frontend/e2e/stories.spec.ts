@@ -96,11 +96,10 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
   expect(tasks.some((t: { title: string }) => t.title.includes('Bài tập chương 3'))).toBeTruthy();
 });
 
-test('Câu chuyện 2 · Minh và Hà làm đồ án nhóm: mốc, chia sẻ, cùng sửa', async ({ page, browser }) => {
+test('Câu chuyện 2 · Minh làm đồ án: mốc, việc, rồi chia sẻ chỉ xem cho Hà bằng liên kết', async ({ page, browser }) => {
   const S = 'minh-ha';
   resetCounter();
   const minhEmail = `minh-${Date.now()}@test.local`;
-  const haEmail = `ha-${Date.now()}@test.local`;
 
   await step(page, S, 'Minh đăng ký và tạo Không gian «Đồ án nhóm» từ mẫu «Đồ án / Dự án» (có sẵn việc và ghi chú khởi đầu)', async () => {
     await register(page, 'Minh Trần', minhEmail);
@@ -147,56 +146,54 @@ test('Câu chuyện 2 · Minh và Hà làm đồ án nhóm: mốc, chia sẻ, c�
     await expect(page.getByText('Viết module Space và Object').first()).toBeVisible();
   });
 
-  await step(page, S, 'Hà đã có tài khoản; Minh mời Hà làm Biên tập viên: ⋯ → Chia sẻ & thành viên', async () => {
-    const c = await browser.newContext({ locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh' });
-    const p = await c.newPage();
-    await register(p, 'Hà Lê', haEmail);
-    await c.close();
+  let link = '';
+  await step(page, S, 'Minh bật «Công khai» ở Cài đặt Không gian → Chia sẻ và sao chép liên kết chỉ xem', async () => {
     await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
-    await page.getByRole('tab', { name: 'Thành viên & chia sẻ' }).click();
-    await page.getByPlaceholder('Email người bạn muốn mời').fill(haEmail);
-    await page.getByRole('button', { name: 'Mời', exact: true }).click();
-    await expect(page.getByText(haEmail).first()).toBeVisible();
-    await page.keyboard.press('Escape');
+    await page.getByRole('tab', { name: 'Chia sẻ', exact: true }).click();
+    const modes = page.getByRole('radiogroup', { name: 'Chế độ chia sẻ' });
+    await expect(modes.getByRole('radio', { name: /Riêng tư/ })).toHaveAttribute('aria-checked', 'true');
+    await modes.getByRole('radio', { name: /Công khai bằng liên kết/ }).click();
+    await expect(page.getByLabel('Liên kết chia sẻ')).toHaveValue(/\/shared\//);
+    link = new URL(await page.getByLabel('Liên kết chia sẻ').inputValue()).pathname;
   });
 
+  // Hà không cần tài khoản: mở liên kết trong một trình duyệt khác chưa đăng nhập
   const ctx2 = await browser.newContext({ locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh' });
   const ha = await ctx2.newPage();
 
-  await step(ha, S, 'Hà đăng nhập, thấy thẻ «Lời mời tham gia» và bấm Chấp nhận', async () => {
-    await ha.goto('/login');
-    await ha.getByPlaceholder('ví dụ: demo@example.com').fill(haEmail);
-    await ha.getByPlaceholder('Nhập mật khẩu...').fill('Password123!');
-    await ha.keyboard.press('Enter');
-    const card = ha.getByRole('region', { name: 'Lời mời tham gia' });
-    await expect(card).toContainText('Đồ án nhóm');
-    await card.getByRole('button', { name: 'Chấp nhận' }).click();
-    await expect(scopePicker(ha)).toContainText('Đồ án nhóm');
+  await step(ha, S, 'Hà mở liên kết (không đăng nhập): thấy «Đồ án nhóm» và việc của Minh, chỉ xem, không có nút thêm hay sửa', async () => {
+    await ha.goto(link);
+    await expect(ha.getByRole('heading', { name: /Đồ án nhóm/ })).toBeVisible();
+    await expect(ha.getByText('Viết module Space và Object').first()).toBeVisible();
+    await expect(ha.getByText(/Chỉ xem · Được chia sẻ bởi Minh Trần/)).toBeVisible();
+    await expect(ha.getByRole('button', { name: 'Thêm nhanh' })).toHaveCount(0);
+    await expect(ha.getByRole('textbox')).toHaveCount(0);
   });
 
-  await step(ha, S, 'Hà thấy việc của Minh trong Không gian chung, và thêm việc của riêng mình', async () => {
-    await ha.locator('aside').first().getByRole('link', { name: 'Công việc', exact: true }).click();
-    await expect(ha.getByText('Viết module Space và Object').first()).toBeVisible();
-    await quickAdd(ha, 'Việc', 'Thiết kế giao diện đăng nhập');
+  await step(page, S, 'Minh thêm việc «Thiết kế giao diện đăng nhập»; Hà tải lại trang liên kết là thấy ngay', async () => {
+    await quickAdd(page, 'Việc', 'Thiết kế giao diện đăng nhập');
+    await ha.reload();
     await expect(ha.getByText('Thiết kế giao diện đăng nhập').first()).toBeVisible();
   });
 
-  await step(ha, S, 'Hà không phải chủ nên KHÔNG thấy «+ Thêm tính năng», và cài đặt chỉ có Thành viên', async () => {
-    await expect(ha.getByRole('link', { name: '+ Thêm tính năng' })).toHaveCount(0);
-    await ha.locator('aside').first().getByRole('link', { name: 'Cài đặt Không gian' }).click();
-    await expect(ha.getByRole('tab', { name: 'Tính năng' })).toHaveCount(0);
-  });
-
-  await step(page, S, 'Minh tải lại và thấy việc Hà vừa thêm (cùng một Không gian)', async () => {
-    await page.reload();
+  await step(page, S, 'Minh xoá việc bằng nút thùng rác: việc biến khỏi danh sách và khỏi trang Hà đang xem', async () => {
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
-    await expect(page.getByText('Thiết kế giao diện đăng nhập').first()).toBeVisible();
-  });
-
-  await step(page, S, 'Minh xoá việc của chính mình bằng nút thùng rác: việc biến khỏi danh sách', async () => {
     await openTask(page, 'Viết module Space và Object');
     await page.getByTitle('Chuyển vào thùng rác').click();
     await expect(page.getByText('Viết module Space và Object')).toHaveCount(0);
+    await ha.reload();
+    await expect(ha.getByText('Thiết kế giao diện đăng nhập').first()).toBeVisible();
+    await expect(ha.getByText('Viết module Space và Object')).toHaveCount(0);
+  });
+
+  await step(page, S, 'Minh đổi về «Riêng tư»: Hà tải lại thì liên kết không dùng được nữa', async () => {
+    await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
+    await page.getByRole('tab', { name: 'Chia sẻ', exact: true }).click();
+    const modes = page.getByRole('radiogroup', { name: 'Chế độ chia sẻ' });
+    await modes.getByRole('radio', { name: /Riêng tư/ }).click();
+    await expect(modes.getByRole('radio', { name: /Riêng tư/ })).toHaveAttribute('aria-checked', 'true');
+    await ha.reload();
+    await expect(ha.getByRole('heading', { name: 'Liên kết không dùng được' })).toBeVisible();
   });
   await ctx2.close();
 });

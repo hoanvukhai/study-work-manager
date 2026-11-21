@@ -76,7 +76,7 @@ export function ScopeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!spacesLoaded) return;
     if (spaceId && !space) {
-      // Danh sách có thể cũ (vừa nhận lời mời, vừa tạo): tải lại một lần rồi mới kết luận
+      // Danh sách có thể cũ (vừa tạo, vừa khôi phục): tải lại một lần rồi mới kết luận
       void refetchSpaces().then((r) => {
         if ((r.data ?? []).some((s) => s.id === spaceId)) return;
         toast.info('Không tìm thấy Không gian');
@@ -105,7 +105,7 @@ export function ScopeProvider({ children }: { children: React.ReactNode }) {
   }, [spaceId, spacesLoaded, space, pathname]);
 
   const defaultSpace = useMemo(() => {
-    const live = spaces.filter((s) => !s.archivedAt && (!s.role || s.role === 'OWNER' || s.role === 'EDITOR'));
+    const live = spaces.filter((s) => !s.archivedAt);
     return live.find((s) => s.id === lastId) ?? [...live].sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
   }, [spaces, lastId]);
 

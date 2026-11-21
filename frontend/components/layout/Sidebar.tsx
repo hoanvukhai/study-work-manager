@@ -84,15 +84,13 @@ export default function Sidebar() {
   // Một danh sách khu, giống thanh biểu tượng (plan/12 Phần 9): khu bật tắt (Học tập) đứng cùng hàng, không tách nhóm
   const tools = useMemo(() => spaceTools(space), [space]);
   const inside = level === 'inside' && !!space;
-  // Chỉ thêm mục được ở trong một Không gian và không phải người chỉ xem (plan/12 7.3)
-  const canAdd = inside && space?.role !== 'VIEWER';
+  // Chỉ thêm mục được ở trong một Không gian (plan/12 7.3)
+  const canAdd = inside;
   const pinned = useMemo(() => pins.ids.map((id) => spaces.find((s) => s.id === id && !s.archivedAt)).filter((s) => !!s), [pins.ids, spaces]);
   const isActive = (full: string) => {
     const path = full.split('?')[0];
     return path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`);
   };
-  const isOwner = !!space && (!space.role || space.role === 'OWNER');
-
   const link = (path: string, label: string, icon: React.ReactNode, extra?: React.ReactNode, plain = false) => (
     <Link key={path} href={plain ? path : href(path)} className={`${styles.navLink} ${isActive(path) ? styles.navLinkActive : ''}`} title={slim ? label : undefined}>
       {icon}
@@ -168,7 +166,7 @@ export default function Sidebar() {
               ? tools.map((t) => link(t.href, t.label, toolIcon(t.id), t.id === 'review' && dueCards > 0 ? <span className={styles.countMuted}>{dueCards}</span> : undefined))
               : OUTSIDE_NAV.map((n) => link(n.href, n.label, ICONS[n.id] ?? <CalendarIcon size={18} />, undefined, true))}
           </div>
-          {inside && isOwner && (
+          {inside && (
             <div className={styles.navSection}>
               {link('/space-settings?tab=features', '+ Thêm tính năng', <Plus size={18} />)}
             </div>

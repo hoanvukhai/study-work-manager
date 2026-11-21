@@ -22,7 +22,6 @@ export default function SpaceRail() {
   const { data: stats } = useStudyStats({ spaceId });
   const due = stats?.dueNow ?? 0;
   const tools = spaceTools(space);
-  const isOwner = !!space && (!space.role || space.role === 'OWNER');
   const isActive = (path: string) => (path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`));
 
   return (
@@ -57,7 +56,7 @@ export default function SpaceRail() {
             </Link>
           );
         })}
-        {isOwner && (
+        {space && (
           <Link href={href('/space-settings?tab=features')} className={`${styles.item} ${styles.muted}`} title="Bật thêm tính năng cho Không gian này">
             <span className={styles.iconWrap}>
               <Plus size={20} />

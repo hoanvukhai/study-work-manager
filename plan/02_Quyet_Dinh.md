@@ -2,7 +2,7 @@
 
 > Mỗi quyết định ghi: **chọn gì — vì sao — ảnh hưởng tới đâu — hướng phát triển sau này**.
 > Trạng thái: ✅ Đã chốt · 🟨 Chốt tạm (cần xác nhận lại) · ⬜ Đề xuất, chờ chốt
-> Cập nhật lần cuối: 20/11/2026
+> Cập nhật lần cuối: 22/11/2026
 
 ---
 
@@ -32,24 +32,25 @@
 | QD-20 | Bài học ghi vào Ghi chú (mặc định ghi chú gốc); bảng `reflections` + liên kết `LEARNED_FROM` | ✅ (31/10) |
 | QD-21 | Trạng thái đúc kết lấy từ bảng `reflections`, không dùng cột cờ hay `metadata` | ✅ (31/10) |
 | QD-22 | Tên sản phẩm **Tri Hành**, giữ nguyên tên đề tài | ✅ (31/10) |
-| QD-23 | Cộng tác nhóm: có làm, xếp cuối (bậc C), không phá mô hình cá nhân | ✅ (31/10) |
+| QD-23 | Cộng tác nhóm: có làm, xếp cuối (bậc C), không phá mô hình cá nhân | ⛔ thay bằng QD-41 (22/11) |
 | QD-24 | Chỉ số vòng lặp chỉ đo theo hướng tích cực | ✅ (31/10) |
 | QD-25 | Tổ chức kiểu Firebase: Không gian ở ngoài, hai module Công việc và Học tập, bật tắt chức năng | ✅ (02/11) — [spec/10](../spec/10_Khong_Gian_Hai_Module.md) |
 | QD-26 | Một Không gian chứa được nhiều Môn học; mỗi mục thuộc tối đa một môn | ⛔ thay bằng QD-30 (08/11) |
-| QD-27 | Chia sẻ theo Không gian, cho quyền trên toàn bộ; quyền theo môn làm sau | ✅ (02/11) |
+| QD-27 | Chia sẻ theo Không gian, cho quyền trên toàn bộ; quyền theo môn làm sau | ⛔ thay bằng QD-41 (22/11) |
 | QD-28 | Phạm vi xem nằm trên đường dẫn, mặc định Tất cả | ✅ (02/11) |
 | QD-29 | Buổi học là từng Sự kiện tạo sẵn, không dùng luật lặp | ⛔ thay bằng QD-30 (08/11) |
 | QD-30 | Bỏ cụm trường học (Môn học, Thời khoá biểu, Điểm, Học hôm nay); gom điều hướng về một Sidebar | ✅ (08/11) |
-| QD-31 | Xác thực email kiểu «mềm»: chưa xác thực vẫn dùng app, chỉ không thấy lời mời ở Hôm nay; mở liên kết mời vẫn nhận được | 🟨 (13/11) — [plan/11](11_Ke_Hoach_Sua_Dot_2.md) |
+| QD-31 | Xác thực email kiểu «mềm»: chưa xác thực vẫn dùng app (phần lời mời bỏ theo QD-41) | 🟨 (13/11) — [plan/11](11_Ke_Hoach_Sua_Dot_2.md) |
 | QD-32 | Thu hồi phiên bằng `token_version` trong JWT; vẫn chỉ có access token | 🟨 (13/11) |
-| QD-33 | Xoá tài khoản là xoá hẳn; Không gian chung của người đó bị xoá theo, thành viên giữ mục của mình | 🟨 (13/11) |
+| QD-33 | Xoá tài khoản là xoá hẳn, kèm mọi Không gian và liên kết công khai (không còn thành viên, QD-41) | 🟨 (13/11) |
 | QD-34 | Tìm không dấu bằng extension `unaccent`, không thêm cột | 🟨 (13/11) |
 | QD-35 | Một hộp tạo mục «＋ Thêm» cho cả Lịch và Kanban; bỏ `CreateObjectModal` | 🟨 (13/11) |
 | QD-36 | Thùng rác tự dọn sau 30 ngày | 🟨 (13/11) |
 | QD-37 | Header bảo mật cho frontend, chưa giới hạn script | 🟨 (13/11) |
 | QD-38 | Một tên sản phẩm ở mọi chỗ người dùng thấy (tên nay là «Orbit», QD-40) | 🟨 (13/11) |
-| QD-39 | Tệp trong Không gian chung: Người xem tải về, Biên tập viên thêm và xoá tệp của mình, chủ mục xoá mọi tệp | 🟨 (13/11) |
+| QD-39 | Tệp trong Không gian chung: Người xem tải về, Biên tập viên thêm và xoá tệp của mình, chủ mục xoá mọi tệp | ⛔ thay bằng QD-41 (22/11) |
 | QD-40 | Tên trong ứng dụng «Orbit», dòng phụ «Học tập và làm việc»; báo cáo, slide vẫn không nêu tên | ✅ (20/11) |
+| QD-41 | Bỏ mời thành viên; chia sẻ chỉ còn Riêng tư / Công khai (liên kết chỉ xem); thiết kế lại chia sẻ để sau | ✅ (22/11) |
 
 > Từ 31/10/2026, chi tiết các quyết định QD-18…29 và toàn bộ đặc tả hướng mới nằm ở [`spec/`](../spec/README.md). Khi code, **spec/ được ưu tiên** hơn docs/.
 >
@@ -422,3 +423,12 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 ## Phần 8 — Khung riêng bên trong Không gian (20/11) ✅
 
 Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần 8: ở ngoài giữ thanh trái (sảnh); vào một Không gian trên máy tính thì đổi sang khung riêng gồm thanh biểu tượng và thanh trên mang tên, màu của Không gian, như Canva, Figma, Firebase. Lối về Trang chủ luôn có chữ ở đầu thanh biểu tượng. Điện thoại giữ thanh trên, thanh dưới, thêm màu Không gian. Kèm bốn nền móng để nâng cấp sau (8.5–8.8); đường dẫn dạng `/s/<id>/…`, tự sắp xếp công cụ, ảnh bìa để sau.
+
+---
+
+## QD-41 — Bỏ mời thành viên, chia sẻ chỉ còn Riêng tư / Công khai (22/11) ✅
+
+- **Chọn gì:** bỏ hẳn lời mời, thành viên, vai trò (Biên tập viên, Chỉ xem), giao việc, bình luận, nhắc tên @ và nhật ký hoạt động. Mỗi Không gian và mọi mục trong đó chỉ thuộc về chủ. Chia sẻ còn hai chế độ ở Cài đặt Không gian → Chia sẻ: **Riêng tư** (chỉ mình chủ) và **Công khai** (ai có liên kết đều xem được, không cần tài khoản, không ai sửa được). Không gian bị lưu trữ hoặc đang ở Thùng rác thì liên kết thôi mở được.
+- **Vì sao:** bạn test thấy phần cộng tác rối (ai được bình luận, @ là gì) và nó vướng mọi quyết định khác: Thùng rác bên trong, hoàn tác, ai xoá được gì. Ghi chú tự lưu kiểu ghi đè (không khoá, không gộp), hai người cùng sửa sẽ mất chữ của nhau. Đề tài là quản lý cá nhân; cộng tác thật cần thiết kế riêng.
+- **Ảnh hưởng:** migration `20261122000000_bo_moi_chi_con_lien_ket` trả mọi mục về chủ Không gian rồi xoá bảng `space_members`, `space_invites`, `comments`, `activities`, cột `assignee_id`, `is_shared`. Backend: module `collab` thay bằng `access` (chỉ chủ); `GET /spaces` có thêm cờ `isPublic`. Frontend: bỏ trang `/invites`, tab Thành viên, Hoạt động; thêm tab «Chia sẻ»; thanh trên có nút Chia sẻ / Công khai. Thay QD-23, QD-27, QD-39; sửa một phần QD-31, QD-33.
+- **Hướng phát triển:** thiết kế lại chia sẻ theo mục đích (plan/12 «Thiết kế lại chia sẻ»): thầy xem tiến độ, chia sẻ một ghi chú, Không gian làm mẫu, chia sẻ lịch.

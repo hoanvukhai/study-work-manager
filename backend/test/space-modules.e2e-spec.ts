@@ -1,7 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { createApp, makeApi, D } from './helpers';
 
-type U = { token: string; id: string; email: string };
 
 describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)', () => {
   let app: INestApplication;
@@ -14,21 +13,6 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
   afterAll(async () => {
     await app.close();
   });
-
-  const tokenOf = (url: string) => url.split('/invites/')[1];
-
-  /** Chủ A có Không gian chung với B (EDITOR) và C (VIEWER); D là người ngoài. */
-  async function team() {
-    const [a, b, c, d] = [await api.newUser('own'), await api.newUser('edt'), await api.newUser('vwr'), await api.newUser('out')];
-    const space = await api.space(a.token, 'Dự án nhóm');
-    const invite = async (u: U, role: 'EDITOR' | 'VIEWER') => {
-      const r = (await api.post(a.token, `/spaces/${space.id}/invites`, { email: u.email, role }).expect(201)).body;
-      await api.post(u.token, '/invites/accept', { token: tokenOf(r.url) }).expect(200);
-    };
-    await invite(b, 'EDITOR');
-    await invite(c, 'VIEWER');
-    return { a, b, c, d, space };
-  }
 
   describe('phân loại mục', () => {
     it('E-CO-07 phân loại chỉ dùng cho Việc; giá trị cũ CLASS/EXAM không còn; chuyển loại thì xoá kind', async () => {
@@ -153,45 +137,47 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
     });
   });
 
-  describe('thành viên thấy toàn bộ Không gian ở mọi trang (VR1, VR2)', () => {
-    it('E-VR-01 Bảng, Lịch, Ghi chú, Bản đồ: thành viên thấy mục của chủ; người ngoài không; Không gian riêng của chủ bị ẩn', async () => {
-      const { a, b, d, space } = await team();
-      const priv = await api.space(a.token, 'Riêng của A');
+  describe('Không gian chỉ của chủ: người khác không thấy ở trang nào (22/11, bỏ mời thành viên)', () => {
+    it('E-VR-01 Bảng, Lịch, Ghi chú, Bản đồ: chỉ chủ thấy mục; người khác không thấy gì', async () => {
+      const a = await api.newUser('own');
+      const d = await api.newUser('out');
+      const space = await api.space(a.token, 'Dự án');
       const t = await api.create(a.token, { type: 'TASK', title: 'Việc của A', spaceId: space.id, dueDate: new Date(Date.now() + D).toISOString() });
-      await api.create(a.token, { type: 'TASK', title: 'Việc riêng của A', spaceId: priv.id });
       const n = await api.note(a.token, 'Ghi chú của A', 'nội dung', space.id);
       await api.create(a.token, { type: 'EVENT', title: 'Họp', spaceId: space.id, startAt: new Date(Date.now() + D).toISOString() });
 
-      const kan = (await api.get(b.token, `/views/kanban?spaceId=${space.id}`).expect(200)).body;
+      const kan = (await api.get(a.token, `/views/kanban?spaceId=${space.id}`).expect(200)).body;
       expect(kan.todo.map((x: { id: string }) => x.id)).toContain(t.id);
-      const card = kan.todo.find((x: { id: string }) => x.id === t.id);
-      expect(card.spaceObjects.map((x: { spaceId: string }) => x.spaceId)).not.toContain(priv.id);
-
-      const cal = (await api.get(b.token, `/views/calendar?spaceId=${space.id}`).expect(200)).body;
+      const cal = (await api.get(a.token, `/views/calendar?spaceId=${space.id}`).expect(200)).body;
       expect(cal.map((x: { title: string }) => x.title).sort()).toEqual(['Họp', 'Việc của A']);
-
-      const lib = (await api.get(b.token, `/library?spaceId=${space.id}`).expect(200)).body;
+      const lib = (await api.get(a.token, `/library?spaceId=${space.id}`).expect(200)).body;
       expect(lib.items.map((x: { id: string }) => x.id)).toEqual([n.id]);
-
-      const graph = (await api.get(b.token, `/knowledge/graph?spaceId=${space.id}`).expect(200)).body;
+      const graph = (await api.get(a.token, `/knowledge/graph?spaceId=${space.id}`).expect(200)).body;
       expect(graph.nodes.map((x: { id: string }) => x.id)).toContain(n.id);
 
-      // người ngoài không thấy gì
       expect((await api.get(d.token, `/views/kanban?spaceId=${space.id}`).expect(200)).body.counts.total).toBe(0);
       expect((await api.get(d.token, `/views/calendar?spaceId=${space.id}`).expect(200)).body).toHaveLength(0);
       expect((await api.get(d.token, `/library?spaceId=${space.id}`).expect(200)).body.items).toHaveLength(0);
       expect((await api.get(d.token, `/knowledge/graph?spaceId=${space.id}`).expect(200)).body.nodes).toHaveLength(0);
+      await api.get(d.token, `/objects/${t.id}`).expect(404);
+      await api.get(d.token, `/spaces/${space.id}`).expect(404);
     });
 
-    it('E-VR-02 kéo thả Bảng: người sửa được, người xem 403, người ngoài 404', async () => {
-      const { a, b, c, d, space } = await team();
+    it('E-VR-02 kéo thả Bảng: chủ được, người khác 404; các đường dẫn mời, thành viên, bình luận không còn', async () => {
+      const a = await api.newUser('own');
+      const d = await api.newUser('out');
+      const space = await api.space(a.token, 'Dự án');
       const t = await api.create(a.token, { type: 'TASK', title: 'Việc', spaceId: space.id });
-      await api.http.patch('/api/v1/views/kanban/move').set(api.auth(c.token)).send({ objectId: t.id, status: 'IN_PROGRESS' }).expect(403);
       await api.http.patch('/api/v1/views/kanban/move').set(api.auth(d.token)).send({ objectId: t.id, status: 'IN_PROGRESS' }).expect(404);
-      const moved = (await api.http.patch('/api/v1/views/kanban/move').set(api.auth(b.token)).send({ objectId: t.id, status: 'IN_PROGRESS' }).expect(200)).body;
+      const moved = (await api.http.patch('/api/v1/views/kanban/move').set(api.auth(a.token)).send({ objectId: t.id, status: 'IN_PROGRESS' }).expect(200)).body;
       expect(moved.status).toBe('IN_PROGRESS');
+      await api.post(a.token, `/spaces/${space.id}/invites`, { email: 'x@test.local', role: 'VIEWER' }).expect(404);
+      await api.get(a.token, `/spaces/${space.id}/members`).expect(404);
+      await api.get(a.token, '/invites/mine').expect(404);
+      await api.get(a.token, `/objects/${t.id}/comments`).expect(404);
+      await api.patch(a.token, `/objects/${t.id}`, { assigneeId: d.id }).expect(400);
+      await api.get(a.token, '/objects?assignedToMe=true').expect(400);
     });
-
   });
 
   describe('lọc và các phần liên quan', () => {

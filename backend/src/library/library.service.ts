@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ObjectLifecycle, ObjectType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { AccessService } from '../collab/access.service';
 import { plainExcerpt } from '../common/text';
 import { LibraryQueryDto } from './dto/library-query.dto';
 import { libraryKind } from './kind';
@@ -15,14 +14,13 @@ import { libraryKind } from './kind';
 export class LibraryService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly access: AccessService,
   ) {}
 
   async list(userId: string, q: LibraryQueryDto, now: Date = new Date()) {
     const sid = q.spaceId;
     const search = q.search?.trim();
     const where: Prisma.ObjectWhereInput = {
-      ...(await this.access.ownerFilter(userId, sid)),
+      userId,
       lifecycle: ObjectLifecycle.ACTIVE,
       deletedAt: null,
       type: q.type ?? { in: [ObjectType.NOTE, ObjectType.REFERENCE] },
@@ -50,7 +48,7 @@ export class LibraryService {
         spaceObjects: { select: { space: { select: { id: true, name: true, icon: true } } } },
       },
     });
-    const base = await this.access.redactSpaces(userId, baseRaw);
+    const base = baseRaw;
     const ids = base.map((o) => o.id);
 
     const [cardTotals, cardDue] = ids.length

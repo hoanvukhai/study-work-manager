@@ -142,14 +142,6 @@
   white-space: nowrap;
 }
 
-.shared {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
 .empty {
   padding: 10px 8px;
   font-size: 13px;

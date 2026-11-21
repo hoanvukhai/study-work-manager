@@ -208,7 +208,7 @@ export class StudyService {
     };
   }
 
-  /** Số thẻ đến hạn theo từng Không gian đang bật Ôn tập (kể cả Không gian chung mình là thành viên). */
+  /** Số thẻ đến hạn theo từng Không gian (của mình) đang bật Học tập. */
   async dueBySpace(userId: string, now: Date = new Date()) {
     const cards = await this.prisma.flashcard.findMany({
       where: { userId, dueAt: { lte: now }, object: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null } },
@@ -218,7 +218,7 @@ export class StudyService {
     for (const c of cards) for (const so of c.object.spaceObjects) counts.set(so.spaceId, (counts.get(so.spaceId) ?? 0) + 1);
     if (counts.size === 0) return [];
     const spaces = await this.prisma.space.findMany({
-      where: { id: { in: [...counts.keys()] }, deletedAt: null, archivedAt: null, OR: [{ userId }, { members: { some: { userId } } }] },
+      where: { id: { in: [...counts.keys()] }, deletedAt: null, archivedAt: null, userId },
       select: { id: true, name: true, icon: true, settings: true },
     });
     return spaces

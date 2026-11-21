@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AccessService } from '../collab/access.service';
+import { AccessService } from '../access/access.service';
 import { CreateRelationDto } from './dto/create-relation.dto';
 import { ObjectLifecycle, ObjectType, RelationType } from '@prisma/client';
 import { wouldCreateCycle } from '../planning/graph';
@@ -131,10 +131,7 @@ export class RelationsService {
               where: {
                 id: { in: otherIds },
                 deletedAt: null,
-                OR: [
-                  { userId },
-                  { lifecycle: ObjectLifecycle.ACTIVE, spaceObjects: { some: { space: { deletedAt: null, OR: [{ userId }, { members: { some: { userId } } }] } } } },
-                ],
+                userId,
               },
               select: { id: true },
             })

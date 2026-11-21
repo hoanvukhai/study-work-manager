@@ -61,20 +61,12 @@ describe('Mỗi mục thuộc đúng một Không gian (e2e, plan/14 §3.9–3.1
     expect((await api.get(u.token, '/objects?unassigned=true').expect(200)).body).toHaveLength(0);
   });
 
-  it('E-OS-06 chuyển mục vào Không gian chung: cần quyền sửa; VIEWER thì không', async () => {
+  it('E-OS-06 chỉ chuyển được mục vào Không gian của chính mình', async () => {
     const a = await api.newUser();
-    const editor = await api.newUser();
-    const viewer = await api.newUser();
-    const shared = await api.space(a.token, 'Chung');
-    for (const [u, role] of [[editor, 'EDITOR'], [viewer, 'VIEWER']] as const) {
-      const r = (await api.post(a.token, `/spaces/${shared.id}/invites`, { email: u.email, role }).expect(201)).body;
-      await api.post(u.token, '/invites/accept', { token: r.url.split('/invites/')[1] }).expect(200);
-    }
-    const mineEditor = await api.note(editor.token, 'Của editor');
-    const mineViewer = await api.note(viewer.token, 'Của viewer');
-    const moved = (await api.post(editor.token, `/objects/${mineEditor.id}/spaces/${shared.id}`).expect(201)).body;
-    expect(moved.spaceObjects.map((x: { spaceId: string }) => x.spaceId)).toEqual([shared.id]);
-    await api.post(viewer.token, `/objects/${mineViewer.id}/spaces/${shared.id}`).expect(404);
+    const b = await api.newUser();
+    const theirs = await api.space(a.token, 'Của A');
+    const mine = await api.note(b.token, 'Của B');
+    await api.post(b.token, `/objects/${mine.id}/spaces/${theirs.id}`).expect(404);
   });
 
   it('E-OS-07 không xoá hoặc lưu trữ được Không gian cuối cùng', async () => {

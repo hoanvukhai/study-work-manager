@@ -17,10 +17,6 @@ interface Props {
   addSpaceId?: string;
   onSelectTask?: (task: AppObject) => void;
   showCancelled?: boolean;
-  /** Người chỉ xem: không kéo thả được. */
-  readOnly?: boolean;
-  /** Thẻ nào được hiện nút xoá (chỉ chủ của việc mới chuyển được vào Thùng rác). */
-  canDelete?: (task: AppObject) => boolean;
   /** Id các việc đang chờ việc khác (hiện 🔒). */
   blockedIds?: Set<string>;
 }
@@ -42,8 +38,6 @@ const PRIORITY_CONFIG: Record<Priority, { label: string; color: string; bg: stri
 export default function KanbanBoard({
   tasks,
   onMove,
-  readOnly = false,
-  canDelete,
   onTaskDeleted,
   onEditTask,
   onOpenRelations,
@@ -213,8 +207,8 @@ export default function KanbanBoard({
                   {showBarBefore && <div style={{ height: 3, borderRadius: 2, background: col.color }} aria-hidden="true" />}
                   <div
                     data-card-id={task.id}
-                    draggable={!readOnly}
-                    onDragStart={readOnly ? undefined : e => handleDragStart(e, task.id)}
+                    draggable
+                    onDragStart={e => handleDragStart(e, task.id)}
                     onClick={() => onSelectTask && onSelectTask(task)}
                     style={{
                       background: 'var(--background)',
@@ -269,7 +263,7 @@ export default function KanbanBoard({
                             <Edit3 size={13} />
                           </button>
                         )}
-                        {onTaskDeleted && (!canDelete || canDelete(task)) && (
+                        {onTaskDeleted && (
                           <button
                             onClick={(e) => {
                               e.stopPropagation();

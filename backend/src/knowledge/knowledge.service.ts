@@ -2,14 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { ObjectLifecycle, Prisma, RelationType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseMentions } from './mentions';
-import { AccessService } from '../collab/access.service';
 
 /** Số nút tối đa trả về cho bản đồ (giữ giao diện mượt). */
 export const MAX_GRAPH_NODES = 400;
 
 @Injectable()
 export class KnowledgeService {
-  constructor(private readonly prisma: PrismaService, private readonly access: AccessService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * Đồng bộ liên kết tự động từ các nhắc `[[Tiêu đề]]` trong nội dung của một mục:
@@ -78,7 +77,7 @@ export class KnowledgeService {
     const sid = spaceId;
     const raw = await this.prisma.object.findMany({
       where: {
-        ...(await this.access.ownerFilter(userId, sid)),
+        userId,
         lifecycle: ObjectLifecycle.ACTIVE,
         deletedAt: null,
         ...(sid && { spaceObjects: { some: { spaceId: sid } } }),
@@ -94,7 +93,7 @@ export class KnowledgeService {
         spaceObjects: { select: { spaceId: true } },
       },
     });
-    const objects = await this.access.redactSpaces(userId, raw);
+    const objects = raw;
 
     const truncated = objects.length > MAX_GRAPH_NODES;
     const nodes = objects.slice(0, MAX_GRAPH_NODES);

@@ -36,7 +36,7 @@ function LibraryInner() {
   const qc = useQueryClient();
   const create = useCreateObject();
   const { spaceId, space } = useScope();
-  const canAdd = !!space && space.role !== 'VIEWER';
+  const canAdd = !!space;
   const [dragging, setDragging] = useState(false);
   const depth = useRef(0);
 

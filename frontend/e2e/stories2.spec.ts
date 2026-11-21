@@ -1,6 +1,6 @@
 /**
  * KỊCH BẢN NGƯỜI DÙNG (phần 2): các kiểu người dùng khác nhau: người chỉ đi làm tự do, người dùng đủ thứ,
- * người chỉ được xem, quản trị viên, người mới hoàn toàn mắc lỗi, người dùng điện thoại.
+ * khách chỉ xem qua liên kết công khai, quản trị viên, người mới hoàn toàn mắc lỗi, người dùng điện thoại.
  * Cách chạy và xem ảnh giống stories.spec.ts (npm run stories / npm run stories:watch).
  */
 import { test, expect, type Page } from '@playwright/test';
@@ -227,74 +227,59 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
   });
 });
 
-test('Câu chuyện 5 · Khách, được mời với quyền «Chỉ xem»: thấy hết nhưng không sửa được gì', async ({ page, request }) => {
+test('Câu chuyện 5 · Khách xem qua liên kết công khai: không cần tài khoản, thấy việc và ghi chú nhưng không sửa được gì', async ({ page, request }) => {
   const S = 'khach-xem';
   resetCounter();
   const owner = await newUser(request);
-  const guest = await newUser(request);
   const o = client(request, owner);
   // Chủ dựng sẵn bằng API (không phải trọng tâm của câu chuyện); phần Khách làm 100% qua giao diện
   const sp = await o.post('/spaces', { name: 'Lớp nhóm', settings: { enableMilestones: true } });
   await o.post('/objects', { type: 'TASK', title: 'Bài tập mạng', spaceId: sp.id });
   await o.post('/objects', { type: 'TASK', title: 'Nộp bài giữa kỳ', kind: 'MILESTONE', spaceId: sp.id });
-  await o.post('/objects', { type: 'NOTE', title: 'Ghi chú mạng máy tính', description: 'Nội dung của chủ', spaceId: sp.id });
-  const inv = await o.post(`/spaces/${sp.id}/invites`, { email: guest.email, role: 'VIEWER' });
-  await client(request, guest).post('/invites/accept', { token: String(inv.url).split('/invites/')[1] });
+  await o.post('/objects', { type: 'NOTE', title: 'Ghi chú mạng máy tính', description: 'Nội dung của chủ\n\n## Bài học thực hành\n\nBài học riêng tư', spaceId: sp.id });
+  const first = await o.post(`/spaces/${sp.id}/share-link`);
+  const path = (url: string) => new URL(url).pathname;
 
-  await step(page, S, 'Khách đăng nhập, vào trang Không gian và thấy «Lớp nhóm» có nhãn «Chung»; bấm vào để vào trong', async () => {
+  await step(page, S, 'Khách (chưa có tài khoản) mở liên kết: thấy «Lớp nhóm», việc, mốc và ghi chú của chủ', async () => {
+    await page.goto(path(first.url));
+    await expect(page.getByRole('heading', { name: /Lớp nhóm/ })).toBeVisible();
+    await expect(page.getByText(/Chỉ xem · Được chia sẻ bởi/)).toBeVisible();
+    for (const t of ['Bài tập mạng', 'Nộp bài giữa kỳ', 'Ghi chú mạng máy tính', 'Nội dung của chủ']) await expect(page.getByText(t).first()).toBeVisible();
+  });
+
+  await step(page, S, 'Khách không có ô gõ hay nút thêm nào; bài học đúc kết riêng của chủ không hiện', async () => {
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Thêm/ })).toHaveCount(0);
+    await expect(page.getByText('Bài học riêng tư')).toHaveCount(0);
+  });
+
+  await step(page, S, 'Khách thử vào thẳng bên trong ứng dụng bằng đường dẫn: phải đăng nhập', async () => {
+    await page.goto(`/tasks?space=${sp.id}`);
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  await step(page, S, 'Khách đăng ký tài khoản riêng rồi mở đường dẫn Không gian của chủ: «Không tìm thấy Không gian»', async () => {
+    const guest = await newUser(request);
     await login(page, guest.email);
     await expect(nav(page)).toBeVisible();
-    await page.goto('/spaces', { waitUntil: 'networkidle' });
-    await expect(page.getByRole('article').filter({ hasText: 'Lớp nhóm' })).toContainText('Chung');
-    await page.getByRole('button', { name: 'Mở Không gian Lớp nhóm' }).click();
-    await expect(scopePicker(page)).toContainText('Lớp nhóm');
-  });
-
-  await step(page, S, 'Khách thấy việc, Mốc và ghi chú của chủ', async () => {
-    await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
-    await expect(page.getByText('Bài tập mạng').first()).toBeVisible();
-    await openMilestones(page);
-    await expect(page.getByText('Nộp bài giữa kỳ').first()).toBeVisible();
-    await nav(page).getByRole('link', { name: 'Ghi chú', exact: true }).click();
-    await expect(page.getByText('Ghi chú mạng máy tính').first()).toBeVisible();
-  });
-
-  await step(page, S, 'Khách KHÔNG có dòng thêm việc, và không có «+ Thêm tính năng»', async () => {
-    await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
-    await expect(page.getByLabel('Việc mới', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: '+ Thêm tính năng' })).toHaveCount(0);
-  });
-
-  await step(page, S, 'Khách mở ghi chú của chủ: chỉ xem, ô soạn bị khoá', async () => {
-    await nav(page).getByRole('link', { name: 'Ghi chú', exact: true }).click();
-    await page.getByText('Ghi chú mạng máy tính').first().click();
-    await expect(page.getByText('Chỉ xem').first()).toBeVisible();
-  });
-
-  await step(page, S, 'Khách mở một việc: thấy biểu ngữ chỉ xem; ⚙ Cài đặt Không gian của Khách chỉ có Thành viên', async () => {
     await page.goto(`/tasks?space=${sp.id}`);
-    await openTask(page, 'Bài tập mạng');
-    await expect(page.getByText(/chỉ có quyền xem|Chỉ xem/i).first()).toBeVisible();
-    await page.getByRole('button', { name: 'Xong', exact: true }).click().catch(() => undefined);
-    await page.keyboard.press('Escape');
-    await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
-    await expect(page.getByRole('tab', { name: 'Lưu trữ & xoá' })).toHaveCount(0);
-    await expect(page.getByRole('tab', { name: 'Thành viên' })).toBeVisible();
-  });
-
-  await step(page, S, 'Chủ đổi quyền Khách thành «Biên tập viên» → Khách tải lại thì có dòng thêm việc', async () => {
-    await o.post(`/spaces/${sp.id}/members/${guest.user.id}`, {}).catch(() => undefined);
-    const r = await request.patch(`${API}/spaces/${sp.id}/members/${guest.user.id}`, { headers: { Authorization: `Bearer ${owner.token}` }, data: { role: 'EDITOR' } });
-    expect(r.ok()).toBeTruthy();
-    await page.goto(`/tasks?space=${sp.id}`);
-    await expect(page.getByLabel('Việc mới', { exact: true })).toBeVisible();
-  });
-
-  await step(page, S, 'Chủ «Mời ra» Khách → Khách tải lại thì Không gian biến mất, trang báo không tìm thấy', async () => {
-    const r = await request.delete(`${API}/spaces/${sp.id}/members/${guest.user.id}`, { headers: { Authorization: `Bearer ${owner.token}` } });
-    expect(r.ok()).toBeTruthy();
+    await expect(page.getByText('Không tìm thấy Không gian').first()).toBeVisible();
     await page.goto('/spaces', { waitUntil: 'networkidle' });
     await expect(page.getByRole('article').filter({ hasText: 'Lớp nhóm' })).toHaveCount(0);
+  });
+
+  await step(page, S, 'Chủ tạo liên kết mới: liên kết cũ báo «Liên kết không dùng được», liên kết mới vẫn mở được', async () => {
+    const second = await o.post(`/spaces/${sp.id}/share-link`);
+    await page.goto(path(first.url));
+    await expect(page.getByRole('heading', { name: 'Liên kết không dùng được' })).toBeVisible();
+    await page.goto(path(second.url));
+    await expect(page.getByText('Bài tập mạng').first()).toBeVisible();
+
+    // Chủ lưu trữ Không gian: liên kết cũng thôi mở được
+    const r = await request.patch(`${API}/spaces/${sp.id}`, { headers: { Authorization: `Bearer ${owner.token}` }, data: { isArchived: true } });
+    expect(r.ok()).toBeTruthy();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Liên kết không dùng được' })).toBeVisible();
   });
 });
 

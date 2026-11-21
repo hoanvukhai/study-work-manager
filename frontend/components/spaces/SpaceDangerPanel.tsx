@@ -16,7 +16,6 @@ export default function SpaceDangerPanel({ space }: { space: Space }) {
   const update = useUpdateSpace();
   const del = useDeleteSpace();
   const [confirm, setConfirm] = useState(false);
-  const shared = !!space.isShared;
   const count = space._count?.spaceObjects ?? 0;
 
   const archive = () =>
@@ -52,7 +51,7 @@ export default function SpaceDangerPanel({ space }: { space: Space }) {
       <ConfirmDialog
         open={confirm}
         title="Xoá Không gian?"
-        description={`Xoá «${space.name}» cùng ${count} mục bên trong vào Thùng rác?${shared ? ' Các thành viên sẽ mất quyền truy cập ngay, và mục do họ tạo trong Không gian này cũng đi theo.' : ''} Bạn có thể khôi phục từ Thùng rác.`}
+        description={`Xoá «${space.name}» cùng ${count} mục bên trong vào Thùng rác?${space.isPublic ? ' Liên kết công khai sẽ thôi mở được (khôi phục thì mở lại).' : ''} Bạn có thể khôi phục từ Thùng rác.`}
         confirmLabel="Xoá Không gian"
         variant="danger"
         onConfirm={() => {

@@ -26,27 +26,22 @@ const PRIORITY: Record<string, { label: string; cls: string }> = {
 const STATUS_TEXT: Record<string, string> = { IN_PROGRESS: 'Đang làm' };
 
 /** Danh sách việc nhóm theo hạn (cách xem mặc định của trang Việc). */
-export type TaskScope = 'all' | 'mine';
-
 export default function TaskList({
   spaceId,
   onOpen,
-  scope = 'all',
   query = '',
   canAdd = false,
 }: {
   spaceId?: string;
   onOpen: (id: string) => void;
-  scope?: TaskScope;
   query?: string;
-  /** Được thêm việc ở đây: chỉ khi đang ở trong Không gian và không phải người chỉ xem (plan/12 7.3). */
+  /** Được thêm việc ở đây: chỉ khi đang ở trong Không gian (plan/12 7.3). */
   canAdd?: boolean;
 }) {
   const { data: raw = [], isLoading } = useObjects({
     type: 'TASK',
     plain: true, // Mốc có trang riêng
     ...(spaceId && { spaceId }),
-    ...(scope === 'mine' && { assignedToMe: true }),
   });
   const q = query.trim().toLowerCase();
   const tasks = q ? raw.filter((t) => t.title.toLowerCase().includes(q)) : raw;
@@ -56,8 +51,6 @@ export default function TaskList({
   const [showDone, setShowDone] = useState(false);
 
   const spaceIcon = useMemo(() => new Map(spaces.map((s) => [s.id, s.icon])), [spaces]);
-  // Việc trong Không gian mình chỉ được xem: không tick xong được
-  const viewOnly = useMemo(() => new Set(spaces.filter((s) => s.role === 'VIEWER').map((s) => s.id)), [spaces]);
 
   const { open, done } = useMemo(() => {
     const open: AppObject[] = [];
@@ -111,8 +104,6 @@ export default function TaskList({
       <li key={t.id} className={`${styles.row} ${t.status === 'DONE' ? styles.rowDone : ''} ${isBlocked ? styles.rowBlocked : ''}`}>
         {isBlocked ? (
           <span className={styles.lock} title="Đang chờ việc khác xong"><Lock size={14} /></span>
-        ) : firstSpace && viewOnly.has(firstSpace) ? (
-          <span className={`${styles.check} ${t.status === 'DONE' ? styles.checked : ''}`} aria-hidden="true" title="Bạn chỉ có quyền xem" />
         ) : (
           <button type="button" className={`${styles.check} ${t.status === 'DONE' ? styles.checked : ''}`} aria-label={t.status === 'DONE' ? 'Mở lại việc' : 'Đánh dấu xong'} onClick={() => toggle(t)} />
         )}

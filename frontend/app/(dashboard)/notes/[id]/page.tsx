@@ -73,12 +73,10 @@ export default function NotePage() {
     setMode(note.description ? 'view' : 'edit');
   }, [note]);
 
-  const canEdit = isNew ? !!scopeSpace && scopeSpace.role !== 'VIEWER' : note?.canEdit !== false;
   const effTitle = title.trim() || UNTITLED;
   const dirty = isNew ? !!title.trim() || !!body.trim() : !!note && (effTitle !== server.current.title || body !== server.current.body);
 
   const flush = useCallback(() => {
-    if (!canEdit) return;
     if (isNew) {
       // Ghi chú mới: tạo một lần khi đã có chữ
       if (creating.current || !scopeId || (!title.trim() && !body.trim())) return;
@@ -123,7 +121,7 @@ export default function NotePage() {
       },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [note, title, body, canEdit, isNew, scopeId]);
+  }, [note, title, body, isNew, scopeId]);
 
   // Tự lưu sau 800ms ngừng gõ; lưu nốt khi rời trang
   useEffect(() => {
@@ -164,11 +162,11 @@ export default function NotePage() {
   };
 
   if (isNew && scopeId && !scopeSpace) return <Skeleton height={360} />;
-  if (isNew && (!scopeId || !canEdit)) {
+  if (isNew && !scopeId) {
     return (
       <div className={styles.missing}>
-        <p>{!scopeId ? 'Vào một Không gian để viết ghi chú.' : 'Bạn chỉ có quyền xem Không gian này.'}</p>
-        <Link href={scopeId ? href('/notes') : '/spaces'}>{scopeId ? '← Về Ghi chú' : 'Mở trang Không gian →'}</Link>
+        <p>Vào một Không gian để viết ghi chú.</p>
+        <Link href="/spaces">Mở trang Không gian →</Link>
       </div>
     );
   }
@@ -187,7 +185,6 @@ export default function NotePage() {
   const cardsDirty = dirty;
   const noteSpace = spaces.find((sp) => sp.id === firstSpace?.id);
   const reviewOn = featureOn(noteSpace?.settings, 'enableReview');
-  const isSpaceOwner = !noteSpace?.role || noteSpace.role === 'OWNER';
   const hasCardLines = /^.+\s::\s.+$/m.test(body);
 
   return (
@@ -204,7 +201,7 @@ export default function NotePage() {
         )}
         <span className={styles.grow} />
         <span className={`${styles.saveState} ${save === 'error' ? styles.saveErr : ''}`} aria-live="polite">
-          {!canEdit ? 'Chỉ xem' : isNew && !dirty ? 'Gõ để bắt đầu, tự lưu' : save === 'saving' || dirty ? 'Đang lưu…' : save === 'error' ? 'Chưa lưu được' : '● Đã lưu'}
+          {isNew && !dirty ? 'Gõ để bắt đầu, tự lưu' : save === 'saving' || dirty ? 'Đang lưu…' : save === 'error' ? 'Chưa lưu được' : '● Đã lưu'}
         </span>
         {note && (
         <DropdownMenu
@@ -216,21 +213,17 @@ export default function NotePage() {
           items={[
             { label: 'Xem trên bản đồ', icon: <Network size={14} />, onClick: () => router.push(href('/notes?view=map')) },
             { label: 'Mở khung chi tiết (liên kết, không gian…)', icon: <MoreHorizontal size={14} />, onClick: () => setOpenId(note.id) },
-            ...(note.isOwner !== false
-              ? [
-                  {
-                    label: 'Lưu trữ',
-                    icon: <Archive size={14} />,
-                    onClick: () => lifecycle.mutate({ id: note.id, action: 'ARCHIVE' }, { onSuccess: () => router.push(href('/notes')) }),
-                  },
-                  {
-                    label: 'Bỏ vào Thùng rác',
-                    icon: <Trash2 size={14} />,
-                    danger: true,
-                    onClick: () => lifecycle.mutate({ id: note.id, action: 'TRASH' }, { onSuccess: () => router.push(href('/notes')) }),
-                  },
-                ]
-              : []),
+            {
+              label: 'Lưu trữ',
+              icon: <Archive size={14} />,
+              onClick: () => lifecycle.mutate({ id: note.id, action: 'ARCHIVE' }, { onSuccess: () => router.push(href('/notes')) }),
+            },
+            {
+              label: 'Bỏ vào Thùng rác',
+              icon: <Trash2 size={14} />,
+              danger: true,
+              onClick: () => lifecycle.mutate({ id: note.id, action: 'TRASH' }, { onSuccess: () => router.push(href('/notes')) }),
+            },
           ]}
         />
         )}
@@ -239,7 +232,6 @@ export default function NotePage() {
       <input
         className={styles.titleInput}
         value={title}
-        readOnly={!canEdit}
         maxLength={255}
         aria-label="Tiêu đề"
         placeholder={isNew ? 'Tiêu đề ghi chú' : 'Tiêu đề'}
@@ -254,16 +246,14 @@ export default function NotePage() {
               <button type="button" role="tab" aria-selected={mode === 'view'} className={mode === 'view' ? styles.on : ''} onClick={() => setMode('view')}>
                 Xem
               </button>
-              {canEdit && (
-                <button type="button" role="tab" aria-selected={mode === 'edit'} className={mode === 'edit' ? styles.on : ''} onClick={() => setMode('edit')}>
-                  Soạn
-                </button>
-              )}
+              <button type="button" role="tab" aria-selected={mode === 'edit'} className={mode === 'edit' ? styles.on : ''} onClick={() => setMode('edit')}>
+                Soạn
+              </button>
             </div>
             <span className={styles.tip}>Bôi đen một câu để biến nó thành việc · gõ <code>[[</code> để nhắc tới ghi chú khác · <code>Hỏi :: Đáp</code> thành thẻ ôn</span>
           </div>
 
-          {mode === 'edit' && canEdit ? (
+          {mode === 'edit' ? (
             <LinkTextarea
               value={body}
               onChange={setBody}
@@ -289,7 +279,7 @@ export default function NotePage() {
           {note.type === 'NOTE' && !reviewOn && hasCardLines && (
             <div className={styles.hintBox}>
               Ghi chú có dòng «Hỏi :: Đáp». Bật Học tập để ôn các thẻ này.
-              {isSpaceOwner && noteSpace && (
+              {noteSpace && (
                 <button
                   type="button"
                   className={styles.hintBtn}
@@ -301,7 +291,7 @@ export default function NotePage() {
               )}
             </div>
           )}
-          <AttachmentsSection objectId={note.id} readOnly={!canEdit} />
+          <AttachmentsSection objectId={note.id} />
         </aside>
         )}
       </div>

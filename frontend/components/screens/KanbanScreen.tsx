@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import { useObjects, useUpdateObjectLifecycle } from '@/hooks/useObjects';
 import { useMoveKanbanCard } from '@/hooks/useViews';
 import { useScope } from '@/lib/scope-context';
-import { useAuth } from '@/lib/auth-context';
 import { AppObject, TaskStatus } from '@/lib/objects-api';
 import KanbanBoard from '@/components/views/KanbanBoard';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
@@ -17,14 +16,11 @@ import styles from './Kanban.module.css';
 
 /**
  * Tab «Bảng» của khu Công việc. Thêm việc ngay trong cột (ô gõ như nói, trạng thái theo cột).
- * Người chỉ xem không thêm, không kéo thả được; chỉ chủ của việc mới thấy nút xoá.
  */
 export default function KanbanScreen() {
   const { addToast } = useToast();
-  const { user } = useAuth();
   const { spaceId: selectedSpaceId, space } = useScope();
-  const readOnly = space?.role === 'VIEWER';
-  const canAdd = !!selectedSpaceId && !readOnly;
+  const canAdd = !!selectedSpaceId && !!space;
   const [showCancelled, setShowCancelled] = useState(false);
   const blockedIds = useBlockedIds();
   const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);
@@ -102,10 +98,8 @@ export default function KanbanScreen() {
           <KanbanBoard
             blockedIds={blockedIds}
             tasks={tasks}
-            readOnly={readOnly}
             onMove={handleMove}
-            onTaskDeleted={readOnly ? undefined : (task) => setTaskToDelete(task)}
-            canDelete={(task) => !task.user || task.user.id === user?.id}
+            onTaskDeleted={(task) => setTaskToDelete(task)}
             addSpaceId={canAdd ? selectedSpaceId : undefined}
             onSelectTask={(task) => setSelectedDrawerId(task.id)}
             showCancelled={showCancelled}

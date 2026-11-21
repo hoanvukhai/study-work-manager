@@ -20,7 +20,7 @@ import styles from './CalendarPage.module.css';
 export default function CalendarScreen() {
   const { spaceId: selectedSpaceId, space } = useScope();
   const capture = useCapture();
-  const canAdd = !!selectedSpaceId && space?.role !== 'VIEWER';
+  const canAdd = !!selectedSpaceId && !!space;
   const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);
 
   // Lấy theo khoảng ngày (±1 năm) thay vì mọi mục: danh sách mục bị cắt ở 500, lấy hết thì có thể mất sự kiện
@@ -65,7 +65,7 @@ export default function CalendarScreen() {
         <WeeklyCalendar
           showSpace={!selectedSpaceId}
           tasks={calendarItems}
-          onTaskUpdated={space?.role === 'VIEWER' ? () => undefined : handleTaskUpdated}
+          onTaskUpdated={handleTaskUpdated}
           onAddTaskOnDate={canAdd ? handleAddTaskOnDate : undefined}
           onSelectTask={(task) => setSelectedDrawerId(task.id)}
         />

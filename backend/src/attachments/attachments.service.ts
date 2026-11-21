@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { PrismaService } from '../prisma/prisma.service';
-import { AccessService } from '../collab/access.service';
+import { AccessService } from '../access/access.service';
 import { classifyFile, cleanFileName, fixMulterName, MAX_FILE_BYTES, MAX_FILES_PER_OBJECT, MAX_USER_BYTES } from './file-types';
 
 export interface UploadedBinary {
@@ -24,13 +24,10 @@ export class AttachmentsService {
     private readonly accessSvc: AccessService,
   ) {}
 
-  /**
-   * Quyền với mục chứa tệp (plan/11 C2, QD-39): thành viên Không gian chung xem được tệp của mục (VR1);
-   * chủ mục và Biên tập viên tải lên được. Không có quyền thì 404 để không lộ sự tồn tại.
-   */
-  private async access(userId: string, objectId: string, need: 'view' | 'edit') {
+  /** Mục chứa tệp phải là của người dùng; không phải thì 404 để không lộ sự tồn tại. */
+  private async access(userId: string, objectId: string) {
     const acc = await this.accessSvc.objectAccess(userId, objectId);
-    if (!acc || (need === 'edit' && !acc.canEdit)) throw new NotFoundException('Không tìm thấy mục');
+    if (!acc) throw new NotFoundException('Không tìm thấy mục');
     const o = await this.prisma.object.findUnique({ where: { id: objectId }, select: { lifecycle: true } });
     if (!o) throw new NotFoundException('Không tìm thấy mục');
     return { ...acc, lifecycle: o.lifecycle };
@@ -38,7 +35,7 @@ export class AttachmentsService {
 
   async upload(userId: string, objectId: string, file: UploadedBinary | undefined) {
     if (!file) throw new BadRequestException('Hãy chọn một tệp');
-    const obj = await this.access(userId, objectId, 'edit');
+    const obj = await this.access(userId, objectId);
     if (obj.lifecycle === ObjectLifecycle.TRASH) throw new BadRequestException('Mục này đang ở Thùng rác');
     if (file.size <= 0) throw new BadRequestException('Tệp rỗng');
     if (file.size > MAX_FILE_BYTES) throw new BadRequestException('Tệp quá lớn (tối đa 10 MB)');
@@ -73,19 +70,18 @@ export class AttachmentsService {
     }
   }
 
-  /** Mọi tệp của mục (kể cả tệp thành viên khác tải lên); xoá được khi là người tải lên hoặc chủ mục. */
+  /** Mọi tệp của mục. */
   async list(userId: string, objectId: string) {
-    const acc = await this.access(userId, objectId, 'view');
+    await this.access(userId, objectId);
     const rows = await this.prisma.attachment.findMany({ where: { objectId }, orderBy: { createdAt: 'asc' } });
-    return rows.map((r) => ({ ...this.shape(r), canDelete: r.userId === userId || acc.isOwner }));
+    return rows.map((r) => ({ ...this.shape(r), canDelete: true }));
   }
 
   /** Bản ghi + đường dẫn tuyệt đối trên đĩa (đã kiểm tra thuộc về người dùng và nằm trong thư mục lưu trữ). */
   async open(userId: string, id: string) {
     const a = await this.prisma.attachment.findUnique({ where: { id } });
     if (!a) throw new NotFoundException('Không tìm thấy tệp');
-    // Tệp của người khác: xem được khi xem được mục chứa nó (thành viên Không gian chung)
-    if (a.userId !== userId && !(await this.accessSvc.objectAccess(userId, a.objectId))) throw new NotFoundException('Không tìm thấy tệp');
+    if (a.userId !== userId) throw new NotFoundException('Không tìm thấy tệp');
     const abs = path.resolve(uploadRoot(), a.storageKey);
     if (!abs.startsWith(uploadRoot() + path.sep)) throw new NotFoundException('Không tìm thấy tệp');
     if (!fs.existsSync(abs)) throw new NotFoundException('Tệp không còn trên máy chủ');
@@ -95,11 +91,8 @@ export class AttachmentsService {
   async remove(userId: string, id: string) {
     const a = await this.prisma.attachment.findUnique({ where: { id } });
     if (!a) throw new NotFoundException('Không tìm thấy tệp');
-    // Người tải lên hoặc chủ mục mới xoá được; người khác nhận 404 như thể không có tệp
-    if (a.userId !== userId) {
-      const acc = await this.accessSvc.objectAccess(userId, a.objectId);
-      if (!acc?.isOwner) throw new NotFoundException('Không tìm thấy tệp');
-    }
+    // Tệp của người khác: 404 như thể không có tệp
+    if (a.userId !== userId) throw new NotFoundException('Không tìm thấy tệp');
     await this.prisma.attachment.delete({ where: { id } });
     await this.removeFiles([a.storageKey]);
     return { message: 'Đã xoá tệp' };

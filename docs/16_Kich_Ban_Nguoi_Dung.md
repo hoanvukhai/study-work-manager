@@ -10,10 +10,10 @@
 | # | Nhân vật | Kiểu người dùng | Điểm đặc biệt |
 |---|---|---|---|
 | 1 | Lan | Người tự học Docker | Tạo Không gian, bật dần Mốc / Cần học / Ôn tập, ghi chú có thẻ ôn |
-| 2 | Minh và Hà | Làm nhóm | Mốc, Cần học thêm có chờ, mời thành viên, hai người cùng sửa |
+| 2 | Minh và Hà | Làm đồ án, chia sẻ cho người xem | Mốc, việc, bật Công khai, Hà xem bằng liên kết, về Riêng tư |
 | 3 | Phong | Làm tự do, chỉ dùng Công việc | Không thấy gì về học; thùng rác, lưu trữ, đăng xuất rồi vào lại |
 | 4 | Bình | Dùng đủ thứ, nhiều Không gian | Đổi qua lại, tìm kiếm, nền tối, báo cáo |
-| 5 | Khách | Được mời, chỉ xem | Thấy hết nhưng không sửa; đổi quyền; bị mời ra |
+| 5 | Khách | Xem qua liên kết công khai | Không cần tài khoản, thấy nhưng không sửa; liên kết cũ hỏng khi tạo mới; lưu trữ thì tắt |
 | 6 | Quản trị viên | Admin | Khoá/mở khoá, thông báo hệ thống, nhật ký; người thường không vào được |
 | 7 | Người mới | Mắc lỗi, trang trống, điện thoại | Đăng nhập sai, email trùng, đi qua mọi trang khi trống, màn 390 px |
 
@@ -29,21 +29,18 @@
 8. Sang «Ôn tập»: thẻ vừa viết đã nằm trong lượt ôn; Lan chấm «Nhớ»
 9. Lan chọn lại «Tất cả» ở ô chọn Không gian và thấy lại toàn bộ
 
-## Câu chuyện 2 · Minh và Hà làm đồ án nhóm: mốc, cần học thêm, chia sẻ, cùng sửa
+## Câu chuyện 2 · Minh làm đồ án: mốc, việc, rồi chia sẻ chỉ xem cho Hà bằng liên kết
 
 1. Minh đăng ký và tạo Không gian «Đồ án nhóm» từ mẫu «Đồ án / Dự án» (có sẵn việc và ghi chú khởi đầu)
-2. Minh thêm mốc «Xong backend» bằng nút ＋ Thêm mốc
+2. Minh thêm mốc «Xong backend» bằng nút ＋ Thêm mốc (hộp «Mốc mới» riêng)
 3. Minh thêm việc «Viết module Space», mở nó và gắn vào mốc «Xong backend»
-4. Minh nhận ra mình thiếu kiến thức: ở việc đó bấm «Cần học thêm», chọn «chờ học xong»
-5. Việc «Viết module Space» giờ bị khoá (đang chờ việc khác); menu có thêm mục «Cần học» tự bật
-6. Minh học xong: vào «Cần học» bấm «Đã học xong» → việc gốc được mở khoá
-7. Minh đổi tên việc ngay trong khung chi tiết (tự lưu, không có nút Lưu)
-8. Hà đã có tài khoản; Minh mời Hà làm Biên tập viên: ⋯ → Chia sẻ & thành viên
-9. Hà đăng nhập, thấy thẻ «Lời mời tham gia» và bấm Chấp nhận
-10. Hà thấy việc của Minh trong Không gian chung, và thêm việc của riêng mình
-11. Hà không phải chủ nên KHÔNG thấy mục «Chức năng»
-12. Minh tải lại và thấy việc Hà vừa thêm (cùng một Không gian)
-13. Minh xoá việc của chính mình bằng nút thùng rác: việc biến khỏi danh sách
+4. Việc «Viết module Space» không bị khoá bởi việc khác, và menu trong có Ghi chú
+5. Minh đổi tên việc ngay trong khung chi tiết (tự lưu, không có nút Lưu)
+6. Minh bật «Công khai» ở Cài đặt Không gian → Chia sẻ và sao chép liên kết chỉ xem
+7. Hà mở liên kết (không đăng nhập): thấy «Đồ án nhóm» và việc của Minh, chỉ xem, không có nút thêm hay sửa
+8. Minh thêm việc «Thiết kế giao diện đăng nhập»; Hà tải lại trang liên kết là thấy ngay
+9. Minh xoá việc bằng nút thùng rác: việc biến khỏi danh sách và khỏi trang Hà đang xem
+10. Minh đổi về «Riêng tư»: Hà tải lại thì liên kết không dùng được nữa
 
 ## Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc, thùng rác, lưu trữ, đăng xuất rồi vào lại
 
@@ -71,15 +68,13 @@
 8. Bình bật nền tối bằng nút đổi giao diện; tải lại vẫn giữ
 9. Bình xem «Đúc kết»: báo cáo tuần và bản đồ ghi chú hiện được, không lỗi
 
-## Câu chuyện 5 · Khách, được mời với quyền «Chỉ xem»: thấy hết nhưng không sửa được gì
+## Câu chuyện 5 · Khách xem qua liên kết công khai: không cần tài khoản, thấy việc và ghi chú nhưng không sửa được gì
 
-1. Khách đăng nhập và thấy Không gian «Lớp nhóm» trong ô chọn, có nhãn «Chung»
-2. Khách thấy việc, Mốc và ghi chú của chủ
-3. Khách KHÔNG có nút ＋ Thêm việc, và không có mục «Chức năng»
-4. Khách mở ghi chú của chủ: chỉ xem, ô soạn bị khoá
-5. Khách mở một việc: thấy biểu ngữ chỉ xem; menu ⋯ của Không gian chỉ có «Thành viên»
-6. Chủ đổi quyền Khách thành «Biên tập viên» → Khách tải lại thì có nút ＋ Thêm việc
-7. Chủ «Mời ra» Khách → Khách tải lại thì Không gian biến mất, trang báo không tìm thấy
+1. Khách (chưa có tài khoản) mở liên kết: thấy «Lớp nhóm», việc, mốc và ghi chú của chủ
+2. Khách không có ô gõ hay nút thêm nào; bài học đúc kết riêng của chủ không hiện
+3. Khách thử vào thẳng bên trong ứng dụng bằng đường dẫn: phải đăng nhập
+4. Khách đăng ký tài khoản riêng rồi mở đường dẫn Không gian của chủ: «Không tìm thấy Không gian»
+5. Chủ tạo liên kết mới: liên kết cũ báo «Liên kết không dùng được», liên kết mới vẫn mở được; chủ lưu trữ Không gian thì liên kết cũng thôi mở được
 
 ## Câu chuyện 6 · Quản trị viên: khoá/mở khoá tài khoản, thông báo hệ thống, nhật ký; người thường không vào được
 

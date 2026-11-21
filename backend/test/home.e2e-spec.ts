@@ -36,22 +36,21 @@ describe('Trang chủ: Không gian gần đây, mục mới sửa (e2e, plan/12 
     expect(s2.recentItems[0].title).toBe('Ghi chú ở A (sửa)');
   });
 
-  it('E-HOME-02 Không gian đã xoá không hiện; Không gian được mời có hiện', async () => {
+  it('E-HOME-02 Không gian đã xoá không hiện; Không gian của người khác không hiện', async () => {
     const owner = await api.newUser();
-    const guest = await api.newUser();
+    const other = await api.newUser();
     const gone = await api.space(owner.token, 'Sẽ xoá');
     await api.create(owner.token, { type: 'TASK', title: 'Việc trong Không gian xoá', spaceId: gone.id });
     await api.http.delete(`/api/v1/spaces/${gone.id}`).set(api.auth(owner.token)).expect(200);
-    const shared = await api.space(owner.token, 'Chung');
-    const inv = (await api.post(owner.token, `/spaces/${shared.id}/invites`, { email: guest.email, role: 'EDITOR' }).expect(201)).body;
-    await api.post(guest.token, '/invites/accept', { token: String(inv.url).split('/invites/')[1] }).expect(200);
-    await api.create(owner.token, { type: 'NOTE', title: 'Ghi chú chung', spaceId: shared.id });
+    const mine = await api.space(owner.token, 'Của tôi');
+    await api.create(owner.token, { type: 'NOTE', title: 'Ghi chú của tôi', spaceId: mine.id });
 
     const o = (await api.get(owner.token, '/dashboard/summary').expect(200)).body;
     expect(o.recentSpaces.some((x: { id: string }) => x.id === gone.id)).toBe(false);
     expect(o.recentItems.some((x: { title: string }) => x.title === 'Việc trong Không gian xoá')).toBe(false);
-    const g = (await api.get(guest.token, '/dashboard/summary').expect(200)).body;
-    expect(g.recentSpaces[0].id).toBe(shared.id);
-    expect(g.recentItems[0].title).toBe('Ghi chú chung');
+    expect(o.recentItems[0].title).toBe('Ghi chú của tôi');
+    const g = (await api.get(other.token, '/dashboard/summary').expect(200)).body;
+    expect(g.recentSpaces.some((x: { id: string }) => x.id === mine.id)).toBe(false);
+    expect(g.recentItems.some((x: { title: string }) => x.title === 'Ghi chú của tôi')).toBe(false);
   });
 });

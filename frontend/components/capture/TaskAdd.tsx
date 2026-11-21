@@ -2,17 +2,16 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Clock, Flag, Info, Plus, Target, User, X } from 'lucide-react';
+import { CalendarDays, Clock, Flag, Info, Plus, Target, X } from 'lucide-react';
 import { useToast } from '@/components/ui';
 import DateTimeInput from '@/components/ui/DateTimeInput';
 import { useItemOpener } from '@/components/objects/ItemOpener';
 import { useCreateObject, useObjects } from '@/hooks/useObjects';
-import { useMembers } from '@/hooks/useCollab';
 import { useScope } from '@/lib/scope-context';
 import { featureOn } from '@/lib/features';
 import { quickAddPreview, type QuickAddParsed } from '@/lib/planning-api';
 import { createRelation } from '@/lib/relations-api';
-import { updateObject, type AppObject, type Priority, type TaskStatus } from '@/lib/objects-api';
+import type { AppObject, Priority, TaskStatus } from '@/lib/objects-api';
 import { dayToIso, formatDue, formatMinutes, isoToLocalInput, localDateKey, parseTime } from '@/lib/datetime';
 import styles from './Capture.module.css';
 
@@ -139,7 +138,7 @@ export interface TaskAddProps {
 
 /**
  * Cách thêm Việc (plan/12 «Thêm theo khu»): một dòng gõ như nói, máy chủ phân tích ra hạn, ưu tiên, ước lượng và hiện
- * thành thẻ nhỏ để sửa hoặc bỏ. Nút nhanh: Hạn, Ưu tiên; Mốc khi đã bật; Giao cho khi là Không gian chung.
+ * thành thẻ nhỏ để sửa hoặc bỏ. Nút nhanh: Hạn, Ưu tiên; Mốc khi đã bật.
  * Lặp lại, mô tả và các trường ít dùng khác vẫn ở khung chi tiết.
  */
 export default function TaskAdd({ spaceId, variant, status, defaultDue, initialText, autoFocus, onTextChange, onAdded, onCancel }: TaskAddProps) {
@@ -151,11 +150,8 @@ export default function TaskAdd({ spaceId, variant, status, defaultDue, initialT
   const space = spaces.find((s) => s.id === spaceId);
   const full = variant !== 'column';
   const milestonesOn = full && featureOn(space?.settings, 'enableMilestones');
-  const shared = full && !!space && (!!space.isShared || (!!space.role && space.role !== 'OWNER'));
   const { data: milestoneData = [] } = useObjects({ type: 'TASK', kind: 'MILESTONE', spaceId }, { enabled: milestonesOn });
   const milestones = milestonesOn ? milestoneData.filter((m) => m.status !== 'DONE' && m.status !== 'CANCELLED') : [];
-  const { data: memberData } = useMembers(shared ? spaceId : '');
-  const members = shared ? (memberData?.members ?? []) : [];
 
   const [text, setText] = useState(initialText ?? '');
   const [parsed, setParsed] = useState<{ text: string; p: QuickAddParsed } | null>(null);
@@ -164,7 +160,6 @@ export default function TaskAdd({ spaceId, variant, status, defaultDue, initialT
   const [priority, setPriority] = useState<Priority | undefined>(undefined);
   const [estimate, setEstimate] = useState<number | null | undefined>(undefined);
   const [milestoneId, setMilestoneId] = useState('');
-  const [assigneeId, setAssigneeId] = useState('');
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(false);
   const [lastAdded, setLastAdded] = useState<AppObject | null>(null);
@@ -218,7 +213,6 @@ export default function TaskAdd({ spaceId, variant, status, defaultDue, initialT
     setPriority(undefined);
     setEstimate(undefined);
     setMilestoneId('');
-    setAssigneeId('');
   };
 
   const submit = async () => {
@@ -244,11 +238,6 @@ export default function TaskAdd({ spaceId, variant, status, defaultDue, initialT
         await createRelation({ fromObjectId: milestoneId, toObjectId: created.id, relationType: 'PARENT_OF' }).catch(() =>
           toast.error('Đã thêm việc nhưng chưa gắn được vào mốc. Gắn lại ở khung chi tiết.'),
         );
-      }
-      if (assigneeId) {
-        await updateObject(created.id, { assigneeId }).catch(() => toast.error('Đã thêm việc nhưng chưa giao được. Giao lại ở khung chi tiết.'));
-      }
-      if (milestoneId || assigneeId) {
         qc.invalidateQueries({ queryKey: ['objects'] });
         qc.invalidateQueries({ queryKey: ['relations'] });
       }
@@ -265,7 +254,7 @@ export default function TaskAdd({ spaceId, variant, status, defaultDue, initialT
     }
   };
 
-  const touched = due !== defaultDue || priority !== undefined || estimate !== undefined || !!milestoneId || !!assigneeId;
+  const touched = due !== defaultDue || priority !== undefined || estimate !== undefined || !!milestoneId;
   const showMeta = variant === 'dialog' || (variant === 'row' && (active || !!text.trim() || touched));
   const colSummary =
     variant === 'column'
@@ -381,19 +370,6 @@ export default function TaskAdd({ spaceId, variant, status, defaultDue, initialT
                 {milestones.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {members.length > 1 && (
-            <label className={styles.selectChip} title="Giao cho">
-              <User size={13} aria-hidden />
-              <select aria-label="Giao cho" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-                <option value="">Chưa giao</option>
-                {members.map((m) => (
-                  <option key={m.userId} value={m.userId}>
-                    {m.fullName}
                   </option>
                 ))}
               </select>

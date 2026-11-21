@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { CollabCoreModule } from '../collab/collab-core.module';
+import { AccessModule } from '../access/access.module';
 import { RelationsService } from './relations.service';
 import { RelationsController } from './relations.controller';
 
 @Module({
-  imports: [CollabCoreModule],
+  imports: [AccessModule],
   controllers: [RelationsController],
   providers: [RelationsService],
   exports: [RelationsService],

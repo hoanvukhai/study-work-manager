@@ -510,11 +510,11 @@ Chỗ chưa ổn của hộp cũ: đang ở Công việc vẫn chọn được G
 2. Lịch thêm Sự kiện là mặc định, có lựa chọn «Việc có hạn».
 3. «＋ Ghi chú mới» mở thẳng trang viết, không hỏi tên trước.
 
-Nguyên tắc: mỗi loại có một cách thêm riêng; thêm ở khu nào ra loại của khu đó, hiện ngay tại chỗ; «Thêm nhanh» là chỗ duy nhất chọn loại (mặc định loại của khu đang đứng, chip nào mở đúng cách thêm của loại đó); thêm xong ở lại chỗ cũ, chỉ báo «Đã thêm vào …» khi mục nằm ở khu khác; ngoài sảnh vẫn chỉ tạo Không gian; người chỉ xem không thấy chỗ thêm.
+Nguyên tắc: mỗi loại có một cách thêm riêng; thêm ở khu nào ra loại của khu đó, hiện ngay tại chỗ; «Thêm nhanh» là chỗ duy nhất chọn loại (mặc định loại của khu đang đứng, chip nào mở đúng cách thêm của loại đó); thêm xong ở lại chỗ cũ, chỉ báo «Đã thêm vào …» khi mục nằm ở khu khác; ngoài sảnh vẫn chỉ tạo Không gian. (Người chỉ xem không còn từ 22/11, QD-41.)
 
 | Mã | Chỗ | Cách thêm mới |
 |---|---|---|
-| TK-01 | Công việc · Danh sách | Dòng «Thêm việc…» ở đầu danh sách, bỏ nút «＋ Thêm việc» ở đầu trang. Gõ như nói, Enter là thêm, ô vẫn mở để gõ tiếp, hiện «Đã thêm «…» · Mở». Thẻ nhỏ: Hạn (Hôm nay · Mai · Tuần sau · Chọn ngày…, giờ không bắt buộc; hạn đang đặt có × để bỏ), Ưu tiên, ước lượng (từ «~2h»), Mốc (khi bật), Giao cho (Không gian chung). «→ tên» cho thấy tên việc sau khi máy hiểu câu gõ; cú pháp xem ở biểu tượng ⓘ |
+| TK-01 | Công việc · Danh sách | Dòng «Thêm việc…» ở đầu danh sách, bỏ nút «＋ Thêm việc» ở đầu trang. Gõ như nói, Enter là thêm, ô vẫn mở để gõ tiếp, hiện «Đã thêm «…» · Mở». Thẻ nhỏ: Hạn (Hôm nay · Mai · Tuần sau · Chọn ngày…, giờ không bắt buộc; hạn đang đặt có × để bỏ), Ưu tiên, ước lượng (từ «~2h»), Mốc (khi bật); «Giao cho» bỏ từ 22/11 (QD-41). «→ tên» cho thấy tên việc sau khi máy hiểu câu gõ; cú pháp xem ở biểu tượng ⓘ |
 | TK-02 | Công việc · Bảng | ＋ ở đầu cột hoặc «＋ Thêm việc» cuối cột mở ô gõ ngay trong cột (trừ Đã huỷ), trạng thái theo cột; Esc hoặc bấm ra ngoài khi ô trống thì đóng |
 | TK-03 | Công việc · Mốc | Hộp «Mốc mới»: tên, ngày đích, mô tả |
 | TK-04 | Ghi chú | «＋ Ghi chú mới» mở `/notes/new`: chưa gõ thì chưa có gì trên máy chủ; gõ chữ đầu tiên thì tạo ghi chú và đổi đường dẫn sang `/notes/<id>` không tải lại trang. Không gõ tên thì lưu tên «Ghi chú chưa đặt tên», ô tên vẫn trống |
@@ -526,6 +526,37 @@ Nguyên tắc: mỗi loại có một cách thêm riêng; thêm ở khu nào ra 
 TK-02, TK-05 thay R-08 (Bảng, Lịch dùng chung hộp ＋ Thêm). Học tập («＋ Thẻ») làm khi tới khu Học tập (CT-01). Lặp lại, mô tả và các trường ít dùng vẫn ở khung chi tiết.
 
 Code: `components/capture/` (`CaptureProvider` có `quick()` và `open()`; `TaskAdd`; `AddForms` gồm Sự kiện, Mốc, Tài liệu, Ghi chú), trang `/notes/[id]` nhận `new`, `lib/datetime.ts` thêm `dayToIso`, `parseTime`. e2e: sửa P9–P12, P30, P31, câu chuyện 1, 2, 3, 5, 7 và `quickAdd` trong `story-kit`; thêm P11b (Bảng), P12b (Ghi chú mới), P12c (Lịch), P12d (Thư viện). Chưa chạy.
+
+## Xoá, hoàn tác và chia sẻ (22/11)
+
+Bạn test khu Công việc, hỏi: Thùng rác ở ngoài là để xoá Không gian, vậy bên trong có cần Thùng rác không, xoá mục thì làm sao (Ctrl+Z?), có nên có lịch sử để quay về; khó vì vướng phần chia sẻ. Sau khi phân tích (Notion, Google Docs, Trello, Todoist, Figma), bạn chốt:
+
+1. **Bỏ hẳn phần mời** (QD-41): không còn lời mời, thành viên, vai trò, giao việc, bình luận, nhật ký hoạt động. Chia sẻ chỉ còn **Riêng tư** / **Công khai** (liên kết chỉ xem, không cần tài khoản). Chia sẻ để làm gì thì thiết kế lại sau (mục dưới).
+2. **Bên trong Không gian không có Thùng rác riêng.** Xoá là xoá ngay, không hỏi; hiện thông báo «Đã xoá … · Hoàn tác» vài giây. Có nút ↶ ↷ ở góc thanh trên và Ctrl+Z / Ctrl+Shift+Z (Ctrl+Y) để hoàn tác, làm lại trong phiên (tải lại trang là hết). Không làm lịch sử phiên bản: mỗi lần sửa đều lưu thì quá nhiều, phức tạp.
+3. **Thùng rác ở ngoài giữ như cũ** (mục đã xoá và Không gian đã xoá), thêm: gom theo Không gian; tự xoá hẳn sau 30 ngày (QD-36).
+4. **Bỏ Lưu trữ cho từng mục**, chỉ còn Lưu trữ cả Không gian.
+
+Thi công ba đợt, mỗi đợt một commit; bạn test sau: Đợt 1 bỏ phần mời (xong 22/11), Đợt 2 Thùng rác và bỏ Lưu trữ mục, Đợt 3 Hoàn tác / Làm lại.
+
+### Đợt 1 — Bỏ phần mời (xong 22/11)
+
+- **Dữ liệu:** migration `20261122000000_bo_moi_chi_con_lien_ket`: mục, thẻ ôn, tệp do thành viên tạo trong Không gian của người khác chuyển về chủ Không gian (không mất gì); xoá thông báo loại mời, giao việc, bình luận, nhắc tên; bỏ bảng `space_members`, `space_invites`, `comments`, `activities`, cột `objects.assignee_id`, `spaces.is_shared`. **Sao lưu CSDL (`pg_dump`) trước khi chạy `prisma migrate deploy`.**
+- **Backend:** `collab` thay bằng `access/AccessService` (chỉ chủ; không phải của mình thì 404). Bỏ `assigneeId`, `assignedToMe` (gửi lên là 400 vì DTO chặn trường lạ). `GET /spaces`, `GET /spaces/:id` có `isPublic`. Liên kết công khai thôi mở khi Không gian ở Thùng rác (trước chỉ chặn khi lưu trữ). Tệp xuất dữ liệu bản 3, không còn bình luận và thành viên.
+- **Frontend:** Cài đặt Không gian còn 4 tab: Chung, Tính năng, **Chia sẻ**, Lưu trữ & xoá. Tab Chia sẻ có hai lựa chọn Riêng tư / Công khai bằng liên kết; liên kết chỉ hiện một lần lúc tạo (máy chủ chỉ giữ bản băm), cần gửi lại thì «Tạo liên kết mới». Thanh trên: nút «Chia sẻ» (thành «Công khai» khi đang công khai). Trang Không gian: bộ lọc «Công khai» thay «Chung nhóm», nhãn 🌐 Công khai trên thẻ. Bỏ trang `/invites`, thẻ Lời mời và Việc được giao ở Trang chủ, «Giao cho» khi thêm việc, bình luận và người được giao ở khung chi tiết, khối Hoạt động ở Tổng quan, mọi chỗ «Chỉ xem».
+- **Kiểm thử:** backend e2e bỏ `collab.e2e-spec.ts`, sửa E-VR-01/02 (chỉ chủ; `/invites`, `/members`, `/comments` trả 404), thêm E-SH-03 (cờ `isPublic`, Thùng rác tắt liên kết). Playwright: P7 (bật Công khai, mở liên kết, về Riêng tư), P8 (4 tab, lọc Công khai) thay P7–P9 cũ; bỏ P24; câu chuyện 2 thành «Minh chia sẻ chỉ xem cho Hà», câu chuyện 5 thành «Khách xem qua liên kết». Chưa chạy (máy ảo không có Postgres); tsc và jest đơn vị qua.
+- **Còn lại:** docs/02–15 vẫn nhắc phần mời; sửa khi viết báo cáo.
+
+### Thiết kế lại chia sẻ (để sau, chỉ ghi lại)
+
+Trước khi làm lại, trả lời «chia sẻ để làm gì»; mỗi mục đích cần một kiểu khác nhau:
+
+| Mục đích | Ai xem | Cần gì |
+|---|---|---|
+| Thầy hướng dẫn xem tiến độ đồ án | Một người cố định, xem nhiều lần | Liên kết chỉ xem như hiện nay là đủ; thêm trang tiến độ gọn (mốc, % việc, việc trễ), ẩn ghi chú nháp |
+| Chia sẻ một ghi chú (bài tổng hợp) | Bạn bè, lớp | Liên kết cho **một mục**, không lộ cả Không gian |
+| Không gian làm mẫu | Người khác muốn dùng lại cách tổ chức | «Sao chép về tài khoản của tôi»: chép cấu trúc, tính năng bật, việc mẫu |
+| Chia sẻ lịch | Người cần biết giờ bận | Lịch `.ics` chỉ xem (đã có đăng ký lịch), có thể ẩn tên sự kiện |
+| Cùng làm thật | Nhóm | Cần sửa đồng thời (khoá hoặc gộp khi hai người cùng sửa ghi chú), quyền, thông báo. Nặng, ngoài phạm vi đồ án |
 
 ## Đợt riêng — Chi tiết chức năng (thêm, sửa, xoá)
 

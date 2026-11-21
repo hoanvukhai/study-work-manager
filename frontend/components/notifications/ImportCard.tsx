@@ -44,7 +44,7 @@ export default function ImportCard() {
       </p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <select value={spaceId} onChange={(e) => setSpaceId(e.target.value)} aria-label="Không gian nhận ghi chú" style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-primary)' }}>
-          {spaces.filter((s) => !s.archivedAt && s.role !== 'VIEWER').map((s) => (
+          {spaces.filter((s) => !s.archivedAt).map((s) => (
             <option key={s.id} value={s.id}>
               {s.icon} {s.name}
             </option>

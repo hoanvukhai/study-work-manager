@@ -356,5 +356,22 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       await api.http.delete(`/api/v1/spaces/${s.id}/share-link`).set(api.auth(b.token)).expect(404);
       await api.http.post(`/api/v1/spaces/${s.id}/share-link`).expect(401);
     });
+
+    it('E-SH-03 cờ isPublic theo liên kết; Không gian vào Thùng rác thì liên kết thôi mở được, khôi phục thì mở lại', async () => {
+      const u = await api.newUser();
+      const s = await api.space(u.token, 'Sẽ xoá');
+      const isPublic = async () => (await api.get(u.token, '/spaces').expect(200)).body.find((x: { id: string }) => x.id === s.id).isPublic;
+      expect(await isPublic()).toBe(false);
+      const link = (await api.post(u.token, `/spaces/${s.id}/share-link`).expect(201)).body;
+      expect(await isPublic()).toBe(true);
+      expect((await api.get(u.token, `/spaces/${s.id}`).expect(200)).body.isPublic).toBe(true);
+      await api.http.get(`/api/v1/shared/${link.token}`).expect(200);
+      await api.http.delete(`/api/v1/spaces/${s.id}`).set(api.auth(u.token)).expect(200);
+      await api.http.get(`/api/v1/shared/${link.token}`).expect(404);
+      await api.post(u.token, `/spaces/${s.id}/restore`).expect(200);
+      await api.http.get(`/api/v1/shared/${link.token}`).expect(200);
+      await api.http.delete(`/api/v1/spaces/${s.id}/share-link`).set(api.auth(u.token)).expect(200);
+      expect(await isPublic()).toBe(false);
+    });
   });
 });

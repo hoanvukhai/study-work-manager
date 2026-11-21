@@ -1,7 +1,7 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ObjectType, TaskStatus, ObjectLifecycle, ObjectKind, Prisma } from '@prisma/client';
-import { AccessService } from '../collab/access.service';
+import { AccessService } from '../access/access.service';
 import { NOT_MILESTONE } from '../common/kinds';
 import { ObjectsService } from '../object/objects.service';
 import { MoveCardDto } from './dto/move-card.dto';
@@ -25,7 +25,7 @@ export class ViewsService {
   async getKanban(userId: string, spaceId?: string) {
     const sid = spaceId;
     const where: Prisma.ObjectWhereInput = {
-      ...(await this.access.ownerFilter(userId, sid)),
+      userId,
       type: ObjectType.TASK,
       lifecycle: ObjectLifecycle.ACTIVE,
       deletedAt: null,
@@ -44,7 +44,7 @@ export class ViewsService {
       },
     });
 
-    const tasks = await this.access.redactSpaces(userId, rows);
+    const tasks = rows;
     const todo = tasks.filter(t => t.status === TaskStatus.TODO);
     const inProgress = tasks.filter(t => t.status === TaskStatus.IN_PROGRESS);
     const done = tasks.filter(t => t.status === TaskStatus.DONE);
@@ -97,7 +97,7 @@ export class ViewsService {
     }
 
     const where: Prisma.ObjectWhereInput = {
-      ...(await this.access.ownerFilter(userId, sid)),
+      userId,
       lifecycle: ObjectLifecycle.ACTIVE,
       deletedAt: null,
       AND: [{ OR: timeFilters }],
@@ -113,13 +113,13 @@ export class ViewsService {
         },
       },
     });
-    return this.access.redactSpaces(userId, rows);
+    return rows;
   }
 
   async getDashboardSummary(userId: string) {
     const now = new Date();
-    // Không gian còn dùng được mà người dùng là chủ hoặc thành viên
-    const accessibleSpace: Prisma.SpaceWhereInput = { deletedAt: null, archivedAt: null, OR: [{ userId }, { members: { some: { userId } } }] };
+    // Không gian còn dùng được của người dùng
+    const accessibleSpace: Prisma.SpaceWhereInput = { deletedAt: null, archivedAt: null, userId };
 
     const [
       spacesCount,
@@ -303,7 +303,6 @@ export class ViewsService {
         })
       : null;
     if (!card || !acc) throw new NotFoundException('Không tìm thấy công việc');
-    if (!acc.canEdit) throw new ForbiddenException('Bạn chỉ có quyền xem việc này');
     const ownerId = acc.object.userId;
     if (dto.beforeId === dto.objectId || dto.afterId === dto.objectId) {
       throw new BadRequestException('Thẻ lân cận không được là chính thẻ đang kéo');

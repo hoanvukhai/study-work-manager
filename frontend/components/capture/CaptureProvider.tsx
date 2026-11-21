@@ -93,13 +93,9 @@ export function CaptureProvider({ children }: { children: React.ReactNode }) {
         toast.info('Vào một Không gian để thêm');
         return null;
       }
-      if (scope.spaces.find((s) => s.id === sid)?.role === 'VIEWER') {
-        toast.info('Bạn chỉ có quyền xem Không gian này');
-        return null;
-      }
       return sid;
     },
-    [scope.spaceId, scope.spaces, toast],
+    [scope.spaceId, toast],
   );
 
   const quick = useCallback(

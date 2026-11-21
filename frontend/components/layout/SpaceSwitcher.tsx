@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Plus, Search, Users } from 'lucide-react';
+import { Check, ChevronDown, Plus, Search } from 'lucide-react';
 import { useScope } from '@/lib/scope-context';
 import { usePinnedSpaces } from '@/lib/pinned-spaces';
 import styles from './SpaceSwitcher.module.css';
@@ -30,7 +30,7 @@ export default function SpaceSwitcher({ onCreate, compact = false, variant = 'fi
   const pins = usePinnedSpaces();
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
-    const rank = (s: (typeof spaces)[number]) => (pins.ids.includes(s.id) ? 0 : !s.role || s.role === 'OWNER' ? 1 : 2);
+    const rank = (s: (typeof spaces)[number]) => (pins.ids.includes(s.id) ? 0 : 1);
     return spaces
       .filter((s) => !s.archivedAt && (!t || s.name.toLowerCase().includes(t)))
       .sort((a, b) => rank(a) - rank(b));
@@ -64,11 +64,6 @@ export default function SpaceSwitcher({ onCreate, compact = false, variant = 'fi
               <button key={s.id} type="button" role="option" aria-selected={space?.id === s.id} className={`${styles.opt} ${space?.id === s.id ? styles.optOn : ''}`} onClick={() => pick(s.id)}>
                 <span className={styles.optIcon}>{s.icon || '📁'}</span>
                 <span className={styles.optName}>{s.name}</span>
-                {(s.isShared || (s.role && s.role !== 'OWNER')) && (
-                  <span className={styles.shared} title={s.role && s.role !== 'OWNER' ? `Của ${s.ownerName ?? 'người khác'}` : 'Đã mời thành viên'}>
-                    <Users size={12} /> Chung
-                  </span>
-                )}
                 {space?.id === s.id && <Check size={14} />}
               </button>
             ))}

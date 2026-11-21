@@ -107,28 +107,6 @@ describe('Xoá Không gian vào Thùng rác (e2e, plan/14 §3.11)', () => {
     expect(await prisma.object.count({ where: { id: o2.id } })).toBe(0);
   });
 
-  it('E-ST-05 Không gian chung bị xoá: thành viên mất quyền ngay; mục của thành viên đi theo; khôi phục thì có lại', async () => {
-    const a = await api.newUser();
-    const b = await api.newUser();
-    const space = await api.space(a.token, 'Nhóm');
-    const inv = (await api.post(a.token, `/spaces/${space.id}/invites`, { email: b.email, role: 'EDITOR' }).expect(201)).body;
-    await api.post(b.token, '/invites/accept', { token: inv.url.split('/invites/')[1] }).expect(200);
-    const theirs = await api.create(b.token, { type: 'NOTE', title: 'Của B trong nhóm', spaceId: space.id });
-    await api.get(b.token, `/spaces/${space.id}`).expect(200);
-    // chủ có Không gian mặc định nên xoá được Không gian chung
-    await del(a.token, `/spaces/${space.id}`).expect(200);
-
-    await api.get(b.token, `/spaces/${space.id}`).expect(404);
-    expect(ids((await api.get(b.token, '/spaces').expect(200)).body)).not.toContain(space.id);
-    expect(ids((await api.get(b.token, '/objects').expect(200)).body)).not.toContain(theirs.id);
-    // B không thấy mục này trong Thùng rác của mình (nó thuộc Không gian đã xoá của A)
-    expect((await api.get(b.token, '/objects?lifecycle=TRASH').expect(200)).body).toHaveLength(0);
-
-    await api.post(a.token, `/spaces/${space.id}/restore`).expect(200);
-    await api.get(b.token, `/spaces/${space.id}`).expect(200);
-    expect(ids((await api.get(b.token, '/objects').expect(200)).body)).toContain(theirs.id);
-  });
-
   it('E-ST-06 chỉ chủ mới xoá / khôi phục / xoá vĩnh viễn; người khác 404', async () => {
     const { u, space } = await setup();
     const other = await api.newUser();

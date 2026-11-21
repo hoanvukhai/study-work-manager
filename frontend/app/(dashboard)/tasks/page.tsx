@@ -3,7 +3,7 @@
 import React, { Suspense, useState } from 'react';
 import PageHead from '@/components/layout/PageHead';
 import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
-import TaskList, { type TaskScope } from '@/components/tasks/TaskList';
+import TaskList from '@/components/tasks/TaskList';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import { useScope } from '@/lib/scope-context';
@@ -27,10 +27,9 @@ function TasksInner() {
   const [openId, setOpenId] = useState<string | null>(null);
   const capture = useCapture();
   const [q, setQ] = useState('');
-  const [scope, setScope] = useState<TaskScope>('all');
   const [filterSpace, setFilterSpace] = useState('');
   // Thêm việc chỉ ở trong một Không gian (plan/12 7.3)
-  const canAdd = inside && space?.role !== 'VIEWER';
+  const canAdd = inside && !!space;
 
   return (
     <div>
@@ -57,12 +56,8 @@ function TasksInner() {
                 ))}
               </select>
             )}
-            <select className="filter-select" value={scope} onChange={(e) => setScope(e.target.value as TaskScope)} aria-label="Phạm vi">
-              <option value="all">Việc của tôi</option>
-              <option value="mine">Được giao cho tôi</option>
-            </select>
           </div>
-          <TaskList onOpen={setOpenId} spaceId={inside ? spaceId : filterSpace || undefined} scope={scope} query={q} canAdd={canAdd} />
+          <TaskList onOpen={setOpenId} spaceId={inside ? spaceId : filterSpace || undefined} query={q} canAdd={canAdd} />
         </>
       )}
       {view === 'board' && <KanbanScreen />}

@@ -1,6 +1,5 @@
 import { SpacesService } from '../space/spaces.service';
-import { AccessService } from '../collab/access.service';
-import { ActivityService } from '../collab/activity.service';
+import { AccessService } from '../access/access.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ObjectsService } from './objects.service';
@@ -14,10 +13,8 @@ import { ObjectType, TaskStatus, Priority, ObjectLifecycle } from '@prisma/clien
 const mockAccess = {
   spaceRole: jest.fn().mockResolvedValue('OWNER'),
   rolesIn: jest.fn().mockImplementation(async (_u: string, ids: string[]) => new Map(ids.map((i) => [i, 'OWNER']))),
-  objectAccess: jest.fn().mockImplementation(async (u: string, id: string) => ({ isOwner: true, canView: true, canEdit: true, visibleSpaceIds: [], object: { id, userId: u, type: 'TASK', title: 't', status: null } })),
-  isMemberOfAnyOf: jest.fn().mockResolvedValue(true),
+  objectAccess: jest.fn().mockImplementation(async (u: string, id: string) => ({ visibleSpaceIds: [], object: { id, userId: u, type: 'TASK', title: 't', status: null } })),
 };
-const mockActivity = { logForObject: jest.fn(), logForSpace: jest.fn() };
 
 describe('ObjectsService (Unit Tests)', () => {
   let service: ObjectsService;
@@ -55,7 +52,6 @@ describe('ObjectsService (Unit Tests)', () => {
         { provide: RecurrenceService, useValue: { spawnNext: jest.fn() } },
         { provide: AttachmentsService, useValue: { keysOfObjects: jest.fn().mockResolvedValue([]), removeFiles: jest.fn() } },
         { provide: AccessService, useValue: mockAccess },
-        { provide: ActivityService, useValue: mockActivity },
         { provide: SpacesService, useValue: { ensureDefault: jest.fn().mockResolvedValue({ id: 'default-space' }), purgeAllDeleted: jest.fn().mockResolvedValue({ spaces: 0, items: 0 }) } },
         { provide: NotificationsService, useValue: { onTaskFinished: jest.fn(), clearPendingReminders: jest.fn() } },
       ],

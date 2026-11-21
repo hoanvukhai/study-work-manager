@@ -5,11 +5,19 @@ import { CreateSpaceDto } from './dto/create-space.dto';
 import { UpdateSpaceDto } from './dto/update-space.dto';
 import { UpdatePlacementDto } from './dto/placement.dto';
 import { findTemplate, SPACE_TEMPLATES } from './templates';
-import { AccessService } from '../collab/access.service';
 import { AttachmentsService } from '../attachments/attachments.service';
 import { ensureDefaultSpace } from './default-space';
 
 export const LAST_SPACE_MESSAGE = 'Bạn cần giữ ít nhất một Không gian';
+
+/** Đếm kèm theo Không gian: số mục và số liên kết công khai còn hiệu lực (để biết Riêng tư hay Công khai). */
+const COUNTS = { spaceObjects: true, shareLinks: { where: { revokedAt: null } } } as const;
+
+/** Thêm cờ isPublic (đang công khai bằng liên kết) và trả _count về dạng cũ { spaceObjects }. */
+function withPublic<T extends { _count: { spaceObjects: number; shareLinks: number } }>(space: T) {
+  const { shareLinks, spaceObjects } = space._count;
+  return { ...space, _count: { spaceObjects }, isPublic: shareLinks > 0 };
+}
 
 /** Công cụ bật/tắt theo từng Không gian (QD-03). Khoá lạ bị bỏ, giá trị không phải boolean bị bỏ. */
 export const SPACE_TOOL_KEYS = [
@@ -39,7 +47,6 @@ export function sanitizeSettings(input: unknown, current: unknown = {}): Record<
 export class SpacesService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly access: AccessService,
     private readonly attachments: AttachmentsService,
   ) {}
 
@@ -131,25 +138,16 @@ export class SpacesService {
   }
 
   async findAll(userId: string, includeArchived = false) {
-    // C1: gồm cả Không gian chung mà mình là thành viên (kèm vai trò và tên chủ)
-    const rows = await this.prisma.space.findMany({
+    const spaces = await this.prisma.space.findMany({
       where: {
-        OR: [{ userId }, { members: { some: { userId } } }],
+        userId,
         deletedAt: null,
         archivedAt: includeArchived ? undefined : null,
       },
       orderBy: { createdAt: 'asc' },
-      include: {
-        _count: { select: { spaceObjects: true } },
-        user: { select: { fullName: true } },
-        members: { where: { userId }, select: { role: true } },
-      },
+      include: { _count: { select: COUNTS } },
     });
-    return rows.map(({ members, user, ...s }) => ({
-      ...s,
-      role: s.userId === userId ? 'OWNER' : (members[0]?.role ?? 'VIEWER'),
-      ownerName: user.fullName,
-    }));
+    return spaces.map(withPublic);
   }
 
   async findOne(userId: string, id: string) {
@@ -165,12 +163,8 @@ export class SpacesService {
 
   /** Chi tiết Không gian kèm tiến độ: số Task đã xong / tổng số Task (bỏ việc đã huỷ, mục trong Thùng rác). */
   async getWithProgress(userId: string, id: string) {
-    const role = await this.access.spaceRole(userId, id);
-    if (!role) throw new NotFoundException('Không tìm thấy Không gian yêu cầu');
-    const space = await this.prisma.space.findFirst({ where: { id, deletedAt: null }, include: { _count: { select: { spaceObjects: true } }, user: { select: { fullName: true } } } });
+    const space = await this.prisma.space.findFirst({ where: { id, userId, deletedAt: null }, include: { _count: { select: COUNTS } } });
     if (!space) throw new NotFoundException('Không tìm thấy Không gian yêu cầu');
-    const { user, ...spaceRest } = space;
-    // Tiến độ tính trên mọi việc trong Không gian (kể cả của các thành viên khác)
     const taskWhere = {
       type: ObjectType.TASK,
       lifecycle: ObjectLifecycle.ACTIVE,
@@ -182,7 +176,7 @@ export class SpacesService {
       this.prisma.object.count({ where: taskWhere }),
       this.prisma.object.count({ where: { ...taskWhere, status: TaskStatus.DONE } }),
     ]);
-    return { ...spaceRest, role, ownerName: user.fullName, progress: { done, total } };
+    return { ...withPublic(space), progress: { done, total } };
   }
 
   /** Ghim / đặt vị trí một mục trong một Không gian. */
