@@ -68,7 +68,7 @@ function plusHour(t: string): string {
 /** Sự kiện: tên, ngày, từ giờ đến giờ (hoặc cả ngày), lặp lại. `date` = ngày vừa bấm trên Lịch. */
 export function EventAdd({ spaceId, date, initialText, onTextChange, onAdded, onCancel }: FormProps & { date?: string }) {
   const toast = useToast();
-  const create = useCreateObject();
+  const create = useCreateObject({ undoable: true });
   const startDay = date ?? localDateKey(new Date());
   const [title, setTitle] = useState(initialText ?? '');
   const [day, setDay] = useState(startDay);
@@ -205,7 +205,7 @@ export function EventAdd({ spaceId, date, initialText, onTextChange, onAdded, on
 /** Mốc: tên, ngày đích, mô tả ngắn. */
 export function MilestoneAdd({ spaceId, initialText, onTextChange, onAdded, onCancel }: FormProps) {
   const toast = useToast();
-  const create = useCreateObject();
+  const create = useCreateObject({ undoable: true });
   const [title, setTitle] = useState(initialText ?? '');
   const [day, setDay] = useState('');
   const [desc, setDesc] = useState('');
@@ -300,7 +300,7 @@ export const fileTitle = (name: string) => name.replace(/\.[^.]+$/, '').trim().s
 export function ReferenceAdd({ spaceId, initialText, onTextChange, onAdded, onCancel }: FormProps) {
   const toast = useToast();
   const qc = useQueryClient();
-  const create = useCreateObject();
+  const create = useCreateObject({ undoable: true });
   const [mode, setMode] = useState<'link' | 'file'>('link');
   const [url, setUrl] = useState('');
   const [file, setFile] = useState<File | null>(null);

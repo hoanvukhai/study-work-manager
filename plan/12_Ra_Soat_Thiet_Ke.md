@@ -536,7 +536,7 @@ Bạn test khu Công việc, hỏi: Thùng rác ở ngoài là để xoá Không
 3. **Thùng rác ở ngoài giữ như cũ** (mục đã xoá và Không gian đã xoá), thêm: gom theo Không gian; tự xoá hẳn sau 30 ngày (QD-36).
 4. **Bỏ Lưu trữ cho từng mục**, chỉ còn Lưu trữ cả Không gian.
 
-Thi công ba đợt, mỗi đợt một commit; bạn test sau: Đợt 1 bỏ phần mời (xong 22/11), Đợt 2 xoá ngay kèm Hoàn tác, Thùng rác, bỏ Lưu trữ mục (xong 22/11), Đợt 3 nút ↶ ↷ và Ctrl+Z.
+Thi công ba đợt, mỗi đợt một commit; bạn test sau: Đợt 1 bỏ phần mời (xong 22/11), Đợt 2 xoá ngay kèm Hoàn tác, Thùng rác, bỏ Lưu trữ mục (xong 22/11), Đợt 3 nút ↶ ↷ và Ctrl+Z (xong 22/11).
 
 ### Đợt 1 — Bỏ phần mời (xong 22/11)
 
@@ -553,6 +553,14 @@ Thi công ba đợt, mỗi đợt một commit; bạn test sau: Đợt 1 bỏ ph
 - **Tự dọn 30 ngày (QD-36):** cron 00:30 giờ Việt Nam, `ObjectsService.purgeExpiredTrash` xoá hẳn Không gian và mục quá 30 ngày kèm tệp.
 - **Bỏ Lưu trữ mục (QD-43):** migration `20261122010000_bo_luu_tru_muc` (mục đang lưu trữ về bình thường; bỏ cột `objects.archived_at`, giá trị `ARCHIVED`). `ARCHIVE` trả 400; khôi phục luôn về bình thường. Bỏ nút Lưu trữ ở khung chi tiết và menu ghi chú; trang «Lưu trữ» chỉ còn Không gian, không còn tab.
 - **Kiểm thử:** e2e E-ST-07 (tự dọn), sửa E-ST-02, api, calendar-feed, knowledge, notifications; unit test vòng đời. Playwright P33 (xoá không hỏi, Hoàn tác, Bảng), P34 (Thùng rác gom theo Không gian, Lưu trữ chỉ Không gian); câu chuyện 2, 3 bấm «Xoá mục này». Chưa chạy.
+
+### Đợt 3 — Hoàn tác / Làm lại trong phiên (xong 22/11)
+
+- **Nút và phím (QD-44):** ↶ ↷ ở thanh trên của Không gian (máy tính và điện thoại), di chuột thấy «Hoàn tác: Xoá «…» (Ctrl+Z)». Ctrl+Z (⌘Z) hoàn tác; Ctrl+Shift+Z hoặc Ctrl+Y làm lại. Đang gõ trong ô chữ hay có hộp thoại đang mở thì phím để cho ô / hộp, không đụng tới thao tác của ứng dụng. Hoàn tác xong báo «Đã hoàn tác: …» và làm mới các danh sách.
+- **Thao tác ghi vào:** thêm (ô thêm việc, hộp Sự kiện, Mốc, Tài liệu: hoàn tác là đưa vào Thùng rác, làm lại là khôi phục, giữ nguyên mã mục), xoá (hoàn tác là khôi phục), tick xong / mở lại ở Công việc và Trang chủ (việc lặp vừa sinh lần sau thì hoàn tác bỏ luôn lần đó), kéo thẻ ở Bảng (về đúng cột và chỗ cũ; thẻ kề đã đổi thì về cuối cột). Sửa trong khung chi tiết, ghi chú chưa ghi vào (ô gõ đã có hoàn tác chữ riêng).
+- **Phạm vi:** mỗi Không gian một chồng riêng (tối đa 30 thao tác), tầng ngoài một chồng; chỉ trong bộ nhớ, tải lại trang là hết. Nút «Hoàn tác» trên thông báo xoá dùng đúng chồng này (hoàn tác đúng mục đó, kể cả khi đã sang Không gian khác).
+- **Code:** `components/undo/UndoProvider.tsx` (chồng, phím tắt), `UndoButtons.tsx`; `hooks/useObjects.ts`: `useTrashWithUndo`, `useSetStatusWithUndo`, `createdEntry`, `useCreateObject({ undoable: true })`; Bảng truyền chỗ cũ (`from`) khi kéo.
+- **Kiểm thử:** Playwright P35 (thêm, tick, xoá, kéo thẻ; Ctrl+Z trong ô gõ; tải lại là hết). Chưa chạy.
 
 ### Thiết kế lại chia sẻ (để sau, chỉ ghi lại)
 

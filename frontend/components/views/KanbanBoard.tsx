@@ -6,10 +6,17 @@ import { Calendar, Plus, MoreHorizontal, Edit3, Trash2, Link as LinkIcon, Check,
 import TaskAdd from '@/components/capture/TaskAdd';
 import addStyles from '@/components/capture/Capture.module.css';
 
+/** Một chỗ trên Bảng: cột và hai thẻ kề trên, dưới. */
+export interface BoardPlace {
+  status: TaskStatus;
+  beforeId?: string;
+  afterId?: string;
+}
+
 interface Props {
   tasks: AppObject[];
-  /** Kéo thả: đổi cột và/hoặc vị trí trong cột (thẻ phía trên/dưới chỗ thả). */
-  onMove: (p: { taskId: string; status: TaskStatus; beforeId?: string; afterId?: string }) => Promise<unknown>;
+  /** Kéo thả: đổi cột và/hoặc vị trí trong cột (thẻ phía trên/dưới chỗ thả); `from` là chỗ cũ để hoàn tác. */
+  onMove: (p: { taskId: string; status: TaskStatus; beforeId?: string; afterId?: string; from: BoardPlace }) => Promise<unknown>;
   onTaskDeleted?: (task: AppObject) => void;
   onEditTask?: (task: AppObject) => void;
   onOpenRelations?: (task: AppObject) => void;
@@ -110,8 +117,14 @@ export default function KanbanBoard({
       return;
     }
 
+    // Chỗ cũ của thẻ (để hoàn tác đặt lại đúng chỗ)
+    const fromStatus = (task.status ?? 'TODO') as TaskStatus;
+    const origin = sortedColumn(fromStatus);
+    const oi = origin.findIndex(t => t.id === taskId);
+    const from: BoardPlace = { status: fromStatus, beforeId: origin[oi - 1]?.id, afterId: origin[oi + 1]?.id };
+
     try {
-      await onMove({ taskId, status: targetStatus, beforeId: others[at - 1]?.id, afterId: others[at]?.id });
+      await onMove({ taskId, status: targetStatus, beforeId: others[at - 1]?.id, afterId: others[at]?.id, from });
     } catch {
       // Lỗi: giao diện tự làm mới theo dữ liệu máy chủ
     } finally {
@@ -136,6 +149,7 @@ export default function KanbanBoard({
         return (
           <div
             key={col.status}
+            data-column-status={col.status}
             onDragOver={e => handleDragOver(e, col.status)}
             onDragLeave={handleDragLeave}
             onDrop={e => handleDrop(e, col.status)}

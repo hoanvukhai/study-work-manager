@@ -145,7 +145,7 @@ export default function TaskAdd({ spaceId, variant, status, defaultDue, initialT
   const toast = useToast();
   const qc = useQueryClient();
   const opener = useItemOpener();
-  const create = useCreateObject();
+  const create = useCreateObject({ undoable: true });
   const { spaces } = useScope();
   const space = spaces.find((s) => s.id === spaceId);
   const full = variant !== 'column';

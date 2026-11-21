@@ -12,6 +12,7 @@ import { useTheme } from '@/lib/theme-context';
 import { spaceThemeVars } from '@/lib/space-theme';
 import { CaptureProvider } from '@/components/capture/CaptureProvider';
 import { ItemOpenerProvider } from '@/components/objects/ItemOpener';
+import { UndoProvider } from '@/components/undo/UndoProvider';
 
 /**
  * Chọn khung theo tầng (plan/12 8.5): ngoài là sảnh (HomeShell); vào một Không gian trên máy tính là phòng riêng
@@ -26,9 +27,11 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className={`app-container${inside ? ' in-space' : ''}`} style={vars}>
       {/* Khung chi tiết dùng chung và hộp ＋ Thêm nằm trong khung để nhận màu và vị trí của tầng đang đứng */}
-      <ItemOpenerProvider>
-        <CaptureProvider>{inside && isDesktop ? <SpaceShell>{children}</SpaceShell> : <HomeShell>{children}</HomeShell>}</CaptureProvider>
-      </ItemOpenerProvider>
+      <UndoProvider>
+        <ItemOpenerProvider>
+          <CaptureProvider>{inside && isDesktop ? <SpaceShell>{children}</SpaceShell> : <HomeShell>{children}</HomeShell>}</CaptureProvider>
+        </ItemOpenerProvider>
+      </UndoProvider>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { useLayout } from '@/lib/layout-context';
 import { useScope } from '@/lib/scope-context';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import FocusButton from '@/components/study/FocusButton';
+import UndoButtons from '@/components/undo/UndoButtons';
 import SpaceSwitcher from './SpaceSwitcher';
 import CreateSpaceModal from '../spaces/CreateSpaceModal';
 import styles from './Header.module.css';
@@ -15,7 +16,7 @@ import { spaceUrl } from '@/lib/space-url';
 
 /**
  * Thanh trên (chỉ điện thoại; máy tính dùng thanh trái ở ngoài, thanh biểu tượng + thanh trên ở trong).
- * Ngoài: ☰ · Trang chủ · Thông báo. Trong: ← · «Đồ án ▾» · đồng hồ Tập trung (khi bật) · Thông báo · ⚙ (plan/14 §3.13).
+ * Ngoài: ☰ · Trang chủ · Thông báo. Trong: ← · «Đồ án ▾» · ↶ ↷ · đồng hồ Tập trung (khi bật) · Thông báo · ⚙ (plan/14 §3.13).
  * Không có ô tìm kiếm, giống máy tính (plan/12 7.9): tìm trong từng khu (ô «Tìm việc», «Tìm trong Thư viện»…).
  */
 export default function Header() {
@@ -43,6 +44,7 @@ export default function Header() {
       </div>
 
       <div className={styles.rightSection}>
+        {inside && <UndoButtons className={styles.iconBtn} />}
         <FocusButton className={styles.iconBtn} />
         <NotificationBell />
         {inside && (

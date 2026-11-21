@@ -53,6 +53,7 @@
 | QD-41 | Bỏ mời thành viên; chia sẻ chỉ còn Riêng tư / Công khai (liên kết chỉ xem); thiết kế lại chia sẻ để sau | ✅ (22/11) |
 | QD-42 | Bên trong Không gian không có Thùng rác riêng: xoá ngay, không hỏi, kèm «Hoàn tác»; Thùng rác ở ngoài gom theo Không gian | ✅ (22/11) |
 | QD-43 | Bỏ Lưu trữ cho từng mục; chỉ còn Lưu trữ cả Không gian | ✅ (22/11) |
+| QD-44 | Hoàn tác / Làm lại trong phiên: nút ↶ ↷, Ctrl+Z; mỗi Không gian một chồng, không lưu lịch sử | ✅ (22/11) |
 
 > Từ 31/10/2026, chi tiết các quyết định QD-18…29 và toàn bộ đặc tả hướng mới nằm ở [`spec/`](../spec/README.md). Khi code, **spec/ được ưu tiên** hơn docs/.
 >
@@ -441,7 +442,7 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 
 - **Chọn gì:** bên trong Không gian không có Thùng rác riêng. Bấm xoá (khung chi tiết, thẻ ở Bảng, menu ghi chú) là xoá ngay, không hộp hỏi lại; hiện thông báo «Đã xoá «…»» kèm nút **Hoàn tác** 8 giây. Muộn hơn thì khôi phục ở **Thùng rác** ngoài sảnh: Không gian đã xoá ở trên, mục đã xoá gom theo Không gian của nó, mỗi dòng ghi còn bao nhiêu ngày (QD-36). Xoá vĩnh viễn và dọn sạch vẫn hỏi lại vì không hoàn tác được. Xoá cả Không gian vẫn hỏi (việc lớn), xong cũng có Hoàn tác.
 - **Vì sao:** như Gmail, Google Docs, Todoist: hỏi lại mỗi lần làm chậm và người ta quen tay bấm «Có»; hoàn tác ngay sau khi xoá an toàn hơn. Thùng rác trong từng Không gian thì trùng với Thùng rác ngoài và khó tìm khi không nhớ mục ở đâu. Lịch sử phiên bản bỏ: mỗi lần sửa đều lưu thì quá nhiều.
-- **Ảnh hưởng:** `useTrashWithUndo` (hooks/useObjects) là chỗ duy nhất xoá có hoàn tác; nút ↶ ↷ và Ctrl+Z làm ở đợt 3 dựa trên nó.
+- **Ảnh hưởng:** `useTrashWithUndo` (hooks/useObjects) là chỗ duy nhất xoá có hoàn tác; nút ↶ ↷ và Ctrl+Z (QD-44) dùng chung.
 
 ---
 
@@ -450,3 +451,12 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Chọn gì:** mục chỉ còn hai trạng thái: đang dùng và trong Thùng rác. Lưu trữ chỉ còn cho cả Không gian (ẩn khỏi menu, giữ nguyên bên trong). Trang «Lưu trữ» ngoài sảnh chỉ liệt kê Không gian.
 - **Vì sao:** việc xong đã có trạng thái Xong, ghi chú cũ vẫn nằm trong Không gian; lưu trữ từng mục là chỗ thứ ba để tìm, dễ lẫn với Thùng rác. Lưu trữ cả Không gian thì vẫn cần khi xong một dự án.
 - **Ảnh hưởng:** migration `20261122010000_bo_luu_tru_muc`: mục đang lưu trữ về bình thường, bỏ cột `objects.archived_at` và giá trị `ARCHIVED` của `ObjectLifecycle`. API `PATCH /objects/:id/lifecycle` chỉ nhận `TRASH`, `RESTORE` (`ARCHIVE` trả 400); khôi phục luôn về bình thường. Sửa một phần QD-05.
+
+---
+
+## QD-44 — Hoàn tác / Làm lại trong phiên (22/11) ✅
+
+- **Chọn gì:** nút ↶ ↷ ở thanh trên của Không gian và phím Ctrl+Z, Ctrl+Shift+Z (Ctrl+Y). Ghi các thao tác: thêm, xoá, tick xong / mở lại, kéo thẻ ở Bảng. Mỗi Không gian một chồng (tối đa 30), chỉ trong bộ nhớ: tải lại trang là hết. Đang gõ chữ thì Ctrl+Z là của ô gõ.
+- **Vì sao:** bạn muốn quay lại được khi lỡ tay mà không cần Thùng rác bên trong hay lịch sử phiên bản (QD-42). Chồng theo Không gian để ↶ không hoàn tác nhầm việc ở Không gian khác. Không lưu lên máy chủ vì hoàn tác chỉ có nghĩa ngay lúc làm; muộn hơn đã có Thùng rác.
+- **Ảnh hưởng:** `components/undo/` (UndoProvider, UndoButtons), các hook trong `hooks/useObjects.ts`. Sửa trong khung chi tiết và nội dung ghi chú chưa ghi vào (để sau nếu cần).
+- **Hướng phát triển:** ghi thêm sửa tên, hạn, ưu tiên, chuyển Không gian; gộp nhiều thao tác liền nhau (xoá nhiều mục) thành một.

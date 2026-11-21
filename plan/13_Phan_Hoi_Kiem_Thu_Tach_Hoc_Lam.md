@@ -113,6 +113,15 @@ Xem phần xoá sau Đợt 2 (22/11):
 | X4 | Lưu trữ ở thanh trái | Chỉ còn Không gian đã lưu trữ; mục không còn nút Lưu trữ ở đâu | |
 | X5 | Cài đặt Không gian → Lưu trữ & xoá → Xoá Không gian | Vẫn hỏi; xong có Hoàn tác | |
 
+Xem hoàn tác, làm lại sau Đợt 3 (22/11):
+
+| # | Xem gì | Kỳ vọng | Nhận xét |
+|---|---|---|---|
+| H1 | Thanh trên trong Không gian (máy tính, điện thoại) | Có ↶ ↷; chưa làm gì thì mờ; di chuột thấy «Hoàn tác: … (Ctrl+Z)» | |
+| H2 | Thêm một việc, tick xong, xoá một việc, kéo thẻ ở Bảng; rồi bấm ↶ (hoặc Ctrl+Z) nhiều lần, rồi ↷ (Ctrl+Shift+Z) | Lần lượt quay lại từng bước, báo «Đã hoàn tác: …»; làm lại đúng thứ tự | |
+| H3 | Gõ chữ trong ô thêm việc rồi Ctrl+Z | Chỉ xoá chữ vừa gõ, không hoàn tác việc vừa thêm | |
+| H4 | Làm vài thao tác ở Không gian A, sang B bấm ↶ | B chưa có gì thì ↶ mờ; về A vẫn hoàn tác được. Tải lại trang thì hết | |
+
 ### Thi công xong (19/11)
 
 H0 → H13 đã làm hết, chưa có lần xem nào. Khi test, ghi nhận xét vào hai mục 👁 phía trên (đánh dấu theo mã HT-xx hoặc tên màn hình). Danh sách nên xem kỹ bằng mắt: menu ngoài và menu trong, Trang chủ (thẻ Ôn tập theo Không gian, chip trên sự kiện), Lịch toàn cục, Báo cáo tuần có bộ lọc, khung chi tiết (đổi Không gian), Thùng rác (khối Không gian đã xoá), thông báo (tên Không gian), giao diện điện thoại.

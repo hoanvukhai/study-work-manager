@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import React, { useMemo, useState } from 'react';
 import { Lock } from 'lucide-react';
-import { useObjects, useUpdateObject } from '@/hooks/useObjects';
+import { useObjects, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
 import { useBlockedIds } from '@/hooks/usePlanning';
 import { dueGroup, formatDue, formatMinutes, relativeDue, type DueGroup } from '@/lib/datetime';
@@ -47,7 +47,7 @@ export default function TaskList({
   const tasks = q ? raw.filter((t) => t.title.toLowerCase().includes(q)) : raw;
   const { data: spaces = [] } = useSpaces();
   const blocked = useBlockedIds();
-  const update = useUpdateObject();
+  const setStatus = useSetStatusWithUndo();
   const [showDone, setShowDone] = useState(false);
 
   const spaceIcon = useMemo(() => new Map(spaces.map((s) => [s.id, s.icon])), [spaces]);
@@ -65,7 +65,8 @@ export default function TaskList({
     return { open, done };
   }, [tasks]);
 
-  const toggle = (t: AppObject) => update.mutate({ id: t.id, payload: { status: t.status === 'DONE' ? 'TODO' : 'DONE' } });
+  // Tick xong / mở lại, hoàn tác được bằng ↶ hoặc Ctrl+Z
+  const toggle = (t: AppObject) => void setStatus(t, t.status === 'DONE' ? 'TODO' : 'DONE');
 
   // Dòng thêm việc nằm ngay đầu danh sách (plan/12 «Thêm theo khu»): gõ, Enter, gõ tiếp
   const adder = canAdd && spaceId ? <TaskAdd variant="row" spaceId={spaceId} /> : null;

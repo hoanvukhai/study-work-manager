@@ -8,7 +8,7 @@ import { useScope } from '@/lib/scope-context';
 import { useCalendar, useDashboardSummary } from '@/hooks/useViews';
 import { useDueBySpace } from '@/hooks/useStudy';
 import { usePlanOverview } from '@/hooks/usePlanning';
-import { useUpdateObject } from '@/hooks/useObjects';
+import { useSetStatusWithUndo } from '@/hooks/useObjects';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import PageHead from '@/components/layout/PageHead';
 import { localDateKey } from '@/lib/datetime';
@@ -62,7 +62,7 @@ export default function TodayScreen() {
   const { data: summary } = useDashboardSummary();
   const { data: plan, isLoading: planLoading } = usePlanOverview();
   const { data: dueSpaces = [] } = useDueBySpace();
-  const update = useUpdateObject();
+  const setStatus = useSetStatusWithUndo();
 
   const now = new Date();
   // Hôm qua 00:00 → hết ngày mai
@@ -124,7 +124,7 @@ export default function TodayScreen() {
             const due = dueLabel(s.dueDate, todayKey, tomorrowKey);
             return (
               <div key={s.id} className={styles.row}>
-                <button type="button" className={styles.tick} onClick={() => update.mutate({ id: s.id, payload: { status: 'DONE' } })} aria-label={`Đánh dấu xong «${s.title}»`} title="Đánh dấu xong" />
+                <button type="button" className={styles.tick} onClick={() => void setStatus(s, 'DONE')} aria-label={`Đánh dấu xong «${s.title}»`} title="Đánh dấu xong" />
                 <button type="button" className={styles.rowMain} onClick={() => setOpenId(s.id)} title={s.reasons.length ? `Vì: ${s.reasons.join(' · ')}` : undefined}>
                   <span className={styles.rowTitle}>{s.title}</span>
                   {s.space && (

@@ -10,14 +10,15 @@ import { useUnreadCount } from '@/hooks/useNotifications';
 import { useScope } from '@/lib/scope-context';
 import { spaceUrl } from '@/lib/space-url';
 import FocusButton from '@/components/study/FocusButton';
+import UndoButtons from '@/components/undo/UndoButtons';
 import AccountMenu from './AccountMenu';
 import SpaceSwitcher from './SpaceSwitcher';
 import styles from './SpaceTopBar.module.css';
 
 /**
  * Thanh trên của Không gian (plan/12 8.2): ô biểu tượng màu Không gian + tên ▾ để đổi Không gian.
- * Bên phải: Chia sẻ (Riêng tư / Công khai), «Thêm nhanh» (mỗi khu còn có cách thêm riêng ngay trong trang),
- * đồng hồ Tập trung (khi bật), chuông Thông báo, tài khoản.
+ * Bên phải: ↶ ↷ (hoàn tác, làm lại trong phiên), Chia sẻ (Riêng tư / Công khai), «Thêm nhanh» (mỗi khu còn có cách
+ * thêm riêng ngay trong trang), đồng hồ Tập trung (khi bật), chuông Thông báo, tài khoản.
  */
 export default function SpaceTopBar() {
   const router = useRouter();
@@ -33,6 +34,7 @@ export default function SpaceTopBar() {
         <SpaceSwitcher variant="title" onCreate={() => setCreating(true)} />
       </div>
       <div className={styles.right}>
+        <UndoButtons className={styles.iconBtn} />
         {space && (
           <Link
             href={href('/space-settings?tab=share')}

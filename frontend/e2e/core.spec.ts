@@ -714,7 +714,7 @@ test('P33 xoá không hỏi lại: khung chi tiết và Bảng xoá ngay, thông
   await expect(page.getByText('Đã xoá «Việc xoá ở khung»')).toBeVisible();
   await expect(page.locator('ul li', { hasText: 'Việc xoá ở khung' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
-  await expect(page.getByText('Đã khôi phục «Việc xoá ở khung»')).toBeVisible();
+  await expect(page.getByText('Đã hoàn tác: Xoá «Việc xoá ở khung»')).toBeVisible();
   await expect(page.locator('ul li', { hasText: 'Việc xoá ở khung' })).toHaveCount(1);
   expect((await api.get(`/objects/${a.id}`)).lifecycle).toBe('ACTIVE');
 
@@ -756,4 +756,73 @@ test('P34 Thùng rác gom theo Không gian, ghi còn bao nhiêu ngày; Lưu tr�
   await page.goto(`/tasks?space=${s1.id}&open=${t1.id}`, { waitUntil: 'networkidle' });
   await expect(page.getByRole('button', { name: 'Xoá mục này' })).toBeVisible();
   await expect(page.getByTitle(/Lưu trữ/)).toHaveCount(0);
+});
+
+test('P35 hoàn tác, làm lại trong phiên: ↶ ↷ và Ctrl+Z với thêm, tick xong, xoá, kéo thẻ; đang gõ thì Ctrl+Z là của ô gõ; tải lại là hết', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Hoàn tác' });
+  const T = 'Việc hoàn tác được';
+  const find = async () => ((await api.get(`/objects?type=TASK&spaceId=${sp.id}`)) as { id: string; title: string; status: string }[]).find((t) => t.title === T);
+  const blur = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await signIn(page, u);
+  await page.goto(`/tasks?space=${sp.id}`, { waitUntil: 'networkidle' });
+  const undoBtn = page.getByRole('button', { name: 'Hoàn tác thao tác trước' });
+  const redoBtn = page.getByRole('button', { name: 'Làm lại thao tác vừa hoàn tác' });
+  const row = page.locator('ul li', { hasText: T });
+  await expect(undoBtn).toBeDisabled();
+  await expect(redoBtn).toBeDisabled();
+
+  // Thêm → ↶ bỏ việc vừa thêm → ↷ thêm lại (cùng một việc)
+  const input = page.getByLabel('Việc mới', { exact: true });
+  await input.fill(T);
+  await input.press('Enter');
+  await expect(row).toHaveCount(1);
+  await expect(undoBtn).toHaveAttribute('title', `Hoàn tác: Thêm «${T}» (Ctrl+Z)`);
+  await undoBtn.click();
+  await expect(page.getByText(`Đã hoàn tác: Thêm «${T}»`)).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await redoBtn.click();
+  await expect(row).toHaveCount(1);
+  const id = (await find())!.id;
+
+  // Đang gõ trong ô thì Ctrl+Z để ô tự hoàn tác chữ, không đụng tới việc vừa thêm
+  await input.fill('đang gõ');
+  await input.press('Control+z');
+  await expect(row).toHaveCount(1);
+  await input.fill('');
+
+  // Tick xong → Ctrl+Z (không ở ô gõ) → việc mở lại; Ctrl+Shift+Z → xong lại
+  await row.getByRole('button', { name: 'Đánh dấu xong' }).click();
+  await expect.poll(async () => (await find())?.status).toBe('DONE');
+  await blur();
+  await page.keyboard.press('Control+z');
+  await expect.poll(async () => (await find())?.status).toBe('TODO');
+  await page.keyboard.press('Control+Shift+z');
+  await expect.poll(async () => (await find())?.status).toBe('DONE');
+  await page.keyboard.press('Control+z');
+  await expect.poll(async () => (await find())?.status).toBe('TODO');
+
+  // Xoá ở khung chi tiết → Ctrl+Z khôi phục
+  await page.goto(`/tasks?space=${sp.id}&open=${id}`, { waitUntil: 'networkidle' });
+  await expect(undoBtn).toBeDisabled(); // tải trang mới (goto) là phiên mới: lịch sử trống
+  await page.getByRole('button', { name: 'Xoá mục này' }).click();
+  await expect(row).toHaveCount(0);
+  await blur();
+  await page.keyboard.press('Control+z');
+  await expect(row).toHaveCount(1);
+  expect((await api.get(`/objects/${id}`)).lifecycle).toBe('ACTIVE');
+
+  // Kéo thẻ sang cột khác ở Bảng → ↶ đưa về cột cũ
+  await page.getByRole('tab', { name: 'Bảng', exact: true }).click();
+  const card = page.locator('[data-card-id]', { hasText: T });
+  const doing = page.locator('[data-column-status="IN_PROGRESS"]');
+  await card.dragTo(doing);
+  await expect.poll(async () => (await find())?.status).toBe('IN_PROGRESS');
+  await undoBtn.click();
+  await expect.poll(async () => (await find())?.status).toBe('TODO');
+
+  // Tải lại: hết lịch sử
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(undoBtn).toBeDisabled();
 });
