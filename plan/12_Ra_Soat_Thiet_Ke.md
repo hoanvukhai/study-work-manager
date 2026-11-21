@@ -465,7 +465,7 @@ Cách báo: Claude đề xuất sửa gì, bạn nói «ok» mới sửa; báo *
 1. [x] Sửa lỗi đổi mật khẩu (A13) và tên cũ còn sót (L8), 21/11.
 2. [x] (21/11, chưa chạy e2e) Dựng khung các khu theo Phần 9: đổi tên Công việc, Học tập; Mốc thành tab; khu Thời gian (Lịch, Tập trung, đồng hồ trên thanh trên); khu Thư viện từ tài liệu đang có; «Bản đồ liên kết»; Cài đặt → Tính năng xếp theo khu (9.D).
 3. [x] (21/11) Rà soát và sửa phần đang có, không thêm tính năng mới: xem «Rà soát 21/11» ngay dưới; cùng đợt làm plan/11 C1 (phần còn lại) và C2.
-4. [ ] Bạn test hết: xem giao diện theo plan/13 «Xem sau rà soát 21/11», chạy test tự động (unit, e2e, build, Playwright); Claude sửa ca đỏ.
+4. [ ] Bạn test hết: xem giao diện theo plan/13 «Xem sau rà soát 21/11», chạy test tự động (unit, e2e, build, Playwright); Claude sửa ca đỏ. 21/11 tối bạn bắt đầu test theo từng khu (Công việc trước, thứ tự ở plan/13 «Test theo từng khu»); nhận xét đầu tiên về cách thêm → «Thêm theo khu» ngay dưới.
 5. [ ] Bạn sửa theo ý muốn (nhận xét ghi ở plan/13, Claude làm theo).
 6. [ ] Ổn hết mới cho tính năng mới vào: đợt chi tiết từng khu (CT-01 thẻ ôn kiểu mới, kiểu ghi chú, chi tiết Thư viện); plan/11 C3 → C9 (rà lại trước khi làm).
 7. [ ] Viết lại docs, spec, báo cáo, sơ đồ, checklist plan/08 theo thiết kế mới (gồm plan/11 C10).
@@ -498,6 +498,34 @@ Claude đọc lại code từng khu sau bước 2, tìm chỗ lỗi hoặc khôn
 | R-18 | e2e P5 mở `/notes?view=map` không có Không gian nên bị đưa về trang Không gian | Mở bên trong một Không gian |
 
 Cùng đợt (plan/11): C1 phần còn lại (U5, U8, A7, A8, A10, A12, Q6, biến môi trường, L6) và C2 (L5). Xem ghi chú đầu plan/11.
+
+## Thêm theo khu (21/11 tối)
+
+Bạn test khu Công việc, nhận xét đầu tiên về «Thêm» (plan/13 K1): nút ＋ Thêm ở thanh trên nên bỏ hoặc đổi cho rõ (đúng ra là «thêm nhanh»); hộp thêm dùng chung cho bốn loại không hợp khi app đã chia khu; sửa cả các phần khác.
+
+Chỗ chưa ổn của hộp cũ: đang ở Công việc vẫn chọn được Ghi chú, Sự kiện, Tài liệu (thêm xong mục chạy sang khu khác); một hộp cho bốn loại nên ô nào cũng chung chung, ô riêng bị giấu sau «＋ Mô tả, ước lượng…»; hướng dẫn nói hai lần; ô Hạn bắt gõ cả ngày giờ, không có Hôm nay / Mai / Tuần sau; thêm xong hộp đóng; muốn gắn Mốc, giao việc phải mở chi tiết. Mốc dùng chung hộp có chip Việc/Ghi chú; Lịch «＋ Thêm vào lịch» lại thêm Việc hạn 09:00.
+
+Đã chốt (bạn trả lời «ok theo ý bạn» cả ba):
+1. Nút thanh trên đổi thành «Thêm nhanh», không bỏ: thêm được từ mọi trang trong Không gian; trên điện thoại là nút ＋ giữa thanh dưới.
+2. Lịch thêm Sự kiện là mặc định, có lựa chọn «Việc có hạn».
+3. «＋ Ghi chú mới» mở thẳng trang viết, không hỏi tên trước.
+
+Nguyên tắc: mỗi loại có một cách thêm riêng; thêm ở khu nào ra loại của khu đó, hiện ngay tại chỗ; «Thêm nhanh» là chỗ duy nhất chọn loại (mặc định loại của khu đang đứng, chip nào mở đúng cách thêm của loại đó); thêm xong ở lại chỗ cũ, chỉ báo «Đã thêm vào …» khi mục nằm ở khu khác; ngoài sảnh vẫn chỉ tạo Không gian; người chỉ xem không thấy chỗ thêm.
+
+| Mã | Chỗ | Cách thêm mới |
+|---|---|---|
+| TK-01 | Công việc · Danh sách | Dòng «Thêm việc…» ở đầu danh sách, bỏ nút «＋ Thêm việc» ở đầu trang. Gõ như nói, Enter là thêm, ô vẫn mở để gõ tiếp, hiện «Đã thêm «…» · Mở». Thẻ nhỏ: Hạn (Hôm nay · Mai · Tuần sau · Chọn ngày…, giờ không bắt buộc; hạn đang đặt có × để bỏ), Ưu tiên, ước lượng (từ «~2h»), Mốc (khi bật), Giao cho (Không gian chung). «→ tên» cho thấy tên việc sau khi máy hiểu câu gõ; cú pháp xem ở biểu tượng ⓘ |
+| TK-02 | Công việc · Bảng | ＋ ở đầu cột hoặc «＋ Thêm việc» cuối cột mở ô gõ ngay trong cột (trừ Đã huỷ), trạng thái theo cột; Esc hoặc bấm ra ngoài khi ô trống thì đóng |
+| TK-03 | Công việc · Mốc | Hộp «Mốc mới»: tên, ngày đích, mô tả |
+| TK-04 | Ghi chú | «＋ Ghi chú mới» mở `/notes/new`: chưa gõ thì chưa có gì trên máy chủ; gõ chữ đầu tiên thì tạo ghi chú và đổi đường dẫn sang `/notes/<id>` không tải lại trang. Không gõ tên thì lưu tên «Ghi chú chưa đặt tên», ô tên vẫn trống |
+| TK-05 | Thời gian · Lịch | «＋ Sự kiện» (thay «＋ Thêm vào lịch») và ＋ ở một ngày mở hộp «Thêm vào lịch»: Sự kiện (tên, ngày, từ – đến hoặc cả ngày, lặp lại) hoặc Việc có hạn (hạn là ngày đó, không bấm ngày thì hôm nay) |
+| TK-06 | Thư viện | Hộp «Tài liệu mới»: Dán liên kết · Tải tệp lên (chọn hoặc kéo thả); tên tự điền theo liên kết hoặc tên tệp, sửa được. Kéo thả tệp vào cả trang Thư viện: mỗi tệp thành một tài liệu |
+| TK-07 | Tổng quan | ＋ ở khối Việc tiếp theo, Mốc, Lịch sắp tới, Ghi chú, Thư viện mở đúng cách thêm của loại đó |
+| TK-08 | Thanh trên, nút ＋ điện thoại, ngăn kéo | «Thêm nhanh»: chip Việc · Ghi chú · Sự kiện · Tài liệu; mặc định theo khu (Ghi chú → Ghi chú, Thời gian → Sự kiện, Thư viện → Tài liệu, còn lại → Việc); chữ đã gõ mang sang khi đổi chip; Ghi chú gõ tên rồi mở trang viết |
+
+TK-02, TK-05 thay R-08 (Bảng, Lịch dùng chung hộp ＋ Thêm). Học tập («＋ Thẻ») làm khi tới khu Học tập (CT-01). Lặp lại, mô tả và các trường ít dùng vẫn ở khung chi tiết.
+
+Code: `components/capture/` (`CaptureProvider` có `quick()` và `open()`; `TaskAdd`; `AddForms` gồm Sự kiện, Mốc, Tài liệu, Ghi chú), trang `/notes/[id]` nhận `new`, `lib/datetime.ts` thêm `dayToIso`, `parseTime`. e2e: sửa P9–P12, P30, P31, câu chuyện 1, 2, 3, 5, 7 và `quickAdd` trong `story-kit`; thêm P11b (Bảng), P12b (Ghi chú mới), P12c (Lịch), P12d (Thư viện). Chưa chạy.
 
 ## Đợt riêng — Chi tiết chức năng (thêm, sửa, xoá)
 

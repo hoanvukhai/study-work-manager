@@ -45,11 +45,13 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
   });
 
   await step(page, S, 'Phong gõ câu thường «Gọi khách xác nhận báo giá mai 9h !cao ~30p»: hạn, ưu tiên, ước lượng tự điền', async () => {
-    await spaceBar(page).getByRole('button', { name: 'Thêm', exact: true }).click();
+    await spaceBar(page).getByRole('button', { name: 'Thêm nhanh', exact: true }).click();
     const dlg = page.getByRole('dialog');
-    await dlg.getByLabel('Nội dung cần thêm').fill('Gọi khách xác nhận báo giá mai 9h !cao ~30p');
-    await expect(dlg.getByText(/Tiêu đề sẽ là/)).toBeVisible();
-    await expect(dlg.getByLabel('Hạn')).toHaveValue(/ 09:00$/);
+    await dlg.getByRole('tab', { name: 'Việc', exact: true }).click();
+    await dlg.getByLabel('Việc mới', { exact: true }).fill('Gọi khách xác nhận báo giá mai 9h !cao ~30p');
+    await expect(dlg.getByText('→ Gọi khách xác nhận báo giá')).toBeVisible();
+    await expect(dlg.getByRole('button', { name: /^Hạn: .* 09:00$/ })).toBeVisible();
+    await expect(dlg.getByLabel('Ưu tiên', { exact: true })).toHaveValue('HIGH');
     await dlg.getByRole('button', { name: /^Thêm/ }).click();
     await expect(dlg).toBeHidden();
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
@@ -60,12 +62,14 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
 
   await step(page, S, 'Phong thêm một sự kiện «Họp khách hàng» vào ngày mai 14:00', async () => {
     const tomorrow = new Date(Date.now() + 86400000);
-    await spaceBar(page).getByRole('button', { name: 'Thêm', exact: true }).click();
+    await spaceBar(page).getByRole('button', { name: 'Thêm nhanh', exact: true }).click();
     const dlg = page.getByRole('dialog');
-    await dlg.getByRole('tab', { name: /Sự kiện/ }).click();
-    await dlg.getByLabel('Nội dung cần thêm').fill('Họp khách hàng');
-    await dlg.getByLabel('Bắt đầu').fill(`${ddmmyyyy(tomorrow)} 14:00`);
-    await dlg.getByLabel('Bắt đầu').press('Tab'); // ô ngày giờ ghi nhận khi rời ô
+    await dlg.getByRole('tab', { name: 'Sự kiện', exact: true }).click();
+    await dlg.getByLabel('Tên sự kiện', { exact: true }).fill('Họp khách hàng');
+    await dlg.getByLabel('Ngày', { exact: true }).fill(ddmmyyyy(tomorrow));
+    await dlg.getByLabel('Ngày', { exact: true }).press('Tab'); // ô ngày ghi nhận khi rời ô
+    await dlg.getByLabel('Từ', { exact: true }).fill('14:00');
+    await dlg.getByLabel('Đến', { exact: true }).fill('15:00');
     await dlg.getByRole('button', { name: /^Thêm/ }).click();
     await expect(dlg).toBeHidden();
     await nav(page).getByRole('link', { name: 'Hôm nay', exact: true }).or(nav(page).getByRole('link', { name: 'Tổng quan', exact: true })).first().click();
@@ -255,9 +259,9 @@ test('Câu chuyện 5 · Khách, được mời với quyền «Chỉ xem»: th�
     await expect(page.getByText('Ghi chú mạng máy tính').first()).toBeVisible();
   });
 
-  await step(page, S, 'Khách KHÔNG có nút ＋ Thêm việc, và không có «+ Thêm tính năng»', async () => {
+  await step(page, S, 'Khách KHÔNG có dòng thêm việc, và không có «+ Thêm tính năng»', async () => {
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
-    await expect(page.getByRole('button', { name: '＋ Thêm việc' })).toHaveCount(0);
+    await expect(page.getByLabel('Việc mới', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('link', { name: '+ Thêm tính năng' })).toHaveCount(0);
   });
 
@@ -278,12 +282,12 @@ test('Câu chuyện 5 · Khách, được mời với quyền «Chỉ xem»: th�
     await expect(page.getByRole('tab', { name: 'Thành viên' })).toBeVisible();
   });
 
-  await step(page, S, 'Chủ đổi quyền Khách thành «Biên tập viên» → Khách tải lại thì có nút ＋ Thêm việc', async () => {
+  await step(page, S, 'Chủ đổi quyền Khách thành «Biên tập viên» → Khách tải lại thì có dòng thêm việc', async () => {
     await o.post(`/spaces/${sp.id}/members/${guest.user.id}`, {}).catch(() => undefined);
     const r = await request.patch(`${API}/spaces/${sp.id}/members/${guest.user.id}`, { headers: { Authorization: `Bearer ${owner.token}` }, data: { role: 'EDITOR' } });
     expect(r.ok()).toBeTruthy();
     await page.goto(`/tasks?space=${sp.id}`);
-    await expect(page.getByRole('button', { name: '＋ Thêm việc' })).toBeVisible();
+    await expect(page.getByLabel('Việc mới', { exact: true })).toBeVisible();
   });
 
   await step(page, S, 'Chủ «Mời ra» Khách → Khách tải lại thì Không gian biến mất, trang báo không tìm thấy', async () => {
@@ -438,10 +442,11 @@ test('Câu chuyện 7 · Người mới mắc lỗi và dùng điện thoại: �
     for (const t of ['Công việc', 'Ghi chú']) await expect(bottom.getByRole('link', { name: t })).toBeVisible();
   });
 
-  await step(page, S, 'Trên điện thoại: bấm ＋ thêm một việc rồi thấy nó trong trang Việc', async () => {
-    await page.getByRole('navigation', { name: 'Thanh điều hướng di động' }).getByRole('button', { name: 'Thêm mới' }).click();
+  await step(page, S, 'Trên điện thoại: bấm ＋ (Thêm nhanh) thêm một việc rồi thấy nó trong trang Việc', async () => {
+    await page.getByRole('navigation', { name: 'Thanh điều hướng di động' }).getByRole('button', { name: 'Thêm nhanh' }).click();
     const dlg = page.getByRole('dialog');
-    await dlg.getByLabel('Nội dung cần thêm').fill('Việc trên điện thoại');
+    await dlg.getByRole('tab', { name: 'Việc', exact: true }).click();
+    await dlg.getByLabel('Việc mới', { exact: true }).fill('Việc trên điện thoại');
     await dlg.getByRole('button', { name: /^Thêm/ }).click();
     await expect(dlg).toBeHidden();
     await page.getByRole('navigation', { name: 'Thanh điều hướng di động' }).getByRole('link', { name: 'Công việc' }).click();

@@ -273,3 +273,8 @@
 - plan/11 C2: thành viên xem được tệp, liên kết của mục trong Không gian chung; Biên tập viên tải tệp lên; e2e collab E-C2-01..03.
 - `tsc` sạch hai phía (kể cả test, seed); jest unit backend 158/158. e2e, Playwright, build chưa chạy (máy ảo không có PostgreSQL). Danh sách xem ở plan/13 «Xem sau rà soát 21/11».
 
+## 21/11/2026 (tối) — Test theo khu; thêm theo khu
+
+- Bạn bắt đầu test theo từng khu, Công việc trước (thứ tự ở plan/13 «Test theo từng khu»). Hỏi lại «Ghi chú hay Soạn thảo»: giữ khu «Ghi chú»; trình soạn thảo là tiện ích dùng chung, như đã chốt 20/11 23:46.
+- Nhận xét đầu tiên về cách thêm (plan/13 K1). Claude phân tích; bạn chốt cả ba «ok theo ý bạn»: «Thêm nhanh» ở thanh trên; Lịch thêm Sự kiện là mặc định, có «Việc có hạn»; «＋ Ghi chú mới» mở thẳng trang viết.
+- Làm theo plan/12 «Thêm theo khu» (TK-01 → TK-08), hai commit: (1) Việc và Thêm nhanh; (2) Ghi chú, Sự kiện, Tài liệu, Tổng quan, e2e. Thêm P11b, P12b, P12c, P12d. `tsc` frontend sạch (gồm e2e); e2e, Playwright, build chưa chạy.

@@ -24,9 +24,10 @@ function NotesInner() {
     <div>
       <PageHead title="Ghi chú" sub="Thứ bạn tự viết. Tệp, video và liên kết lấy từ ngoài vào nằm ở khu Thư viện.">
         <ViewTabs options={VIEWS} value={view} onChange={setView} label="Cách xem" />
+        {/* Ghi chú mới mở thẳng trang viết, không hỏi tên trước (plan/12 «Thêm theo khu») */}
         {canAdd && (
           <Button variant="primary" onClick={() => capture.open({ type: 'NOTE', spaceId })}>
-            ＋ Ghi chú
+            ＋ Ghi chú mới
           </Button>
         )}
       </PageHead>

@@ -5,7 +5,6 @@ import { useUpdateObject } from '@/hooks/useObjects';
 import { useScope } from '@/lib/scope-context';
 import { useCalendar } from '@/hooks/useViews';
 import { AppObject } from '@/lib/objects-api';
-import { localInputToIso } from '@/lib/datetime';
 import WeeklyCalendar from '@/components/views/WeeklyCalendar';
 import ScheduleSuggestions from '@/components/planning/ScheduleSuggestions';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
@@ -15,7 +14,7 @@ import styles from './CalendarPage.module.css';
 
 /**
  * Tab «Lịch» của khu Thời gian (trong) và trang Lịch mọi Không gian (ngoài).
- * Thêm dùng chung hộp ＋ Thêm (dấu ＋ ở một ngày điền sẵn hạn 09:00); ở ngoài không thêm được (plan/12 7.3).
+ * Dấu ＋ ở một ngày mở hộp «Thêm vào lịch» (Sự kiện, hoặc Việc có hạn) điền sẵn ngày đó; ở ngoài không thêm được (plan/12 7.3).
  * Gợi ý xếp lịch chỉ có bên trong và chỉ xếp việc của Không gian đó.
  */
 export default function CalendarScreen() {
@@ -50,8 +49,7 @@ export default function CalendarScreen() {
     });
   };
 
-  const handleAddTaskOnDate = (dateStr: string) =>
-    capture.open({ type: 'TASK', spaceId: selectedSpaceId, dueDate: localInputToIso(`${dateStr}T09:00`) ?? undefined });
+  const handleAddTaskOnDate = (dateStr: string) => capture.open({ type: 'EVENT', spaceId: selectedSpaceId, date: dateStr, fromCalendar: true });
 
   return (
     <div className={styles.container}>

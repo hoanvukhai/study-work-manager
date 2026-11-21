@@ -20,7 +20,8 @@ import styles from './SpaceOverview.module.css';
 
 /**
  * Tổng quan của một Không gian (spec/10 §7.2): mỗi khu một khối tóm tắt (khu và tính năng nhỏ đang bật), mỗi khối có
- * «Xem tất cả». Ghi chú và Thư viện tách riêng như hai khu (plan/12 9.B).
+ * «Xem tất cả». Ghi chú và Thư viện tách riêng như hai khu (plan/12 9.B). Nút ＋ ở mỗi khối mở đúng cách thêm của loại đó
+ * (plan/12 «Thêm theo khu»): Việc, Mốc, Sự kiện, Tài liệu mở hộp riêng; Ghi chú mở trang viết mới.
  */
 export default function SpaceOverview() {
   const { spaceId, href } = useScope();
@@ -109,6 +110,11 @@ export default function SpaceOverview() {
               ))
             )}
             <div className={styles.cardFoot}>
+              {canAdd && (
+                <button type="button" className={styles.textBtn} onClick={() => capture.open({ type: 'TASK', kind: 'MILESTONE', spaceId })}>
+                  ＋ Thêm mốc
+                </button>
+              )}
               <Link href={href('/tasks?view=milestones')} className={styles.link}>
                 Xem tất cả →
               </Link>
@@ -130,6 +136,11 @@ export default function SpaceOverview() {
               ))
             )}
             <div className={styles.cardFoot}>
+              {canAdd && (
+                <button type="button" className={styles.textBtn} onClick={() => capture.open({ type: 'EVENT', spaceId, fromCalendar: true })}>
+                  ＋ Sự kiện
+                </button>
+              )}
               <Link href={href('/calendar')} className={styles.link}>
                 Xem lịch →
               </Link>
@@ -153,7 +164,7 @@ export default function SpaceOverview() {
             <div className={styles.cardFoot}>
               {canAdd && (
                 <button type="button" className={styles.textBtn} onClick={() => capture.open({ type: 'NOTE', spaceId })}>
-                  ＋ Thêm ghi chú
+                  ＋ Ghi chú mới
                 </button>
               )}
               <Link href={href('/notes')} className={styles.link}>

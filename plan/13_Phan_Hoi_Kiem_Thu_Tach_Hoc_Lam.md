@@ -47,8 +47,8 @@ Bạn chạy `npm run dev` (backend, frontend), xem từng dòng, ghi kết qu�
 | # | Xem gì | Kỳ vọng | Nhận xét |
 |---|---|---|---|
 | X1 | Vào một Không gian: thanh biểu tượng, thanh trên | Tổng quan · Công việc · Ghi chú · Thư viện · Thời gian (· Học tập khi bật) · Tính năng · Cài đặt; đồng hồ Tập trung ở thanh trên khi bật | |
-| X2 | Công việc: tab Danh sách, Bảng, Mốc (khi bật Mốc) | Bảng chỉ có một nút thêm (đầu trang); dấu ＋ ở cột mở hộp ＋ Thêm, việc vào đúng cột | |
-| X3 | Thời gian: tab Lịch, Tập trung | «＋ Thêm vào lịch» ở đầu trang; ＋ ở một ngày điền sẵn hạn; gợi ý xếp lịch chỉ có ở trong | |
+| X2 | Công việc: tab Danh sách, Bảng, Mốc (khi bật Mốc) | Bảng chỉ có một nút thêm (đầu trang); dấu ＋ ở cột mở hộp ＋ Thêm, việc vào đúng cột | Đổi 21/11 tối: xem T1–T5 |
+| X3 | Thời gian: tab Lịch, Tập trung | «＋ Thêm vào lịch» ở đầu trang; ＋ ở một ngày điền sẵn hạn; gợi ý xếp lịch chỉ có ở trong | Đổi 21/11 tối: xem T8 |
 | X4 | Ghi chú: tab Tất cả, Bản đồ liên kết | Không lẫn tài liệu; mở ghi chú là trang riêng, không nháy khung | |
 | X5 | Thư viện: tab Tất cả, Tệp, Video, Liên kết; «＋ Tài liệu» có tải tệp | Tài liệu mở ở khung chi tiết | |
 | X6 | Thêm một việc rồi bấm «Mở» ở thông báo nhỏ | Khung chi tiết mở ngay, vẫn ở trong Không gian | |
@@ -63,6 +63,34 @@ Bạn chạy `npm run dev` (backend, frontend), xem từng dòng, ghi kết qu�
 | X15 | Trang Thông báo: liên kết cuối trang | Mở Cài đặt → Thông báo | |
 
 Test tự động (bạn chạy, có lỗi thì gửi Claude): backend `npm test`, `npm run test:e2e`; frontend `npm run build`, `npx playwright test` (backend chạy với `THROTTLE_AUTH_LIMIT=1000`).
+
+### Test theo từng khu (21/11 tối)
+
+Thứ tự: Công việc → Ghi chú → Thời gian → Học tập → Thư viện → Tổng quan → tầng ngoài (Trang chủ, Tất cả việc, Báo cáo tuần) và Cài đặt. Mỗi khu: bạn test và nhận xét → Claude ghi vào đây, đề xuất chỗ sửa và nâng cấp → bạn «ok» → Claude làm, một commit.
+
+Nhận xét:
+
+| # | Khu | Nhận xét của bạn | Xử lý |
+|---|---|---|---|
+| K1 | Thêm (mọi khu) | Nút ＋ Thêm ở thanh trên: bỏ hoặc đổi cho rõ, đúng ra là «thêm nhanh». Hộp thêm (ảnh 23:15) không ổn vì app đã chia từng phần; phân tích và sửa cả các phần khác | plan/12 «Thêm theo khu» (TK-01 → TK-08), đã làm 21/11 tối |
+
+Xem lại phần thêm sau khi sửa:
+
+| # | Xem gì | Kỳ vọng | Nhận xét |
+|---|---|---|---|
+| T1 | Công việc · Danh sách: gõ `Nộp chương 2 thứ 6 17h !cao ~2h` vào dòng đầu danh sách | Hiện «→ Nộp chương 2», thẻ hạn thứ 6 17:00, Ưu tiên Cao, 2 giờ; Enter thêm, ô trống lại, vẫn còn con trỏ; dòng «Đã thêm … · Mở» | |
+| T2 | Dòng thêm: Hôm nay / Mai / Tuần sau / Chọn ngày…; × trên thẻ hạn | Đặt và bỏ hạn được, ô gõ không mất con trỏ | |
+| T3 | Bật Mốc và có một mốc; Không gian chung có thành viên | Dòng thêm có ô Mốc và Giao cho; việc vào đúng mốc, đúng người | |
+| T4 | Bảng: ＋ ở cột «Đang thực hiện», hoặc «＋ Thêm việc» cuối cột | Ô gõ ngay trong cột; việc vào đúng cột; Esc đóng | |
+| T5 | Tab Mốc: «＋ Thêm mốc» | Hộp «Mốc mới» (tên, ngày đích, mô tả), không có chip loại | |
+| T6 | Ghi chú: «＋ Ghi chú mới», rồi quay lại khi chưa gõ gì | Mở trang viết trống; quay lại thì không có ghi chú nào được tạo | |
+| T7 | Ghi chú mới: gõ tên (hoặc gõ nội dung trước) | Tự tạo và lưu, đường dẫn đổi sang /notes/<id>; không có tên thì danh sách ghi «Ghi chú chưa đặt tên» | |
+| T8 | Thời gian: «＋ Sự kiện»; ＋ ở một ngày | Hộp «Thêm vào lịch»: Sự kiện (ngày, từ – đến, cả ngày, lặp lại) hoặc Việc có hạn (hạn là ngày đó) | |
+| T9 | Thư viện: «＋ Tài liệu» dán liên kết; chuyển «Tải tệp lên» | Tên tự điền theo liên kết, tên tệp; chọn hoặc kéo thả tệp vào ô | |
+| T10 | Thư viện: kéo thả 1–2 tệp vào trang | Hiện khung «Thả tệp…»; mỗi tệp thành một tài liệu | |
+| T11 | Tổng quan: các nút ＋ ở khối | Mở đúng cách thêm của từng loại | |
+| T12 | «Thêm nhanh» ở thanh trên trong từng khu; điện thoại: nút ＋ giữa thanh dưới | Mặc định đúng loại của khu; đổi chip giữ chữ đã gõ; ở khu khác thì báo «Đã thêm vào …» | |
+| T13 | Người chỉ xem | Không có dòng thêm, ô thêm ở Bảng, «＋ Ghi chú mới», «＋ Sự kiện», «＋ Tài liệu», «Thêm nhanh»; kéo thả tệp vào Thư viện không làm gì | |
 
 ### Thi công xong (19/11)
 

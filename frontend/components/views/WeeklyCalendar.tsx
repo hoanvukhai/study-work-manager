@@ -421,7 +421,9 @@ export default function WeeklyCalendar({
                 {/* Add button */}
                 {onAddTaskOnDate && (
                   <button
+                    type="button"
                     onClick={() => onAddTaskOnDate(dateStr)}
+                    title="Thêm sự kiện hoặc việc vào ngày này"
                     style={{
                       marginTop: '8px',
                       padding: '6px',
@@ -437,7 +439,7 @@ export default function WeeklyCalendar({
                       gap: '4px',
                     }}
                   >
-                    <Plus size={12} /> Thêm việc
+                    <Plus size={12} /> Thêm
                   </button>
                 )}
               </div>
@@ -529,7 +531,8 @@ export default function WeeklyCalendar({
                           color: 'var(--text-muted)',
                           padding: 2,
                         }}
-                        title="Thêm mục vào ngày này"
+                        title="Thêm sự kiện hoặc việc vào ngày này"
+                        aria-label="Thêm vào ngày này"
                       >
                         <Plus size={12} />
                       </button>

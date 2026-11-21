@@ -18,7 +18,7 @@ function CalendarInner() {
   const { level, space, spaceId } = useScope();
   const capture = useCapture();
   const inside = level === 'inside';
-  // Thêm chỉ ở trong một Không gian (plan/12 7.3); dùng chung hộp ＋ Thêm, chọn được Việc hoặc Sự kiện
+  // Thêm chỉ ở trong một Không gian (plan/12 7.3). Khu Thời gian thêm Sự kiện; hộp có lựa chọn «Việc có hạn» (plan/12 «Thêm theo khu»)
   const canAdd = inside && !!space && space.role !== 'VIEWER';
   const views = [
     { value: 'calendar', label: 'Lịch' },
@@ -33,8 +33,8 @@ function CalendarInner() {
       >
         {views.length > 1 && <ViewTabs options={views} value={view} onChange={setView} label="Cách xem" />}
         {canAdd && view === 'calendar' && (
-          <Button variant="primary" onClick={() => capture.open({ type: 'TASK', spaceId })}>
-            ＋ Thêm vào lịch
+          <Button variant="primary" onClick={() => capture.open({ type: 'EVENT', spaceId, fromCalendar: true })}>
+            ＋ Sự kiện
           </Button>
         )}
       </PageHead>

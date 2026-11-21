@@ -109,13 +109,15 @@ test('Câu chuyện 2 · Minh và Hà làm đồ án nhóm: mốc, chia sẻ, c�
     await expect(page.getByRole('tab', { name: 'Mốc', exact: true })).toBeVisible();
   });
 
-  await step(page, S, 'Minh thêm mốc «Xong backend» bằng nút ＋ Thêm mốc', async () => {
+  await step(page, S, 'Minh thêm mốc «Xong backend» bằng nút ＋ Thêm mốc (hộp «Mốc mới» riêng)', async () => {
     await openMilestones(page);
     await page.getByRole('button', { name: '＋ Thêm mốc' }).click();
     const dlg = page.getByRole('dialog');
-    await expect(dlg.getByText('Sẽ được thêm như một Mốc.')).toBeVisible();
-    await dlg.getByLabel('Nội dung cần thêm').fill('Xong backend');
-    await dlg.getByRole('button', { name: /^Thêm/ }).click();
+    await expect(dlg.getByRole('heading', { name: 'Mốc mới' })).toBeVisible();
+    await expect(dlg.getByRole('tab')).toHaveCount(0);
+    await dlg.getByLabel('Tên mốc', { exact: true }).fill('Xong backend');
+    await dlg.getByRole('button', { name: /^Thêm mốc/ }).click();
+    await expect(dlg).toBeHidden();
     await expect(page.getByText('Xong backend').first()).toBeVisible();
     await expect(page.getByText('Chưa có việc con')).toBeVisible();
   });

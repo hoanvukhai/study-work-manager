@@ -45,7 +45,7 @@ export async function openTask(page: Page, title: string) {
 /** Thanh trái: ở ngoài là thanh đầy đủ, ở trong Không gian là thanh biểu tượng (plan/12 8.1). */
 export const nav = (page: Page) => page.locator('aside').first();
 
-/** Thanh trên của Không gian (plan/12 8.2): tên ▾, ＋ Thêm, Thông báo, tài khoản. Chỉ có khi đang ở trong. */
+/** Thanh trên của Không gian (plan/12 8.2): tên ▾, Thêm nhanh, Thông báo, tài khoản. Chỉ có khi đang ở trong. */
 export const spaceBar = (page: Page) => page.getByRole('banner', { name: 'Thanh Không gian' });
 
 /** Ô ▾ chọn Không gian ở thanh trên; chữ trong ô là tên Không gian đang đứng. Chỉ có khi đang ở trong một Không gian. */
@@ -73,13 +73,17 @@ export async function createSpace(page: Page, name: string, template?: string | 
   await expect(scopePicker(page)).toContainText(name);
 }
 
-/** Thêm nhanh bằng nút «Thêm» ở thanh trên của Không gian; mục vào Không gian đang đứng. */
+/**
+ * Thêm bằng nút «Thêm nhanh» ở thanh trên của Không gian (plan/12 «Thêm theo khu»); mục vào Không gian đang đứng.
+ * Ghi chú: gõ tên rồi Enter thì mở trang viết mới (ghi chú được tạo khi đã có tên).
+ */
 export async function quickAdd(page: Page, type: 'Việc' | 'Ghi chú' | 'Sự kiện', text: string) {
-  await spaceBar(page).getByRole('button', { name: 'Thêm', exact: true }).click();
+  await spaceBar(page).getByRole('button', { name: 'Thêm nhanh', exact: true }).click();
   const dlg = page.getByRole('dialog');
-  await dlg.getByRole('tab', { name: new RegExp(type) }).click();
-  await dlg.getByLabel('Nội dung cần thêm').fill(text);
-  await dlg.getByRole('button', { name: /^Thêm/ }).click();
+  await dlg.getByRole('tab', { name: type, exact: true }).click();
+  const label = type === 'Việc' ? 'Việc mới' : type === 'Ghi chú' ? 'Tiêu đề ghi chú' : 'Tên sự kiện';
+  await dlg.getByLabel(label, { exact: true }).fill(text);
+  await dlg.getByLabel(label, { exact: true }).press('Enter');
   await expect(dlg).toBeHidden();
 }
 
