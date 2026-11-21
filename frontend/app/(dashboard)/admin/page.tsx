@@ -315,7 +315,7 @@ export default function AdminPage() {
     <div className={styles.page}>
       <div>
         <h1 className={styles.title}>
-          <Shield size={22} color="var(--primary-blue)" /> Khu vực Quản trị
+          <Shield size={22} color="var(--primary-blue)" /> Quản trị
         </h1>
         <p className={styles.sub}>Quản lý tài khoản và theo dõi hệ thống.</p>
       </div>

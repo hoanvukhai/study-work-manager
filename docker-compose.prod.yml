@@ -1,7 +1,8 @@
 # Chạy toàn bộ hệ thống (CSDL + API + giao diện) bằng Docker:
 #   cp .env.prod.example .env   # rồi sửa các giá trị bí mật
 #   docker compose -f docker-compose.prod.yml up -d --build
-# Giao diện: http://localhost:3000   API: http://localhost:3001/api/v1   Swagger: http://localhost:3001/api/docs
+# Giao diện: http://localhost:3000   API: http://localhost:3001/api/v1
+# Swagger (/api/docs) tắt ở production; đặt SWAGGER=1 trong .env để bật
 services:
   db:
     image: postgres:16-alpine
@@ -45,6 +46,7 @@ services:
       AI_API_KEY: ${AI_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-}
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-30}
+      SWAGGER: ${SWAGGER:-}
     volumes:
       - uploads:/app/uploads
     ports:

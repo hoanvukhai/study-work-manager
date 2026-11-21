@@ -64,3 +64,7 @@
   color: var(--space-accent, var(--on-primary-fill));
 }
 
+/* Nhãn một dòng (vd «Báo cáo tuần») */
+.navItem span {
+  white-space: nowrap;
+}

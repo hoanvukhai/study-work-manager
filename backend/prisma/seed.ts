@@ -13,6 +13,13 @@ import {
 const prisma = new PrismaClient();
 
 async function main() {
+  // Dữ liệu mẫu chỉ dùng khi phát triển: không chạy trên máy chủ thật (plan/11 Q6)
+  if (process.env.NODE_ENV === 'production') {
+    console.warn('[Seed] NODE_ENV=production: bỏ qua, không tạo dữ liệu mẫu.');
+    return;
+  }
+  const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@example.com';
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin12345!';
   console.log('Seeding revamped database for study-work-manager...');
 
   // 1. Tạo User Demo
@@ -27,29 +34,27 @@ async function main() {
       email: 'demo@example.com',
       fullName: 'Vũ Khải Hoàn',
       passwordHash: demoPasswordHash,
-      avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Hoan',
       role: Role.USER,
     },
   });
   console.log(`[Seed] Demo User: ${demoUser.email} (Mật khẩu: Password123!)`);
 
   // 2. Tạo User Admin
-  const adminPasswordHash = await bcrypt.hash('Admin12345!', 10);
+  const adminPasswordHash = await bcrypt.hash(adminPassword, 10);
   const adminUser = await prisma.user.upsert({
-    where: { email: 'admin@example.com' },
+    where: { email: adminEmail },
     update: {
       passwordHash: adminPasswordHash,
       role: Role.ADMIN,
     },
     create: {
-      email: 'admin@example.com',
+      email: adminEmail,
       fullName: 'Quản Trị Viên Hệ Thống',
       passwordHash: adminPasswordHash,
-      avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Admin',
       role: Role.ADMIN,
     },
   });
-  console.log(`[Seed] Admin User: ${adminUser.email} (Mật khẩu: Admin12345!)`);
+  console.log(`[Seed] Admin User: ${adminUser.email}${process.env.SEED_ADMIN_PASSWORD ? '' : ' (Mật khẩu: Admin12345!)'}`);
 
   // Dọn dữ liệu mẫu cũ của Demo User để seed chạy lại nhiều lần không bị trùng
   await prisma.notification.deleteMany({ where: { userId: demoUser.id } });

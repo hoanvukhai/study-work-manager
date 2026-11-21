@@ -48,13 +48,15 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
 
     setProfileSaving(true);
     try {
+      // Chỉ gửi ảnh khi có đổi; chuỗi rỗng = xoá ảnh đại diện (plan/11 A8)
+      const nextAvatar = avatarUrl.trim();
       await updateProfile({
         fullName: fullName.trim(),
-        avatarUrl: avatarUrl.trim() || undefined,
+        ...(nextAvatar !== (user?.avatarUrl ?? '') && { avatarUrl: nextAvatar }),
       });
       toast.success('Đã cập nhật thông tin cá nhân');
-    } catch {
-      toast.error('Không thể cập nhật hồ sơ');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể cập nhật hồ sơ');
     } finally {
       setProfileSaving(false);
     }
@@ -106,7 +108,7 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
       <div className={styles.header}>
         <h1 className={styles.title}>
           <User size={24} style={{ color: 'var(--primary-blue)' }} />
-          Hồ sơ & Bảo mật
+          Cài đặt
         </h1>
         <p className={styles.subtitle}>
           Quản lý thông tin tài khoản cá nhân và cài đặt bảo mật cho hệ thống.

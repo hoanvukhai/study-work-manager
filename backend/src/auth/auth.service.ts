@@ -48,7 +48,8 @@ export class AuthService {
         email: dto.email.toLowerCase().trim(),
         passwordHash,
         fullName: dto.fullName.trim(),
-        avatarUrl: dto.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(dto.fullName)}`,
+        // Không gọi dịch vụ ảnh bên ngoài (plan/11 A8): chưa có ảnh thì giao diện hiện chữ cái đầu
+        avatarUrl: dto.avatarUrl || null,
       },
       select: {
         id: true,
@@ -161,7 +162,7 @@ export class AuthService {
       where: { id: userId },
       data: {
         ...(dto.fullName !== undefined && { fullName: dto.fullName.trim() }),
-        ...(dto.avatarUrl !== undefined && { avatarUrl: dto.avatarUrl.trim() }),
+        ...(dto.avatarUrl !== undefined && { avatarUrl: dto.avatarUrl.trim() || null }),
       },
       select: {
         id: true,

@@ -35,25 +35,27 @@ async function bootstrap() {
     }),
   );
 
-  // Swagger Documentation tại /api/docs (TECH-03, NFR-MAIN-02)
-  const config = new DocumentBuilder()
-    .setTitle(`${APP_NAME} API`)
-    .setDescription('Tài liệu đặc tả API Hệ thống Quản lý Học tập và Công việc Cá nhân')
-    .setVersion('1.0')
-    .addBearerAuth(
-      {
-        type: 'http',
-        scheme: 'bearer',
-        bearerFormat: 'JWT',
-        name: 'JWT',
-        description: 'Nhập JWT access token',
-        in: 'header',
-      },
-      'JWT-auth',
-    )
-    .build();
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+  // Swagger Documentation tại /api/docs (TECH-03, NFR-MAIN-02). Ở production chỉ bật khi SWAGGER=1 (plan/11 A10)
+  if (process.env.NODE_ENV !== 'production' || process.env.SWAGGER === '1') {
+    const config = new DocumentBuilder()
+      .setTitle(`${APP_NAME} API`)
+      .setDescription('Tài liệu đặc tả API Hệ thống Quản lý Học tập và Công việc Cá nhân')
+      .setVersion('1.0')
+      .addBearerAuth(
+        {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          name: 'JWT',
+          description: 'Nhập JWT access token',
+          in: 'header',
+        },
+        'JWT-auth',
+      )
+      .build();
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   const port = process.env.PORT || 3001;
   await app.listen(port);

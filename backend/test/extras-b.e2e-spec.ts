@@ -270,13 +270,15 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
   });
 
   describe('B2 — thông báo đẩy', () => {
-    const sub = (n: string) => ({ endpoint: `https://push.example.com/${n}`, keys: { p256dh: 'p256dh-key', auth: 'auth-key' } });
+    // web-push đã được mock nên không gọi mạng; địa chỉ phải thuộc dịch vụ đẩy đã biết (plan/11 A12)
+    const sub = (n: string) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh: 'p256dh-key', auth: 'auth-key' } });
     const send = webpush.sendNotification as jest.Mock;
 
     it('E-PS-01 đăng ký, gửi thử, huỷ; địa chỉ không https bị từ chối', async () => {
       const u = await api.newUser();
       expect((await api.get(u.token, '/push/public-key').expect(200)).body.publicKey).toBe('BPublicKeyForTests');
       await api.post(u.token, '/push/subscriptions', { endpoint: 'http://x.com/a', keys: { p256dh: 'a', auth: 'b' } }).expect(400);
+      await api.post(u.token, '/push/subscriptions', { endpoint: 'https://10.0.0.5/x', keys: { p256dh: 'a', auth: 'b' } }).expect(400);
       await api.post(u.token, '/push/subscriptions', sub('a1')).expect(201);
       send.mockResolvedValue({});
       const t = (await api.post(u.token, '/push/test').expect(200)).body;

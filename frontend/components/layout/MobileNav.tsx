@@ -13,7 +13,7 @@ import CreateSpaceModal from '@/components/spaces/CreateSpaceModal';
 import styles from './MobileNav.module.css';
 import { spaceUrl } from '@/lib/space-url';
 
-/** Thanh tab dưới (điện thoại). Ngoài: Trang chủ · Không gian · ＋ (Không gian mới) · Lịch · Báo cáo. Trong: Tổng quan · Công việc · ＋ · Ghi chú · ☰. */
+/** Thanh tab dưới (điện thoại). Ngoài: Trang chủ · Không gian · ＋ (Không gian mới) · Lịch · Báo cáo tuần (cùng tên với máy tính, plan/11 U8). Trong: Tổng quan · Công việc · ＋ · Ghi chú · ☰. */
 export default function MobileNav() {
   const pathname = usePathname();
   const capture = useCapture();
@@ -39,7 +39,7 @@ export default function MobileNav() {
         { label: 'Không gian', path: '/spaces', icon: <LayoutGrid size={20} />, active: starts('/spaces') },
         null,
         { label: 'Lịch', path: '/calendar', icon: <CalendarIcon size={20} />, active: starts('/calendar') },
-        { label: 'Báo cáo', path: '/reports', icon: <BarChart3 size={20} />, active: starts('/reports') },
+        { label: 'Báo cáo tuần', path: '/reports', icon: <BarChart3 size={20} />, active: starts('/reports') },
       ];
 
   return (

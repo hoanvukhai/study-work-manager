@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import * as webpush from 'web-push';
 import { PrismaService } from '../prisma/prisma.service';
+import { isAllowedPushEndpoint } from './push-endpoint';
 
 export interface PushPayload {
   title: string;
@@ -41,6 +42,7 @@ export class PushService {
   }
 
   async subscribe(userId: string, sub: { endpoint: string; keys: { p256dh: string; auth: string } }, userAgent?: string) {
+    if (!isAllowedPushEndpoint(sub.endpoint)) throw new BadRequestException('Địa chỉ đăng ký không thuộc dịch vụ thông báo đẩy được hỗ trợ');
     // Cùng một trình duyệt đăng nhập tài khoản khác thì gán lại cho người dùng hiện tại
     await this.prisma.pushSubscription.upsert({
       where: { endpoint: sub.endpoint },
