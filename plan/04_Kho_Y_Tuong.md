@@ -195,3 +195,10 @@ Vòng khép kín tài liệu đề xuất: **nạp nguồn** (YouTube, web, PDF)
 
 Nền móng nên giữ từ giờ (rẻ): API rõ ràng có tài liệu (Swagger đã có), đăng nhập bằng mã Bearer dùng được cho tiện ích và app khác (đang dùng), một API «nạp nguồn» duy nhất cho Thư viện (nhận link, chữ, tệp) để web, tiện ích, chia sẻ PWA cùng gọi, danh sách nguồn được phép (CORS) chỉnh bằng cấu hình.
 
+
+### H7. Sau khi bỏ phần mời và làm hoàn tác (22/11)
+
+| Mã | Ý tưởng | Khu dự kiến | Trong app | Trùng | Ghi chú | Bạn đánh giá |
+|---|---|---|---|---|---|---|
+| Y-45 | Chia sẻ theo mục đích: trang tiến độ cho thầy; liên kết một ghi chú; «Sao chép về tài khoản» một Không gian mẫu; lịch chỉ xem ẩn tên sự kiện | Cài đặt Không gian → Chia sẻ | Mới có Riêng tư / Công khai cả Không gian | | Phân tích ở plan/12 «Thiết kế lại chia sẻ»; cùng làm thật (sửa chung) để ngoài đồ án | |
+| Y-46 | Hoàn tác thêm cho sửa tên, hạn, ưu tiên, chuyển Không gian; gộp nhiều thao tác liền nhau | Mọi khu (↶ ↷) | Đã có cho thêm, xoá, tick, kéo thẻ | QD-44 | | |
