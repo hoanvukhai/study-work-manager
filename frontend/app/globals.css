@@ -253,7 +253,7 @@ button {
   color: var(--text-primary);
 }
 
-/* Khung bên phải gắn vào trang (chi tiết việc, thông báo, tập trung): nội dung co lại, không phủ tối */
+/* Khung chi tiết gắn bên phải (máy tính): nội dung co lại, không phủ tối */
 @media (min-width: 769px) {
   body.dock-open .main-wrapper {
     margin-right: 420px;

@@ -73,11 +73,13 @@ test('P4 Tổng quan Không gian; Việc và Ghi chú theo phạm vi ?space=', a
 test('P5 bản đồ ghi chú: vẽ các liên kết, không còn nút lọc vòng Tri–Hành', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
-  const a = await api.post('/objects', { type: 'NOTE', title: 'Gốc kiến thức', description: 'Một đoạn.' });
-  const b = await api.post('/objects', { type: 'TASK', title: 'Việc liên quan' });
+  // Bản đồ liên kết là tab của khu Ghi chú, chỉ có bên trong một Không gian
+  const sp = await api.post('/spaces', { name: 'Bản đồ' });
+  const a = await api.post('/objects', { type: 'NOTE', title: 'Gốc kiến thức', description: 'Một đoạn.', spaceId: sp.id });
+  const b = await api.post('/objects', { type: 'TASK', title: 'Việc liên quan', spaceId: sp.id });
   await api.post('/relations', { fromObjectId: b.id, toObjectId: a.id, relationType: 'RELATES_TO' });
   await signIn(page, u);
-  await page.goto('/notes?view=map');
+  await page.goto(`/notes?space=${sp.id}&view=map`);
   await expect(page.getByText(/Chỉ vòng Tri–Hành/)).toHaveCount(0);
   await expect.poll(() => page.locator('svg circle').count()).toBeGreaterThanOrEqual(2);
 });

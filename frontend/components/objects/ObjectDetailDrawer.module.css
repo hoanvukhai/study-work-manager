@@ -556,18 +556,14 @@
   cursor: pointer;
 }
 
-/* Gắn sát mép phải (máy tính, đã bỏ thanh phải ở plan/12 7.1): không phủ tối, không bóng */
+/* Gắn sát mép phải (máy tính, đã bỏ thanh phải ở plan/12 7.1): không phủ tối, không bóng; nội dung và thanh trên
+   co lại nhường chỗ (body.dock-open trong globals.css) */
 .docked {
   right: 0;
   width: 420px;
   z-index: 45;
   box-shadow: none;
   animation: none;
-}
-
-/* Bên trong Không gian: nằm dưới thanh trên để không che nút Thêm, Thông báo, tài khoản */
-:global(.in-space) .docked {
-  top: var(--header-height);
 }
 
 @media (max-width: 768px) {

@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AccessService } from '../collab/access.service';
 import { CreateRelationDto } from './dto/create-relation.dto';
 import { ObjectLifecycle, ObjectType, RelationType } from '@prisma/client';
 import { wouldCreateCycle } from '../planning/graph';
@@ -19,7 +20,10 @@ const objectSelect = {
 
 @Injectable()
 export class RelationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly accessSvc: AccessService,
+  ) {}
 
   async create(userId: string, dto: CreateRelationDto) {
     if (dto.fromObjectId === dto.toObjectId) {
@@ -93,10 +97,9 @@ export class RelationsService {
   }
 
   async findByObjectId(userId: string, objectId: string) {
-    const object = await this.prisma.object.findFirst({
-      where: { id: objectId, userId },
-    });
-    if (!object) throw new NotFoundException('Không tìm thấy đối tượng');
+    // Thành viên Không gian chung xem được liên kết của mục (plan/11 C2, VR1); không có quyền thì 404
+    const acc = await this.accessSvc.objectAccess(userId, objectId);
+    if (!acc) throw new NotFoundException('Không tìm thấy đối tượng');
 
     // BUG-11: Ẩn các đối tượng đang nằm trong Thùng rác khỏi danh sách liên kết
     const [outgoing, incoming] = await Promise.all([
@@ -118,10 +121,30 @@ export class RelationsService {
       }),
     ]);
 
+    // VR6: bỏ liên kết tới mục người xem không được thấy (ví dụ ghi chú riêng của chủ ở Không gian khác)
+    const otherIds = [...new Set([...outgoing.map((r) => r.toObjectId), ...incoming.map((r) => r.fromObjectId)])];
+    const visible = new Set(
+      otherIds.length === 0
+        ? []
+        : (
+            await this.prisma.object.findMany({
+              where: {
+                id: { in: otherIds },
+                deletedAt: null,
+                OR: [
+                  { userId },
+                  { lifecycle: ObjectLifecycle.ACTIVE, spaceObjects: { some: { space: { deletedAt: null, OR: [{ userId }, { members: { some: { userId } } }] } } } },
+                ],
+              },
+              select: { id: true },
+            })
+          ).map((o) => o.id),
+    );
+
     return {
       objectId,
-      outgoing,
-      incoming,
+      outgoing: outgoing.filter((r) => visible.has(r.toObjectId)),
+      incoming: incoming.filter((r) => visible.has(r.fromObjectId)),
     };
   }
 

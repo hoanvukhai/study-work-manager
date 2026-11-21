@@ -169,6 +169,51 @@ describe('C1 — Cộng tác nhóm: ma trận cách ly và quyền (e2e)', () =>
       await api.http.delete(`/api/v1/spaces/${space.id}/members/${c.id}`).set(api.auth(a.token)).expect(200);
       await api.get(c.token, `/objects/${t.id}`).expect(404);
     });
+
+    // plan/11 C2 (L5, QD-39): thành viên xem được tệp, liên kết của mục trong Không gian chung
+    const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
+
+    it('E-C2-01 người xem thấy tệp của mục chủ, tải về được, không tải lên được; người ngoài 404', async () => {
+      const { a, c, d, space } = await team();
+      const n = await api.create(a.token, { type: 'NOTE', title: 'Có tệp', spaceId: space.id });
+      const up = (await api.up(a.token, `/objects/${n.id}/attachments`).attach('file', PNG, 'so-do.png').expect(201)).body;
+      const list = (await api.get(c.token, `/objects/${n.id}/attachments`).expect(200)).body;
+      expect(list).toHaveLength(1);
+      expect(list[0].canDelete).toBe(false);
+      await api.get(c.token, `/attachments/${up.id}/download`).expect(200);
+      await api.up(c.token, `/objects/${n.id}/attachments`).attach('file', PNG, 'x.png').expect(404);
+      await api.get(d.token, `/objects/${n.id}/attachments`).expect(404);
+      await api.get(d.token, `/attachments/${up.id}/download`).expect(404);
+    });
+
+    it('E-C2-02 Biên tập viên tải lên, xoá tệp của mình, không xoá được tệp của chủ; chủ xoá được tệp của Biên tập viên', async () => {
+      const { a, b, space } = await team();
+      const n = await api.create(a.token, { type: 'NOTE', title: 'Tệp chung', spaceId: space.id });
+      const own = (await api.up(a.token, `/objects/${n.id}/attachments`).attach('file', PNG, 'chu.png').expect(201)).body;
+      const e1 = (await api.up(b.token, `/objects/${n.id}/attachments`).attach('file', PNG, 'bien-tap-1.png').expect(201)).body;
+      const e2 = (await api.up(b.token, `/objects/${n.id}/attachments`).attach('file', PNG, 'bien-tap-2.png').expect(201)).body;
+      const seen = (await api.get(b.token, `/objects/${n.id}/attachments`).expect(200)).body as { id: string; canDelete: boolean }[];
+      expect(seen.find((x) => x.id === own.id)?.canDelete).toBe(false);
+      expect(seen.find((x) => x.id === e1.id)?.canDelete).toBe(true);
+      await api.http.delete(`/api/v1/attachments/${own.id}`).set(api.auth(b.token)).expect(404);
+      await api.http.delete(`/api/v1/attachments/${e1.id}`).set(api.auth(b.token)).expect(200);
+      await api.http.delete(`/api/v1/attachments/${e2.id}`).set(api.auth(a.token)).expect(200);
+      expect((await api.get(a.token, `/objects/${n.id}/attachments`).expect(200)).body).toHaveLength(1);
+    });
+
+    it('E-C2-03 liên kết của mục chủ: thấy liên kết tới mục cùng Không gian chung, không thấy liên kết tới ghi chú riêng', async () => {
+      const { a, c, space } = await team();
+      const task = await api.create(a.token, { type: 'TASK', title: 'Việc chung', spaceId: space.id });
+      const shared = await api.create(a.token, { type: 'NOTE', title: 'Ghi chú chung', spaceId: space.id });
+      const priv = await api.create(a.token, { type: 'NOTE', title: 'Ghi chú riêng' });
+      await api.post(a.token, '/relations', { fromObjectId: task.id, toObjectId: shared.id, relationType: 'RELATES_TO' }).expect(201);
+      await api.post(a.token, '/relations', { fromObjectId: task.id, toObjectId: priv.id, relationType: 'RELATES_TO' }).expect(201);
+      const mine = (await api.get(a.token, `/relations/object/${task.id}`).expect(200)).body;
+      expect(mine.outgoing).toHaveLength(2);
+      const theirs = (await api.get(c.token, `/relations/object/${task.id}`).expect(200)).body;
+      expect(theirs.outgoing.map((r: { toObjectId: string }) => r.toObjectId)).toEqual([shared.id]);
+      expect(JSON.stringify(theirs)).not.toContain('Ghi chú riêng');
+    });
   });
 
   describe('giao việc, bình luận, hoạt động, thông báo', () => {

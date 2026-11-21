@@ -935,7 +935,7 @@ export default function ObjectDetailDrawer({
             <div className={styles.section}>
               <div className={styles.sectionHeader}>
                 <span className={styles.sectionTitle}>Liên kết liên quan</span>
-                {!viewOnly && (
+                {isItemOwner && (
                   <button
                     className={styles.addSpaceBtn}
                     onClick={() => setShowAddRelation(!showAddRelation)}
@@ -1044,13 +1044,15 @@ export default function ObjectDetailDrawer({
                       </span>
                       {renderRelationLabel(rel)}
                     </div>
-                    <button
-                      className={styles.spaceChipRemove}
-                      onClick={() => handleDeleteRelation(rel.id)}
-                      title="Xoá liên kết"
-                    >
-                      <X size={14} />
-                    </button>
+                    {isItemOwner && (
+                      <button
+                        className={styles.spaceChipRemove}
+                        onClick={() => handleDeleteRelation(rel.id)}
+                        title="Xoá liên kết"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
                   </div>
                 ))}
 
@@ -1077,13 +1079,15 @@ export default function ObjectDetailDrawer({
                       </span>
                       {renderRelationLabel(rel)}
                     </div>
-                    <button
-                      className={styles.spaceChipRemove}
-                      onClick={() => handleDeleteRelation(rel.id)}
-                      title="Xoá liên kết"
-                    >
-                      <X size={14} />
-                    </button>
+                    {isItemOwner && (
+                      <button
+                        className={styles.spaceChipRemove}
+                        onClick={() => handleDeleteRelation(rel.id)}
+                        title="Xoá liên kết"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
                   </div>
                 ))}
 

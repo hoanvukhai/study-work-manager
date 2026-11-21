@@ -94,7 +94,7 @@ export default function AttachmentsSection({ objectId, readOnly = false }: { obj
               <button type="button" className={styles.linkBtn} aria-label={`Tải ${f.fileName}`} onClick={() => void open(f.id, 'download', f.fileName)}>
                 <Download size={14} />
               </button>
-              {!readOnly && (
+              {!readOnly && f.canDelete !== false && (
                 <button type="button" className={styles.linkBtn} aria-label={`Xoá ${f.fileName}`} onClick={() => del.mutate(f.id)}>
                   <Trash2 size={14} />
                 </button>

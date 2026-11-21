@@ -22,6 +22,8 @@ export interface AttachmentItem {
   sizeBytes: number;
   createdAt: string;
   inline: boolean;
+  /** Người tải lên hoặc chủ mục (plan/11 C2). */
+  canDelete?: boolean;
 }
 export const listAttachments = (objectId: string) => apiRequest<AttachmentItem[]>(`/objects/${objectId}/attachments`);
 export const uploadAttachment = (objectId: string, file: File) => {
