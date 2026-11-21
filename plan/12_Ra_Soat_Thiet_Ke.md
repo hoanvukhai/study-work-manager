@@ -456,19 +456,48 @@ Tính năng nhỏ lớn dần (có loại dữ liệu riêng và từ 3 tab tr�
 - **Bên trong khu** là nơi tính năng nhỏ hiện ra, được dùng và chỉnh cách chạy (vd giờ Pomodoro ở tab Tập trung, không ở Cài đặt).
 - Lý do một chỗ: trước 19/11 công tắc nằm ở ba chỗ (trang Chức năng, menu ⋯, hàng chip) và bị rối (6.8).
 
-## Thứ tự làm tiếp (chốt 21/11)
+## Thứ tự làm tiếp (chốt 21/11, sửa 21/11 08:30)
 
-Cách báo: mỗi bước Claude báo **trước khi sửa** (sửa gì, ở màn hình nào) và **sau khi sửa** (đã đổi gì, xem ở đâu, còn gì chưa làm); mỗi bước một commit.
+Cách báo: Claude đề xuất sửa gì, bạn nói «ok» mới sửa; báo **trước khi sửa** (sửa gì, ở màn hình nào) và **sau khi sửa** (đã đổi gì, xem ở đâu, còn gì chưa làm); mỗi bước một commit.
+
+21/11 08:30 bạn đổi thứ tự: «sửa lại hết luôn, tính năng mới chưa cần; bạn test hết sau khi sửa, rồi sửa theo ý mình; ổn tất cả mới cho tính năng mới vào».
 
 1. [x] Sửa lỗi đổi mật khẩu (A13) và tên cũ còn sót (L8), 21/11.
 2. [x] (21/11, chưa chạy e2e) Dựng khung các khu theo Phần 9: đổi tên Công việc, Học tập; Mốc thành tab; khu Thời gian (Lịch, Tập trung, đồng hồ trên thanh trên); khu Thư viện từ tài liệu đang có; «Bản đồ liên kết»; Cài đặt → Tính năng xếp theo khu (9.D).
-3. [ ] Bạn xem giao diện một lượt (hai tầng, Phần 7, 8, 9, Orbit), nhận xét ghi ở plan/13.
-4. [ ] Đợt chi tiết từng khu: CT-01, CT-02, kiểu ghi chú, chi tiết Thư viện.
-5. [ ] Thiết kế chốt thì chạy test một lượt (unit, e2e, build, Playwright), sửa ca đỏ.
-6. [ ] Đợt hoàn thiện plan/11 (C1 → C10), rà lại mục đã cũ sau hai tầng trước khi làm.
-7. [ ] Viết lại docs, spec, báo cáo, sơ đồ, checklist plan/08 theo thiết kế mới.
+3. [x] (21/11) Rà soát và sửa phần đang có, không thêm tính năng mới: xem «Rà soát 21/11» ngay dưới; cùng đợt làm plan/11 C1 (phần còn lại) và C2.
+4. [ ] Bạn test hết: xem giao diện theo plan/13 «Xem sau rà soát 21/11», chạy test tự động (unit, e2e, build, Playwright); Claude sửa ca đỏ.
+5. [ ] Bạn sửa theo ý muốn (nhận xét ghi ở plan/13, Claude làm theo).
+6. [ ] Ổn hết mới cho tính năng mới vào: đợt chi tiết từng khu (CT-01 thẻ ôn kiểu mới, kiểu ghi chú, chi tiết Thư viện); plan/11 C3 → C9 (rà lại trước khi làm).
+7. [ ] Viết lại docs, spec, báo cáo, sơ đồ, checklist plan/08 theo thiết kế mới (gồm plan/11 C10).
 
 Để sau hẳn: kho ý tưởng (Y-01 → Y-44), kênh thông báo, tiện ích trình duyệt, tạo Không gian bằng AI.
+
+## Rà soát 21/11 — sửa phần đang có (không thêm tính năng)
+
+Claude đọc lại code từng khu sau bước 2, tìm chỗ lỗi hoặc không khớp thiết kế. Commit `57f9348`, `3bbff05`, `5aac5a2`. Chỗ ghi «Claude chọn» là quyết định nhỏ Claude tự đưa ra; bạn muốn khác thì nói.
+
+| Mã | Chỗ chưa ổn | Đã sửa |
+|---|---|---|
+| R-01 | Bấm «Mở» sau khi thêm việc, sự kiện, tài liệu trong một Không gian bị đẩy ra Trang chủ ngoài. Liên kết `?open=` chỉ chạy ở Trang chủ | Khung chi tiết dùng chung (`ItemOpener`): «Mở» mở ngay tại chỗ; `?open=` chạy ở mọi trang, giữ Không gian |
+| R-02 | Tài liệu lúc mở khung chi tiết (Thư viện), lúc mở trang Ghi chú (ô tìm kiếm, liên kết `[[…]]`) | Luật mở: ghi chú mở trang riêng; việc, sự kiện, tài liệu mở khung chi tiết. `/notes/<id>` của mục khác chuyển về trang khu của nó kèm khung chi tiết |
+| R-03 | «Xem trên bản đồ» (khung chi tiết), «Xem toàn bộ bản đồ» đưa về trang Không gian vì mất `?space` | Giữ Không gian của mục |
+| R-04 | Tạo ghi chú trong Không gian: khung nháy ra ngoài rồi vào lại | Đường dẫn ghi chú kèm Không gian |
+| R-05 | Người chỉ xem vẫn thấy «＋ Ghi chú», nút thêm và dấu ＋ ở Bảng, «＋ Thêm việc đầu tiên», kéo thả thẻ, tick xong | Ẩn hoặc khoá |
+| R-06 | Khung chi tiết hiện Lưu trữ, Thùng rác, Khôi phục, Đổi loại, Thêm/gỡ liên kết cho cả người không phải chủ mục (bấm thì lỗi «Không tìm thấy mục»); nút xoá thẻ ở Bảng cũng vậy | Chỉ chủ mục thấy |
+| R-07 | Ở ngoài, «Tất cả việc» lọc theo một Không gian trống hiện «＋ Thêm việc đầu tiên» (trái 7.3) | Chỉ hiện ở trong |
+| R-08 | Bảng và Lịch dùng hộp tạo cũ; Bảng có hai nút thêm (U3) | Dùng chung ＋ Thêm (dấu ＋ ở cột điền sẵn trạng thái, ở ngày điền sẵn hạn 09:00); bỏ hộp tạo cũ. Lịch có nút «＋ Thêm vào lịch» ở đầu trang như các khu khác (Claude chọn) |
+| R-09 | Gợi ý xếp lịch hiện ở Lịch ngoài và tạo sự kiện từ ngoài (trái 7.3, CT-02) | Chỉ ở trong, chỉ xếp việc của Không gian đó; giờ bận vẫn tính mọi sự kiện |
+| R-10 | Loại mục lúc «Công việc», «Tham khảo», lúc «Việc», «Tài liệu» | Việc · Ghi chú · Sự kiện · Tài liệu (khu là «Công việc») |
+| R-11 | Ngăn kéo điện thoại để Học tập dưới tiêu đề «Tính năng», máy tính để chung hàng các khu | Một danh sách khu như thanh biểu tượng |
+| R-12 | Máy tính đã bỏ ô tìm kiếm (7.9) nhưng điện thoại còn nút Tìm | Bỏ trên điện thoại (Claude chọn, theo 7.9 và U8); tìm trong từng khu |
+| R-13 | Học tập hiện «Phút tập trung», cột 7 ngày cộng lượt ôn với phút tập trung | Học tập chỉ đếm lượt ôn; phút tập trung ở tab Tập trung của Thời gian (Claude chọn, mỗi tính năng nhỏ thuộc một khu) |
+| R-14 | Khung chi tiết hiện «Thẻ ôn tập» khi Học tập tắt, «Thuộc mốc» khi Mốc tắt | Ẩn theo công tắc của Không gian chứa mục |
+| R-15 | Tổng quan: khối Ghi chú lẫn tài liệu; Thư viện không có khối | Khối Ghi chú chỉ ghi chú; thêm khối Thư viện (Claude chọn) |
+| R-16 | Liên kết cũ (L7): «Hồ sơ & Bảo mật» (/profile), email «tắt email này» (/profile), thông báo «Đến lúc ôn tập» dẫn tới /review khi đang ở ngoài nên về trang Không gian, lời mời ghi «Mở Hộp thư» | Cài đặt → Thông báo; thông báo ôn tập về Trang chủ (khối Học tập); lời mời nói rõ ở Trang chủ |
+| R-17 | Khung chi tiết gắn cách mép phải 56 px (chỗ của thanh phải đã bỏ) | Gắn sát mép phải |
+| R-18 | e2e P5 mở `/notes?view=map` không có Không gian nên bị đưa về trang Không gian | Mở bên trong một Không gian |
+
+Cùng đợt (plan/11): C1 phần còn lại (U5, U8, A7, A8, A10, A12, Q6, biến môi trường, L6) và C2 (L5). Xem ghi chú đầu plan/11.
 
 ## Đợt riêng — Chi tiết chức năng (thêm, sửa, xoá)
 

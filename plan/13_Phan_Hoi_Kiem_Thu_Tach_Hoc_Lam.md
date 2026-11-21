@@ -40,6 +40,30 @@
 (ghi tại đây)
 
 
+### Xem sau rà soát 21/11
+
+Bạn chạy `npm run dev` (backend, frontend), xem từng dòng, ghi kết quả và nhận xét vào cột cuối. Mã chỗ sửa ở plan/12 «Rà soát 21/11».
+
+| # | Xem gì | Kỳ vọng | Nhận xét |
+|---|---|---|---|
+| X1 | Vào một Không gian: thanh biểu tượng, thanh trên | Tổng quan · Công việc · Ghi chú · Thư viện · Thời gian (· Học tập khi bật) · Tính năng · Cài đặt; đồng hồ Tập trung ở thanh trên khi bật | |
+| X2 | Công việc: tab Danh sách, Bảng, Mốc (khi bật Mốc) | Bảng chỉ có một nút thêm (đầu trang); dấu ＋ ở cột mở hộp ＋ Thêm, việc vào đúng cột | |
+| X3 | Thời gian: tab Lịch, Tập trung | «＋ Thêm vào lịch» ở đầu trang; ＋ ở một ngày điền sẵn hạn; gợi ý xếp lịch chỉ có ở trong | |
+| X4 | Ghi chú: tab Tất cả, Bản đồ liên kết | Không lẫn tài liệu; mở ghi chú là trang riêng, không nháy khung | |
+| X5 | Thư viện: tab Tất cả, Tệp, Video, Liên kết; «＋ Tài liệu» có tải tệp | Tài liệu mở ở khung chi tiết | |
+| X6 | Thêm một việc rồi bấm «Mở» ở thông báo nhỏ | Khung chi tiết mở ngay, vẫn ở trong Không gian | |
+| X7 | Khung chi tiết: «Xem trên bản đồ»; Mốc, Học tập đang tắt | Bản đồ của đúng Không gian; không có «Thuộc mốc», «Thẻ ôn tập» | |
+| X8 | Tổng quan | Khối Việc tiếp theo, Mốc (khi bật), Lịch sắp tới, Ghi chú, Thư viện, Tập trung (khi bật), Học tập (khi có thẻ đến hạn), Tuần này | |
+| X9 | Học tập | Chỉ số lượt ôn, không còn phút tập trung | |
+| X10 | Không gian chung, đăng nhập người chỉ xem | Không có nút thêm, kéo thả, tick xong; khung chi tiết không có Lưu trữ, Thùng rác, Đổi loại; xem và tải được tệp của chủ | |
+| X11 | Không gian chung, đăng nhập Biên tập viên | Tải tệp lên mục của chủ được; chỉ xoá được tệp của mình | |
+| X12 | Điện thoại (thu hẹp cửa sổ dưới 768 px) | Không còn nút Tìm; ngăn kéo ☰ một danh sách khu; thanh dưới ghi «Báo cáo tuần» | |
+| X13 | Gõ một đường dẫn sai (vd `/abc`) | Trang «Không tìm thấy trang», nút Về Trang chủ | |
+| X14 | Cài đặt: xoá ô ảnh đại diện rồi lưu | Ảnh mất, hiện chữ cái đầu | |
+| X15 | Trang Thông báo: liên kết cuối trang | Mở Cài đặt → Thông báo | |
+
+Test tự động (bạn chạy, có lỗi thì gửi Claude): backend `npm test`, `npm run test:e2e`; frontend `npm run build`, `npx playwright test` (backend chạy với `THROTTLE_AUTH_LIMIT=1000`).
+
 ### Thi công xong (19/11)
 
 H0 → H13 đã làm hết, chưa có lần xem nào. Khi test, ghi nhận xét vào hai mục 👁 phía trên (đánh dấu theo mã HT-xx hoặc tên màn hình). Danh sách nên xem kỹ bằng mắt: menu ngoài và menu trong, Trang chủ (thẻ Ôn tập theo Không gian, chip trên sự kiện), Lịch toàn cục, Báo cáo tuần có bộ lọc, khung chi tiết (đổi Không gian), Thùng rác (khối Không gian đã xoá), thông báo (tên Không gian), giao diện điện thoại.

@@ -1,5 +1,7 @@
 # 11 — Kế hoạch sửa đợt 2: hoàn thiện trước khi kiểm thử toàn hệ thống (bản thi công)
 
+> **Cập nhật 21/11/2026:** đã làm **C1** (A13, L8 ở `9aade1d`; U5, U8, A7, A8, A10, A12, Q6, biến môi trường, L6 ở `3bbff05`; L7 và U3 làm trong đợt rà soát `57f9348`; U4 đã xong từ đợt hai tầng) và **C2** (`5aac5a2`, bỏ phần loop vì đã gỡ). e2e mới E-C2-01..03 chưa chạy. Còn lại C3 → C10, làm sau khi bạn test xong và chốt (plan/12 «Thứ tự làm tiếp» bước 6); rà lại từng mục trước khi làm vì nhiều dòng đã cũ (Hôm nay → Trang chủ, Đúc kết đã bỏ).
+
 > **Cập nhật 19/11/2026:** đã tách học khỏi làm. Mọi chỗ trong file này nhắc tới khối/vòng Tri–Hành, Đúc kết, Cần học, `reflectPref`, `/loop/*` đều **bỏ** (code đã gỡ). C2 chỉ còn phần chia sẻ tệp/liên kết cho thành viên. Các mục C1 → C10 còn lại **chưa làm** (đợt bảo mật sau đợt tách). Khi làm, bỏ qua phần loop.
 
 
