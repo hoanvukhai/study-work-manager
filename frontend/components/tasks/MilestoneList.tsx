@@ -35,7 +35,7 @@ export default function MilestoneList() {
 
   return (
     <div>
-      <p className={styles.hint}>Các mốc lớn của dự án. Gắn việc vào mốc ở khung chi tiết của việc để theo dõi tiến độ.</p>
+      <p className={styles.hint}>Các mốc lớn của dự án. Gắn việc vào mốc ngay khi thêm việc (ô «Mốc») hoặc ở khung chi tiết của việc để theo dõi tiến độ.</p>
       {isLoading ? (
         <Skeleton height={160} />
       ) : list.length === 0 ? (

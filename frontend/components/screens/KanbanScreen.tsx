@@ -8,7 +8,6 @@ import { useAuth } from '@/lib/auth-context';
 import { AppObject, TaskStatus } from '@/lib/objects-api';
 import KanbanBoard from '@/components/views/KanbanBoard';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
-import { useCapture } from '@/components/capture/CaptureProvider';
 import { useBlockedIds } from '@/hooks/usePlanning';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
@@ -17,13 +16,12 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import styles from './Kanban.module.css';
 
 /**
- * Tab «Bảng» của khu Công việc. Thêm việc dùng chung hộp ＋ Thêm (dấu ＋ ở mỗi cột điền sẵn trạng thái của cột).
+ * Tab «Bảng» của khu Công việc. Thêm việc ngay trong cột (ô gõ như nói, trạng thái theo cột).
  * Người chỉ xem không thêm, không kéo thả được; chỉ chủ của việc mới thấy nút xoá.
  */
 export default function KanbanScreen() {
   const { addToast } = useToast();
   const { user } = useAuth();
-  const capture = useCapture();
   const { spaceId: selectedSpaceId, space } = useScope();
   const readOnly = space?.role === 'VIEWER';
   const canAdd = !!selectedSpaceId && !readOnly;
@@ -108,7 +106,7 @@ export default function KanbanScreen() {
             onMove={handleMove}
             onTaskDeleted={readOnly ? undefined : (task) => setTaskToDelete(task)}
             canDelete={(task) => !task.user || task.user.id === user?.id}
-            onAddTask={canAdd ? (status) => capture.open({ type: 'TASK', spaceId: selectedSpaceId, status }) : undefined}
+            addSpaceId={canAdd ? selectedSpaceId : undefined}
             onSelectTask={(task) => setSelectedDrawerId(task.id)}
             showCancelled={showCancelled}
           />

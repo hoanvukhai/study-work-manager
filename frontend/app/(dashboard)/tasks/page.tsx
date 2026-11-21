@@ -36,14 +36,10 @@ function TasksInner() {
     <div>
       <PageHead title={inside ? 'Công việc' : 'Tất cả việc'} sub={inside ? 'Việc cần làm trong Không gian này.' : 'Việc từ mọi Không gian của bạn.'}>
         {inside && <ViewTabs options={views} value={view} onChange={setView} label="Cách xem" />}
+        {/* Danh sách có dòng thêm việc ở đầu, Bảng có ô thêm ở mỗi cột; chỉ Mốc cần nút riêng */}
         {canAdd && view === 'milestones' && (
           <Button variant="primary" onClick={() => capture.open({ type: 'TASK', spaceId, kind: 'MILESTONE' })}>
             ＋ Thêm mốc
-          </Button>
-        )}
-        {canAdd && view !== 'milestones' && (
-          <Button variant="primary" onClick={() => capture.open({ type: 'TASK', spaceId })}>
-            ＋ Thêm việc
           </Button>
         )}
       </PageHead>

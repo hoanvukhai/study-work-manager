@@ -20,11 +20,12 @@ import {
 
 export const OBJECTS_QUERY_KEY = ['objects'];
 
-export function useObjects(params?: QueryObjectsParams, opts?: { refetchInterval?: number | false }) {
+export function useObjects(params?: QueryObjectsParams, opts?: { refetchInterval?: number | false; enabled?: boolean }) {
   return useQuery({
     queryKey: [...OBJECTS_QUERY_KEY, params],
     queryFn: () => getObjects(params),
     refetchInterval: opts?.refetchInterval ?? false,
+    enabled: opts?.enabled ?? true,
   });
 }
 
@@ -42,6 +43,8 @@ export function useCreateObject() {
     mutationFn: (payload: CreateObjectPayload) => createObject(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: OBJECTS_QUERY_KEY });
+      // Thư viện và danh sách Ghi chú đọc theo khoá riêng: thêm xong phải hiện ngay
+      queryClient.invalidateQueries({ queryKey: ['library'] });
       queryClient.invalidateQueries({ queryKey: ['spaces'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['planning'] });

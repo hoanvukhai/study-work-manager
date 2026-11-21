@@ -8,7 +8,7 @@ import { useSpaces } from '@/hooks/useSpaces';
 import { useBlockedIds } from '@/hooks/usePlanning';
 import { dueGroup, formatDue, formatMinutes, relativeDue, type DueGroup } from '@/lib/datetime';
 import type { AppObject } from '@/lib/objects-api';
-import { useCapture } from '@/components/capture/CaptureProvider';
+import TaskAdd from '@/components/capture/TaskAdd';
 import { Skeleton } from '@/components/ui/Skeleton';
 import styles from './Tasks.module.css';
 
@@ -53,7 +53,6 @@ export default function TaskList({
   const { data: spaces = [] } = useSpaces();
   const blocked = useBlockedIds();
   const update = useUpdateObject();
-  const capture = useCapture();
   const [showDone, setShowDone] = useState(false);
 
   const spaceIcon = useMemo(() => new Map(spaces.map((s) => [s.id, s.icon])), [spaces]);
@@ -75,20 +74,30 @@ export default function TaskList({
 
   const toggle = (t: AppObject) => update.mutate({ id: t.id, payload: { status: t.status === 'DONE' ? 'TODO' : 'DONE' } });
 
+  // Dòng thêm việc nằm ngay đầu danh sách (plan/12 «Thêm theo khu»): gõ, Enter, gõ tiếp
+  const adder = canAdd && spaceId ? <TaskAdd variant="row" spaceId={spaceId} /> : null;
+
   if (isLoading) return <Skeleton height={260} />;
   if (tasks.length === 0) {
     return (
-      <div className={styles.empty}>
-        <p>{spaceId ? 'Không gian này chưa có việc nào.' : 'Chưa có việc nào. Việc được thêm bên trong từng Không gian.'}</p>
-        {canAdd && spaceId ? (
-          <button type="button" className={styles.primary} onClick={() => capture.open({ type: 'TASK', spaceId })}>
-            ＋ Thêm việc đầu tiên
-          </button>
-        ) : !spaceId ? (
-          <Link href="/spaces" className={styles.primary}>
-            Mở trang Không gian →
-          </Link>
-        ) : null}
+      <div>
+        {adder}
+        <div className={styles.empty}>
+          <p>
+            {q
+              ? 'Không có việc nào khớp.'
+              : spaceId
+                ? canAdd
+                  ? 'Không gian này chưa có việc nào. Gõ việc đầu tiên vào ô phía trên.'
+                  : 'Không gian này chưa có việc nào.'
+                : 'Chưa có việc nào. Việc được thêm bên trong từng Không gian.'}
+          </p>
+          {!spaceId && (
+            <Link href="/spaces" className={styles.primary}>
+              Mở trang Không gian →
+            </Link>
+          )}
+        </div>
       </div>
     );
   }
@@ -130,6 +139,7 @@ export default function TaskList({
 
   return (
     <div>
+      {adder}
       {GROUPS.map((g) => {
         const items = open.filter((t) => dueGroup(t.dueDate) === g.key);
         if (items.length === 0) return null;

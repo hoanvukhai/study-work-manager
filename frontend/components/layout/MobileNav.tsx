@@ -47,7 +47,7 @@ export default function MobileNav() {
     <nav className={styles.mobileNav} aria-label="Thanh điều hướng di động">
       {ITEMS.map((item, i) =>
         item === null ? (
-          <button key="add" type="button" className={styles.addBtn} onClick={() => (inside ? capture.open() : setCreating(true))} aria-label={inside ? 'Thêm mới' : 'Tạo Không gian mới'}>
+          <button key="add" type="button" className={styles.addBtn} onClick={() => (inside ? capture.quick() : setCreating(true))} aria-label={inside ? 'Thêm nhanh' : 'Tạo Không gian mới'}>
             <Plus size={22} />
           </button>
         ) : 'menu' in item ? (

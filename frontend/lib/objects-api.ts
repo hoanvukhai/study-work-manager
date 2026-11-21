@@ -73,6 +73,7 @@ export interface CreateObjectPayload {
   spaceId?: string;
   kind?: ObjectKind;
   estimatedMinutes?: number;
+  recurrence?: { freq: 'DAILY' | 'WEEKLY' | 'MONTHLY'; interval: number; until?: string | null } | null;
   metadata?: any;
 }
 

@@ -74,6 +74,30 @@ export function dueGroup(iso?: string | null, now: Date = new Date()): DueGroup 
   return 'later';
 }
 
+/**
+ * Ngày 'YYYY-MM-DD' (+ giờ 'HH:mm' nếu có) theo giờ địa phương → ISO để gửi máy chủ.
+ * Không có giờ = 23:59: hạn chỉ có ngày, cùng quy ước với máy chủ khi phân tích câu gõ («mai», «thứ 6»).
+ */
+export function dayToIso(day: string, time?: string | null): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!m) return null;
+  const t = time ? /^(\d{1,2}):(\d{2})$/.exec(time) : null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), t ? Number(t[1]) : 23, t ? Number(t[2]) : 59);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+/** Giờ gõ tay: "14:30" · "14h30" · "14h" · "9" → "HH:mm"; rỗng → ''; không hiểu → null. */
+export function parseTime(text: string): string | null {
+  const t = text.trim().toLowerCase();
+  if (!t) return '';
+  const m = /^(\d{1,2})\s*(?:[:h.]|giờ)?\s*(\d{2})?\s*(?:p|phút)?$/.exec(t);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const mm = m[2] ? Number(m[2]) : 0;
+  if (h > 23 || mm > 59) return null;
+  return `${pad(h)}:${pad(mm)}`;
+}
+
 /** 90 → "1 giờ 30 phút". */
 export function formatMinutes(m?: number | null): string {
   if (!m) return '';

@@ -19,7 +19,8 @@ const initial = (name: string) => (name || 'U').trim().split(/\s+/).pop()?.charA
 
 /**
  * Thanh trên của Không gian (plan/12 8.2): ô biểu tượng màu Không gian + tên ▾ để đổi Không gian, nhãn «Chỉ xem».
- * Bên phải: thành viên, Chia sẻ (chủ), ＋ Thêm (trừ người chỉ xem), đồng hồ Tập trung (khi bật), chuông Thông báo, tài khoản.
+ * Bên phải: thành viên, Chia sẻ (chủ), «Thêm nhanh» (trừ người chỉ xem; mỗi khu còn có cách thêm riêng ngay trong trang),
+ * đồng hồ Tập trung (khi bật), chuông Thông báo, tài khoản.
  */
 export default function SpaceTopBar() {
   const router = useRouter();
@@ -58,9 +59,9 @@ export default function SpaceTopBar() {
           </Link>
         )}
         {canAdd && (
-          <button type="button" className={styles.add} onClick={() => capture.open()} title="Thêm việc, ghi chú, sự kiện hoặc tài liệu vào Không gian này">
+          <button type="button" className={styles.add} onClick={() => capture.quick()} title="Thêm nhanh một việc, ghi chú, sự kiện hoặc tài liệu vào Không gian này">
             <Plus size={16} />
-            <span>Thêm</span>
+            <span>Thêm nhanh</span>
           </button>
         )}
         <FocusButton className={styles.iconBtn} />

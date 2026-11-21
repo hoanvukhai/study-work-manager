@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import { AppObject, TaskStatus, Priority } from '@/lib/objects-api';
 import { Calendar, Plus, MoreHorizontal, Edit3, Trash2, Link as LinkIcon, Check, Lock } from 'lucide-react';
+import TaskAdd from '@/components/capture/TaskAdd';
+import addStyles from '@/components/capture/Capture.module.css';
 
 interface Props {
   tasks: AppObject[];
@@ -11,7 +13,8 @@ interface Props {
   onTaskDeleted?: (task: AppObject) => void;
   onEditTask?: (task: AppObject) => void;
   onOpenRelations?: (task: AppObject) => void;
-  onAddTask?: (status: TaskStatus) => void;
+  /** Có thì mỗi cột (trừ Đã huỷ) có ô thêm việc ngay trong cột; việc mới vào Không gian này với trạng thái của cột. */
+  addSpaceId?: string;
   onSelectTask?: (task: AppObject) => void;
   showCancelled?: boolean;
   /** Người chỉ xem: không kéo thả được. */
@@ -45,7 +48,7 @@ export default function KanbanBoard({
   onEditTask,
   onOpenRelations,
   blockedIds,
-  onAddTask,
+  addSpaceId,
   onSelectTask,
   showCancelled = false,
 }: Props) {
@@ -53,6 +56,8 @@ export default function KanbanBoard({
   const [dragOverCol, setDragOverCol] = useState<TaskStatus | null>(null);
   /** Vị trí chèn trong cột đang rê tới (không tính thẻ đang kéo). */
   const [dropIndex, setDropIndex] = useState<number | null>(null);
+  /** Cột đang mở ô thêm việc. */
+  const [adding, setAdding] = useState<TaskStatus | null>(null);
 
   // Cột sắp theo thứ hạng kéo thả (thẻ chưa có thứ hạng giữ thứ tự cũ, nằm sau)
   const rank = (t: AppObject) => (t.boardRank === null || t.boardRank === undefined ? Number.POSITIVE_INFINITY : t.boardRank);
@@ -131,6 +136,7 @@ export default function KanbanBoard({
       {columns.map(col => {
         const colTasks = sortedColumn(col.status);
         const isTarget = dragOverCol === col.status;
+        const canAddHere = !!addSpaceId && col.status !== 'CANCELLED';
         let visibleIndex = 0;
 
         return (
@@ -172,10 +178,12 @@ export default function KanbanBoard({
                 </span>
               </div>
 
-              {onAddTask && (
+              {canAddHere && (
                 <button
-                  onClick={() => onAddTask(col.status)}
-                  title="Thêm công việc vào cột này"
+                  type="button"
+                  onClick={() => setAdding(col.status)}
+                  title="Thêm việc vào cột này"
+                  aria-label={`Thêm việc vào cột ${col.title}`}
                   style={{
                     background: 'transparent', border: 'none', cursor: 'pointer',
                     color: 'var(--text-secondary)', padding: '4px', borderRadius: '6px',
@@ -333,6 +341,16 @@ export default function KanbanBoard({
                   Thả công việc vào đây
                 </div>
               )}
+
+              {/* Thêm ngay trong cột: gõ, Enter, gõ tiếp; Esc hoặc bấm ra ngoài khi ô trống thì đóng */}
+              {canAddHere &&
+                (adding === col.status ? (
+                  <TaskAdd variant="column" spaceId={addSpaceId!} status={col.status} autoFocus onCancel={() => setAdding(null)} />
+                ) : (
+                  <button type="button" className={addStyles.colAdd} onClick={() => setAdding(col.status)}>
+                    ＋ Thêm việc
+                  </button>
+                ))}
             </div>
           </div>
         );
