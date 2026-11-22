@@ -938,18 +938,26 @@ export default function ObjectDetailDrawer({
               )}
             </div>
 
-            {/* Các bước: khối riêng, có thanh tiến độ (QD-46) */}
+            {/* Các bước: khối riêng, hai chế độ tick / sửa (QD-46, QD-50) */}
             {splitSteps && (
               <div className={styles.section}>
-                <div className={styles.sectionHeader}>
-                  <span className={styles.sectionTitle}>Các bước</span>
-                  {steps.total > 0 && (
-                    <span className={`${styles.stepCount} ${steps.done === steps.total ? styles.stepCountDone : ''}`} aria-label={`Đã xong ${steps.done} trên ${steps.total} bước`}>
-                      {steps.done}/{steps.total} bước
-                    </span>
-                  )}
-                </div>
-                <StepsCard steps={stepItems} onChange={handleSteps} readOnly={readOnly} onFinish={status !== 'DONE' && !readOnly ? finishTask : undefined} />
+                <StepsCard
+                  key={object.id}
+                  steps={stepItems}
+                  onChange={handleSteps}
+                  readOnly={readOnly}
+                  onFinish={status !== 'DONE' && !readOnly ? finishTask : undefined}
+                  header={
+                    <>
+                      <span className={styles.sectionTitle}>Các bước</span>
+                      {steps.total > 0 && (
+                        <span className={`${styles.stepCount} ${steps.done === steps.total ? styles.stepCountDone : ''}`} aria-label={`Đã xong ${steps.done} trên ${steps.total} bước`}>
+                          {steps.done}/{steps.total} bước
+                        </span>
+                      )}
+                    </>
+                  }
+                />
               </div>
             )}
 

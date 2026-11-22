@@ -1,8 +1,40 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.modeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.modeBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.modeBtnOn {
+  border-color: var(--primary-blue);
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+}
 .card {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--surface);
   overflow: hidden;
+}
+.cardEditing {
+  border-color: var(--primary-blue);
 }
 .track {
   height: 4px;
@@ -21,85 +53,118 @@
   margin: 0;
   padding: 4px 0;
 }
+/* Chế độ tick: cả dòng là một nút, cao ≥ 40px */
 .row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 8px 4px 12px;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--text-primary);
+  cursor: pointer;
   transition: background 0.12s;
 }
-.row:hover,
-.row:focus-within {
+.row:hover:not(:disabled),
+.row:focus-visible {
   background: var(--surface-hover);
+  outline: none;
+}
+.row:disabled {
+  cursor: default;
 }
 .box {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  border: 1.5px solid var(--border-strong);
+  border: 2px solid var(--border-strong);
   background: var(--surface);
   color: #fff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
-  cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
 }
-.box:hover:not(:disabled) {
+.row:hover:not(:disabled) .box {
   border-color: var(--success);
 }
 .boxOn {
   background: var(--success);
   border-color: var(--success);
 }
+.row:hover:not(:disabled) .boxOn {
+  border-color: var(--success);
+}
 .text {
   flex: 1;
   min-width: 0;
-  border: none;
-  background: transparent;
-  font: inherit;
-  font-size: 14px;
-  color: var(--text-primary);
-  padding: 4px 0;
-}
-.text:focus {
-  outline: none;
+  word-break: break-word;
 }
 .rowDone .text {
   color: var(--text-muted);
   text-decoration: line-through;
 }
-.remove {
+/* Chế độ sửa */
+.editRow,
+.newRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 8px 4px 12px;
+}
+.newRow {
+  gap: 12px;
+  background: var(--surface-hover);
+}
+.editText {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+}
+.editRow .editText {
+  border-color: var(--border-subtle);
+  background: var(--canvas-bg);
+}
+.editText:focus {
+  outline: none;
+  border-color: var(--primary-blue);
+}
+.iconBtn {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
   border: none;
   border-radius: var(--radius-sm);
   background: none;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.12s;
 }
-.row:hover .remove,
-.row:focus-within .remove {
-  opacity: 1;
-}
-.remove:hover {
-  color: var(--danger);
-}
-@media (hover: none) {
-  .remove {
-    opacity: 1;
-  }
-}
-.newRow {
+.iconBtn:hover:not(:disabled) {
   background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.iconBtn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.removeBtn:hover:not(:disabled) {
+  color: var(--danger);
 }
 .addBtn {
   display: flex;
@@ -128,7 +193,7 @@
   padding: 8px 12px;
   font-size: 13px;
   color: var(--success);
-  background: var(--success-subtle, rgba(16, 185, 129, 0.08));
+  background: var(--success-subtle);
   border-top: 1px solid var(--border-subtle);
 }
 .finishBtn {

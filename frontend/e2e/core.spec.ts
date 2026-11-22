@@ -892,8 +892,14 @@ test('P36 khung chi tiết việc (QD-46, QD-50): không đổi loại; mô tả
   // Ô mô tả chỉ có phần chữ, không lẫn dòng «- [ ]»
   await expect(box).toHaveValue('Theo dàn ý thầy duyệt. Có hai mục.\nNộp thứ sáu.');
   // Sửa chữ một bước ngay trên dòng; xong hết thì gợi ý đánh dấu xong việc
+  // Chế độ sửa (nút ✎): sửa chữ, đổi thứ tự; không tick được. «Xong» về chế độ tick
+  await page.getByRole('button', { name: 'Sửa các bước' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Viết mục 2.1' })).toHaveCount(0);
   await page.getByLabel('Sửa bước Viết mục 2.2').fill('Viết mục 2.2 và 2.3');
   await page.getByLabel('Sửa bước Viết mục 2.2').press('Enter');
+  await page.getByRole('button', { name: 'Đưa bước «Viết mục 2.2 và 2.3» lên' }).click();
+  await page.getByRole('button', { name: 'Xong sửa các bước' }).click();
+  await expect(page.locator('[role=checkbox]').first()).toHaveAccessibleName('Viết mục 2.2 và 2.3');
   await page.getByRole('checkbox', { name: 'Viết mục 2.2 và 2.3' }).check();
   await expect(page.getByText('2/2 bước')).toBeVisible();
   await page.getByRole('button', { name: 'Đánh dấu xong việc' }).click();
