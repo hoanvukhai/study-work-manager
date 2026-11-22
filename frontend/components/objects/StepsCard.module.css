@@ -158,15 +158,16 @@
   color: var(--text-secondary);
   cursor: pointer;
 }
-.icon:hover {
+.icon:hover:not(:disabled) {
   background: var(--surface-hover);
   color: var(--text-primary);
 }
-.iconDanger:hover {
-  color: var(--danger);
+.icon:disabled {
+  opacity: 0.3;
+  cursor: default;
 }
-.iconHidden {
-  visibility: hidden;
+.iconDanger:hover:not(:disabled) {
+  color: var(--danger);
 }
 /* «＋ Thêm bước»: một dòng chữ xanh ngang hết khối */
 .addRow {

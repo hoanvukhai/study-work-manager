@@ -10,7 +10,7 @@ const clean = (v: string) => v.replace(/\s+/g, ' ').trim();
 /**
  * «Các bước» của một việc (QD-46, QD-50). Hai chế độ như Obsidian, đổi bằng nút gạt ☑ | ✎ ở đầu khối:
  * - Đánh dấu (mặc định): bấm vào đâu trên dòng cũng tick / bỏ tick.
- * - Sửa: chữ sửa ngay tại chỗ, ↑ ↓ đổi thứ tự, × xoá; không tick được. Esc về chế độ đánh dấu.
+ * - Sửa: chữ sửa ngay tại chỗ, ↑ ↓ đổi thứ tự (mờ khi không dùng được), × xoá; không tick được. Esc về chế độ đánh dấu.
  * Hai chế độ giữ cùng một dạng dòng (vòng tròn · chữ · nút), không nhảy khối.
  * «＋ Thêm bước» có ở cả hai chế độ: mở một dòng mới để gõ, bấm ra ngoài là lưu (không cần Enter).
  * Lưu chung trong mô tả (dòng `- [ ] …`), không cần bảng riêng.
@@ -153,28 +153,25 @@ export default function StepsCard({
                         }
                       }}
                     />
-                    {total > 1 && (
-                      <>
-                        <button
-                          type="button"
-                          className={`${styles.icon} ${i === 0 ? styles.iconHidden : ''}`}
-                          aria-label={`Đưa bước «${s.text}» lên`}
-                          tabIndex={i === 0 ? -1 : undefined}
-                          onClick={() => move(i, -1)}
-                        >
-                          <ArrowUp size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className={`${styles.icon} ${i === total - 1 ? styles.iconHidden : ''}`}
-                          aria-label={`Đưa bước «${s.text}» xuống`}
-                          tabIndex={i === total - 1 ? -1 : undefined}
-                          onClick={() => move(i, 1)}
-                        >
-                          <ArrowDown size={15} />
-                        </button>
-                      </>
-                    )}
+                    {/* ↑ ↓ luôn có; ở đầu / cuối danh sách thì mờ đi (không để trống) */}
+                    <button
+                      type="button"
+                      className={styles.icon}
+                      aria-label={`Đưa bước «${s.text}» lên`}
+                      disabled={i === 0}
+                      onClick={() => move(i, -1)}
+                    >
+                      <ArrowUp size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.icon}
+                      aria-label={`Đưa bước «${s.text}» xuống`}
+                      disabled={i === total - 1}
+                      onClick={() => move(i, 1)}
+                    >
+                      <ArrowDown size={15} />
+                    </button>
                     <button type="button" className={`${styles.icon} ${styles.iconDanger}`} aria-label={`Xoá bước «${s.text}»`} onClick={() => remove(i)}>
                       <X size={16} />
                     </button>
