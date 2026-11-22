@@ -155,3 +155,7 @@
   color: var(--text-muted);
   text-decoration: line-through;
 }
+
+.compact {
+  min-height: 0;
+}

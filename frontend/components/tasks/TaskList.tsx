@@ -6,7 +6,7 @@ import { useObjects, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
 import { dueGroup, formatDue, formatMinutes, relativeDue, type DueGroup } from '@/lib/datetime';
 import type { AppObject } from '@/lib/objects-api';
-import { countSteps } from '@/lib/steps';
+import StepsChip from './StepsChip';
 import { useColumns } from '@/hooks/useColumns';
 import { columnOf, firstOfGroup } from '@/lib/columns-api';
 import TaskAdd from '@/components/capture/TaskAdd';
@@ -110,7 +110,6 @@ export default function TaskList({
     const rel = relativeDue(t.dueDate);
     const pr = t.priority ? PRIORITY[t.priority] : null;
     const firstSpace = t.spaceObjects?.[0]?.spaceId;
-    const steps = countSteps(t.description);
     const label = columnLabel(t);
     return (
       <li key={t.id} className={`${styles.row} ${t.status === 'DONE' ? styles.rowDone : ''}`}>
@@ -121,11 +120,7 @@ export default function TaskList({
             {label && <span className={`${styles.chip} ${styles.chipBlue}`}>{label}</span>}
             {pr && <span className={`${styles.chip} ${pr.cls}`}>{pr.label}</span>}
             {t.estimatedMinutes ? <span className={styles.muted}>{formatMinutes(t.estimatedMinutes)}</span> : null}
-            {steps.total > 0 && (
-              <span className={styles.muted} title="Các bước đã xong" aria-label={`${steps.done} trên ${steps.total} bước đã xong`}>
-                ☑ {steps.done}/{steps.total}
-              </span>
-            )}
+            <StepsChip description={t.description} />
           </span>
         </button>
         <span className={styles.side}>

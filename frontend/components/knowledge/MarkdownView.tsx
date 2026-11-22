@@ -14,6 +14,8 @@ interface Props {
   onToggleStep?: (line: number) => void;
   /** Chữ hiện khi nội dung trống. */
   emptyText?: string;
+  /** Bỏ chiều cao tối thiểu (mô tả ngắn trong khung chi tiết). */
+  compact?: boolean;
 }
 
 const OBJ_PREFIX = '#obj:';
@@ -49,7 +51,7 @@ function textOf(n: HastNode): string {
  * liên kết nguy hiểm như javascript:. [[Tiêu đề]] được đổi thành liên kết nội bộ trước khi render
  * (không thêm hay bớt dòng nên số dòng của ô tick vẫn khớp với `text`).
  */
-export default function MarkdownView({ text, resolve, onOpen, onToggleStep, emptyText = 'Chưa có nội dung.' }: Props) {
+export default function MarkdownView({ text, resolve, onOpen, onToggleStep, emptyText = 'Chưa có nội dung.', compact = false }: Props) {
   const source = useMemo(
     () =>
       text.replace(/\[\[([^\[\]\n]+?)\]\]/g, (_m, raw: string) => {
@@ -65,7 +67,7 @@ export default function MarkdownView({ text, resolve, onOpen, onToggleStep, empt
   if (!text.trim()) return <div className={styles.empty}>{emptyText}</div>;
 
   return (
-    <div className={styles.md}>
+    <div className={`${styles.md} ${compact ? styles.compact : ''}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{

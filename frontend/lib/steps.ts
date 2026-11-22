@@ -77,3 +77,22 @@ export function withoutSteps(text: string | null | undefined): string {
     .join('\n')
     .trim();
 }
+
+export interface StepItem {
+  text: string;
+  done: boolean;
+}
+
+/**
+ * Ghép lại mô tả từ phần chữ và danh sách bước (khung chi tiết tách hai phần trên giao diện nhưng vẫn lưu chung
+ * trong mô tả, dòng `- [ ] …` ở cuối). Bước rỗng bị bỏ.
+ */
+export function joinDescription(prose: string, steps: StepItem[]): string {
+  const p = prose.replace(/\s+$/, '');
+  const lines = steps
+    .map((s) => ({ ...s, text: s.text.replace(/\s+/g, ' ').trim() }))
+    .filter((s) => s.text)
+    .map((s) => `- [${s.done ? 'x' : ' '}] ${s.text}`);
+  if (lines.length === 0) return p;
+  return p ? `${p}\n\n${lines.join('\n')}` : lines.join('\n');
+}

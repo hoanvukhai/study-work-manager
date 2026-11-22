@@ -1,0 +1,145 @@
+.card {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+.track {
+  height: 4px;
+  background: var(--surface-hover);
+}
+.fill {
+  height: 100%;
+  background: var(--primary-blue);
+  transition: width 0.25s ease;
+}
+.fillDone {
+  background: var(--success);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 4px 12px;
+  transition: background 0.12s;
+}
+.row:hover,
+.row:focus-within {
+  background: var(--surface-hover);
+}
+.box {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.box:hover:not(:disabled) {
+  border-color: var(--success);
+}
+.boxOn {
+  background: var(--success);
+  border-color: var(--success);
+}
+.text {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-primary);
+  padding: 4px 0;
+}
+.text:focus {
+  outline: none;
+}
+.rowDone .text {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.remove {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.row:hover .remove,
+.row:focus-within .remove {
+  opacity: 1;
+}
+.remove:hover {
+  color: var(--danger);
+}
+@media (hover: none) {
+  .remove {
+    opacity: 1;
+  }
+}
+.addRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-subtle);
+  cursor: text;
+}
+.list + .addRow,
+.track + .addRow {
+  border-top: 1px solid var(--border-subtle);
+}
+.card > .addRow:first-child {
+  border-top: none;
+}
+.addInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.addInput:focus {
+  outline: none;
+}
+.finish {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--success);
+  background: var(--success-subtle, rgba(16, 185, 129, 0.08));
+  border-top: 1px solid var(--border-subtle);
+}
+.finishBtn {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--success);
+  text-decoration: underline;
+  cursor: pointer;
+}

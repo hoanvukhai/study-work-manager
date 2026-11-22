@@ -4,7 +4,8 @@ import React, { useState } from 'react';
 import { AppObject, TaskStatus, Priority } from '@/lib/objects-api';
 import { Calendar, Plus, Edit3, Trash2, Link as LinkIcon } from 'lucide-react';
 import TaskAdd from '@/components/capture/TaskAdd';
-import { countSteps, withoutSteps } from '@/lib/steps';
+import { withoutSteps } from '@/lib/steps';
+import StepsChip from '@/components/tasks/StepsChip';
 import { ADDABLE_GROUPS, columnOf, GROUP_LABEL, GROUP_ORDER, type TaskColumn } from '@/lib/columns-api';
 import addStyles from '@/components/capture/Capture.module.css';
 
@@ -357,14 +358,7 @@ export default function KanbanBoard({
                             {pConfig.label}
                           </span>
                         )}
-                        {(() => {
-                          const st = countSteps(task.description);
-                          return st.total > 0 ? (
-                            <span style={{ color: 'var(--text-secondary)' }} title="Các bước đã xong" aria-label={`${st.done} trên ${st.total} bước đã xong`}>
-                              ☑ {st.done}/{st.total}
-                            </span>
-                          ) : null;
-                        })()}
+                        <StepsChip description={task.description} />
                       </span>
 
                       {task.dueDate && (

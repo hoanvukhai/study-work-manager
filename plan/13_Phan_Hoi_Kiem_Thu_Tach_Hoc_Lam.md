@@ -76,7 +76,7 @@ Nhận xét:
 | K2 | Xoá (mọi khu) | Thùng rác ngoài là để xoá Không gian; bên trong có cần Thùng rác không, xoá mục thì Ctrl+Z hay sao; lịch sử thì nhiều và phức tạp. Vướng vì phần chia sẻ: bỏ hết phần mời, chỉ còn Riêng tư / Công khai, chia sẻ để làm gì thì phân tích sau. Lưu trữ mục bỏ | plan/12 «Xoá, hoàn tác và chia sẻ», QD-41; Đợt 1 bỏ phần mời xong 22/11 |
 | K3 | Công việc · Trạng thái | Việc có trạng thái nên có ba mức: nhanh là hai trạng thái (chưa / đã như todolist), 3–4 trạng thái như Bảng, tự đặt tên trạng thái rồi xếp việc vào. Trong Không gian chia nhiều phần như vậy thì mỗi phần có cần «thẻ» riêng như tab Google Docs, sheet Excel không, hay tuỳ phần. Danh sách (todolist) đang chung với Bảng: giữ hay tách? | plan/12 «Trạng thái và thẻ trong Công việc»: chốt 22/11 theo đề xuất (trạng thái tự đặt có 4 nhóm, làm sau; thẻ kiểu sheet vào Kho ý tưởng; Danh sách và Bảng giữ chung một bộ việc) |
 | K4 | Thư viện · Tệp | Không nên cho tải tệp, kể cả ảnh, PDF; không dùng thư viện đọc ảnh ra chữ hay AI. Lưu tệp thì lên mạng phải lo thêm chỗ lưu, bảo mật; tận dụng các trang lớn | QD-45, plan/12 «Tệp và khung chi tiết việc»: bỏ hẳn tải tệp, xong 22/11 |
-| K6 | Công việc · Khung chi tiết và Bảng (08:17) | (1) Mô tả chỉ để soạn ghi chú, đang không đóng được ô soạn: thiết kế cho hợp lý. (2, 4) Bỏ «Đang chờ» cho đơn giản (dùng khoá, ghi chú hay không cần gì). (3) «Mục liên quan» phải dễ dùng hơn, gõ để tìm không ổn: tạm để sau, nó thuộc quản lý liên quan của từng phần à? (5) Cột tự đặt trong nhóm Đang làm: chọn A | QD-48 bỏ Đang chờ: xong 22/11 (W1–W3). QD-49 cột tự đặt: xong 22/11 (CL1–CL7). Mô tả và Các bước: đề xuất, chờ «ok». Mục liên quan: Kho ý tưởng Y-50, làm khi test Ghi chú |
+| K6 | Công việc · Khung chi tiết và Bảng (08:17) | (1) Mô tả chỉ để soạn ghi chú, đang không đóng được ô soạn: thiết kế cho hợp lý. (2, 4) Bỏ «Đang chờ» cho đơn giản (dùng khoá, ghi chú hay không cần gì). (3) «Mục liên quan» phải dễ dùng hơn, gõ để tìm không ổn: tạm để sau, nó thuộc quản lý liên quan của từng phần à? (5) Cột tự đặt trong nhóm Đang làm: chọn A | QD-48 bỏ Đang chờ: xong 22/11 (W1–W3). QD-49 cột tự đặt: xong 22/11 (CL1–CL7). Mô tả và Các bước: xong 22/11 (QD-50, S1–S4). Mục liên quan: Kho ý tưởng Y-50, làm khi test Ghi chú |
 | K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc», QD-46, QD-47: xong 22/11 (D1–D9, C1–C3) |
 
 Xem lại phần thêm sau khi sửa:
@@ -176,6 +176,10 @@ Xem cột tự đặt (22/11, QD-49). Trước khi test: `npx prisma migrate dep
 | CL5 | Danh sách | Việc ở «Chờ thầy xem» có nhãn «Chờ thầy xem»; tick thì sang cột Xong; ↶ thì về lại «Chờ thầy xem» | |
 | CL6 | Xoá cột «Chờ thầy xem» | Thông báo «việc trong cột chuyển sang «Đang làm»»; việc nằm ở cột Đang làm | |
 | CL7 | Hai Không gian khác nhau; chuyển một việc ở cột riêng sang Không gian kia | Mỗi Không gian bộ cột riêng; việc sang chỗ mới nằm ở cột đầu của cùng nhóm | |
+| S1 | Mở một việc chưa có mô tả | Chỉ một dòng «＋ Thêm mô tả», không có khung trống to; bấm vào là soạn; «Thu gọn» hoặc Esc thì đóng | |
+| S2 | Khối «Các bước»: thêm 3 bước bằng Enter, tick một bước | Ô tick tròn, bước xong gạch ngang; «1/3 bước» và thanh tiến độ chạy; ô mô tả không hiện dòng `- [ ]` | |
+| S3 | Bấm vào chữ một bước để sửa; xoá hết chữ rồi bấm ra ngoài; × khi rê chuột | Sửa ngay trên dòng; chữ trống là xoá bước; × xoá bước | |
+| S4 | Tick hết các bước | Hiện «Đã xong mọi bước · Đánh dấu xong việc»; bấm thì việc sang Xong; Danh sách, thẻ Bảng có nhãn x/y xanh | |
 
 ### Thi công xong (19/11)
 

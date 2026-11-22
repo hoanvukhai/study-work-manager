@@ -849,7 +849,7 @@ test('P35 hoàn tác, làm lại trong phiên: ↶ ↷ và Ctrl+Z với thêm, t
   await expect(undoBtn).toBeDisabled();
 });
 
-test('P36 khung chi tiết việc (QD-46): không đổi loại; mô tả bấm để sửa; Các bước tick được và đếm ở Danh sách; không còn Đang chờ; Mục liên quan; nút Đóng', async ({ page, request }) => {
+test('P36 khung chi tiết việc (QD-46, QD-50): không đổi loại; mô tả bấm để sửa, Thu gọn; Các bước là khối riêng, tick được và đếm ở Danh sách; không còn Đang chờ; Mục liên quan; nút Đóng', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Khung việc' });
@@ -870,9 +870,10 @@ test('P36 khung chi tiết việc (QD-46): không đổi loại; mô tả bấm 
   await expect(view).toContainText('Theo dàn ý thầy duyệt.');
   await view.click();
   await expect(page.getByPlaceholder(/Mô tả việc/)).toBeFocused();
-  await page.getByPlaceholder(/Mô tả việc/).blur();
+  await page.getByRole('button', { name: 'Thu gọn' }).click();
+  await expect(page.getByPlaceholder(/Mô tả việc/)).toHaveCount(0);
 
-  // Các bước: thêm hai bước, tick một bước ở dạng xem → 1/2 bước, Danh sách ghi ☑ 1/2
+  // Các bước: khối riêng; thêm hai bước, tick một bước → 1/2 bước, Danh sách có nhãn 1/2
   const add = page.getByLabel('Thêm bước');
   await add.fill('Viết mục 2.1');
   await add.press('Enter');
@@ -883,7 +884,19 @@ test('P36 khung chi tiết việc (QD-46): không đổi loại; mô tả bấm 
   await expect(page.getByText('1/2 bước')).toBeVisible();
   await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
   await expect.poll(async () => (await api.get(`/objects/${t.id}`)).description).toContain('- [x] Viết mục 2.1');
-  await expect(page.locator('ul li', { hasText: 'Viết chương 2' }).getByText('☑ 1/2')).toBeVisible();
+  await expect(page.locator('ul li', { hasText: 'Viết chương 2' }).getByLabel('1 trên 2 bước đã xong')).toBeVisible();
+  // Ô mô tả chỉ có phần chữ, không lẫn dòng «- [ ]»
+  await view.click();
+  await expect(page.getByPlaceholder(/Mô tả việc/)).toHaveValue('Theo dàn ý thầy duyệt.');
+  await page.getByRole('button', { name: 'Thu gọn' }).click();
+  // Sửa chữ một bước ngay trên dòng; xong hết thì gợi ý đánh dấu xong việc
+  await page.getByLabel('Sửa bước Viết mục 2.2').fill('Viết mục 2.2 và 2.3');
+  await page.getByLabel('Sửa bước Viết mục 2.2').press('Enter');
+  await page.getByRole('checkbox', { name: 'Viết mục 2.2 và 2.3' }).check();
+  await expect(page.getByText('2/2 bước')).toBeVisible();
+  await page.getByRole('button', { name: 'Đánh dấu xong việc' }).click();
+  await expect(page.getByRole('button', { name: 'Đánh dấu xong việc' })).toHaveCount(0);
+  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).status, { timeout: 8000 }).toBe('DONE');
 
   // «Đang chờ» đã bỏ (QD-48)
   await expect(page.getByRole('button', { name: 'Chờ việc khác' })).toHaveCount(0);

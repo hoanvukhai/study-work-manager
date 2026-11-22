@@ -47,7 +47,8 @@ import { useLayout } from '@/lib/layout-context';
 import { useRouter } from 'next/navigation';
 import { spaceUrl } from '@/lib/space-url';
 import { featureOn } from '@/lib/features';
-import { addStep, countSteps, toggleStepAt } from '@/lib/steps';
+import { joinDescription, parseSteps, withoutSteps, type StepItem } from '@/lib/steps';
+import StepsCard from './StepsCard';
 import { useColumns } from '@/hooks/useColumns';
 import { columnOf, GROUP_LABEL, GROUP_ORDER } from '@/lib/columns-api';
 import { useToast } from '@/components/ui/Toast';
@@ -152,30 +153,6 @@ function ObjectPicker({ candidates, label, onPick, onCancel }: { candidates: Pic
         Huỷ
       </button>
     </div>
-  );
-}
-
-/** Ô «＋ Thêm bước»: Enter thêm một dòng `- [ ] …` vào cuối mô tả (QD-46). */
-function StepAdd({ onAdd }: { onAdd: (text: string) => void }) {
-  const [v, setV] = useState('');
-  return (
-    <input
-      className={styles.stepAdd}
-      value={v}
-      maxLength={300}
-      placeholder="＋ Thêm bước…"
-      aria-label="Thêm bước"
-      onChange={(e) => setV(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-          e.preventDefault();
-          if (v.trim()) {
-            onAdd(v);
-            setV('');
-          }
-        }
-      }}
-    />
   );
 }
 
@@ -478,13 +455,25 @@ export default function ObjectDetailDrawer({
     }
   };
 
-  /** Các bước (QD-46): tick ở phần xem, thêm ở ô «＋ Thêm bước»; tự lưu như mọi chỗ sửa khác. */
-  const handleToggleStep = (line: number) => {
-    setDescription((d) => toggleStepAt(d, line));
+  /**
+   * Mô tả và Các bước (QD-46): giao diện tách hai phần, nhưng vẫn lưu chung trong mô tả (dòng `- [ ] …` ở cuối).
+   * Ô mô tả chỉ thấy phần chữ; các bước sửa ở khối riêng. Tự lưu như mọi chỗ sửa khác.
+   */
+  const splitSteps = object?.type === 'TASK' && object?.kind !== 'MILESTONE';
+  const prose = splitSteps ? withoutSteps(description) : description;
+  const stepItems: StepItem[] = splitSteps ? parseSteps(description).map(({ text, done }) => ({ text, done })) : [];
+  const handleProse = (v: string) => {
+    setDescription(splitSteps ? joinDescription(v, stepItems) : v);
     setIsDirty(true);
   };
-  const handleAddStep = (text: string) => {
-    setDescription((d) => addStep(d, text));
+  const handleSteps = (next: StepItem[]) => {
+    setDescription(joinDescription(prose, next));
+    setIsDirty(true);
+  };
+  const finishTask = () => {
+    setStatus('DONE');
+    setColumnId(null);
+    setColumnTouched(false);
     setIsDirty(true);
   };
 
@@ -527,7 +516,7 @@ export default function ObjectDetailDrawer({
   const itemSpace = spaces.find((s) => s.id === currentSpaceId);
   const reviewOn = featureOn(itemSpace?.settings, 'enableReview');
   const milestonesOn = featureOn(itemSpace?.settings, 'enableMilestones');
-  const steps = countSteps(description);
+  const steps = { done: stepItems.filter((x) => x.done).length, total: stepItems.length };
   const readOnly = object?.lifecycle === 'TRASH';
   const inSpaceFirst = (a: PickCandidate & { spaceObjects?: { spaceId: string }[] }, b: PickCandidate & { spaceObjects?: { spaceId: string }[] }) =>
     Number(b.spaceObjects?.[0]?.spaceId === currentSpaceId) - Number(a.spaceObjects?.[0]?.spaceId === currentSpaceId);
@@ -878,19 +867,13 @@ export default function ObjectDetailDrawer({
               </div>
             )}
 
-            {/* Mô tả: không bấm là xem, bấm vào là soạn, bấm ra ngoài là xem (QD-46). Việc có thêm «Các bước». */}
+            {/* Mô tả: chỉ là ghi chú của mục. Trống thì một dòng «＋ Thêm mô tả»; có chữ thì xem, bấm để soạn; «Thu gọn» để đóng. */}
             <div className={styles.section}>
               <div className={styles.sectionHeader}>
-                <span className={styles.sectionTitle}>{object.type === 'TASK' && object.kind !== 'MILESTONE' ? 'Mô tả và các bước' : 'Nội dung'}</span>
-                {object.type === 'TASK' && steps.total > 0 && (
-                  <span className={`${styles.stepCount} ${steps.done === steps.total ? styles.stepCountDone : ''}`} aria-label={`Đã xong ${steps.done} trên ${steps.total} bước`}>
-                    {steps.done}/{steps.total} bước
-                  </span>
-                )}
+                <span className={styles.sectionTitle}>{object.type === 'TASK' ? 'Mô tả' : 'Nội dung'}</span>
               </div>
-              {descEditing || !description.trim() ? (
+              {descEditing ? (
                 <div
-                  onFocus={() => setDescEditing(true)}
                   onBlur={(e) => {
                     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDescEditing(false);
                   }}
@@ -898,23 +881,20 @@ export default function ObjectDetailDrawer({
                   <LinkTextarea
                     textareaRef={descRef}
                     className={styles.textarea}
-                    placeholder={
-                      object.type === 'TASK'
-                        ? 'Mô tả việc… Gõ [[ để nhắc tới mục khác. Dòng «- [ ] …» là một bước.'
-                        : 'Nhập nội dung… Gõ [[ để nhắc tới mục khác.'
-                    }
-                    value={description}
-                    onChange={(v) => {
-                      setDescription(v);
-                      setIsDirty(true);
-                      setDescEditing(true); // đang gõ thì giữ ô soạn (kể cả khi vừa gõ chữ đầu tiên)
-                    }}
+                    placeholder={object.type === 'TASK' ? 'Mô tả việc… Gõ [[ để nhắc tới mục khác.' : 'Nhập nội dung… Gõ [[ để nhắc tới mục khác.'}
+                    value={prose}
+                    onChange={handleProse}
                     candidates={allObjects.map((o) => ({ id: o.id, title: o.title, type: o.type }))}
                     selfId={object.id}
                     onOpen={(id) => onSelectObject && onSelectObject(id)}
                   />
+                  <div className={styles.descActions}>
+                    <button type="button" className={styles.collapseBtn} onClick={() => setDescEditing(false)}>
+                      Thu gọn
+                    </button>
+                  </div>
                 </div>
-              ) : (
+              ) : prose.trim() ? (
                 <div
                   className={styles.descView}
                   tabIndex={0}
@@ -933,15 +913,35 @@ export default function ObjectDetailDrawer({
                   }}
                 >
                   <MarkdownView
-                    text={description}
+                    compact
+                    text={prose}
                     resolve={(t) => allObjects.find((o) => o.id !== object.id && o.title.toLowerCase() === t.toLowerCase())?.id}
                     onOpen={(id) => onSelectObject && onSelectObject(id)}
-                    onToggleStep={readOnly ? undefined : handleToggleStep}
                   />
                 </div>
+              ) : (
+                !readOnly && (
+                  <button type="button" className={styles.addDescBtn} onClick={() => setDescEditing(true)}>
+                    ＋ Thêm {object.type === 'TASK' ? 'mô tả' : 'nội dung'}
+                  </button>
+                )
               )}
-              {object.type === 'TASK' && object.kind !== 'MILESTONE' && !readOnly && <StepAdd onAdd={handleAddStep} />}
             </div>
+
+            {/* Các bước: khối riêng, có thanh tiến độ (QD-46) */}
+            {splitSteps && (
+              <div className={styles.section}>
+                <div className={styles.sectionHeader}>
+                  <span className={styles.sectionTitle}>Các bước</span>
+                  {steps.total > 0 && (
+                    <span className={`${styles.stepCount} ${steps.done === steps.total ? styles.stepCountDone : ''}`} aria-label={`Đã xong ${steps.done} trên ${steps.total} bước`}>
+                      {steps.done}/{steps.total} bước
+                    </span>
+                  )}
+                </div>
+                <StepsCard steps={stepItems} onChange={handleSteps} readOnly={readOnly} onFinish={status !== 'DONE' && !readOnly ? finishTask : undefined} />
+              </div>
+            )}
 
             {object.type === 'NOTE' && reviewOn && (
               <div className={styles.section}>
