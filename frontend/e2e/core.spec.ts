@@ -134,6 +134,46 @@ test('P39 liên kết ghi chú tự đặt (QD-54): ＋ mở ngay danh sách ghi
   await expect.poll(async () => (await api.get(`/relations/object/${a.id}`)).outgoing.length).toBe(0);
 });
 
+test('P41 nối ghi chú với việc (QD-56): trên ghi chú tạo việc mới và tick xong ngay; mở khung chi tiết việc tại chỗ; từ việc thêm ghi chú mới rồi mở trang viết', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án' });
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Dàn ý chương 2', spaceId: sp.id });
+  await api.post('/objects', { type: 'TASK', title: 'Gửi thầy duyệt', spaceId: sp.id });
+  await signIn(page, u);
+  await page.goto(`/notes/${note.id}`);
+  const links = page.getByRole('group', { name: 'Liên kết' });
+
+  // ＋ → nhóm Việc có sẵn việc của Không gian; gõ tên rồi «＋ Việc mới» là tạo và nối luôn
+  await links.getByRole('button', { name: 'Thêm liên kết' }).click();
+  await expect(page.getByRole('listbox', { name: 'Việc' }).getByRole('option', { name: /Gửi thầy duyệt/ })).toBeVisible();
+  await page.getByLabel('Lọc', { exact: true }).fill('Viết mục 2.1');
+  await page.getByRole('button', { name: '＋ Việc mới «Viết mục 2.1»' }).click();
+  const tick = links.getByRole('checkbox', { name: 'Xong «Viết mục 2.1»' });
+  await expect(tick).toBeVisible();
+  const tasks = (await api.get(`/objects?type=TASK&spaceId=${sp.id}`)) as { id: string; title: string; status: string }[];
+  const t = tasks.find((x) => x.title === 'Viết mục 2.1')!;
+  expect(t).toBeTruthy();
+
+  // Tick ngay trên ghi chú: đổi trạng thái của chính việc đó
+  await tick.click();
+  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).status).toBe('DONE');
+  await expect(tick).toHaveAttribute('aria-checked', 'true');
+
+  // Bấm tên việc: khung chi tiết mở ngay trên trang ghi chú, mục «Ghi chú» có ghi chú này
+  await links.getByRole('button', { name: 'Viết mục 2.1', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/notes/${note.id}`));
+  await expect(page.getByRole('button', { name: 'Nối ghi chú với việc' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Bỏ liên kết với «Dàn ý chương 2»' })).toBeVisible();
+
+  // Từ việc: «＋ Ghi chú mới» tạo ghi chú tên theo việc, nối luôn, mở trang viết
+  await page.getByRole('button', { name: 'Nối ghi chú với việc' }).click();
+  await page.getByRole('button', { name: '＋ Ghi chú mới' }).click();
+  await expect(page).not.toHaveURL(new RegExp(`/notes/${note.id}`));
+  await expect(page.getByLabel('Tiêu đề')).toHaveValue('Viết mục 2.1');
+  await expect(page.getByRole('group', { name: 'Liên kết' }).getByRole('checkbox', { name: 'Xong «Viết mục 2.1»' })).toBeVisible();
+});
+
 test('P6 Báo cáo tuần: số liệu việc, ôn tập, tập trung; không còn thẻ Vòng Tri–Hành', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
@@ -992,11 +1032,12 @@ test('P36 khung chi tiết việc (QD-46, QD-50): không đổi loại; mô tả
   // «Đang chờ» đã bỏ (QD-48)
   await expect(page.getByRole('button', { name: 'Chờ việc khác' })).toHaveCount(0);
 
-  // Mục liên quan: thêm ghi chú, bấm để mở được
-  await page.getByRole('button', { name: 'Thêm mục liên quan' }).click();
-  await page.getByLabel('Chọn mục liên quan').first().fill('Dàn ý');
-  await page.getByRole('option', { name: /Dàn ý chương 2/ }).click();
+  // Mục «Ghi chú» (QD-56) thay «Mục liên quan»: danh sách ghi chú hiện ngay, chọn thì thành chip
+  await expect(page.getByRole('button', { name: 'Thêm mục liên quan' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Nối ghi chú với việc' }).click();
+  await page.getByRole('option', { name: 'Dàn ý chương 2' }).click();
   await expect(page.getByRole('button', { name: 'Dàn ý chương 2', exact: true })).toBeVisible();
+  await expect.poll(async () => (await api.get(`/relations/object/${t.id}`)).outgoing.length).toBe(1);
 
   // Nút cuối khung là «Đóng» (không còn «Xong» dễ lẫn với trạng thái)
   await expect(page.getByRole('button', { name: 'Xong', exact: true })).toHaveCount(0);

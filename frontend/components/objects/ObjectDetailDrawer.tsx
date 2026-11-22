@@ -40,6 +40,7 @@ import {
 import MilestoneField from './MilestoneField';
 import { RELATION_LABELS, ObjectRelationItem } from '@/lib/relations-api';
 import MarkdownView from '@/components/knowledge/MarkdownView';
+import TaskNotes from './TaskNotes';
 import RecurrenceField, { RecurrenceValue } from '@/components/objects/RecurrenceField';
 import { useLayout } from '@/lib/layout-context';
 import { useRouter } from 'next/navigation';
@@ -58,6 +59,8 @@ interface Props {
   objectId: string | null;
   onClose: () => void;
   onSelectObject?: (id: string) => void;
+  /** Mở một ghi chú (mục «Ghi chú» của việc, QD-56). Không truyền thì sang trang ghi chú. */
+  onOpenNote?: (id: string) => void;
 }
 
 const TYPE_CONFIG: Record<
@@ -162,6 +165,7 @@ export default function ObjectDetailDrawer({
   objectId,
   onClose,
   onSelectObject,
+  onOpenNote,
 }: Props) {
   const { data: object, isLoading } = useObject(objectId || '');
   const { data: spaces = [] } = useSpaces();
@@ -447,6 +451,13 @@ export default function ObjectDetailDrawer({
       </button>
     );
 
+  /** Mở ghi chú từ mục «Ghi chú» của việc: lưu nốt chỗ đang sửa, rồi theo nơi gọi hoặc sang trang ghi chú. */
+  const openNote = async (noteId: string) => {
+    if (isDirty && title.trim()) await handleSave(true);
+    if (onOpenNote) onOpenNote(noteId);
+    else router.push(spaceUrl(object?.spaceObjects?.[0]?.spaceId, `/notes/${noteId}`));
+  };
+
   /** Mục liên quan: loại liên kết tự chọn theo mục đích (Tài liệu → tham chiếu, còn lại → liên quan). */
   const handleCreateRelation = async (targetId: string) => {
     if (!object) return;
@@ -511,12 +522,15 @@ export default function ObjectDetailDrawer({
   const related = [
     ...(relations?.outgoing ?? [])
       .filter((r) => !PLAN_TYPES.includes(r.relationType))
-      .map((r) => ({ rel: r, otherId: r.toObjectId, title: r.toObject?.title, kind: relKind(r, 'out') })),
+      .map((r) => ({ rel: r, otherId: r.toObjectId, title: r.toObject?.title, type: r.toObject?.type, kind: relKind(r, 'out') })),
     ...(relations?.incoming ?? [])
       .filter((r) => !PLAN_TYPES.includes(r.relationType))
-      .map((r) => ({ rel: r, otherId: r.fromObjectId, title: r.fromObject?.title, kind: relKind(r, 'in') })),
+      .map((r) => ({ rel: r, otherId: r.fromObjectId, title: r.fromObject?.title, type: r.fromObject?.type, kind: relKind(r, 'in') })),
   ];
   const relatedIds = new Set(related.map((r) => r.otherId));
+  // Việc: ghi chú nối ở mục «Ghi chú» (QD-56); liên kết cũ tới mục khác (tài liệu, sự kiện…) vẫn hiện ở «Liên kết khác»
+  const isTask = object?.type === 'TASK';
+  const relatedShown = isTask ? related.filter((r) => r.type !== 'NOTE') : related;
 
   const currentSpaceId = object?.spaceObjects?.[0]?.spaceId;
   const availableSpaces = spaces.filter((s) => s.id !== currentSpaceId && !s.archivedAt);
@@ -955,32 +969,34 @@ export default function ObjectDetailDrawer({
               </div>
             )}
 
-            {/* Mục liên quan: lối đi sang mục khác (ghi chú, tài liệu…). Bản đồ và nhãn chỉ ở Ghi chú, Tài liệu, Sự kiện. */}
+            {/* Việc: mục «Ghi chú» (nối với ghi chú, QD-56) */}
+            {isTask && (
+              <div className={styles.section}>
+                <div className={styles.sectionHeader}>
+                  <span className={styles.sectionTitle}>Ghi chú</span>
+                </div>
+                <TaskNotes taskId={object.id} taskTitle={title || object.title} spaceId={currentSpaceId} readOnly={readOnly} onOpenNote={openNote} />
+              </div>
+            )}
+
+            {/* Mục liên quan: lối đi sang mục khác (tài liệu, sự kiện…). Việc chỉ còn xem / gỡ liên kết cũ («Liên kết khác»); chọn thêm làm ở khu đó. */}
+            {(!isTask || relatedShown.length > 0) && (
             <div className={styles.section}>
               <div className={styles.sectionHeader}>
-                <span className={styles.sectionTitle}>Mục liên quan</span>
-                {!showAddRelation && !readOnly && (
+                <span className={styles.sectionTitle}>{isTask ? 'Liên kết khác' : 'Mục liên quan'}</span>
+                {!isTask && !showAddRelation && !readOnly && (
                   <button className={styles.addSpaceBtn} onClick={() => setShowAddRelation(true)} aria-label="Thêm mục liên quan">
                     <Plus size={14} /> Thêm
                   </button>
                 )}
-                {object.type === 'NOTE' && (
-                  <button
-                    className={styles.addSpaceBtn}
-                    onClick={() => router.push(spaceUrl(currentSpaceId, `/notes?view=map&focus=${object.id}`))}
-                    title="Xem các mục quanh ghi chú này trên bản đồ"
-                  >
-                    Xem trên bản đồ
-                  </button>
-                )}
               </div>
 
-              {showAddRelation && (
+              {showAddRelation && !isTask && (
                 <ObjectPicker candidates={relCandidates} label="Chọn mục liên quan" onPick={(id) => void handleCreateRelation(id)} onCancel={() => setShowAddRelation(false)} />
               )}
 
               <div className={styles.relationsList}>
-                {related.map(({ rel, otherId, title: otherTitle, kind }) => (
+                {relatedShown.map(({ rel, otherId, title: otherTitle, kind }) => (
                   <div key={rel.id} className={styles.relationItem}>
                     <div className={styles.relationMeta}>
                       <span className={styles.relationTypeBadge}>{kind}</span>
@@ -990,15 +1006,16 @@ export default function ObjectDetailDrawer({
                       {object.type !== 'TASK' && renderRelationLabel(rel)}
                     </div>
                     {!readOnly && (
-                      <button className={styles.spaceChipRemove} onClick={() => handleDeleteRelation(rel.id)} title="Gỡ khỏi Mục liên quan" aria-label={`Gỡ «${otherTitle ?? ''}» khỏi Mục liên quan`}>
+                      <button className={styles.spaceChipRemove} onClick={() => handleDeleteRelation(rel.id)} title="Gỡ liên kết" aria-label={`Gỡ «${otherTitle ?? ''}» khỏi Mục liên quan`}>
                         <X size={14} />
                       </button>
                     )}
                   </div>
                 ))}
-                {related.length === 0 && !showAddRelation && <span className={styles.emptySpaceNote}>Chưa có mục liên quan</span>}
+                {relatedShown.length === 0 && !showAddRelation && <span className={styles.emptySpaceNote}>Chưa có mục liên quan</span>}
               </div>
             </div>
+            )}
           </div>
         )}
 

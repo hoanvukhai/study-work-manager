@@ -315,3 +315,9 @@
 - Commit QD-53: ghi chú chỉ để viết (bỏ phím tắt, thẻ ôn khỏi Ghi chú, nhãn thừa; ⋯ chuyển / sao chép). `tsc` sạch hai phía.
 - Commit QD-54: bản đồ chỉ ghi chú (mọi ghi chú, liên kết tự đặt), dòng «Liên kết» trên trang ghi chú. `tsc` sạch hai phía.
 - Commit QD-55: trình soạn ghi chú trực quan (Tiptap, lưu Markdown), một chế độ, thanh công cụ. Đã thử chuyển Markdown qua lại và chạy thử trình soạn trong jsdom. `tsc` sạch. Cần `npm install` ở frontend.
+
+## 22/11/2026 (tối) — Mail tuần 12; nối ghi chú với việc
+
+- Viết mail báo cáo tuần 12 theo mẫu cũ (kế hoạch tuần tới: hoàn thiện quyển báo cáo), lưu ở `meeting/Tong_Hop_Email_Bao_Cao.md`.
+- Bạn hỏi nối ghi chú với việc: gộp theo trạng thái, ghi chú có trạng thái, bảng trung gian hay lẻ hai bên (K10). Mình phân tích, chọn giữ riêng và nối bằng liên kết; bạn «ok».
+- Commit QD-56: dòng «Liên kết» trên ghi chú có việc (tick, hạn, mở khung chi tiết tại chỗ, «＋ Việc mới»); mục «Ghi chú» trong khung chi tiết việc. `tsc` sạch.

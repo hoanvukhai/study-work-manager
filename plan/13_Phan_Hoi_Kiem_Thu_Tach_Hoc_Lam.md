@@ -80,6 +80,7 @@ Nhận xét:
 | K7 | Công việc · Các bước và Bảng (13:25) | (1) ↑ ↓ ở chế độ sửa các bước: để mờ chứ đừng để trống. (2) Cột tự đặt chỉ cần ở Đang làm hay cả 3 nhóm? Cần làm và Xong là chưa làm gì và làm xong, trạng thái nhiều chủ yếu ở Đang làm. (3) Bảng sửa giao diện cho đẹp, hợp lý hơn | (1) xong `03b15c6`. (2) Đồng ý, QD-51 xong 22/11. (3) QD-52 xong 22/11 (CL1–CL7, B1–B6) |
 | K8 | Công việc · chốt khu (14:14) | Tính năng khu Công việc đã ổn; giao diện chưa đẹp nhưng để sửa sau. Khu tiếp theo: Ghi chú, gồm cả chỗ nối ghi chú với việc | Khu Công việc xong phần tính năng. Giao diện: để «Đợt làm đẹp giao diện» chung cho mọi khu sau khi test hết (cùng màu, cỡ chữ, nút), không sửa lẻ từng khu. Tiếp: test khu Ghi chú |
 | K9 | Ghi chú (14:25, 15:13) | (1) Bỏ phím tắt (bôi đen thành việc, `[[`, `Hỏi :: Đáp`). (2) Danh sách: sao lại có «📁 Test» trên thẻ, lọc theo thẻ ôn? Chức năng nào rõ chức năng đấy, cả bên trong. Chuyển, sao chép ghi chú sang Không gian khác như Công việc. (3) Soạn cho đẹp: Markdown, chữ thuần hay thanh công cụ? (4) Bản đồ trắng: hiện mọi ghi chú, liên kết do mình tự đặt, như Obsidian. Tập trung chức năng chính, liên kết giữa các khu làm sau | (1), (2) QD-53. (3) QD-55: soạn trực quan, lưu Markdown. (4) QD-54 |
+| K10 | Ghi chú · nối với việc (23:27) | Thêm trạng thái thì ghi chú thành việc, bỏ thì như cũ? Gộp, ghi chú có trạng thái, bảng trung gian hay lẻ hai bên? | Chọn giữ riêng, nối bằng liên kết (QD-56), «ok» 23:34; N9–N11 |
 | K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc», QD-46, QD-47: xong 22/11 (D1–D9, C1–C3) |
 
 Xem lại phần thêm sau khi sửa:
@@ -207,4 +208,6 @@ Xem khu Ghi chú (22/11, QD-53, QD-54, QD-55). Trước khi test: tắt máy ch�
 | N6 | Tab Bản đồ liên kết | Mọi ghi chú của Không gian (kể cả chưa nối), không có việc; «N ghi chú · M liên kết»; tick «Ẩn ghi chú chưa có liên kết» thì chỉ còn ghi chú đã nối; bấm chấm mở ghi chú | |
 | N7 | Trang ghi chú: viết, dùng thanh công cụ (kiểu đoạn, đậm, danh sách, tick, liên kết web…), Ctrl+Z | Một chế độ, không còn Soạn / Xem; thấy ngay định dạng; thanh công cụ dính trên khi cuộn; tự lưu | |
 | N8 | Mở một ghi chú cũ viết bằng Markdown (`##`, `- [ ]`, `**…**`) | Hiện đúng tiêu đề, ô tick, chữ đậm; sửa xong thì Danh sách, Tổng quan, tìm kiếm vẫn đúng | |
-
+| N9 | Trang ghi chú → «＋ Thêm liên kết» | Hai nhóm Việc · Ghi chú hiện ngay; gõ «chuong» vẫn lọc ra «Chương»; gõ tên rồi «＋ Việc mới «…»» thì có việc mới trong Không gian và chip việc trên ghi chú | |
+| N10 | Chip việc trên ghi chú: tick; bấm tên | Tick là đổi trạng thái việc (Danh sách, Bảng cũng đổi; ↶ được); bấm tên mở khung chi tiết ngay trên trang ghi chú, đóng là về ghi chú | |
+| N11 | Khung chi tiết một việc → mục «Ghi chú» | Không còn «Mục liên quan» kiểu gõ để tìm; «＋ Ghi chú» chọn từ danh sách; «＋ Ghi chú mới» tạo ghi chú tên theo việc rồi mở trang viết; ghi chú đó có chip việc kèm ô tick | |

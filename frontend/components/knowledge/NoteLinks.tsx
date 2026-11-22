@@ -1,85 +1,104 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link2, Plus, X } from 'lucide-react';
-import { useObjects } from '@/hooks/useObjects';
-import { useCreateRelation, useDeleteRelation, useObjectRelations } from '@/hooks/useRelations';
+import React, { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Check, Link2, Plus, X } from 'lucide-react';
+import { useCreateObject, useObjects, useSetStatusWithUndo } from '@/hooks/useObjects';
+import { RELATIONS_QUERY_KEY, useCreateRelation, useDeleteRelation, useObjectRelations } from '@/hooks/useRelations';
 import { useToast } from '@/components/ui/Toast';
+import { formatDue } from '@/lib/datetime';
 import type { RelatedObjectSummary } from '@/lib/relations-api';
+import type { TaskStatus } from '@/lib/objects-api';
+import LinkPicker, { type PickItem } from './LinkPicker';
 import styles from './NoteLinks.module.css';
 
-/** Liên kết người dùng tự đặt giữa hai ghi chú. */
+/** Liên kết người dùng tự đặt (không tính Mốc → việc hay liên kết cũ kiểu «sinh từ»). */
 const LINK_TYPES = new Set(['RELATES_TO', 'REFERENCES']);
+const time = (iso?: string | null) => (iso ? new Date(iso).getTime() : 0);
 
 /**
- * Dòng «Liên kết» trên trang ghi chú (QD-54), như Obsidian nhưng không gõ ký hiệu: các ghi chú đã nối hiện thành
- * chip (bấm để mở, × để bỏ); «＋» mở ngay danh sách ghi chú của Không gian (sửa gần đây trước, gõ để lọc nếu cần).
- * Liên kết hai chiều: ghi chú bên kia cũng thấy. Bản đồ của khu Ghi chú vẽ các liên kết này.
+ * Dòng «Liên kết» trên trang ghi chú (QD-54, QD-56): ghi chú và việc đã nối, như Obsidian nhưng không gõ ký hiệu.
+ * Ghi chú: chip bấm để mở. Việc: chip có ô tick (đổi trạng thái chính việc đó) và hạn, bấm tên mở khung chi tiết.
+ * «＋» mở ngay danh sách hai nhóm Việc · Ghi chú của Không gian (gần đây trước); gõ tên rồi «＋ Việc mới» là tạo việc
+ * và nối luôn. Liên kết hai chiều: bên kia cũng thấy.
  */
-export default function NoteLinks({ noteId, spaceId, onOpen }: { noteId: string; spaceId?: string; onOpen: (id: string) => void }) {
+export default function NoteLinks({
+  noteId,
+  spaceId,
+  onOpenNote,
+  onOpenTask,
+}: {
+  noteId: string;
+  spaceId?: string;
+  onOpenNote: (id: string) => void;
+  onOpenTask: (id: string) => void;
+}) {
   const { data: rel } = useObjectRelations(noteId);
   const { data: notes = [] } = useObjects({ type: 'NOTE', spaceId });
-  const create = useCreateRelation();
-  const remove = useDeleteRelation();
+  const { data: tasks = [] } = useObjects({ type: 'TASK', spaceId, plain: true });
+  const createRel = useCreateRelation();
+  const removeRel = useDeleteRelation();
+  const createObject = useCreateObject();
+  const setStatus = useSetStatusWithUndo();
+  const qc = useQueryClient();
   const toast = useToast();
   const [open, setOpen] = useState(false);
-  const [q, setQ] = useState('');
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const addRef = useRef<HTMLButtonElement>(null);
 
-  const links = useMemo(() => {
-    const list: { relId: string; note: RelatedObjectSummary }[] = [];
+  const { noteLinks, taskLinks } = useMemo(() => {
+    const notesOut: { relId: string; item: RelatedObjectSummary }[] = [];
+    const tasksOut: { relId: string; item: RelatedObjectSummary }[] = [];
     const seen = new Set<string>();
-    for (const r of rel?.outgoing ?? []) {
-      if (LINK_TYPES.has(r.relationType) && r.toObject?.type === 'NOTE' && !seen.has(r.toObjectId)) {
-        seen.add(r.toObjectId);
-        list.push({ relId: r.id, note: r.toObject });
-      }
-    }
-    for (const r of rel?.incoming ?? []) {
-      if (LINK_TYPES.has(r.relationType) && r.fromObject?.type === 'NOTE' && !seen.has(r.fromObjectId)) {
-        seen.add(r.fromObjectId);
-        list.push({ relId: r.id, note: r.fromObject });
-      }
-    }
-    return list;
+    const add = (relId: string, item?: RelatedObjectSummary) => {
+      if (!item || seen.has(item.id)) return;
+      if (item.type === 'NOTE') notesOut.push({ relId, item });
+      else if (item.type === 'TASK') tasksOut.push({ relId, item });
+      else return;
+      seen.add(item.id);
+    };
+    for (const r of rel?.outgoing ?? []) if (LINK_TYPES.has(r.relationType)) add(r.id, r.toObject);
+    for (const r of rel?.incoming ?? []) if (LINK_TYPES.has(r.relationType)) add(r.id, r.fromObject);
+    // Việc chưa xong lên trước
+    tasksOut.sort((a, b) => Number(a.item.status === 'DONE') - Number(b.item.status === 'DONE'));
+    return { noteLinks: notesOut, taskLinks: tasksOut };
   }, [rel]);
 
-  const candidates = useMemo(() => {
-    const linked = new Set(links.map((l) => l.note.id));
-    const needle = q.trim().toLowerCase();
-    return notes
-      .filter((n) => n.id !== noteId && !linked.has(n.id) && (!needle || n.title.toLowerCase().includes(needle)))
-      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-      .slice(0, 50);
-  }, [notes, links, noteId, q]);
+  const groups = useMemo(() => {
+    const linked = new Set([...noteLinks, ...taskLinks].map((l) => l.item.id));
+    const taskItems: PickItem[] = tasks
+      .filter((t) => !linked.has(t.id) && t.status !== 'CANCELLED')
+      .sort((a, b) => Number(a.status === 'DONE') - Number(b.status === 'DONE') || time(b.updatedAt) - time(a.updatedAt))
+      .slice(0, 60)
+      .map((t) => ({ id: t.id, title: t.title, hint: t.status === 'DONE' ? 'Xong' : t.dueDate ? formatDue(t.dueDate, false) : undefined }));
+    const noteItems: PickItem[] = notes
+      .filter((n) => n.id !== noteId && !linked.has(n.id))
+      .sort((a, b) => time(b.updatedAt) - time(a.updatedAt))
+      .slice(0, 60)
+      .map((n) => ({ id: n.id, title: n.title }));
+    return [
+      { label: 'Việc', items: taskItems },
+      { label: 'Ghi chú', items: noteItems },
+    ];
+  }, [tasks, notes, noteLinks, taskLinks, noteId]);
 
-  // Bấm ra ngoài thì đóng danh sách
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e: MouseEvent) => {
-      if (wrapRef.current?.contains(e.target as Node)) return;
-      const el = document.activeElement;
-      if (el instanceof HTMLElement && wrapRef.current?.contains(el)) el.blur(); // bỏ chọn ô lọc trước khi gỡ
-      setOpen(false);
-      setQ('');
-    };
-    document.addEventListener('mousedown', outside);
-    return () => document.removeEventListener('mousedown', outside);
-  }, [open]);
+  const fail = (e: unknown, msg: string) => toast.error(e instanceof Error ? e.message : msg);
+  const link = (targetId: string) =>
+    createRel.mutate({ fromObjectId: noteId, toObjectId: targetId, relationType: 'RELATES_TO' }, { onError: (e) => fail(e, 'Không liên kết được') });
+  const unlink = (relId: string) => removeRel.mutate(relId, { onError: (e) => fail(e, 'Không bỏ được liên kết') });
 
-  const close = () => {
-    addRef.current?.focus(); // bỏ chọn ô lọc trước khi danh sách được gỡ
+  const newTask = async (title: string) => {
     setOpen(false);
-    setQ('');
+    try {
+      const t = await createObject.mutateAsync({ type: 'TASK', title, spaceId });
+      link(t.id);
+    } catch (e) {
+      fail(e, 'Không tạo được việc');
+    }
   };
 
-  const add = (target: { id: string; title: string }) => {
-    close();
-    create.mutate(
-      { fromObjectId: noteId, toObjectId: target.id, relationType: 'RELATES_TO' },
-      { onError: (e) => toast.error(e instanceof Error ? e.message : 'Không liên kết được') },
-    );
+  const toggle = async (t: RelatedObjectSummary) => {
+    const next: TaskStatus = t.status === 'DONE' ? 'TODO' : 'DONE';
+    await setStatus({ id: t.id, title: t.title, status: t.status as TaskStatus }, next);
+    void qc.invalidateQueries({ queryKey: RELATIONS_QUERY_KEY });
   };
 
   return (
@@ -88,67 +107,58 @@ export default function NoteLinks({ noteId, spaceId, onOpen }: { noteId: string;
         <Link2 size={14} aria-hidden="true" />
         Liên kết
       </span>
-      {links.map((l) => (
-        <span key={l.relId} className={styles.chip}>
-          <button type="button" className={styles.chipOpen} onClick={() => onOpen(l.note.id)} title="Mở ghi chú">
-            {l.note.title}
+      {noteLinks.map(({ relId, item }) => (
+        <span key={relId} className={styles.chip}>
+          <button type="button" className={styles.chipOpen} onClick={() => onOpenNote(item.id)} title="Mở ghi chú">
+            {item.title}
           </button>
-          <button
-            type="button"
-            className={styles.chipRemove}
-            aria-label={`Bỏ liên kết với «${l.note.title}»`}
-            title="Bỏ liên kết"
-            onClick={() => remove.mutate(l.relId, { onError: (e) => toast.error(e instanceof Error ? e.message : 'Không bỏ được liên kết') })}
-          >
+          <button type="button" className={styles.chipRemove} aria-label={`Bỏ liên kết với «${item.title}»`} title="Bỏ liên kết" onClick={() => unlink(relId)}>
             <X size={12} />
           </button>
         </span>
       ))}
-      <div className={styles.addWrap} ref={wrapRef}>
-        <button
-          ref={addRef}
-          type="button"
-          className={styles.add}
-          aria-label="Thêm liên kết"
-          aria-expanded={open}
-          onClick={() => (open ? close() : setOpen(true))}
-        >
+      {taskLinks.map(({ relId, item }) => {
+        const done = item.status === 'DONE';
+        return (
+          <span key={relId} className={`${styles.chip} ${styles.task} ${done ? styles.taskDone : ''}`}>
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={done}
+              aria-label={`Xong «${item.title}»`}
+              title={done ? 'Mở lại việc' : 'Đánh dấu xong'}
+              className={`${styles.tick} ${done ? styles.tickOn : ''}`}
+              onClick={() => void toggle(item)}
+            >
+              {done && <Check size={10} strokeWidth={3} />}
+            </button>
+            <button type="button" className={styles.chipOpen} onClick={() => onOpenTask(item.id)} title="Mở việc">
+              {item.title}
+            </button>
+            {item.dueDate && !done && <span className={styles.due}>{formatDue(item.dueDate, false)}</span>}
+            <button type="button" className={styles.chipRemove} aria-label={`Bỏ liên kết với «${item.title}»`} title="Bỏ liên kết" onClick={() => unlink(relId)}>
+              <X size={12} />
+            </button>
+          </span>
+        );
+      })}
+      <div className={styles.addWrap}>
+        <button type="button" className={styles.add} aria-label="Thêm liên kết" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           <Plus size={14} aria-hidden="true" />
-          {links.length === 0 && 'Thêm liên kết'}
+          {noteLinks.length + taskLinks.length === 0 && 'Thêm liên kết'}
         </button>
         {open && (
-          <div className={styles.picker} role="dialog" aria-label="Chọn ghi chú để liên kết">
-            <input
-              className={styles.filter}
-              autoFocus
-              value={q}
-              placeholder="Lọc theo tên…"
-              aria-label="Lọc ghi chú"
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  e.stopPropagation();
-                  close();
-                } else if (e.key === 'Enter' && !e.nativeEvent.isComposing && candidates[0]) {
-                  e.preventDefault();
-                  add(candidates[0]);
-                }
-              }}
-            />
-            <ul className={styles.list} role="listbox" aria-label="Ghi chú">
-              {candidates.length === 0 ? (
-                <li className={styles.none}>{q.trim() ? 'Không có ghi chú phù hợp' : 'Chưa có ghi chú nào khác để liên kết'}</li>
-              ) : (
-                candidates.map((n) => (
-                  <li key={n.id}>
-                    <button type="button" role="option" aria-selected={false} className={styles.option} onClick={() => add(n)}>
-                      {n.title}
-                    </button>
-                  </li>
-                ))
-              )}
-            </ul>
-          </div>
+          <LinkPicker
+            className={styles.picker}
+            label="Chọn việc hoặc ghi chú để liên kết"
+            groups={groups}
+            onClose={() => setOpen(false)}
+            onPick={(it) => {
+              setOpen(false);
+              link(it.id);
+            }}
+            create={{ needsText: true, label: (q) => (q ? `＋ Việc mới «${q}»` : '＋ Việc mới: gõ tên vào ô trên'), onCreate: (q) => void newTask(q) }}
+          />
         )}
       </div>
     </div>

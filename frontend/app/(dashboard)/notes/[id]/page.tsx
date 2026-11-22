@@ -13,6 +13,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
 import NoteEditor from '@/components/knowledge/NoteEditor';
 import NoteLinks from '@/components/knowledge/NoteLinks';
+import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
+import { RELATIONS_QUERY_KEY } from '@/hooks/useRelations';
 import styles from './NotePage.module.css';
 import { spaceUrl } from '@/lib/space-url';
 
@@ -53,6 +55,8 @@ export default function NotePage() {
   const [body, setBody] = useState('');
   /** Trình soạn tạo một lần cho mỗi ghi chú nạp từ máy chủ (ghi chú mới vừa được tạo thì giữ nguyên, không mất con trỏ). */
   const [editorKey, setEditorKey] = useState<string | null>(isNew ? 'new' : null);
+  /** Việc đang mở trong khung chi tiết ngay trên trang ghi chú (bấm tên việc ở dòng «Liên kết», QD-56). */
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState>('idle');
   const loadedFor = useRef<string | null>(null);
   const server = useRef({ title: '', body: '' });
@@ -226,8 +230,15 @@ export default function NotePage() {
         onChange={(e) => setTitle(e.target.value)}
       />
 
-      {/* Liên kết tự đặt giữa các ghi chú (QD-54): bản đồ của khu Ghi chú vẽ các liên kết này */}
-      {note && <NoteLinks noteId={note.id} spaceId={currentSpaceId} onOpen={(oid) => router.push(href(`/notes/${oid}`))} />}
+      {/* Liên kết tự đặt với ghi chú khác và với việc (QD-54, QD-56) */}
+      {note && (
+        <NoteLinks
+          noteId={note.id}
+          spaceId={currentSpaceId}
+          onOpenNote={(oid) => router.push(href(`/notes/${oid}`))}
+          onOpenTask={(tid) => setOpenTaskId(tid)}
+        />
+      )}
       <div className={styles.layout}>
         <section className={styles.doc}>
           {/* Soạn trực quan, lưu Markdown (QD-55); một chế độ, không còn Soạn / Xem */}
@@ -240,6 +251,20 @@ export default function NotePage() {
 
       </div>
 
+      {openTaskId && (
+        <ObjectDetailDrawer
+          objectId={openTaskId}
+          onClose={() => {
+            setOpenTaskId(null);
+            void qc.invalidateQueries({ queryKey: RELATIONS_QUERY_KEY }); // tên, trạng thái, hạn của việc có thể vừa đổi
+          }}
+          onSelectObject={(oid) => setOpenTaskId(oid)}
+          onOpenNote={(nid) => {
+            setOpenTaskId(null);
+            if (nid !== note?.id) router.push(href(`/notes/${nid}`));
+          }}
+        />
+      )}
     </div>
   );
 }
