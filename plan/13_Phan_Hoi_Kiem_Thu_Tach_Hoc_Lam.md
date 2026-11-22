@@ -176,7 +176,7 @@ Xem cột tự đặt (22/11, QD-49). Trước khi test: `npx prisma migrate dep
 | CL5 | Danh sách | Việc ở «Chờ thầy xem» có nhãn «Chờ thầy xem»; tick thì sang cột Xong; ↶ thì về lại «Chờ thầy xem» | |
 | CL6 | Xoá cột «Chờ thầy xem» | Thông báo «việc trong cột chuyển sang «Đang làm»»; việc nằm ở cột Đang làm | |
 | CL7 | Hai Không gian khác nhau; chuyển một việc ở cột riêng sang Không gian kia | Mỗi Không gian bộ cột riêng; việc sang chỗ mới nằm ở cột đầu của cùng nhóm | |
-| S1 | Mở một việc chưa có mô tả; gõ có dấu cách, xuống dòng | Ô viết to, gõ được ngay; dấu cách, Enter không bị mất; bấm ra ngoài là xem, bấm vào lại sửa | |
+| S1 | Mở một việc; gõ mô tả có dấu cách, xuống dòng | Ô soạn to luôn mở, gõ được ngay; dấu cách, Enter không bị mất; không có gợi ý `[[` | |
 | S2 | Khối «Các bước»: bấm «＋ Thêm bước», gõ tên, bấm ra ngoài (không Enter); thêm 3 bước, tick một bước | Ô tick tròn, bước xong gạch ngang; «1/3 bước» và thanh tiến độ chạy; ô mô tả không hiện dòng `- [ ]` | |
 | S3 | Bấm vào chữ một bước để sửa; xoá hết chữ rồi bấm ra ngoài; × khi rê chuột | Sửa ngay trên dòng; chữ trống là xoá bước; × xoá bước | |
 | S4 | Tick hết các bước | Hiện «Đã xong mọi bước · Đánh dấu xong việc»; bấm thì việc sang Xong; Danh sách, thẻ Bảng có nhãn x/y xanh | |

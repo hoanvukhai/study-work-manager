@@ -472,7 +472,8 @@ export default function ObjectDetailDrawer({
     setProseDraft(v);
     setDescription(splitSteps ? joinDescription(v, stepItems) : v);
     setIsDirty(true);
-    setDescEditing(true); // đang gõ thì giữ ô soạn (kể cả khi vừa gõ chữ đầu tiên)
+    // mục khác: đang gõ thì giữ ô soạn (kể cả khi vừa gõ chữ đầu tiên); việc thì ô gõ luôn mở
+    if (object?.type !== 'TASK') setDescEditing(true);
   };
   const handleSteps = (next: StepItem[]) => {
     setDescription(joinDescription(prose, next));
@@ -875,12 +876,25 @@ export default function ObjectDetailDrawer({
               </div>
             )}
 
-            {/* Mô tả: ô viết to. Trống thì gõ luôn; có chữ thì xem, bấm để sửa, bấm ra ngoài là xem. */}
+            {/* Mô tả: ô viết to.
+                Việc: chỉ để soạn (ô gõ thường, luôn sửa được, không có [[ ]]; Kho ý tưởng Y-51).
+                Mục khác: trống thì gõ luôn; có chữ thì xem, bấm để sửa, bấm ra ngoài là xem. */}
             <div className={styles.section}>
               <div className={styles.sectionHeader}>
                 <span className={styles.sectionTitle}>{object.type === 'TASK' ? 'Mô tả' : 'Nội dung'}</span>
               </div>
-              {descEditing || !prose.trim() ? (
+              {object.type === 'TASK' ? (
+                <textarea
+                  ref={descRef}
+                  className={`${styles.textarea} ${styles.descBox}`}
+                  placeholder="Viết mô tả cho việc này…"
+                  aria-label="Mô tả"
+                  value={proseDraft ?? prose}
+                  readOnly={readOnly}
+                  onChange={(e) => handleProse(e.target.value)}
+                  onBlur={() => setProseDraft(null)}
+                />
+              ) : descEditing || !prose.trim() ? (
                 <div
                   onBlur={(e) => {
                     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDescEditing(false);
@@ -889,7 +903,7 @@ export default function ObjectDetailDrawer({
                   <LinkTextarea
                     textareaRef={descRef}
                     className={`${styles.textarea} ${styles.descBox}`}
-                    placeholder={object.type === 'TASK' ? 'Viết mô tả cho việc này… Gõ [[ để nhắc tới mục khác.' : 'Nhập nội dung… Gõ [[ để nhắc tới mục khác.'}
+                    placeholder="Nhập nội dung… Gõ [[ để nhắc tới mục khác."
                     value={proseDraft ?? prose}
                     onChange={handleProse}
                     candidates={allObjects.map((o) => ({ id: o.id, title: o.title, type: o.type }))}
