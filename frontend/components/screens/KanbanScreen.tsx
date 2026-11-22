@@ -1,15 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useObjects, useTrashWithUndo } from '@/hooks/useObjects';
+import { useCopyWithUndo, useObjects, useTrashWithUndo } from '@/hooks/useObjects';
 import { shortTitle, useUndo } from '@/components/undo/UndoProvider';
 import { moveKanbanCard } from '@/lib/views-api';
 import { useMoveKanbanCard } from '@/hooks/useViews';
 import { useScope } from '@/lib/scope-context';
 import { useColumns } from '@/hooks/useColumns';
-import ColumnEditor from '@/components/tasks/ColumnEditor';
 import type { TaskColumn } from '@/lib/columns-api';
-import { updateObjectLifecycle, type TaskStatus } from '@/lib/objects-api';
+import { updateObjectLifecycle } from '@/lib/objects-api';
 import KanbanBoard, { type BoardPlace } from '@/components/views/KanbanBoard';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { Button } from '@/components/ui/Button';
@@ -23,8 +22,8 @@ const place = (objectId: string, p: BoardPlace) =>
     .catch(() => moveKanbanCard({ objectId, status: p.status }));
 
 /**
- * Tab «Bảng» của khu Công việc: các cột tự đặt của Không gian, gom theo nhóm (QD-49); «Sửa cột» để thêm, đổi tên,
- * xếp lại, xoá cột. Thêm việc ngay trong cột (ô gõ như nói, việc vào đúng cột).
+ * Tab «Bảng» của khu Công việc: Cần làm | Đang làm (chia được nhiều cột, sửa ngay trên Bảng) | Xong (QD-49, QD-51, QD-52).
+ * Thêm việc ngay trong cột (ô gõ như nói, việc vào đúng cột).
  * Xoá thẻ là xoá ngay, không hỏi; thông báo có «Hoàn tác». Kéo thẻ cũng hoàn tác được bằng ↶ hoặc Ctrl+Z
  * (plan/12 «Xoá, hoàn tác và chia sẻ»).
  */
@@ -33,7 +32,6 @@ export default function KanbanScreen() {
   const canAdd = !!selectedSpaceId && !!space;
   const [showCancelled, setShowCancelled] = useState(false);
   const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);
-  const [editing, setEditing] = useState<{ group?: TaskStatus } | null>(null);
   const { data: columns = [], isLoading: columnsLoading } = useColumns(selectedSpaceId);
 
   const { data: tasks = [], isLoading } = useObjects({
@@ -45,6 +43,7 @@ export default function KanbanScreen() {
   // Kéo thẻ: đổi cột và giữ thứ tự
   const moveMutation = useMoveKanbanCard();
   const trashWithUndo = useTrashWithUndo();
+  const copyWithUndo = useCopyWithUndo();
   const history = useUndo();
 
   const handleMove = async (p: { taskId: string; column: TaskColumn; beforeId?: string; afterId?: string; from: BoardPlace }) => {
@@ -67,13 +66,9 @@ export default function KanbanScreen() {
     <div className={styles.container}>
       <div className={styles.headerToolbar}>
         <div className={styles.actions}>
-          {canAdd && (
-            <Button variant="outline" onClick={() => setEditing({})} title="Thêm, đổi tên, xếp lại, xoá cột của Bảng">
-              Sửa cột
-            </Button>
-          )}
           <Button
-            variant={showCancelled ? 'secondary' : 'outline'}
+            variant={showCancelled ? 'secondary' : 'ghost'}
+            size="sm"
             onClick={() => setShowCancelled(!showCancelled)}
             title="Bật/tắt hiển thị cột việc đã huỷ"
           >
@@ -93,19 +88,19 @@ export default function KanbanScreen() {
           <KanbanBoard
             tasks={tasks}
             columns={columns}
-            onEditColumns={canAdd ? (group) => setEditing({ group }) : undefined}
             onMove={handleMove}
             onTaskDeleted={(task) => void trashWithUndo(task)}
-            addSpaceId={canAdd ? selectedSpaceId : undefined}
+            onCopyTask={
+              canAdd && space
+                ? (task) => void copyWithUndo({ id: task.id, title: task.title }, { id: space.id, name: space.name }, (id) => setSelectedDrawerId(id))
+                : undefined
+            }
+            spaceId={canAdd ? selectedSpaceId : undefined}
             onSelectTask={(task) => setSelectedDrawerId(task.id)}
             showCancelled={showCancelled}
           />
         )}
       </div>
-
-      {canAdd && selectedSpaceId && (
-        <ColumnEditor spaceId={selectedSpaceId} open={!!editing} focusGroup={editing?.group} onClose={() => setEditing(null)} />
-      )}
 
       {selectedDrawerId && (
         <ObjectDetailDrawer

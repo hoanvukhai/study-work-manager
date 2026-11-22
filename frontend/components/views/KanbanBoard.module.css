@@ -1,0 +1,431 @@
+/* Bảng (QD-52): dải cột nền xám nhạt, không viền; thẻ trắng viền mảnh, không bóng */
+.board {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scroll-snap-type: x proximity;
+}
+
+.lane {
+  flex: 1 1 280px;
+  min-width: 252px;
+  max-width: 400px;
+  background: var(--surface-hover);
+  border-radius: var(--radius-lg);
+  padding: 8px;
+  scroll-snap-align: start;
+}
+
+.laneProgress {
+  background: color-mix(in srgb, var(--primary-blue) 6%, var(--surface-hover));
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.groupTitle {
+  min-width: 0;
+}
+
+.laneCols {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  outline: 2px dashed transparent;
+  outline-offset: -2px;
+  transition: background 0.15s, outline-color 0.15s;
+}
+
+.colSub {
+  background: color-mix(in srgb, var(--surface) 45%, transparent);
+  padding: 2px 6px 6px;
+}
+
+.colTarget {
+  background: var(--primary-blue-subtle);
+  outline-color: var(--primary-blue);
+}
+
+/* Đầu cột */
+.colHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 4px 8px 8px;
+}
+
+.colHeadSub {
+  padding-left: 4px;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.dotTODO {
+  background: var(--text-muted);
+}
+.dotIN_PROGRESS {
+  background: var(--primary-blue);
+}
+.dotDONE {
+  background: var(--success);
+}
+.dotCANCELLED {
+  background: var(--border-strong);
+}
+
+.colTitle {
+  margin: 0;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.colHeadSub .colTitle {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.count {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.headMenuBtn,
+.cardMenuBtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.headMenuBtn:hover,
+.cardMenuBtn:hover,
+.menuBtnOpen {
+  background: var(--surface-active);
+  color: var(--text-primary);
+}
+
+.renameInput {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: var(--surface);
+  border: 1px solid var(--primary-blue);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  outline: none;
+}
+
+/* Thẻ */
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 8px 6px 8px 10px;
+  cursor: pointer;
+  transition: border-color 0.12s, opacity 0.12s;
+}
+
+.card:hover {
+  border-color: var(--border-strong);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 1px;
+}
+
+.cardDragging {
+  opacity: 0.4;
+}
+
+.cardTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.cardTitle {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cardClosed .cardTitle {
+  color: var(--text-secondary);
+}
+
+.cardCancelled .cardTitle {
+  text-decoration: line-through;
+}
+
+/* ⋯ trên thẻ chỉ hiện khi rê chuột / đang chọn; màn hình cảm ứng thì luôn hiện */
+.cardMenuBtn {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.card:hover .cardMenuBtn,
+.card:focus-within .cardMenuBtn,
+.cardMenuBtn.menuBtnOpen {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .cardMenuBtn {
+    opacity: 1;
+  }
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding-right: 4px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+}
+
+.chipRed {
+  background: var(--danger-subtle);
+  color: var(--danger);
+}
+
+.chipWarn {
+  background: var(--warning-subtle);
+  color: var(--tag-note-text);
+}
+
+.dropBar {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--primary-blue);
+}
+
+.empty {
+  padding: 14px 8px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.more {
+  margin-top: 6px;
+  border: none;
+  background: none;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--primary-blue);
+  text-align: left;
+  cursor: pointer;
+}
+
+.more:hover {
+  background: var(--surface-active);
+}
+
+/* «＋ Thêm việc»: một dòng ngang cột */
+.addTask {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 7px 8px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.addTask:hover,
+.addTask:focus-visible {
+  background: var(--surface-active);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.addTaskForm {
+  margin-top: 6px;
+}
+
+/* Ô «＋» thêm cột cuối nhóm Đang làm */
+.addCol {
+  flex: none;
+  align-self: stretch;
+  width: 36px;
+  min-height: 96px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 8px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.addCol:hover:not(:disabled) {
+  border-color: var(--primary-blue);
+  color: var(--primary-blue);
+  background: var(--primary-blue-subtle);
+}
+
+.addCol:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.addColOpen {
+  flex: 1 1 0;
+  min-width: 200px;
+  padding: 2px 4px;
+}
+
+.addColHint {
+  margin: 6px 4px 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Menu ⋯ (nằm ngoài Bảng, vị trí cố định) */
+.menu {
+  position: fixed;
+  z-index: 1000;
+  width: 220px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.menuItem {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menuItem:hover:not(:disabled),
+.menuItem:focus-visible {
+  background: var(--surface-hover);
+  outline: none;
+}
+
+.menuItem:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.menuDanger {
+  color: var(--danger);
+}
+
+.menuDivider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--border-subtle);
+}
+
+@media (max-width: 768px) {
+  .board {
+    scroll-snap-type: x mandatory;
+  }
+  .lane {
+    flex: 0 0 85vw;
+    max-width: none;
+  }
+  .laneProgress {
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+  .laneProgress .col,
+  .laneProgress .addColOpen {
+    flex: 0 0 calc(85vw - 24px);
+  }
+}

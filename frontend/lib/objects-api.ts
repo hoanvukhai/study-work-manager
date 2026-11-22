@@ -52,6 +52,8 @@ export interface AppObject {
   nextOccurrenceId?: string;
   /** Thứ tự trong cột Kanban (null = chưa được kéo thả). */
   boardRank?: number | null;
+  /** Lúc đánh dấu xong (việc). */
+  completedAt?: string | null;
   /** Cột tự đặt (QD-49); null = cột đầu tiên của nhóm `status` trong Không gian của việc. */
   columnId?: string | null;
   /** Chỉ có trong phản hồi khi sửa: các việc phía sau có thể bị trễ do dời hạn. */

@@ -77,7 +77,7 @@ Nhận xét:
 | K3 | Công việc · Trạng thái | Việc có trạng thái nên có ba mức: nhanh là hai trạng thái (chưa / đã như todolist), 3–4 trạng thái như Bảng, tự đặt tên trạng thái rồi xếp việc vào. Trong Không gian chia nhiều phần như vậy thì mỗi phần có cần «thẻ» riêng như tab Google Docs, sheet Excel không, hay tuỳ phần. Danh sách (todolist) đang chung với Bảng: giữ hay tách? | plan/12 «Trạng thái và thẻ trong Công việc»: chốt 22/11 theo đề xuất (trạng thái tự đặt có 4 nhóm, làm sau; thẻ kiểu sheet vào Kho ý tưởng; Danh sách và Bảng giữ chung một bộ việc) |
 | K4 | Thư viện · Tệp | Không nên cho tải tệp, kể cả ảnh, PDF; không dùng thư viện đọc ảnh ra chữ hay AI. Lưu tệp thì lên mạng phải lo thêm chỗ lưu, bảo mật; tận dụng các trang lớn | QD-45, plan/12 «Tệp và khung chi tiết việc»: bỏ hẳn tải tệp, xong 22/11 |
 | K6 | Công việc · Khung chi tiết và Bảng (08:17) | (1) Mô tả chỉ để soạn ghi chú, đang không đóng được ô soạn: thiết kế cho hợp lý. (2, 4) Bỏ «Đang chờ» cho đơn giản (dùng khoá, ghi chú hay không cần gì). (3) «Mục liên quan» phải dễ dùng hơn, gõ để tìm không ổn: tạm để sau, nó thuộc quản lý liên quan của từng phần à? (5) Cột tự đặt trong nhóm Đang làm: chọn A | QD-48 bỏ Đang chờ: xong 22/11 (W1–W3). QD-49 cột tự đặt: xong 22/11 (CL1–CL7). Mô tả và Các bước: xong 22/11 (QD-50, S1–S4). Mục liên quan: Kho ý tưởng Y-50, làm khi test Ghi chú |
-| K7 | Công việc · Các bước và Bảng (13:25) | (1) ↑ ↓ ở chế độ sửa các bước: để mờ chứ đừng để trống. (2) Cột tự đặt chỉ cần ở Đang làm hay cả 3 nhóm? Cần làm và Xong là chưa làm gì và làm xong, trạng thái nhiều chủ yếu ở Đang làm. (3) Bảng sửa giao diện cho đẹp, hợp lý hơn | (1) xong `03b15c6`. (2) Đồng ý, QD-51 xong 22/11. (3) QD-52 |
+| K7 | Công việc · Các bước và Bảng (13:25) | (1) ↑ ↓ ở chế độ sửa các bước: để mờ chứ đừng để trống. (2) Cột tự đặt chỉ cần ở Đang làm hay cả 3 nhóm? Cần làm và Xong là chưa làm gì và làm xong, trạng thái nhiều chủ yếu ở Đang làm. (3) Bảng sửa giao diện cho đẹp, hợp lý hơn | (1) xong `03b15c6`. (2) Đồng ý, QD-51 xong 22/11. (3) QD-52 xong 22/11 (CL1–CL7, B1–B6) |
 | K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc», QD-46, QD-47: xong 22/11 (D1–D9, C1–C3) |
 
 Xem lại phần thêm sau khi sửa:
@@ -167,17 +167,23 @@ Xem sau khi bỏ «Đang chờ» (22/11, QD-48). Trước khi test: `npx prisma 
 | W2 | Tạo Không gian từ mẫu «Đồ án / Dự án»; Trang chủ → Hôm nay làm gì | Các việc của mẫu đều gợi ý được, không còn mục «bị chặn» | |
 | W3 | Cài đặt → Thông báo | Không còn công tắc «Việc được mở khoá» | |
 
-Xem cột tự đặt (22/11, QD-49). Trước khi test: `npx prisma migrate deploy` (migration `20261122050000_cot_tu_dat`).
+Xem cột tự đặt và Bảng (22/11, QD-49, QD-51, QD-52). Trước khi test: tắt máy chủ, `npx prisma migrate deploy` (migration `20261122050000_cot_tu_dat`, `20261122060000_cot_chi_o_dang_lam`), `npx prisma generate`.
 
 | # | Xem gì | Kỳ vọng | Nhận xét |
 |---|---|---|---|
-| CL1 | Bảng của một Không gian bất kỳ | 3 cột Cần làm · Đang làm · Xong (Đã huỷ ẩn, bật bằng «Hiện cột Đã huỷ»); có nút «Sửa cột» | |
-| CL2 | «Sửa cột» → thêm «Chờ thầy xem» vào nhóm Đang làm; đổi tên một cột; ↑ ↓ | Bảng hiện «Nhóm Đang làm · 2 cột» bao quanh hai cột; tên, thứ tự đổi ngay; trùng tên hoặc quá 40 ký tự thì báo lỗi; nút xoá của cột cuối nhóm và Đã huỷ bị mờ | |
-| CL3 | Kéo thẻ sang «Chờ thầy xem»; «＋» ở đầu cột đó để thêm việc; rồi ↶ | Việc vào đúng cột, trạng thái là Đang làm; ↶ đưa thẻ về đúng cột cũ | |
-| CL4 | Khung chi tiết một việc → ô Trạng thái | Liệt kê các cột theo nhóm (Cần làm / Đang làm / Xong / Đã huỷ); chọn cột nào thì thẻ sang cột đó | |
-| CL5 | Danh sách | Việc ở «Chờ thầy xem» có nhãn «Chờ thầy xem»; tick thì sang cột Xong; ↶ thì về lại «Chờ thầy xem» | |
-| CL6 | Xoá cột «Chờ thầy xem» | Thông báo «việc trong cột chuyển sang «Đang làm»»; việc nằm ở cột Đang làm | |
+| CL1 | Bảng của một Không gian bất kỳ | Cần làm · Đang làm · Xong (Đã huỷ ẩn, bật bằng «Hiện cột Đã huỷ» góc phải); không còn nút «Sửa cột»; Cần làm, Xong không có ⋯ (tên cố định) | |
+| CL2 | Ô «＋» cuối dải Đang làm → gõ «Chờ thầy xem», Enter; ⋯ của cột → Đổi tên, Sang trái / phải | Dải Đang làm có nhãn «Đang làm» chung, hai cột con nằm trong; tên, thứ tự đổi ngay; trùng tên hoặc quá 40 ký tự thì báo lỗi; đủ 6 cột thì ô «＋» mờ | |
+| CL3 | Kéo thẻ sang «Chờ thầy xem»; «＋ Thêm việc» cuối cột đó; rồi ↶ | Việc vào đúng cột, trạng thái là Đang làm; ↶ đưa thẻ về đúng cột cũ | |
+| CL4 | Khung chi tiết một việc → ô Trạng thái | Liệt kê các cột theo nhóm (Cần làm / Đang làm… / Xong / Đã huỷ); chọn cột nào thì thẻ sang cột đó | |
+| CL5 | Danh sách | Việc ở «Chờ thầy xem» có nhãn «Chờ thầy xem»; tick thì sang Xong; ↶ thì về lại «Chờ thầy xem» | |
+| CL6 | ⋯ của cột «Chờ thầy xem» → Xoá cột; rồi ⋯ của cột Đang làm còn lại | Thông báo «việc trong cột chuyển sang «Đang làm»»; việc nằm ở cột Đang làm; cột cuối cùng thì «Xoá cột» mờ | |
 | CL7 | Hai Không gian khác nhau; chuyển một việc ở cột riêng sang Không gian kia | Mỗi Không gian bộ cột riêng; việc sang chỗ mới nằm ở cột đầu của cùng nhóm | |
+| B1 | Nhìn tổng thể Bảng (máy tính) | Cột là dải nền xám nhạt, không viền; thẻ trắng viền mảnh; không còn hộp lồng hộp; màu theo app (xám, xanh dương, xanh lá) | |
+| B2 | Một thẻ có hạn hôm nay / quá hạn, ưu tiên Cao hoặc Khẩn, có các bước, việc lặp | Chỉ hiện tên và một dòng nhãn: «Hôm nay» / «Quá hạn N ngày» (đỏ) / «T6 27/11», cờ Cao / Khẩn cấp, x/y bước, biểu tượng lặp; ưu tiên Thấp, Trung bình không hiện; không còn mô tả và 3 biểu tượng | |
+| B3 | Rê chuột vào thẻ → ⋯ | Menu: «Sang «cột»» cho từng cột khác, «Tạo bản sao», «Xoá» (hoàn tác được) | |
+| B4 | Điện thoại: mở Bảng | Mỗi lần vuốt một cột; ⋯ luôn hiện trên thẻ; đổi cột bằng ⋯ → «Sang «cột»» (không cần kéo) | |
+| B5 | Cột Xong có hơn 10 việc | Hiện 10 việc xong gần nhất, «Hiện thêm N việc» / «Thu gọn»; thả thẻ vào Xong thì thẻ lên đầu | |
+| B6 | Cột trống; kéo thẻ qua các cột | Cột trống ghi «Chưa có việc»; cột đang rê tới tô xanh nhạt, có vạch chỗ thả; bỏ kéo giữa chừng thì thẻ không bị mờ mãi | |
 | S1 | Mở một việc; gõ mô tả có dấu cách, xuống dòng | Ô soạn to luôn mở, gõ được ngay; dấu cách, Enter không bị mất; không có gợi ý `[[` | |
 | S2 | Khối «Các bước»: bấm «＋ Thêm bước», gõ tên, bấm ra ngoài (không Enter); thêm 3 bước, tick một bước | Ô tick tròn, bước xong gạch ngang; «1/3 bước» và thanh tiến độ chạy; ô mô tả không hiện dòng `- [ ]` | |
 | S3 | Bấm vào chữ một bước để sửa; xoá hết chữ rồi bấm ra ngoài; × khi rê chuột | Sửa ngay trên dòng; chữ trống là xoá bước; × xoá bước | |

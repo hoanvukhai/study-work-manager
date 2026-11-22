@@ -461,24 +461,6 @@ span.chipMain {
   cursor: pointer;
 }
 
-/* ---- Bảng: nút thêm cuối cột ---- */
-.colAdd {
-  border: 0;
-  background: none;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 13px;
-  padding: 6px 6px;
-  text-align: left;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.colAdd:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
 @media (max-width: 768px) {
   .row .meta,
   .row .added {

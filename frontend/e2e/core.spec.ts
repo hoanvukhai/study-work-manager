@@ -741,7 +741,8 @@ test('P33 xoá không hỏi lại: khung chi tiết và Bảng xoá ngay, thông
   expect((await api.get(`/objects/${a.id}`)).lifecycle).toBe('ACTIVE');
 
   await page.goto(`/tasks?space=${sp.id}&view=board`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Xoá «Việc xoá ở Bảng»' }).click();
+  await page.getByRole('button', { name: 'Thao tác với «Việc xoá ở Bảng»' }).click(); // ⋯ trên thẻ (QD-52)
+  await page.getByRole('menuitem', { name: 'Xoá', exact: true }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(page.getByText('Đã xoá «Việc xoá ở Bảng»')).toBeVisible();
   await expect(page.getByText('Việc xoá ở Bảng', { exact: true })).toHaveCount(0);
@@ -953,7 +954,7 @@ test('P37 tạo bản sao (QD-47): ⋯ → «Tạo bản sao ở» Không gian h
   await expect.poll(async () => (await api.get(`/objects/${copy.id}`)).lifecycle).toBe('TRASH');
 });
 
-test('P38 cột tự đặt (QD-49): «Sửa cột» thêm «Chờ thầy xem» vào nhóm Đang làm; Bảng gom cột theo nhóm; chọn cột ở khung chi tiết; Danh sách ghi tên cột; xoá cột thì việc về cột đầu nhóm', async ({ page, request }) => {
+test('P38 cột tự đặt (QD-49, QD-51, QD-52): chỉ nhóm Đang làm chia cột, sửa ngay trên Bảng; ⋯ trên thẻ chuyển cột; chọn cột ở khung chi tiết; Danh sách ghi tên cột; xoá cột thì việc về cột đầu nhóm', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Đồ án' });
@@ -962,43 +963,61 @@ test('P38 cột tự đặt (QD-49): «Sửa cột» thêm «Chờ thầy xem» 
   await signIn(page, u);
   await page.goto(`/tasks?space=${sp.id}&view=board`, { waitUntil: 'networkidle' });
 
-  // Mặc định 3 cột (Đã huỷ ẩn), tên thống nhất
+  // Mặc định 3 cột (Đã huỷ ẩn), tên thống nhất; không còn «Sửa cột»; Cần làm, Xong tên cố định (không có ⋯ của cột)
   for (const name of ['Cần làm', 'Đang làm', 'Xong']) await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sửa cột' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Thao tác với cột Cần làm' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Thao tác với cột Xong' })).toHaveCount(0);
 
-  // Sửa cột → thêm «Chờ thầy xem» vào nhóm Đang làm
-  await page.getByRole('button', { name: 'Sửa cột' }).click();
-  const dlg = page.getByRole('dialog');
-  await dlg.getByLabel('Thêm cột vào nhóm Đang làm').fill('Chờ thầy xem');
-  await dlg.getByLabel('Thêm cột vào nhóm Đang làm').press('Enter');
-  await expect(dlg.getByLabel('Tên cột Chờ thầy xem')).toBeVisible();
-  // Cột cuối của nhóm thì không xoá được
-  await expect(dlg.getByLabel('Tên cột Cần làm')).toHaveCount(0); // QD-51: chỉ nhóm Đang làm có cột tự đặt
-  await dlg.getByRole('button', { name: 'Đóng' }).click();
-
+  // ＋ cuối nhóm Đang làm → thêm «Chờ thầy xem»; nhóm hiện nhãn «Đang làm» bao hai cột
+  await page.getByRole('button', { name: 'Thêm cột vào nhóm Đang làm' }).click();
+  await page.getByLabel('Tên cột mới').fill('Chờ thầy xem');
+  await page.getByLabel('Tên cột mới').press('Enter');
   const group = page.getByRole('region', { name: 'Nhóm Đang làm' });
-  await expect(group).toContainText('Nhóm Đang làm · 2 cột');
   await expect(group.getByRole('heading', { name: 'Chờ thầy xem' })).toBeVisible();
-  const cols = (await api.get(`/spaces/${sp.id}/columns`)) as Col[];
-  const cho = cols.find((c) => c.name === 'Chờ thầy xem')!;
+  await expect(group.locator('h3')).toHaveText(['Đang làm', 'Chờ thầy xem']);
 
-  // Khung chi tiết: ô Trạng thái liệt kê các cột theo nhóm; chọn «Chờ thầy xem»
-  await page.locator('[data-card-id]', { hasText: 'Chương 1 tổng quan' }).click();
-  await page.getByLabel('Trạng thái', { exact: true }).selectOption({ label: 'Chờ thầy xem' });
+  // ⋯ của cột: Đổi tên; Sang trái
+  await page.getByRole('button', { name: 'Thao tác với cột Chờ thầy xem' }).click();
+  await page.getByRole('menuitem', { name: 'Đổi tên' }).click();
+  await page.getByLabel('Tên cột Chờ thầy xem').fill('Chờ duyệt');
+  await page.getByLabel('Tên cột Chờ thầy xem').press('Enter');
+  await expect(group.getByRole('heading', { name: 'Chờ duyệt' })).toBeVisible();
+  await page.getByRole('button', { name: 'Thao tác với cột Chờ duyệt' }).click();
+  await page.getByRole('menuitem', { name: 'Sang trái' }).click();
+  await expect(group.locator('h3')).toHaveText(['Chờ duyệt', 'Đang làm']);
+  const cols = (await api.get(`/spaces/${sp.id}/columns`)) as Col[];
+  const cho = cols.find((c) => c.name === 'Chờ duyệt')!;
+
+  // ⋯ trên thẻ: «Sang «Chờ duyệt»» (cách đổi cột không cần kéo, dùng được trên điện thoại)
+  await page.getByRole('button', { name: 'Thao tác với «Chương 1 tổng quan»' }).click();
+  await page.getByRole('menuitem', { name: 'Sang «Chờ duyệt»' }).click();
   await expect.poll(async () => (await api.get(`/objects/${t.id}`)).columnId).toBe(cho.id);
   expect((await api.get(`/objects/${t.id}`)).status).toBe('IN_PROGRESS');
-  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   await expect(page.locator(`[data-column-id="${cho.id}"]`)).toContainText('Chương 1 tổng quan');
+
+  // Khung chi tiết: ô Trạng thái liệt kê các cột theo nhóm
+  await page.locator('[data-card-id]', { hasText: 'Chương 1 tổng quan' }).click();
+  await page.getByLabel('Trạng thái', { exact: true }).selectOption({ label: 'Đang làm' });
+  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).columnId).not.toBe(cho.id);
+  await page.getByLabel('Trạng thái', { exact: true }).selectOption({ label: 'Chờ duyệt' });
+  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).columnId).toBe(cho.id);
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
 
   // Danh sách ghi tên cột
   await page.getByRole('tab', { name: 'Danh sách', exact: true }).click();
-  await expect(page.locator('ul li', { hasText: 'Chương 1 tổng quan' }).getByText('Chờ thầy xem')).toBeVisible();
+  await expect(page.locator('ul li', { hasText: 'Chương 1 tổng quan' }).getByText('Chờ duyệt')).toBeVisible();
 
-  // Xoá cột: việc về cột đầu của nhóm («Đang làm»)
+  // Xoá cột: việc về cột đầu của nhóm («Đang làm»); còn một cột Đang làm thì «Xoá cột» mờ
   await page.getByRole('tab', { name: 'Bảng', exact: true }).click();
-  await page.getByRole('button', { name: 'Sửa cột' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Xoá cột Chờ thầy xem' }).click();
-  await expect(page.getByText('Đã xoá cột «Chờ thầy xem»; việc trong cột chuyển sang «Đang làm»')).toBeVisible();
+  await page.getByRole('button', { name: 'Thao tác với cột Chờ duyệt' }).click();
+  await page.getByRole('menuitem', { name: 'Xoá cột' }).click();
+  await expect(page.getByText('Đã xoá cột «Chờ duyệt»; việc trong cột chuyển sang «Đang làm»')).toBeVisible();
   await expect.poll(async () => (await api.get(`/objects/${t.id}`)).columnId).toBeNull();
   expect((await api.get(`/objects/${t.id}`)).status).toBe('IN_PROGRESS');
+  await page.getByRole('button', { name: 'Thao tác với cột Đang làm' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Xoá cột' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
 });
 

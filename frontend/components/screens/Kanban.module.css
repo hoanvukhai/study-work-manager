@@ -51,3 +51,7 @@
 .boardContainer {
   min-height: 520px;
 }
+
+.actions {
+  margin-left: auto;
+}
