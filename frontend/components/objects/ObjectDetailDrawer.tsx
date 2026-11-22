@@ -217,6 +217,8 @@ export default function ObjectDetailDrawer({
   const [saving, setSaving] = useState(false);
   /** Mô tả: không bấm là xem, bấm vào là soạn, bấm ra ngoài là xem (QD-46). */
   const [descEditing, setDescEditing] = useState(false);
+  /** Chữ đang gõ ở ô mô tả, giữ nguyên dấu cách, xuống dòng ở cuối (mô tả lưu thì bỏ khoảng trắng cuối). */
+  const [proseDraft, setProseDraft] = useState<string | null>(null);
 
   const drawerRef = useRef<HTMLDivElement>(null);
   const descRef = useRef<HTMLTextAreaElement>(null);
@@ -233,6 +235,7 @@ export default function ObjectDetailDrawer({
     if (object) {
       setTitle(object.title || '');
       setDescription(object.description || '');
+      setProseDraft(null);
       setStatus(object.status || 'TODO');
       setColumnId(object.columnId ?? null);
       setColumnTouched(false);
@@ -277,7 +280,10 @@ export default function ObjectDetailDrawer({
 
   // Vừa bấm vào phần xem để soạn: đặt con trỏ ở cuối ô gõ
   useEffect(() => {
-    if (!descEditing) return;
+    if (!descEditing) {
+      setProseDraft(null);
+      return;
+    }
     const el = descRef.current;
     if (el && document.activeElement !== el) {
       el.focus();
@@ -463,8 +469,10 @@ export default function ObjectDetailDrawer({
   const prose = splitSteps ? withoutSteps(description) : description;
   const stepItems: StepItem[] = splitSteps ? parseSteps(description).map(({ text, done }) => ({ text, done })) : [];
   const handleProse = (v: string) => {
+    setProseDraft(v);
     setDescription(splitSteps ? joinDescription(v, stepItems) : v);
     setIsDirty(true);
+    setDescEditing(true); // đang gõ thì giữ ô soạn (kể cả khi vừa gõ chữ đầu tiên)
   };
   const handleSteps = (next: StepItem[]) => {
     setDescription(joinDescription(prose, next));
@@ -867,12 +875,12 @@ export default function ObjectDetailDrawer({
               </div>
             )}
 
-            {/* Mô tả: chỉ là ghi chú của mục. Trống thì một dòng «＋ Thêm mô tả»; có chữ thì xem, bấm để soạn; «Thu gọn» để đóng. */}
+            {/* Mô tả: ô viết to. Trống thì gõ luôn; có chữ thì xem, bấm để sửa, bấm ra ngoài là xem. */}
             <div className={styles.section}>
               <div className={styles.sectionHeader}>
                 <span className={styles.sectionTitle}>{object.type === 'TASK' ? 'Mô tả' : 'Nội dung'}</span>
               </div>
-              {descEditing ? (
+              {descEditing || !prose.trim() ? (
                 <div
                   onBlur={(e) => {
                     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDescEditing(false);
@@ -880,21 +888,16 @@ export default function ObjectDetailDrawer({
                 >
                   <LinkTextarea
                     textareaRef={descRef}
-                    className={styles.textarea}
-                    placeholder={object.type === 'TASK' ? 'Mô tả việc… Gõ [[ để nhắc tới mục khác.' : 'Nhập nội dung… Gõ [[ để nhắc tới mục khác.'}
-                    value={prose}
+                    className={`${styles.textarea} ${styles.descBox}`}
+                    placeholder={object.type === 'TASK' ? 'Viết mô tả cho việc này… Gõ [[ để nhắc tới mục khác.' : 'Nhập nội dung… Gõ [[ để nhắc tới mục khác.'}
+                    value={proseDraft ?? prose}
                     onChange={handleProse}
                     candidates={allObjects.map((o) => ({ id: o.id, title: o.title, type: o.type }))}
                     selfId={object.id}
                     onOpen={(id) => onSelectObject && onSelectObject(id)}
                   />
-                  <div className={styles.descActions}>
-                    <button type="button" className={styles.collapseBtn} onClick={() => setDescEditing(false)}>
-                      Thu gọn
-                    </button>
-                  </div>
                 </div>
-              ) : prose.trim() ? (
+              ) : (
                 <div
                   className={styles.descView}
                   tabIndex={0}
@@ -913,18 +916,11 @@ export default function ObjectDetailDrawer({
                   }}
                 >
                   <MarkdownView
-                    compact
                     text={prose}
                     resolve={(t) => allObjects.find((o) => o.id !== object.id && o.title.toLowerCase() === t.toLowerCase())?.id}
                     onOpen={(id) => onSelectObject && onSelectObject(id)}
                   />
                 </div>
-              ) : (
-                !readOnly && (
-                  <button type="button" className={styles.addDescBtn} onClick={() => setDescEditing(true)}>
-                    ＋ Thêm {object.type === 'TASK' ? 'mô tả' : 'nội dung'}
-                  </button>
-                )
               )}
             </div>
 

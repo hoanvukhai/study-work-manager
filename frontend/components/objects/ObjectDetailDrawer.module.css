@@ -545,42 +545,10 @@
 .stepCountDone {
   color: var(--success);
 }
-.descActions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 6px;
-}
-.collapseBtn {
-  border: none;
-  background: none;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-.collapseBtn:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-/* Mô tả trống: một dòng mời viết, không chiếm cả khung */
-.addDescBtn {
-  width: 100%;
-  text-align: left;
-  border: 1px dashed var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: transparent;
-  padding: 8px 12px;
-  font: inherit;
-  font-size: 13px;
-  color: var(--text-muted);
-  cursor: text;
-}
-.addDescBtn:hover {
-  border-color: var(--border-strong);
-  color: var(--text-secondary);
+.descBox {
+  min-height: 140px;
+  field-sizing: content;
+  max-height: 60vh;
 }
 
 /* Ô tìm rồi chọn mục (Đang chờ, Mục liên quan) */

@@ -98,33 +98,31 @@
     opacity: 1;
   }
 }
-.addRow {
+.newRow {
+  background: var(--surface-hover);
+}
+.addBtn {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 6px;
+  width: calc(100% - 16px);
+  margin: 8px;
   padding: 8px 12px;
-  color: var(--text-muted);
-  border-top: 1px solid var(--border-subtle);
-  cursor: text;
-}
-.list + .addRow,
-.track + .addRow {
-  border-top: 1px solid var(--border-subtle);
-}
-.card > .addRow:first-child {
-  border-top: none;
-}
-.addInput {
-  flex: 1;
-  min-width: 0;
-  border: none;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
   background: transparent;
   font: inherit;
-  font-size: 14px;
-  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
 }
-.addInput:focus {
-  outline: none;
+.addBtn:hover {
+  background: var(--primary-blue-subtle);
+  border-color: var(--primary-blue);
+  color: var(--primary-blue);
 }
 .finish {
   padding: 8px 12px;
