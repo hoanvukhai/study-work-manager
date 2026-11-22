@@ -891,14 +891,15 @@ test('P36 khung chi tiết việc (QD-46, QD-50): không đổi loại; mô tả
   await expect(page.locator('ul li', { hasText: 'Viết chương 2' }).getByLabel('1 trên 2 bước đã xong')).toBeVisible();
   // Ô mô tả chỉ có phần chữ, không lẫn dòng «- [ ]»
   await expect(box).toHaveValue('Theo dàn ý thầy duyệt. Có hai mục.\nNộp thứ sáu.');
-  // Sửa chữ một bước ngay trên dòng; xong hết thì gợi ý đánh dấu xong việc
-  // Chế độ sửa (nút ✎): sửa chữ, đổi thứ tự; không tick được. «Xong» về chế độ tick
+  // Nút gạt ☑ | ✎: chế độ sửa thì sửa chữ, đổi thứ tự, không tick được; ☑ về chế độ đánh dấu
   await page.getByRole('button', { name: 'Sửa các bước' }).click();
   await expect(page.getByRole('checkbox', { name: 'Viết mục 2.1' })).toHaveCount(0);
   await page.getByLabel('Sửa bước Viết mục 2.2').fill('Viết mục 2.2 và 2.3');
   await page.getByLabel('Sửa bước Viết mục 2.2').press('Enter');
   await page.getByRole('button', { name: 'Đưa bước «Viết mục 2.2 và 2.3» lên' }).click();
-  await page.getByRole('button', { name: 'Xong sửa các bước' }).click();
+  // Esc khi đang gõ trong chế độ sửa: về chế độ đánh dấu, không đóng khung, không lỗi
+  await page.getByLabel('Sửa bước Viết mục 2.1').press('Escape');
+  await expect(page.getByRole('button', { name: 'Đánh dấu các bước' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[role=checkbox]').first()).toHaveAccessibleName('Viết mục 2.2 và 2.3');
   await page.getByRole('checkbox', { name: 'Viết mục 2.2 và 2.3' }).check();
   await expect(page.getByText('2/2 bước')).toBeVisible();

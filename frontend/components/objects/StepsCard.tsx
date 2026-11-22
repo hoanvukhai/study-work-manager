@@ -1,18 +1,22 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, Pencil, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ListChecks, Pencil, Plus, X } from 'lucide-react';
 import type { StepItem } from '@/lib/steps';
 import styles from './StepsCard.module.css';
 
 const clean = (v: string) => v.replace(/\s+/g, ' ').trim();
 
 /**
- * «Các bước» của một việc (QD-46, QD-50). Hai chế độ như Obsidian, đổi bằng nút ✎ ở đầu khối:
- * - Tick (mặc định): bấm vào đâu trên dòng cũng tick / bỏ tick.
- * - Sửa: mỗi dòng là ô gõ, có ↑ ↓ đổi thứ tự, × xoá; không tick được. «Xong» hoặc Esc thì về chế độ tick.
+ * «Các bước» của một việc (QD-46, QD-50). Hai chế độ như Obsidian, đổi bằng nút gạt ☑ | ✎ ở đầu khối:
+ * - Đánh dấu (mặc định): bấm vào đâu trên dòng cũng tick / bỏ tick.
+ * - Sửa: chữ sửa ngay tại chỗ, ↑ ↓ đổi thứ tự, × xoá; không tick được. Esc về chế độ đánh dấu.
+ * Hai chế độ giữ cùng một dạng dòng (vòng tròn · chữ · nút), không nhảy khối.
  * «＋ Thêm bước» có ở cả hai chế độ: mở một dòng mới để gõ, bấm ra ngoài là lưu (không cần Enter).
  * Lưu chung trong mô tả (dòng `- [ ] …`), không cần bảng riêng.
+ *
+ * Ô gõ đang được chọn thì luôn bỏ chọn trước rồi mới gỡ khỏi trang (Esc): gỡ một ô đang được chọn làm
+ * trình duyệt bắn «blur» giữa lúc gỡ, các tiện ích bám vào ô gõ (Grammarly, trình quản lý mật khẩu…) dễ lỗi `removeChild`.
  */
 export default function StepsCard({
   steps,
@@ -26,7 +30,7 @@ export default function StepsCard({
   readOnly?: boolean;
   /** Có thì khi xong mọi bước hiện gợi ý đánh dấu xong việc. */
   onFinish?: () => void;
-  /** Tiêu đề và số «x/y bước», nút ✎ nằm bên phải. */
+  /** Tiêu đề và số «x/y bước»; nút gạt chế độ nằm bên phải. */
   header?: React.ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
@@ -34,13 +38,20 @@ export default function StepsCard({
   /** null: không có dòng mới; chuỗi: đang gõ bước mới. */
   const [adding, setAdding] = useState<string | null>(null);
   const newRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (adding !== null && document.activeElement !== newRef.current) newRef.current?.focus();
-  }, [adding]);
+  /** Esc ở dòng mới: bỏ chữ đang gõ thay vì lưu khi ô mất chọn. */
+  const discardNew = useRef(false);
 
   const done = steps.filter((s) => s.done).length;
   const total = steps.length;
-  const isEditing = editing && !readOnly;
+  const isEditing = editing && !readOnly && total > 0;
+
+  useEffect(() => {
+    if (adding !== null && document.activeElement !== newRef.current) newRef.current?.focus();
+  }, [adding]);
+  // Hết bước thì về chế độ đánh dấu (không còn gì để sửa)
+  useEffect(() => {
+    if (total === 0 && editing) setEditing(false);
+  }, [total, editing]);
 
   const clearDraft = (i: number) =>
     setDrafts((d) => {
@@ -80,6 +91,8 @@ export default function StepsCard({
       onKeyDown={(e) => {
         if (isEditing && e.key === 'Escape') {
           e.stopPropagation();
+          const el = document.activeElement;
+          if (el instanceof HTMLElement && e.currentTarget.contains(el)) el.blur(); // lưu chữ đang sửa trước khi đổi chế độ
           setEditing(false);
         }
       }}
@@ -87,17 +100,28 @@ export default function StepsCard({
       <div className={styles.header}>
         {header}
         {!readOnly && total > 0 && (
-          <button
-            type="button"
-            className={`${styles.modeBtn} ${isEditing ? styles.modeBtnOn : ''}`}
-            aria-label={isEditing ? 'Xong sửa các bước' : 'Sửa các bước'}
-            aria-pressed={isEditing}
-            title={isEditing ? 'Xong sửa, quay về tick' : 'Sửa, xoá, đổi thứ tự các bước'}
-            onClick={() => setEditing((v) => !v)}
-          >
-            {isEditing ? <Check size={14} /> : <Pencil size={14} />}
-            {isEditing ? 'Xong' : 'Sửa'}
-          </button>
+          <div className={styles.modes} role="group" aria-label="Chế độ các bước">
+            <button
+              type="button"
+              className={`${styles.mode} ${!isEditing ? styles.modeOn : ''}`}
+              aria-pressed={!isEditing}
+              aria-label="Đánh dấu các bước"
+              title="Đánh dấu: bấm vào dòng để tick"
+              onClick={() => setEditing(false)}
+            >
+              <ListChecks size={15} />
+            </button>
+            <button
+              type="button"
+              className={`${styles.mode} ${isEditing ? styles.modeOn : ''}`}
+              aria-pressed={isEditing}
+              aria-label="Sửa các bước"
+              title="Sửa: đổi chữ, thứ tự, xoá bước"
+              onClick={() => setEditing(true)}
+            >
+              <Pencil size={14} />
+            </button>
+          </div>
         )}
       </div>
       <div className={`${styles.card} ${isEditing ? styles.cardEditing : ''}`}>
@@ -108,73 +132,98 @@ export default function StepsCard({
         )}
         {total > 0 && (
           <ul className={styles.list}>
-            {steps.map((s, i) =>
-              isEditing ? (
-                <li key={i} className={styles.editRow}>
-                  <input
-                    className={styles.editText}
-                    value={drafts[i] ?? s.text}
-                    maxLength={300}
-                    aria-label={`Sửa bước ${s.text}`}
-                    onChange={(e) => setDrafts((d) => ({ ...d, [i]: e.target.value }))}
-                    onBlur={() => commit(i)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                        e.preventDefault();
-                        (e.target as HTMLInputElement).blur();
-                      }
-                    }}
-                  />
-                  <button type="button" className={styles.iconBtn} aria-label={`Đưa bước «${s.text}» lên`} disabled={i === 0} onClick={() => move(i, -1)}>
-                    <ArrowUp size={14} />
-                  </button>
-                  <button type="button" className={styles.iconBtn} aria-label={`Đưa bước «${s.text}» xuống`} disabled={i === total - 1} onClick={() => move(i, 1)}>
-                    <ArrowDown size={14} />
-                  </button>
-                  <button type="button" className={`${styles.iconBtn} ${styles.removeBtn}`} aria-label={`Xoá bước «${s.text}»`} onClick={() => remove(i)}>
-                    <X size={15} />
-                  </button>
-                </li>
-              ) : (
-                <li key={i}>
+            {steps.map((s, i) => (
+              <li key={i}>
+                {isEditing ? (
+                  <div className={styles.row}>
+                    <span className={`${styles.box} ${styles.boxDim} ${s.done ? styles.boxOn : ''}`} aria-hidden="true">
+                      {s.done && <Check size={13} strokeWidth={3} />}
+                    </span>
+                    <input
+                      className={`${styles.text} ${styles.input} ${s.done ? styles.textDone : ''}`}
+                      value={drafts[i] ?? s.text}
+                      maxLength={300}
+                      aria-label={`Sửa bước ${s.text}`}
+                      onChange={(e) => setDrafts((d) => ({ ...d, [i]: e.target.value }))}
+                      onBlur={() => commit(i)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          (e.target as HTMLInputElement).blur();
+                        }
+                      }}
+                    />
+                    {total > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          className={`${styles.icon} ${i === 0 ? styles.iconHidden : ''}`}
+                          aria-label={`Đưa bước «${s.text}» lên`}
+                          tabIndex={i === 0 ? -1 : undefined}
+                          onClick={() => move(i, -1)}
+                        >
+                          <ArrowUp size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className={`${styles.icon} ${i === total - 1 ? styles.iconHidden : ''}`}
+                          aria-label={`Đưa bước «${s.text}» xuống`}
+                          tabIndex={i === total - 1 ? -1 : undefined}
+                          onClick={() => move(i, 1)}
+                        >
+                          <ArrowDown size={15} />
+                        </button>
+                      </>
+                    )}
+                    <button type="button" className={`${styles.icon} ${styles.iconDanger}`} aria-label={`Xoá bước «${s.text}»`} onClick={() => remove(i)}>
+                      <X size={16} />
+                    </button>
+                  </div>
+                ) : (
                   <button
                     type="button"
                     role="checkbox"
                     aria-checked={s.done}
                     aria-label={s.text}
-                    className={`${styles.row} ${s.done ? styles.rowDone : ''}`}
+                    className={`${styles.row} ${styles.tickRow}`}
                     disabled={readOnly}
                     onClick={() => toggle(i)}
                   >
                     <span className={`${styles.box} ${s.done ? styles.boxOn : ''}`} aria-hidden="true">
                       {s.done && <Check size={13} strokeWidth={3} />}
                     </span>
-                    <span className={styles.text}>{s.text}</span>
+                    <span className={`${styles.text} ${s.done ? styles.textDone : ''}`}>{s.text}</span>
                   </button>
-                </li>
-              ),
-            )}
+                )}
+              </li>
+            ))}
           </ul>
         )}
         {adding !== null && (
-          <div className={styles.newRow}>
-            <span className={styles.box} aria-hidden="true" />
+          <div className={`${styles.row} ${styles.newRow}`}>
+            <span className={`${styles.box} ${isEditing ? styles.boxDim : ''}`} aria-hidden="true" />
             <input
               ref={newRef}
-              className={styles.editText}
+              className={`${styles.text} ${styles.input}`}
               value={adding}
               maxLength={300}
               placeholder="Gõ tên bước…"
               aria-label="Bước mới"
               onChange={(e) => setAdding(e.target.value)}
-              onBlur={() => commitNew(false)}
+              onBlur={() => {
+                if (discardNew.current) {
+                  discardNew.current = false;
+                  setAdding(null);
+                } else commitNew(false);
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   commitNew(true);
                 } else if (e.key === 'Escape') {
                   e.stopPropagation();
-                  setAdding(null);
+                  discardNew.current = true;
+                  (e.target as HTMLInputElement).blur(); // bỏ chọn trước, ô được gỡ sau
                 }
               }}
             />
@@ -183,12 +232,14 @@ export default function StepsCard({
         {!readOnly && (
           <button
             type="button"
-            className={styles.addBtn}
-            // giữ focus ở dòng đang gõ để bấm nút là lưu dòng đó rồi mở dòng mới
+            className={`${styles.row} ${styles.addRow}`}
+            // giữ chọn ở dòng đang gõ để bấm nút là lưu dòng đó rồi mở dòng mới
             onMouseDown={(e) => adding !== null && e.preventDefault()}
             onClick={() => (adding !== null ? commitNew(true) : setAdding(''))}
           >
-            <Plus size={15} aria-hidden="true" />
+            <span className={styles.addIcon} aria-hidden="true">
+              <Plus size={16} />
+            </span>
             Thêm bước
           </button>
         )}

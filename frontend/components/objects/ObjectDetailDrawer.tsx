@@ -261,7 +261,11 @@ export default function ObjectDetailDrawer({
         if (showMoreMenu) setShowMoreMenu(false);
         else if (showAddRelation) setShowAddRelation(false);
         else if (descEditing) setDescEditing(false);
-        else void closeRef.current();
+        else {
+          // Bỏ chọn ô đang gõ trước khi đóng: lưu nốt chữ đang gõ, và không gỡ một ô đang được chọn
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+          void closeRef.current();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);

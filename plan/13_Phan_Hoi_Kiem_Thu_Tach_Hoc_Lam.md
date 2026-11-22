@@ -103,7 +103,7 @@ Xem phần chia sẻ sau Đợt 1 (22/11):
 |---|---|---|---|
 | S1 | Cài đặt Không gian | Còn 4 tab: Chung, Tính năng, Chia sẻ, Lưu trữ & xoá; không còn Thành viên, Hoạt động | |
 | S2 | Tab Chia sẻ: chọn «Công khai bằng liên kết» | Hiện liên kết + Sao chép; thanh trên đổi thành «Công khai»; trang Không gian có nhãn 🌐 Công khai, lọc «Công khai» ra đúng | |
-| S3 | Bấm vào chữ một bước (cả dòng); rồi ✎ «Sửa»: sửa chữ, ↑ ↓, ×; «Xong» hoặc Esc | Bấm đâu trên dòng cũng tick; chế độ sửa không tick được, sửa / xoá / đổi thứ tự được; về chế độ tick | |
+| S3 | Bấm cả dòng một bước; rồi nút gạt ✎: sửa chữ, ↑ ↓, ×; Esc khi đang gõ; nút gạt ☑ | Bấm đâu trên dòng cũng tick; chế độ sửa: dòng giữ nguyên dáng, chữ gạch chân mờ, không tick được; Esc về chế độ đánh dấu, không đóng khung, không báo lỗi | |
 | S4 | Chọn lại «Riêng tư»; hoặc «Tạo liên kết mới»; hoặc xoá Không gian | Liên kết cũ báo «Liên kết không dùng được»; khôi phục Không gian từ Thùng rác thì liên kết (nếu chưa tạo mới) mở lại | |
 | S5 | Trang chủ, thêm việc, khung chi tiết việc | Không còn thẻ Lời mời, Việc được giao, ô «Giao cho», bình luận | |
 
