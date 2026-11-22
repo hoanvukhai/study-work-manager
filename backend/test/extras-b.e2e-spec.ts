@@ -1,8 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
-import * as fs from 'fs';
-import * as path from 'path';
 import AdmZip = require('adm-zip');
 import * as webpush from 'web-push';
 import { AppModule } from '../src/app.module';
@@ -14,8 +12,6 @@ import { AI_PROVIDER } from '../src/ai/ai.provider';
 import { makeApi, D, H } from './helpers';
 
 jest.mock('web-push', () => ({ setVapidDetails: jest.fn(), sendNotification: jest.fn() }));
-
-const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
 
 describe('Mở rộng bậc B + C1-lite (e2e)', () => {
   let app: INestApplication;
@@ -152,65 +148,12 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
     });
   });
 
-  describe('B3 — tệp đính kèm', () => {
-    it('E-AT-01 tải lên, liệt kê, tải về đúng nội dung, xem ảnh có CSP sandbox, xoá', async () => {
+  describe('B3 — tệp đính kèm (đã bỏ, QD-45)', () => {
+    it('E-AT-05 app không còn nhận tải tệp: các đường dẫn tệp đều không tồn tại', async () => {
       const u = await api.newUser();
-      const o = await api.note(u.token, 'Có tệp');
-      const up = (await api.up(u.token, `/objects/${o.id}/attachments`).attach('file', PNG, 'sơ đồ.png').expect(201)).body;
-      expect(up).toMatchObject({ fileName: 'sơ đồ.png', mime: 'image/png', sizeBytes: PNG.length, inline: true });
-      const list = (await api.get(u.token, `/objects/${o.id}/attachments`).expect(200)).body;
-      expect(list).toHaveLength(1);
-      const dl = await api.get(u.token, `/attachments/${up.id}/download`).buffer(true).parse((res, cb) => { const c: Buffer[] = []; res.on('data', (d: Buffer) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); }).expect(200);
-      expect(Buffer.compare(dl.body as Buffer, PNG)).toBe(0);
-      expect(dl.headers['content-disposition']).toContain("filename*=UTF-8''s%C6%A1");
-      const view = await api.get(u.token, `/attachments/${up.id}/view`).expect(200);
-      expect(view.headers['content-security-policy']).toBe('sandbox');
-      expect(view.headers['x-content-type-options']).toBe('nosniff');
-      await api.http.delete(`/api/v1/attachments/${up.id}`).set(api.auth(u.token)).expect(200);
-      expect((await api.get(u.token, `/objects/${o.id}/attachments`).expect(200)).body).toHaveLength(0);
-    });
-
-    it('E-AT-02 từ chối: sai loại, đổi đuôi, rỗng; chỉ ảnh/pdf mới xem inline', async () => {
-      const u = await api.newUser();
-      const o = await api.note(u.token, 'Thử');
-      let r = await api.up(u.token, `/objects/${o.id}/attachments`).attach('file', Buffer.from('MZ'), 'virus.exe').expect(400);
-      expect(r.body.message).toBe('Loại tệp không được hỗ trợ');
-      r = await api.up(u.token, `/objects/${o.id}/attachments`).attach('file', Buffer.from('<script>1</script>'), 'a.png').expect(400);
-      expect(r.body.message).toBe('Nội dung tệp không khớp với phần mở rộng');
-      await api.post(u.token, `/objects/${o.id}/attachments`).expect(400);
-      const txt = (await api.up(u.token, `/objects/${o.id}/attachments`).attach('file', Buffer.from('xin chào'), 'a.txt').expect(201)).body;
-      await api.get(u.token, `/attachments/${txt.id}/view`).expect(400);
-    });
-
-    it('E-AT-03 cách ly + giới hạn số tệp mỗi mục; mục trong Thùng rác không nhận tệp', async () => {
-      const a = await api.newUser();
-      const b = await api.newUser();
-      const o = await api.note(a.token, 'Của A');
-      const f = (await api.up(a.token, `/objects/${o.id}/attachments`).attach('file', PNG, 'x.png').expect(201)).body;
-      await api.get(b.token, `/objects/${o.id}/attachments`).expect(404);
-      await api.get(b.token, `/attachments/${f.id}/download`).expect(404);
-      await api.http.delete(`/api/v1/attachments/${f.id}`).set(api.auth(b.token)).expect(404);
-      await api.up(b.token, `/objects/${o.id}/attachments`).attach('file', PNG, 'y.png').expect(404);
-      for (let i = 0; i < 19; i++) await api.up(a.token, `/objects/${o.id}/attachments`).attach('file', PNG, `n${i}.png`).expect(201);
-      const r = await api.up(a.token, `/objects/${o.id}/attachments`).attach('file', PNG, 'qua.png').expect(400);
-      expect(r.body.message).toBe('Mỗi mục tối đa 20 tệp');
-      const t = await api.note(a.token, 'Sẽ vào rác');
-      await api.patch(a.token, `/objects/${t.id}/lifecycle`, { action: 'TRASH' }).expect(200);
-      await api.up(a.token, `/objects/${t.id}/attachments`).attach('file', PNG, 'z.png').expect(400);
-    });
-
-    it('E-AT-04 xoá vĩnh viễn mục thì tệp trên đĩa cũng bị xoá', async () => {
-      const u = await api.newUser();
-      const o = await api.note(u.token, 'Sẽ xoá');
-      const f = (await api.up(u.token, `/objects/${o.id}/attachments`).attach('file', PNG, 'x.png').expect(201)).body;
-      const row = await prisma.attachment.findUnique({ where: { id: f.id } });
-      const abs = path.join(process.env.UPLOAD_DIR as string, row!.storageKey);
-      expect(fs.existsSync(abs)).toBe(true);
-      expect(row!.storageKey).not.toContain('x.png'); // không dùng tên gốc trên đĩa
-      await api.patch(u.token, `/objects/${o.id}/lifecycle`, { action: 'TRASH' }).expect(200);
-      await api.http.delete(`/api/v1/objects/${o.id}`).set(api.auth(u.token)).expect(200);
-      expect(fs.existsSync(abs)).toBe(false);
-      expect(await prisma.attachment.count({ where: { id: f.id } })).toBe(0);
+      const o = await api.note(u.token, 'Không có tệp');
+      await api.up(u.token, `/objects/${o.id}/attachments`).attach('file', Buffer.from('xin chào'), 'a.txt').expect(404);
+      await api.get(u.token, `/objects/${o.id}/attachments`).expect(404);
     });
   });
 

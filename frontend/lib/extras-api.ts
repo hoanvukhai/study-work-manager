@@ -13,34 +13,6 @@ async function upload<T>(path: string, form: FormData): Promise<T> {
   return data as T;
 }
 
-// ---------- B3: tệp đính kèm ----------
-export interface AttachmentItem {
-  id: string;
-  objectId: string;
-  fileName: string;
-  mime: string;
-  sizeBytes: number;
-  createdAt: string;
-  inline: boolean;
-  /** Người tải lên hoặc chủ mục (plan/11 C2). */
-  canDelete?: boolean;
-}
-export const listAttachments = (objectId: string) => apiRequest<AttachmentItem[]>(`/objects/${objectId}/attachments`);
-export const uploadAttachment = (objectId: string, file: File) => {
-  const f = new FormData();
-  f.append('file', file);
-  return upload<AttachmentItem>(`/objects/${objectId}/attachments`, f);
-};
-export const deleteAttachment = (id: string) => apiRequest<{ message: string }>(`/attachments/${id}`, { method: 'DELETE' });
-
-/** Mở/tải tệp qua fetch có đăng nhập rồi chuyển thành đường dẫn tạm (vì <a href> không gửi được token). */
-export async function fetchAttachmentBlob(id: string, mode: 'download' | 'view'): Promise<{ url: string; revoke: () => void }> {
-  const res = await fetch(`${API()}/attachments/${id}/${mode}`, { headers: tokenHeader() });
-  if (!res.ok) throw new Error('Không mở được tệp');
-  const url = URL.createObjectURL(await res.blob());
-  return { url, revoke: () => URL.revokeObjectURL(url) };
-}
-
 // ---------- B1: AI ----------
 export interface AiStatus {
   enabled: boolean;

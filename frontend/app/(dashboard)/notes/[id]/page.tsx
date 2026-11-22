@@ -16,7 +16,6 @@ import { DropdownMenu } from '@/components/ui/DropdownMenu';
 import LinkTextarea from '@/components/knowledge/LinkTextarea';
 import MarkdownView from '@/components/knowledge/MarkdownView';
 import NoteCards from '@/components/study/NoteCards';
-import AttachmentsSection from '@/components/objects/AttachmentsSection';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import styles from './NotePage.module.css';
 import { spaceUrl } from '@/lib/space-url';
@@ -30,7 +29,7 @@ const KHU_PAGE: Record<string, string> = { TASK: '/tasks', EVENT: '/calendar', R
 const UNTITLED = 'Ghi chú chưa đặt tên';
 
 /**
- * Trang một ghi chú. Tự lưu; cột bên phải gom thẻ ôn và tệp đính kèm của ghi chú.
+ * Trang một ghi chú. Tự lưu; cột bên phải gom thẻ ôn của ghi chú.
  * `/notes/new` (plan/12 «Thêm theo khu»): trang viết mới, chưa có gì trên máy chủ; gõ chữ đầu tiên thì tạo ghi chú rồi
  * đổi đường dẫn sang `/notes/<id>` mà không tải lại trang. Để trống rồi rời đi thì không có gì được lưu.
  */
@@ -273,7 +272,7 @@ export default function NotePage() {
         </section>
 
         {note && (
-        <aside className={styles.rail} aria-label="Thẻ ôn và tệp đính kèm">
+        <aside className={styles.rail} aria-label="Thẻ ôn">
           {note.type === 'NOTE' && reviewOn && <NoteCards noteId={note.id} dirty={cardsDirty} />}
           {note.type === 'NOTE' && !reviewOn && hasCardLines && (
             <div className={styles.hintBox}>
@@ -290,7 +289,6 @@ export default function NotePage() {
               )}
             </div>
           )}
-          <AttachmentsSection objectId={note.id} />
         </aside>
         )}
       </div>

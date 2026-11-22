@@ -12,8 +12,8 @@ export class LibraryQueryDto {
 
   /** Loại tài liệu (chỉ có nghĩa với Tài liệu): tệp, video (YouTube), liên kết web. */
   @IsOptional()
-  @IsIn(['file', 'video', 'link'], { message: 'Loại tài liệu phải là file, video hoặc link' })
-  kind?: 'file' | 'video' | 'link';
+  @IsIn(['video', 'link', 'other'], { message: 'Loại tài liệu phải là video, link hoặc other' })
+  kind?: 'video' | 'link' | 'other';
 
   /** `cards`: chỉ các mục đang có thẻ đến hạn ôn. */
   @IsOptional()

@@ -8,7 +8,6 @@ import { QueryObjectsDto } from './dto/query-objects.dto';
 import { KnowledgeService } from '../knowledge/knowledge.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RecurrenceService } from '../recurrence/recurrence.service';
-import { AttachmentsService } from '../attachments/attachments.service';
 import { AccessService } from '../access/access.service';
 import { parseCards } from '../study/cards';
 import { ObjectKind, ObjectLifecycle, ObjectType, TaskStatus, Priority, RelationType } from '@prisma/client';
@@ -36,7 +35,6 @@ export class ObjectsService {
     private readonly knowledge: KnowledgeService,
     private readonly notifications: NotificationsService,
     private readonly recurrence: RecurrenceService,
-    private readonly attachments: AttachmentsService,
     private readonly access: AccessService,
     private readonly spaces: SpacesService,
   ) {}
@@ -338,9 +336,7 @@ export class ObjectsService {
     if (existing.lifecycle !== ObjectLifecycle.TRASH) {
       throw new BadRequestException('Chỉ có thể xoá vĩnh viễn mục đang nằm trong Thùng rác');
     }
-    const fileKeys = await this.attachments.keysOfObjects({ objectIds: [id] });
     await this.prisma.object.delete({ where: { id } });
-    await this.attachments.removeFiles(fileKeys); // tệp đính kèm xoá sau khi CSDL đã commit
     return { message: 'Đã xoá mục thành công' };
   }
 
@@ -450,25 +446,19 @@ export class ObjectsService {
       lifecycle: ObjectLifecycle.TRASH,
       NOT: { spaceObjects: { some: { space: { deletedAt: { not: null } } } } },
     };
-    const ids = (await this.prisma.object.findMany({ where, select: { id: true } })).map((o) => o.id);
-    const fileKeys = await this.attachments.keysOfObjects({ objectIds: ids });
-    const { count } = await this.prisma.object.deleteMany({ where: { id: { in: ids } } });
-    await this.attachments.removeFiles(fileKeys);
+    const { count } = await this.prisma.object.deleteMany({ where });
     const total = count + purged.items;
     return { message: `Đã dọn sạch ${total} mục trong Thùng rác`, count: total, spaces: purged.spaces };
   }
 
   /**
    * Thùng rác tự dọn (QD-36): Không gian đã xoá và mục nằm trong Thùng rác quá TRASH_KEEP_DAYS ngày thì xoá hẳn,
-   * kèm tệp đính kèm. Nhận `now` để kiểm thử được. Trả về số Không gian và số mục đã xoá.
+   * Nhận `now` để kiểm thử được. Trả về số Không gian và số mục đã xoá.
    */
   async purgeExpiredTrash(now: Date) {
     const cutoff = new Date(now.getTime() - TRASH_KEEP_DAYS * 24 * 3600 * 1000);
     const purged = await this.spaces.purgeDeletedBefore(cutoff);
-    const ids = (await this.prisma.object.findMany({ where: { lifecycle: ObjectLifecycle.TRASH, deletedAt: { lt: cutoff } }, select: { id: true } })).map((o) => o.id);
-    const fileKeys = await this.attachments.keysOfObjects({ objectIds: ids });
-    const { count } = await this.prisma.object.deleteMany({ where: { id: { in: ids } } });
-    await this.attachments.removeFiles(fileKeys);
+    const { count } = await this.prisma.object.deleteMany({ where: { lifecycle: ObjectLifecycle.TRASH, deletedAt: { lt: cutoff } } });
     return { spaces: purged.spaces, items: count + purged.items };
   }
 

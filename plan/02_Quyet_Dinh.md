@@ -54,6 +54,7 @@
 | QD-42 | Bên trong Không gian không có Thùng rác riêng: xoá ngay, không hỏi, kèm «Hoàn tác»; Thùng rác ở ngoài gom theo Không gian | ✅ (22/11) |
 | QD-43 | Bỏ Lưu trữ cho từng mục; chỉ còn Lưu trữ cả Không gian | ✅ (22/11) |
 | QD-44 | Hoàn tác / Làm lại trong phiên: nút ↶ ↷, Ctrl+Z; mỗi Không gian một chồng, không lưu lịch sử | ✅ (22/11) |
+| QD-45 | Bỏ tải tệp lên: Thư viện chỉ còn liên kết và video; tệp để ở Google Drive, OneDrive… rồi dán liên kết | ✅ (22/11) |
 
 > Từ 31/10/2026, chi tiết các quyết định QD-18…29 và toàn bộ đặc tả hướng mới nằm ở [`spec/`](../spec/README.md). Khi code, **spec/ được ưu tiên** hơn docs/.
 >
@@ -460,3 +461,12 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Vì sao:** bạn muốn quay lại được khi lỡ tay mà không cần Thùng rác bên trong hay lịch sử phiên bản (QD-42). Chồng theo Không gian để ↶ không hoàn tác nhầm việc ở Không gian khác. Không lưu lên máy chủ vì hoàn tác chỉ có nghĩa ngay lúc làm; muộn hơn đã có Thùng rác.
 - **Ảnh hưởng:** `components/undo/` (UndoProvider, UndoButtons), các hook trong `hooks/useObjects.ts`. Sửa trong khung chi tiết và nội dung ghi chú chưa ghi vào (để sau nếu cần).
 - **Hướng phát triển:** ghi thêm sửa tên, hạn, ưu tiên, chuyển Không gian; gộp nhiều thao tác liền nhau (xoá nhiều mục) thành một.
+
+---
+
+## QD-45 — Bỏ tải tệp lên; Thư viện chỉ còn liên kết và video (22/11) ✅
+
+- **Chọn gì:** app không nhận tải tệp lên nữa, kể cả ảnh, PDF. Bỏ mục «Tệp đính kèm» ở khung chi tiết và trang ghi chú, bỏ «Tải tệp lên» và kéo thả tệp ở Thư viện. Thư viện còn ba thẻ: Tất cả · Liên kết · Video. Tệp để ở Google Drive, OneDrive…, rồi dán liên kết chia sẻ; app nhận ra liên kết YouTube, Google Docs / Sheets / Slides / Drive, OneDrive, Dropbox, GitHub để gợi ý tên và ghi nhãn trên thẻ. Không làm đọc chữ trong ảnh (OCR) hay AI đọc tệp.
+- **Vì sao:** khi đưa lên mạng, lưu tệp kéo theo nhiều việc: chỗ lưu bền (nhiều nơi deploy xoá ổ đĩa mỗi lần khởi động lại, phải thuê S3 / R2), bảo mật (tệp độc đổi đuôi, «bom nén» zip/docx, ảnh mang vị trí GPS, chặn người này xem tệp người kia), sao lưu tệp riêng, dọn tệp khi xoá, theo dõi dung lượng. Dịch vụ lưu trữ lớn làm việc này tốt hơn và mở tệp ngay được; docx, xlsx trong app cũng chỉ để tải về. Đọc chữ từ tệp thì mất bảng, công thức, bố cục; OCR tiếng Việt hay sai dấu.
+- **Ảnh hưởng:** migration `20261122020000_bo_tep_dinh_kem` xoá bảng `attachments` (chưa có người dùng thật nên không giữ dữ liệu cũ); thư mục `UPLOAD_DIR` (`backend/uploads`, volume `uploads` ở Docker) xoá tay. Backend bỏ module `attachments`; Thư viện có loại `video`, `link`, `other` (chưa có link, vd tên một cuốn sách giấy; không còn `file`); tệp xuất dữ liệu lên phiên bản 4, không còn `attachments`. Thay QD-39. «Nhập Markdown / Obsidian» vẫn giữ (đọc chữ một lần, không lưu tệp).
+- **Hướng phát triển:** «Nhập PDF / Word thành ghi chú» (đọc chữ một lần, không lưu tệp, không OCR) để ở Kho ý tưởng.

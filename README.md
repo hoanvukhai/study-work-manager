@@ -29,11 +29,11 @@
 - **Học tập:** thẻ hỏi–đáp viết ngay trong ghi chú (`Câu hỏi :: Trả lời`), ôn tập ngắt quãng **SM-2**, ưu tiên ôn ghi chú liên quan việc sắp đến hạn, Pomodoro, thống kê và chuỗi ngày học.
 - **Tri thức:** gõ `[[Tiêu đề]]` để tự liên kết, backlink, **bản đồ tri thức** (đồ thị tương tác).
 
-**Tiện ích:** thông báo (sắp hạn, quá hạn, sự kiện, bản tin sáng, mở khoá, ôn tập) có giờ yên lặng; lịch `.ics` cho Google Calendar; báo cáo tuần; thêm nhanh việc bằng câu tiếng Việt thường ("Nộp chương 2 thứ 6 17h !cao @Đồ_án ~2h"); Kanban nhớ thứ tự kéo thả; tệp đính kèm; gợi ý xếp lịch; thông báo đẩy + cài như ứng dụng (PWA); email; nhập Markdown/Obsidian; chia sẻ chỉ xem; trợ lý AI có duyệt (mặc định tắt); quên mật khẩu qua email; xuất dữ liệu cá nhân; chế độ sáng/tối; dùng được trên điện thoại.
+**Tiện ích:** thông báo (sắp hạn, quá hạn, sự kiện, bản tin sáng, mở khoá, ôn tập) có giờ yên lặng; lịch `.ics` cho Google Calendar; báo cáo tuần; thêm nhanh việc bằng câu tiếng Việt thường ("Nộp chương 2 thứ 6 17h !cao @Đồ_án ~2h"); Kanban nhớ thứ tự kéo thả; Thư viện liên kết và video (tệp để ở Google Drive…, app chỉ giữ liên kết); gợi ý xếp lịch; thông báo đẩy + cài như ứng dụng (PWA); email; nhập Markdown/Obsidian; chia sẻ chỉ xem; trợ lý AI có duyệt (mặc định tắt); quên mật khẩu qua email; xuất dữ liệu cá nhân; chế độ sáng/tối; dùng được trên điện thoại.
 
 **Làm nhóm:** mời thành viên vào Không gian với 3 vai trò (chủ, biên tập, chỉ xem), giao việc, bình luận có nhắc tên, nhật ký hoạt động, liên kết chỉ xem công khai.
 
-**Mở rộng:** tệp đính kèm, thông báo đẩy, nhập ghi chú từ Markdown/Obsidian, xuất toàn bộ dữ liệu, trợ lý AI tuỳ chọn (người dùng duyệt trước khi lưu).
+**Mở rộng:** thông báo đẩy, nhập ghi chú từ Markdown/Obsidian, xuất toàn bộ dữ liệu, trợ lý AI tuỳ chọn (người dùng duyệt trước khi lưu).
 
 **Quản trị:** khu vực Admin quản lý tài khoản và xem thống kê tổng hợp — **không đọc được nội dung cá nhân** của người dùng (có test chứng minh).
 

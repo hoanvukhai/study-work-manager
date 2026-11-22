@@ -14,6 +14,7 @@ import { formatDue } from '@/lib/datetime';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { Skeleton } from '@/components/ui/Skeleton';
 import WeekSummary from '@/components/today/WeekSummary';
+import { resourceLabel } from '@/lib/link-source';
 import styles from './SpaceOverview.module.css';
 
 /**
@@ -173,7 +174,7 @@ export default function SpaceOverview() {
             docs.items.map((d) => (
               <button key={d.id} type="button" className={styles.row} onClick={() => setOpenId(d.id)}>
                 <span>{d.title}</span>
-                {d.kind && <span className={styles.muted}>{d.kind === 'file' ? 'Tệp' : d.kind === 'video' ? 'Video' : 'Liên kết'}</span>}
+                {d.kind && <span className={styles.muted}>{resourceLabel(d.url)}</span>}
               </button>
             ))
           )}

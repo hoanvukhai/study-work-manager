@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import type { LibraryKind, LibraryParams } from '@/lib/library-api';
+import { resourceLabel } from '@/lib/link-source';
 import styles from '@/components/shared/Shared.module.css';
 
 const PAGE = 24;
@@ -25,7 +26,6 @@ function useDebounced<T>(value: T, ms: number): T {
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 
-const KIND_LABEL: Record<LibraryKind, string> = { file: 'Tệp', video: 'Video', link: 'Liên kết' };
 const hostOf = (url?: string | null) => {
   if (!url) return '';
   try {
@@ -37,7 +37,7 @@ const hostOf = (url?: string | null) => {
 
 /**
  * Danh sách dạng thẻ. `only="NOTE"`: các Ghi chú (khu Ghi chú, tab Tất cả). `only="REFERENCE"`: các Tài liệu (khu Thư viện),
- * lọc thêm theo `kind` (tệp, video, liên kết).
+ * lọc thêm theo `kind` (video, liên kết, khác).
  */
 export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }: { embedded?: boolean; only?: 'NOTE' | 'REFERENCE'; kind?: LibraryKind }) {
   const [search, setSearch] = useState('');
@@ -74,7 +74,7 @@ export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }:
           {isLib ? 'Thư viện' : 'Kho ghi chú'}
         </h1>
         <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 14 }}>
-          {isLib ? 'Tệp, video và liên kết bạn đã lấy về.' : 'Mọi ghi chú của bạn, kèm số thẻ ôn của từng mục.'}
+          {isLib ? 'Liên kết và video bạn đã lấy về.' : 'Mọi ghi chú của bạn, kèm số thẻ ôn của từng mục.'}
         </p>
       </div>
 )}
@@ -113,8 +113,7 @@ export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }:
                 <div className={styles.libraryChips}>
                   {isLib && it.kind && (
                     <span className={`${styles.chip} ${styles.chipSkipped}`}>
-                      {KIND_LABEL[it.kind]}
-                      {it.kind === 'file' && it.attachments ? ` · ${it.attachments}` : ''}
+                      {resourceLabel(it.url)}
                     </span>
                   )}
                   {it.cards.total > 0 && (

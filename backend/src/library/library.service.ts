@@ -7,7 +7,7 @@ import { libraryKind } from './kind';
 
 /**
  * Kho ghi chú và Thư viện: Ghi chú hoặc Tài liệu đang hoạt động kèm số thẻ ôn của từng mục (loại chọn bằng `type`).
- * Tài liệu kèm link, số tệp đính kèm và loại (tệp, video, liên kết) để Thư viện chia tab.
+ * Tài liệu kèm link và loại (video, liên kết, khác) để Thư viện chia tab.
  * Nạp theo lô, lọc/sắp xếp/phân trang trong bộ nhớ (tối đa 1.000 mục).
  */
 @Injectable()
@@ -44,7 +44,6 @@ export class LibraryService {
         description: true,
         url: true,
         updatedAt: true,
-        _count: { select: { attachments: true } },
         spaceObjects: { select: { space: { select: { id: true, name: true, icon: true } } } },
       },
     });
@@ -66,8 +65,7 @@ export class LibraryService {
       title: o.title,
       excerpt: plainExcerpt(o.description, 200),
       url: o.url,
-      attachments: o._count.attachments,
-      kind: o.type === ObjectType.REFERENCE ? libraryKind(o.url, o._count.attachments) : null,
+      kind: o.type === ObjectType.REFERENCE ? libraryKind(o.url) : null,
       updatedAt: o.updatedAt,
       spaces: o.spaceObjects.map((s) => s.space),
       cards: { total: totals.get(o.id) ?? 0, due: dues.get(o.id) ?? 0 },

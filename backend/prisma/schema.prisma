@@ -105,7 +105,6 @@ model User {
   flashcardReviews     FlashcardReview[]
   studySessions        StudySession[]
   reflections          Reflection[]
-  attachments          Attachment[]
   pushSubscriptions    PushSubscription[]
   aiUsage              AiUsage[]
   notificationSettings NotificationSettings?
@@ -178,7 +177,6 @@ model Object {
   studySessions StudySession[]
   reflections   Reflection[]     @relation("ReflectionOfObject")
   lessonEntries Reflection[]     @relation("ReflectionIntoNote")
-  attachments   Attachment[]
 
   @@index([userId, lifecycle])
   @@index([userId, type])
@@ -383,26 +381,6 @@ model Reflection {
   @@index([objectId])
   @@index([noteId])
   @@map("reflections")
-}
-
-/// B3: tệp đính kèm (lưu trên đĩa, đường dẫn là khoá ngẫu nhiên — không dùng tên gốc)
-model Attachment {
-  id         String   @id @default(uuid()) @db.Uuid
-  userId     String   @map("user_id") @db.Uuid
-  objectId   String   @map("object_id") @db.Uuid
-  fileName   String   @map("file_name") @db.VarChar(255)
-  mime       String   @db.VarChar(100)
-  sizeBytes  Int      @map("size_bytes")
-  storageKey String   @unique @map("storage_key") @db.VarChar(100)
-  sha256     String   @db.Char(64)
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
-
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  object Object @relation(fields: [objectId], references: [id], onDelete: Cascade)
-
-  @@index([objectId])
-  @@index([userId])
-  @@map("attachments")
 }
 
 /// B2: đăng ký nhận thông báo đẩy (Web Push)

@@ -2,7 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { SpacesService, sanitizeSettings } from './spaces.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { AttachmentsService } from '../attachments/attachments.service';
 
 describe('SpacesService (Unit Tests)', () => {
   let service: SpacesService;
@@ -26,7 +25,6 @@ describe('SpacesService (Unit Tests)', () => {
       providers: [
         SpacesService,
         { provide: PrismaService, useValue: mockPrismaService },
-        { provide: AttachmentsService, useValue: { keysOfObjects: jest.fn().mockResolvedValue([]), removeFiles: jest.fn() } },
       ],
     }).compile();
 

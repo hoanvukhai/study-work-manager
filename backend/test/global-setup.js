@@ -6,8 +6,6 @@ module.exports = async () => {
   process.env.DATABASE_URL = `${base}/study_work_test?schema=public`;
   // Test gọi API rất nhiều lần từ cùng một địa chỉ → nới giới hạn (test riêng kiểm tra giới hạn thật)
   process.env.THROTTLE_LIMIT = process.env.THROTTLE_LIMIT || '100000';
-  process.env.THROTTLE_UPLOAD_LIMIT = process.env.THROTTLE_UPLOAD_LIMIT || '100000';
-  process.env.UPLOAD_DIR = process.env.UPLOAD_DIR || require('path').join(require('os').tmpdir(), 'tri-hanh-test-uploads');
   process.env.THROTTLE_AUTH_LIMIT = process.env.THROTTLE_AUTH_LIMIT || '100000';
   process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret-only-for-e2e';
   try {

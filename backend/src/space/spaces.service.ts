@@ -5,7 +5,6 @@ import { CreateSpaceDto } from './dto/create-space.dto';
 import { UpdateSpaceDto } from './dto/update-space.dto';
 import { UpdatePlacementDto } from './dto/placement.dto';
 import { findTemplate, SPACE_TEMPLATES } from './templates';
-import { AttachmentsService } from '../attachments/attachments.service';
 import { ensureDefaultSpace } from './default-space';
 
 export const LAST_SPACE_MESSAGE = 'Bạn cần giữ ít nhất một Không gian';
@@ -47,7 +46,6 @@ export function sanitizeSettings(input: unknown, current: unknown = {}): Record<
 export class SpacesService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly attachments: AttachmentsService,
   ) {}
 
   /** Không gian mặc định của người dùng (tạo «Không gian của tôi» nếu chưa có). */
@@ -296,7 +294,7 @@ export class SpacesService {
     return this.findOne(userId, id);
   }
 
-  /** Xoá hẳn một Không gian đang trong Thùng rác cùng mọi mục của nó; tệp đính kèm xoá khỏi đĩa sau khi CSDL đã commit. */
+  /** Xoá hẳn một Không gian đang trong Thùng rác cùng mọi mục của nó. */
   async purge(userId: string, id: string) {
     await this.findDeleted(userId, id);
     return this.purgeRow(id);
@@ -305,12 +303,10 @@ export class SpacesService {
   private async purgeRow(id: string) {
     const rows = await this.prisma.spaceObject.findMany({ where: { spaceId: id }, select: { objectId: true } });
     const objectIds = rows.map((r) => r.objectId);
-    const fileKeys = await this.attachments.keysOfObjects({ objectIds });
     await this.prisma.$transaction([
       this.prisma.object.deleteMany({ where: { id: { in: objectIds } } }),
       this.prisma.space.delete({ where: { id } }),
     ]);
-    await this.attachments.removeFiles(fileKeys);
     return { message: 'Đã xoá vĩnh viễn Không gian', items: objectIds.length };
   }
 

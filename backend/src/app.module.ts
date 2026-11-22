@@ -20,7 +20,6 @@ import { ReportsModule } from './reports/reports.module';
 import { AccountModule } from './account/account.module';
 import { LibraryModule } from './library/library.module';
 import { ImportModule } from './import/import.module';
-import { AttachmentsModule } from './attachments/attachments.module';
 import { AiModule } from './ai/ai.module';
 import { PushModule } from './push/push.module';
 import { ShareModule } from './share/share.module';
@@ -49,7 +48,6 @@ import { ShareModule } from './share/share.module';
     AccountModule,
     LibraryModule,
     ImportModule,
-    AttachmentsModule,
     AiModule,
     PushModule,
     ShareModule,

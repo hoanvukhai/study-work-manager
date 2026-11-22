@@ -9,18 +9,18 @@ export interface LibraryItem {
   updatedAt: string;
   spaces: { id: string; name: string; icon: string }[];
   cards: { total: number; due: number };
-  /** Chỉ Tài liệu: đường dẫn, số tệp đính kèm và loại (tệp, video, liên kết). Ghi chú: null. */
+  /** Chỉ Tài liệu: đường dẫn và loại (video, liên kết, khác = chưa có link). Ghi chú: null. */
   url?: string | null;
-  attachments?: number;
   kind?: LibraryKind | null;
 }
 
-export type LibraryKind = 'file' | 'video' | 'link';
+/** Không còn loại «tệp» vì app không nhận tải tệp lên (QD-45). */
+export type LibraryKind = 'video' | 'link' | 'other';
 
 export interface LibraryParams {
   spaceId?: string;
   type?: 'NOTE' | 'REFERENCE';
-  /** Loại tài liệu (Thư viện): tệp, video, liên kết. */
+  /** Loại tài liệu (Thư viện): video, liên kết, khác. */
   kind?: LibraryKind;
   /** `cards`: chỉ mục có thẻ đến hạn ôn. */
   has?: 'cards';

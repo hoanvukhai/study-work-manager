@@ -4,8 +4,9 @@ import { PrismaService } from '../prisma/prisma.service';
 /**
  * 2: thêm thông tin tệp đính kèm (không kèm nội dung tệp), bình luận, Không gian đã tham gia (plan/11 L6).
  * 3: bỏ bình luận và Không gian đã tham gia vì không còn làm nhóm kiểu mời (22/11).
+ * 4: bỏ thông tin tệp đính kèm vì app không còn nhận tải tệp lên (QD-45, 22/11).
  */
-export const EXPORT_FORMAT_VERSION = 3;
+export const EXPORT_FORMAT_VERSION = 4;
 
 /** Xuất TOÀN BỘ dữ liệu của chính người dùng (quyền sở hữu và mang dữ liệu đi). Không bao giờ chứa mật khẩu hay token. */
 @Injectable()
@@ -13,7 +14,7 @@ export class AccountService {
   constructor(private readonly prisma: PrismaService) {}
 
   async exportData(userId: string) {
-    const [user, spaces, objects, spaceObjects, relations, flashcards, reviews, sessions, notifications, settings, reflections, attachments] = await Promise.all([
+    const [user, spaces, objects, spaceObjects, relations, flashcards, reviews, sessions, notifications, settings, reflections] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: { email: true, fullName: true, avatarUrl: true, createdAt: true },
@@ -28,12 +29,6 @@ export class AccountService {
       this.prisma.notification.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
       this.prisma.notificationSettings.findUnique({ where: { userId } }),
       this.prisma.reflection.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
-      // Chỉ thông tin tệp, không xuất khoá lưu trữ, mã băm hay nội dung tệp
-      this.prisma.attachment.findMany({
-        where: { userId },
-        orderBy: { createdAt: 'asc' },
-        select: { id: true, objectId: true, fileName: true, mime: true, sizeBytes: true, createdAt: true },
-      }),
     ]);
 
     return {
@@ -47,7 +42,6 @@ export class AccountService {
         relations: relations.length,
         flashcards: flashcards.length,
         reflections: reflections.length,
-        attachments: attachments.length,
       },
       spaces,
       objects,
@@ -59,7 +53,6 @@ export class AccountService {
       studySessions: sessions,
       notifications,
       notificationSettings: settings,
-      attachments,
     };
   }
 }

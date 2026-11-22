@@ -22,7 +22,7 @@ function NotesInner() {
   const canAdd = !!space;
   return (
     <div>
-      <PageHead title="Ghi chú" sub="Thứ bạn tự viết. Tệp, video và liên kết lấy từ ngoài vào nằm ở khu Thư viện.">
+      <PageHead title="Ghi chú" sub="Thứ bạn tự viết. Liên kết và video lấy từ ngoài vào nằm ở khu Thư viện.">
         <ViewTabs options={VIEWS} value={view} onChange={setView} label="Cách xem" />
         {/* Ghi chú mới mở thẳng trang viết, không hỏi tên trước (plan/12 «Thêm theo khu») */}
         {canAdd && (

@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { KnowledgeService } from '../knowledge/knowledge.service';
 import { StudyService } from '../study/study.service';
 import { ensureDefaultSpace } from '../space/default-space';
-import { fixMulterName } from '../attachments/file-types';
+import { fixMulterName } from './file-name';
 import { MAX_FILES, MAX_NOTE_CHARS, MAX_UNZIPPED_BYTES, MAX_ZIP_BYTES, parseMarkdownNote, safeMarkdownName } from './markdown-import';
 
 export interface UploadedFile {

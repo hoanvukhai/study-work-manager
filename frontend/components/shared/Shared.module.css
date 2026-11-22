@@ -1,4 +1,4 @@
-/* Kiểu dùng chung: thẻ ôn gợi ý bằng AI, tệp đính kèm, gợi ý xếp lịch, kho ghi chú, giới thiệu ban đầu. */
+/* Kiểu dùng chung: thẻ ôn gợi ý bằng AI, gợi ý xếp lịch, kho ghi chú, giới thiệu ban đầu. */
 
 .check {
   display: flex;
@@ -66,22 +66,6 @@
   color: var(--text-secondary);
 }
 
-.linkBtn {
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--primary-blue);
-  cursor: pointer;
-  text-align: left;
-}
-
-.linkBtn:hover {
-  text-decoration: underline;
-}
-
 .spawnList {
   list-style: none;
   margin: 0;
@@ -97,12 +81,6 @@
   gap: 8px;
   font-size: 13px;
   color: var(--text-primary);
-}
-
-.spawnIcon {
-  width: 16px;
-  flex-shrink: 0;
-  text-align: center;
 }
 
 .spawnMeta {
@@ -251,22 +229,6 @@
   font-size: 13.5px;
   line-height: 1.55;
   color: var(--text-primary);
-}
-
-.dropZone {
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-md);
-  padding: 12px;
-  text-align: center;
-  font-size: 12.5px;
-  color: var(--text-muted);
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.dropZoneOver {
-  background: var(--primary-blue-subtle);
-  border-color: var(--primary-blue);
-  color: var(--primary-blue);
 }
 
 

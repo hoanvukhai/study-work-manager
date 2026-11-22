@@ -47,15 +47,15 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     await app.close();
   });
 
-  it('trả đủ dữ liệu của người dùng, kể cả mục trong Thùng rác, kèm tệp tải về', async () => {
+  it('trả đủ dữ liệu của người dùng, kể cả mục trong Thùng rác, ở dạng tệp tải về', async () => {
     const res = await http.get('/api/v1/account/export').set(auth(tokenA)).expect(200);
     expect(res.headers['content-disposition']).toMatch(/^attachment; filename="orbit-export-\d{4}-\d{2}-\d{2}\.json"$/);
     const d = res.body;
     expect(d.format).toBe('study-work-manager-export');
-    expect(d.version).toBe(3);
+    expect(d.version).toBe(4);
     expect(d.user.email).toBe('exp1@test.local');
-    expect(d.counts).toEqual({ spaces: 2, objects: 3, relations: 1, flashcards: 1, reflections: 0, attachments: 0 });
-    expect(d.attachments).toEqual([]);
+    expect(d.counts).toEqual({ spaces: 2, objects: 3, relations: 1, flashcards: 1, reflections: 0 });
+    expect(d.attachments).toBeUndefined(); // không còn tải tệp lên (QD-45)
     expect(d.comments).toBeUndefined();
     expect(d.memberships).toBeUndefined();
     expect(d.objects.map((o: { title: string }) => o.title).sort()).toEqual(['Ghi chú A', 'Trong rác của A', 'Việc A']);
@@ -70,7 +70,7 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     expect(text).not.toContain('exp2@test.local');
 
     const b = (await http.get('/api/v1/account/export').set(auth(tokenB)).expect(200)).body;
-    expect(b.counts).toEqual({ spaces: 1, objects: 1, relations: 0, flashcards: 0, reflections: 0, attachments: 0 });
+    expect(b.counts).toEqual({ spaces: 1, objects: 1, relations: 0, flashcards: 0, reflections: 0 });
     expect(JSON.stringify(b)).not.toContain('Ghi chú A');
   });
 

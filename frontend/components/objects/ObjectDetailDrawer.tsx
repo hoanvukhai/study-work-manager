@@ -48,7 +48,6 @@ import NoteCards from '@/components/study/NoteCards';
 import LinkTextarea from '@/components/knowledge/LinkTextarea';
 import MarkdownView from '@/components/knowledge/MarkdownView';
 import RecurrenceField, { RecurrenceValue } from '@/components/objects/RecurrenceField';
-import AttachmentsSection from '@/components/objects/AttachmentsSection';
 import { useLayout } from '@/lib/layout-context';
 import mdStyles from '@/components/knowledge/Markdown.module.css';
 import { useRouter } from 'next/navigation';
@@ -854,8 +853,6 @@ export default function ObjectDetailDrawer({
                 <NoteCards noteId={object.id} dirty={isDirty} />
               </div>
             )}
-
-            <AttachmentsSection objectId={object.id} readOnly={object.lifecycle === 'TRASH'} />
 
             {/* 2-Way Cross-Linking Section (BUG-11, BUG-15) */}
             <div className={styles.section}>

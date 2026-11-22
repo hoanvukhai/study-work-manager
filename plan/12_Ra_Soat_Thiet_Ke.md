@@ -588,6 +588,40 @@ Trước khi làm lại, trả lời «chia sẻ để làm gì»; mỗi mục �
 
 **Cần bạn trả lời:** «thẻ» là (a) hay (b); có trường hợp thật nào cần hai bộ cột khác nhau trong cùng một Không gian không.
 
+**Chốt 22/11:** giữ như đề xuất trên: trạng thái tự đặt theo Không gian, mỗi trạng thái thuộc một trong 4 nhóm cố định (làm sau, chưa xếp lịch); thẻ kiểu sheet (b) vào Kho ý tưởng. Bạn hỏi thêm Danh sách (todolist) đang chung với Bảng thì giữ hay tách: **giữ chung một bộ việc**, Danh sách và Bảng chỉ là hai cách xem (tick ở Danh sách thì thẻ sang cột Xong và ngược lại). Tách thành hai kho thì việc bị nhân đôi, Trang chủ, Lịch, nhắc hạn, Báo cáo tuần phải gộp hai nguồn, và trạng thái tự đặt không còn chỗ khớp. Phần làm riêng là cách vào: Danh sách là thẻ mặc định, chỉ có ô tick, không hiện chữ «trạng thái» hay «cột»; ai không cần nhiều trạng thái thì không phải mở Bảng.
+
+## Tệp và khung chi tiết việc (22/11)
+
+Nhận xét plan/13 K4, K5. Bạn «ok» cả ba phần; mỗi phần một commit.
+
+### Bỏ tải tệp (QD-45, xong 22/11)
+
+Bỏ hẳn, kể cả ảnh và PDF; không làm OCR hay AI đọc tệp. Lý do và ảnh hưởng ở QD-45. Thư viện: Tất cả · Liên kết · Video; «＋ Tài liệu» chỉ dán liên kết, nhận ra YouTube, Google Docs / Sheets / Slides / Drive, OneDrive, Dropbox, GitHub (`lib/link-source.ts`) để gợi ý tên và ghi nhãn. Tài liệu cũ chưa có link ghi «Chưa có link», chỉ nằm ở thẻ Tất cả.
+
+### Khung chi tiết việc (QD-46, đang làm)
+
+Nguyên tắc (bạn nêu, Claude đồng ý): khu Công việc tập trung vào xử lý việc. Khung chi tiết mở được từ nhiều nơi (Trang chủ, Lịch, Tất cả việc…) nên phải đủ để xử lý một việc ở đâu cũng được; thứ của khu khác (bản đồ, ghi chú, tài liệu) chỉ hiện thành lối đi sang. Khung dùng chung cho mọi loại mục nhưng mỗi loại hiện phần riêng, nên bỏ ở khung Việc không làm mất phần đó bên Ghi chú.
+
+| Phần | Chốt | Lý do |
+|---|---|---|
+| «Việc ▾» (đổi thành Ghi chú, Sự kiện, Tài liệu) | Bỏ (mọi loại), chỉ còn nhãn | Đổi loại làm mất trạng thái, hạn, lặp lại; mục nhảy sang khu khác. Tạo nhầm thì xoá (có hoàn tác) rồi tạo lại |
+| Không gian + «Chuyển sang…» | Giữ, thu vào nút ⋯ cạnh 🗑; dưới tiêu đề chỉ còn tên Không gian | Cần khi tạo nhầm chỗ (nhất là thêm nhanh từ Trang chủ); ít dùng nên không chiếm một mục |
+| Trạng thái, Ưu tiên, Hạn chót, Lặp lại, Ước lượng | Giữ | Phần cốt lõi; ước lượng dùng cho gợi ý xếp lịch và tải việc |
+| Mốc | Giữ | Nhóm việc, tiến độ x/y |
+| Nội dung (Soạn / Xem) | Bỏ hai nút (mọi loại trong khung): không bấm là xem, bấm vào là soạn, bấm ra ngoài là xem | Như bạn nói. «Xem» là hiện định dạng (đậm, danh sách, link, ô tick); lúc soạn thấy ký hiệu thô. Trang viết ghi chú riêng giữ nguyên |
+| Việc con (liên kết «Mục cha của») | Thay bằng **Các bước** (bạn chọn b): dòng `- [ ] …` trong mô tả là một bước, tick được ở dạng xem; ô «＋ Thêm bước»; đếm «x/y bước» ở khung, dòng Danh sách, thẻ Bảng | Mốc → Việc → Việc con là 3 tầng, rối; bước nhỏ chỉ cần tick. Không thêm bảng mới |
+| «Phụ thuộc vào» | Thành dòng riêng «Đang chờ»: chọn việc khác, × để bỏ | Là xử lý việc; Gợi ý đã dùng để bỏ việc bị chặn |
+| «Liên quan đến», «Tham chiếu tài liệu» | Đổi tên mục thành **Mục liên quan**: danh sách gọn, bấm để mở, × để gỡ, «＋ Thêm» tự chọn loại liên kết. Ở khung Việc bỏ nhãn «vì sao nối» | Là của Ghi chú, Thư viện; «Liên kết» giờ là link web ở Thư viện nên đổi tên cho khỏi lẫn |
+| «Xem trên bản đồ» | Bỏ ở khung Việc (Ghi chú giữ) | Nút chỉ nhảy sang bản đồ của khu Ghi chú |
+| Tệp đính kèm | Bỏ (QD-45) | |
+| Nút «Xong» cuối khung | Đổi thành «Đóng» | Nó chỉ đóng khung (đã tự lưu sau 0,8 giây) nhưng dễ tưởng là đánh dấu việc Xong |
+
+Lỗi tìm thấy khi đọc code: chuyển việc sang Không gian khác thì việc vẫn bị tính vào Mốc của Không gian cũ (x/y sai), ở chỗ mới lại không thấy mốc. Sửa: chuyển thì tự gỡ khỏi mốc; chuyển một Mốc thì các việc của mốc đi theo. Bỏ hộp «Bạn chắc chưa?», thay bằng thông báo có Hoàn tác (và ↶). Khi có trạng thái tự đặt (K3) thì chuyển sang trạng thái đầu cùng nhóm.
+
+### Tạo bản sao (QD-47, đang làm)
+
+Bạn hỏi thêm: chuyển hay sao chép. Mặc định vẫn là **Chuyển** (mục đích chính là sửa chỗ đặt nhầm; nếu sao chép thì bản ở chỗ nhầm còn lại, việc bị đếm hai lần ở Trang chủ, Báo cáo tuần, nhắc hạn hai lần). Thêm lệnh riêng **«Tạo bản sao…»** ở nút ⋯: chọn Không gian đích, mặc định là chỗ hiện tại; dùng khi muốn tái dùng (vd «Nộp báo cáo tuần» cho nhiều môn). Bản sao là mục riêng, sửa bên này không đổi bên kia. Chép: tên (cùng Không gian thì thêm «(bản sao)»), mô tả, các bước (bỏ hết tick), ưu tiên, ước lượng, hạn, lặp lại; trạng thái về Cần làm. Không chép: Mốc (trừ khi cùng Không gian), Đang chờ, Mục liên quan, thời gian đã ghi. Hoàn tác được.
+
 ## Đợt riêng — Chi tiết chức năng (thêm, sửa, xoá)
 
 Gom các việc cần liệt kê lại từng chức năng: tạo, sửa, xoá ra sao, ở màn hình nào. Chưa lên lịch.

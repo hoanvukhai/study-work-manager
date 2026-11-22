@@ -74,7 +74,9 @@ Nhận xét:
 |---|---|---|---|
 | K1 | Thêm (mọi khu) | Nút ＋ Thêm ở thanh trên: bỏ hoặc đổi cho rõ, đúng ra là «thêm nhanh». Hộp thêm (ảnh 23:15) không ổn vì app đã chia từng phần; phân tích và sửa cả các phần khác | plan/12 «Thêm theo khu» (TK-01 → TK-08), đã làm 21/11 tối |
 | K2 | Xoá (mọi khu) | Thùng rác ngoài là để xoá Không gian; bên trong có cần Thùng rác không, xoá mục thì Ctrl+Z hay sao; lịch sử thì nhiều và phức tạp. Vướng vì phần chia sẻ: bỏ hết phần mời, chỉ còn Riêng tư / Công khai, chia sẻ để làm gì thì phân tích sau. Lưu trữ mục bỏ | plan/12 «Xoá, hoàn tác và chia sẻ», QD-41; Đợt 1 bỏ phần mời xong 22/11 |
-| K3 | Công việc · Trạng thái | Việc có trạng thái nên có ba mức: nhanh là hai trạng thái (chưa / đã như todolist), 3–4 trạng thái như Bảng, tự đặt tên trạng thái rồi xếp việc vào. Trong Không gian chia nhiều phần như vậy thì mỗi phần có cần «thẻ» riêng như tab Google Docs, sheet Excel không, hay tuỳ phần | plan/12 «Trạng thái và thẻ trong Công việc»: đang phân tích, chờ bạn trả lời |
+| K3 | Công việc · Trạng thái | Việc có trạng thái nên có ba mức: nhanh là hai trạng thái (chưa / đã như todolist), 3–4 trạng thái như Bảng, tự đặt tên trạng thái rồi xếp việc vào. Trong Không gian chia nhiều phần như vậy thì mỗi phần có cần «thẻ» riêng như tab Google Docs, sheet Excel không, hay tuỳ phần. Danh sách (todolist) đang chung với Bảng: giữ hay tách? | plan/12 «Trạng thái và thẻ trong Công việc»: chốt 22/11 theo đề xuất (trạng thái tự đặt có 4 nhóm, làm sau; thẻ kiểu sheet vào Kho ý tưởng; Danh sách và Bảng giữ chung một bộ việc) |
+| K4 | Thư viện · Tệp | Không nên cho tải tệp, kể cả ảnh, PDF; không dùng thư viện đọc ảnh ra chữ hay AI. Lưu tệp thì lên mạng phải lo thêm chỗ lưu, bảo mật; tận dụng các trang lớn | QD-45, plan/12 «Tệp và khung chi tiết việc»: bỏ hẳn tải tệp, xong 22/11 |
+| K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc»: chốt 22/11, đang làm |
 
 Xem lại phần thêm sau khi sửa:
 
@@ -88,8 +90,8 @@ Xem lại phần thêm sau khi sửa:
 | T6 | Ghi chú: «＋ Ghi chú mới», rồi quay lại khi chưa gõ gì | Mở trang viết trống; quay lại thì không có ghi chú nào được tạo | |
 | T7 | Ghi chú mới: gõ tên (hoặc gõ nội dung trước) | Tự tạo và lưu, đường dẫn đổi sang /notes/<id>; không có tên thì danh sách ghi «Ghi chú chưa đặt tên» | |
 | T8 | Thời gian: «＋ Sự kiện»; ＋ ở một ngày | Hộp «Thêm vào lịch»: Sự kiện (ngày, từ – đến, cả ngày, lặp lại) hoặc Việc có hạn (hạn là ngày đó) | |
-| T9 | Thư viện: «＋ Tài liệu» dán liên kết; chuyển «Tải tệp lên» | Tên tự điền theo liên kết, tên tệp; chọn hoặc kéo thả tệp vào ô | |
-| T10 | Thư viện: kéo thả 1–2 tệp vào trang | Hiện khung «Thả tệp…»; mỗi tệp thành một tài liệu | |
+| T9 | Thư viện: «＋ Tài liệu» dán liên kết | Tên tự điền theo liên kết (phần tải tệp bỏ 22/11, xem F1, F2) | |
+| T10 | ~~Thư viện: kéo thả tệp vào trang~~ | Bỏ 22/11 (QD-45) | |
 | T11 | Tổng quan: các nút ＋ ở khối | Mở đúng cách thêm của từng loại | |
 | T12 | «Thêm nhanh» ở thanh trên trong từng khu; điện thoại: nút ＋ giữa thanh dưới | Mặc định đúng loại của khu; đổi chip giữ chữ đã gõ; ở khu khác thì báo «Đã thêm vào …» | |
 | T13 | ~~Người chỉ xem~~ | Bỏ 22/11: không còn người chỉ xem trong ứng dụng; người xem dùng liên kết công khai (S1–S4) | |
@@ -122,6 +124,15 @@ Xem hoàn tác, làm lại sau Đợt 3 (22/11):
 | H2 | Thêm một việc, tick xong, xoá một việc, kéo thẻ ở Bảng; rồi bấm ↶ (hoặc Ctrl+Z) nhiều lần, rồi ↷ (Ctrl+Shift+Z) | Lần lượt quay lại từng bước, báo «Đã hoàn tác: …»; làm lại đúng thứ tự | |
 | H3 | Gõ chữ trong ô thêm việc rồi Ctrl+Z | Chỉ xoá chữ vừa gõ, không hoàn tác việc vừa thêm | |
 | H4 | Làm vài thao tác ở Không gian A, sang B bấm ↶ | B chưa có gì thì ↶ mờ; về A vẫn hoàn tác được. Tải lại trang thì hết | |
+
+Xem sau khi bỏ tệp (22/11, QD-45). Trước khi test: sao lưu CSDL (`pg_dump`), chạy `npx prisma migrate deploy` (migration `20261122020000_bo_tep_dinh_kem`), rồi xoá tay thư mục `backend/uploads` (Docker prod: volume `uploads`).
+
+| # | Xem gì | Kỳ vọng | Nhận xét |
+|---|---|---|---|
+| F1 | Thư viện; «＋ Tài liệu» | Thẻ Tất cả · Liên kết · Video; không còn «Tải tệp lên», kéo thả tệp vào trang không làm gì; hộp thêm có dòng gợi ý để tệp ở Google Drive / OneDrive rồi dán liên kết | |
+| F2 | Dán liên kết Google Docs, Drive, YouTube, một trang web thường | Hiện «Nhận ra: Google Docs.»…; tên gợi ý theo dịch vụ («Tài liệu Google Docs»), web thường thì theo đường dẫn; thẻ trong Thư viện và khối Thư viện ở Tổng quan ghi nhãn dịch vụ | |
+| F3 | Khung chi tiết một mục; trang một ghi chú (cột phải) | Không còn «Tệp đính kèm» | |
+| F4 | Cài đặt → Xuất dữ liệu | Tệp JSON `version: 4`, không còn `attachments` | |
 
 ### Thi công xong (19/11)
 

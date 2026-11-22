@@ -307,7 +307,7 @@ test('P12c Thời gian: ＋ Sự kiện mở hộp «Thêm vào lịch» (Sự k
   expect([due.getDate(), due.getHours(), due.getMinutes()]).toEqual([new Date().getDate(), 23, 59]);
 });
 
-test('P12d Thư viện: ＋ Tài liệu dán liên kết, tên tự điền theo liên kết, thêm xong hiện ngay trong Thư viện', async ({ page, request }) => {
+test('P12d Thư viện: ＋ Tài liệu dán liên kết, tên tự điền theo liên kết, nhận ra Google Docs; không còn tải tệp (QD-45)', async ({ page, request }) => {
   const u = await newUser(request);
   const sp = await client(request, u).post('/spaces', { name: 'Tài liệu môn học' });
   await signIn(page, u);
@@ -319,6 +319,19 @@ test('P12d Thư viện: ＋ Tài liệu dán liên kết, tên tự điền theo
   await dlg.getByRole('button', { name: /^Thêm/ }).click();
   await expect(dlg).toBeHidden();
   await expect(page.getByText('bai viet hay (example.com)').first()).toBeVisible();
+
+  // Liên kết Google Docs: nhận ra dịch vụ, tên gợi ý theo dịch vụ, thẻ trong Thư viện ghi «Google Docs»
+  await page.getByRole('button', { name: '＋ Tài liệu' }).click();
+  await expect(dlg.getByRole('button', { name: /Tải tệp/ })).toHaveCount(0);
+  await dlg.getByLabel('Liên kết', { exact: true }).fill('https://docs.google.com/document/d/abc123/edit');
+  await expect(dlg.getByText('Nhận ra: Google Docs.')).toBeVisible();
+  await expect(dlg.getByLabel('Tên tài liệu', { exact: true })).toHaveValue('Tài liệu Google Docs');
+  await dlg.getByRole('button', { name: /^Thêm/ }).click();
+  await expect(dlg).toBeHidden();
+  await expect(page.getByRole('button', { name: /Tài liệu Google Docs/ }).getByText('Google Docs', { exact: true })).toBeVisible();
+  // Thư viện chỉ còn Tất cả · Liên kết · Video
+  const tabs = page.getByRole('tablist', { name: 'Loại tài liệu' }).getByRole('tab');
+  await expect(tabs).toHaveText(['Tất cả', 'Liên kết', 'Video']);
 });
 
 test('P13 trang ghi chú: tự lưu nội dung', async ({ page, request }) => {

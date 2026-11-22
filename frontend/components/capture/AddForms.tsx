@@ -2,12 +2,10 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
-import { FileUp, Link2 } from 'lucide-react';
 import { useToast } from '@/components/ui';
 import DateTimeInput from '@/components/ui/DateTimeInput';
 import { useCreateObject } from '@/hooks/useObjects';
-import { uploadAttachment } from '@/lib/extras-api';
+import { linkSource } from '@/lib/link-source';
 import { spaceUrl } from '@/lib/space-url';
 import { dayToIso, localDateKey, parseTime } from '@/lib/datetime';
 import type { AppObject } from '@/lib/objects-api';
@@ -263,14 +261,15 @@ export function MilestoneAdd({ spaceId, initialText, onTextChange, onAdded, onCa
 
 /* ---------------- Tài liệu (khu Thư viện) ---------------- */
 
-/** Tên gợi ý từ liên kết: «Video YouTube», hoặc đoạn cuối đường dẫn kèm tên miền. */
+/** Tên gợi ý từ liên kết: dịch vụ quen thuộc (YouTube, Google Docs, Drive…) thì theo dịch vụ, không thì đoạn cuối đường dẫn kèm tên miền. */
 export function titleFromUrl(raw: string): string {
   const s = raw.trim();
   if (!s) return '';
+  const known = linkSource(s);
+  if (known) return known.title;
   try {
     const u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
     const host = u.hostname.replace(/^www\./, '');
-    if (/(^|\.)youtube\.com$/.test(host) || host === 'youtu.be') return 'Video YouTube';
     const last = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() ?? '')
       .replace(/\.[a-z0-9]{1,5}$/i, '')
       .replace(/[-_+]+/g, ' ')
@@ -293,31 +292,24 @@ export function normalizeUrl(raw: string): string | null {
   }
 }
 
-/** Tên tài liệu từ tên tệp (bỏ đuôi). */
-export const fileTitle = (name: string) => name.replace(/\.[^.]+$/, '').trim().slice(0, 255) || name.slice(0, 255);
-
-/** Tài liệu: dán liên kết hoặc tải tệp lên (chọn hoặc kéo thả); tên tự điền, sửa được. */
+/**
+ * Tài liệu: dán liên kết (web, YouTube, Google Drive/Docs, OneDrive…); tên tự điền, sửa được.
+ * App không nhận tải tệp lên (QD-45): tệp để ở dịch vụ lưu trữ rồi dán liên kết.
+ */
 export function ReferenceAdd({ spaceId, initialText, onTextChange, onAdded, onCancel }: FormProps) {
   const toast = useToast();
-  const qc = useQueryClient();
   const create = useCreateObject({ undoable: true });
-  const [mode, setMode] = useState<'link' | 'file'>('link');
   const [url, setUrl] = useState('');
-  const [file, setFile] = useState<File | null>(null);
   const [name, setName] = useState(initialText ?? '');
   const [named, setNamed] = useState(!!initialText?.trim());
-  const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const urlRef = useRef<HTMLInputElement>(null);
+  const urlRef = useAutoFocus<HTMLInputElement>();
 
-  useEffect(() => {
-    if (mode === 'link') urlRef.current?.focus();
-  }, [mode]);
-
-  const auto = mode === 'link' ? titleFromUrl(url) : file ? fileTitle(file.name) : '';
+  const auto = titleFromUrl(url);
   const shownName = named ? name : auto;
-  const hasSource = mode === 'link' ? !!url.trim() : !!file;
+  const hasSource = !!url.trim();
+  const source = linkSource(url);
 
   const submit = async () => {
     if (!hasSource || busy) return;
@@ -326,26 +318,15 @@ export function ReferenceAdd({ spaceId, initialText, onTextChange, onAdded, onCa
       setErr('Đặt tên cho tài liệu.');
       return;
     }
-    let link: string | null = null;
-    if (mode === 'link') {
-      link = normalizeUrl(url);
-      if (!link) {
-        setErr('Liên kết chưa đúng, ví dụ https://…');
-        return;
-      }
+    const link = normalizeUrl(url);
+    if (!link) {
+      setErr('Liên kết chưa đúng, ví dụ https://…');
+      return;
     }
     setErr('');
     setBusy(true);
     try {
-      const created = await create.mutateAsync({ type: 'REFERENCE', title, spaceId, ...(link && { url: link }) });
-      if (mode === 'file' && file) {
-        try {
-          await uploadAttachment(created.id, file);
-          qc.invalidateQueries({ queryKey: ['library'] });
-        } catch (e) {
-          toast.error(`Đã tạo tài liệu nhưng chưa tải được tệp${e instanceof Error ? `: ${e.message}` : ''}. Mở tài liệu để đính kèm lại.`);
-        }
-      }
+      const created = await create.mutateAsync({ type: 'REFERENCE', title, spaceId, url: link });
       onAdded(created);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Không thêm được tài liệu');
@@ -355,61 +336,25 @@ export function ReferenceAdd({ spaceId, initialText, onTextChange, onAdded, onCa
   };
 
   return (
-    <div
-      className={styles.form}
-      // Thả tệp lệch ra ngoài ô thì trình duyệt không mở tệp thay cho trang
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => e.preventDefault()}
-    >
-      <div className={styles.seg} role="group" aria-label="Lấy tài liệu từ">
-        <button type="button" aria-pressed={mode === 'link'} onClick={() => setMode('link')}>
-          <Link2 size={14} aria-hidden /> Dán liên kết
-        </button>
-        <button type="button" aria-pressed={mode === 'file'} onClick={() => setMode('file')}>
-          <FileUp size={14} aria-hidden /> Tải tệp lên
-        </button>
-      </div>
-
-      {mode === 'link' ? (
-        <input
-          ref={urlRef}
-          className={styles.bigInput}
-          type="url"
-          value={url}
-          placeholder="Dán liên kết: YouTube, bài viết, tài liệu trên mạng…"
-          aria-label="Liên kết"
-          onChange={(e) => setUrl(e.target.value)}
-          onKeyDown={onEnter(() => void submit())}
-        />
-      ) : (
-        <label
-          className={`${styles.drop} ${over ? styles.dropOn : ''}`}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setOver(true);
-          }}
-          onDragLeave={() => setOver(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setOver(false);
-            const f = e.dataTransfer.files?.[0];
-            if (f) setFile(f);
-          }}
-        >
-          <input type="file" className={styles.srOnly} aria-label="Tệp tài liệu" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          <FileUp size={22} aria-hidden />
-          {file ? <span className={styles.fileName}>{file.name}</span> : <span>Bấm để chọn tệp, hoặc kéo thả tệp vào đây</span>}
-          <span className={styles.hint}>PDF, Word, ảnh…</span>
-        </label>
-      )}
+    <div className={styles.form}>
+      <input
+        ref={urlRef}
+        className={styles.bigInput}
+        type="url"
+        value={url}
+        placeholder="Dán liên kết: YouTube, Google Drive, bài viết…"
+        aria-label="Liên kết"
+        onChange={(e) => setUrl(e.target.value)}
+        onKeyDown={onEnter(() => void submit())}
+      />
+      <p className={styles.hint}>{source ? `Nhận ra: ${source.label}.` : 'Tệp (PDF, Word, ảnh…) thì để ở Google Drive hoặc OneDrive, rồi dán liên kết chia sẻ vào đây.'}</p>
 
       <label className={styles.field}>
         <span>Tên tài liệu</span>
         <input
           value={shownName}
           maxLength={255}
-          placeholder="Tự điền theo liên kết hoặc tên tệp"
+          placeholder="Tự điền theo liên kết"
           aria-label="Tên tài liệu"
           onChange={(e) => {
             setNamed(true);

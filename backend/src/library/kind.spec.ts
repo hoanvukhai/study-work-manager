@@ -16,11 +16,11 @@ describe('libraryKind', () => {
     expect(isVideoUrl(null)).toBe(false);
   });
 
-  it('video thắng tệp; có tệp là tệp; có link là liên kết; không có gì là tệp', () => {
-    expect(libraryKind('https://youtu.be/abc', 2)).toBe('video');
-    expect(libraryKind('https://example.com', 1)).toBe('file');
-    expect(libraryKind('https://example.com', 0)).toBe('link');
-    expect(libraryKind(null, 0)).toBe('file');
-    expect(libraryKind('', 0)).toBe('file');
+  it('link YouTube là video; link khác là liên kết; chưa có link là khác', () => {
+    expect(libraryKind('https://youtu.be/abc')).toBe('video');
+    expect(libraryKind('https://example.com')).toBe('link');
+    expect(libraryKind('https://drive.google.com/file/d/abc/view')).toBe('link');
+    expect(libraryKind(null)).toBe('other');
+    expect(libraryKind('')).toBe('other');
   });
 });

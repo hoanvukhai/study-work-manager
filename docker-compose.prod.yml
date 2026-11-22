@@ -38,7 +38,6 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-}
-      UPLOAD_DIR: /app/uploads
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@localhost}
@@ -47,8 +46,6 @@ services:
       AI_MODEL: ${AI_MODEL:-}
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-30}
       SWAGGER: ${SWAGGER:-}
-    volumes:
-      - uploads:/app/uploads
     ports:
       - '3001:3001'
 
@@ -65,4 +62,3 @@ services:
 
 volumes:
   pgdata:
-  uploads:

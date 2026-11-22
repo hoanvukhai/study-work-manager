@@ -78,7 +78,7 @@ export const KHU_GROUPS: KhuGroup[] = [
     ],
   },
   { id: 'notes', label: 'Ghi chú', always: true, intro: 'Thứ bạn tự viết: ghi chú và Bản đồ liên kết.', rows: [] },
-  { id: 'library', label: 'Thư viện', always: true, intro: 'Thứ lấy từ ngoài vào: tệp, video, liên kết.', rows: [] },
+  { id: 'library', label: 'Thư viện', always: true, intro: 'Thứ lấy từ ngoài vào: liên kết, video.', rows: [] },
   {
     id: 'time',
     label: 'Thời gian',
