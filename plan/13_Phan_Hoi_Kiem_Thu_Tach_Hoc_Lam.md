@@ -105,6 +105,7 @@ Xem phần chia sẻ sau Đợt 1 (22/11):
 | S2 | Tab Chia sẻ: chọn «Công khai bằng liên kết» | Hiện liên kết + Sao chép; thanh trên đổi thành «Công khai»; trang Không gian có nhãn 🌐 Công khai, lọc «Công khai» ra đúng | |
 | S3 | Bấm cả dòng một bước; rồi nút gạt ✎: sửa chữ, ↑ ↓, ×; Esc khi đang gõ; nút gạt ☑ | Bấm đâu trên dòng cũng tick; chế độ sửa: dòng giữ nguyên dáng, chữ gạch chân mờ, không tick được; Esc về chế độ đánh dấu, không đóng khung, không báo lỗi | |
 | S4 | Chọn lại «Riêng tư»; hoặc «Tạo liên kết mới»; hoặc xoá Không gian | Liên kết cũ báo «Liên kết không dùng được»; khôi phục Không gian từ Thùng rác thì liên kết (nếu chưa tạo mới) mở lại | |
+| S5 | Danh sách: bấm hơi lệch ra ngoài vòng tick (trên máy tính và điện thoại) | Vẫn tick được (vùng bấm 40×40); bấm vào tên việc thì mở khung chi tiết | |
 | S5 | Trang chủ, thêm việc, khung chi tiết việc | Không còn thẻ Lời mời, Việc được giao, ô «Giao cho», bình luận | |
 
 Xem phần xoá sau Đợt 2 (22/11):

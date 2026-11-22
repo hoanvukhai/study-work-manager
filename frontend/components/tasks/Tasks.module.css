@@ -47,6 +47,7 @@
 }
 
 .check {
+  position: relative;
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -57,6 +58,14 @@
   padding: 0;
   display: grid;
   place-items: center;
+}
+
+/* Vùng bấm 40×40 quanh vòng 20px (vòng nhỏ khó bấm, nhất là trên điện thoại); phần còn lại của dòng vẫn là mở việc */
+.check::before {
+  content: '';
+  position: absolute;
+  inset: -12px; /* tính từ phần trong viền 2px: 16 + 24 = 40px */
+  border-radius: 50%;
 }
 
 .check:hover {
