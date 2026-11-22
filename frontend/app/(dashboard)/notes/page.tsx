@@ -2,28 +2,20 @@
 
 import React, { Suspense } from 'react';
 import PageHead from '@/components/layout/PageHead';
-import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import { useScope } from '@/lib/scope-context';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import LibraryScreen from '@/components/screens/LibraryScreen';
-import GraphScreen from '@/components/screens/GraphScreen';
 
-const VIEWS = [
-  { value: 'cards', label: 'Tất cả' },
-  { value: 'map', label: 'Bản đồ' },
-];
-
+/** Khu Ghi chú: một danh sách. Bản đồ đã thành khu riêng trên thanh trái (QD-58). */
 function NotesInner() {
-  const [view, setView] = useViewParam(VIEWS);
   const capture = useCapture();
   const { spaceId, space } = useScope();
   const canAdd = !!space;
   return (
     <div>
       <PageHead title="Ghi chú" sub="Thứ bạn tự viết. Liên kết và video lấy từ ngoài vào nằm ở khu Thư viện.">
-        <ViewTabs options={VIEWS} value={view} onChange={setView} label="Cách xem" />
         {/* Ghi chú mới mở thẳng trang viết, không hỏi tên trước (plan/12 «Thêm theo khu») */}
         {canAdd && (
           <Button variant="primary" onClick={() => capture.open({ type: 'NOTE', spaceId })}>
@@ -31,8 +23,7 @@ function NotesInner() {
           </Button>
         )}
       </PageHead>
-      {view === 'cards' && <LibraryScreen embedded only="NOTE" />}
-      {view === 'map' && <GraphScreen embedded />}
+      <LibraryScreen embedded only="NOTE" />
     </div>
   );
 }

@@ -2,28 +2,36 @@
 
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Eye, Link2, Network } from 'lucide-react';
+import { Eye, Link2 } from 'lucide-react';
 import { useKnowledgeGraph } from '@/hooks/useKnowledge';
 import { useCreateRelation, useDeleteRelation } from '@/hooks/useRelations';
 import { useScope } from '@/lib/scope-context';
 import { useToast } from '@/components/ui/Toast';
-import GraphView from '@/components/knowledge/GraphView';
+import GraphView, { TYPE_COLOR } from '@/components/knowledge/GraphView';
+import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { GraphEdge } from '@/lib/knowledge-api';
+import type { ObjectType } from '@/lib/objects-api';
 import styles from '@/components/knowledge/Knowledge.module.css';
 
-/** Liên kết người dùng tự đặt giữa hai ghi chú (dòng «Liên kết» trên trang ghi chú, hoặc nối trên bản đồ). */
+/** Liên kết người dùng tự đặt (dòng «Liên kết» trên trang ghi chú, mục «Ghi chú» của việc, hoặc nối trên bản đồ). */
 const LINK_TYPES = new Set(['RELATES_TO', 'REFERENCES']);
+/** Loại mục lên bản đồ (QD-58). Tài liệu, sự kiện thêm vào khi làm khu Thư viện, Thời gian. */
+const MAP_TYPES: ObjectType[] = ['NOTE', 'TASK'];
+type Shown = 'NOTE' | 'TASK';
+const ALL_SHOWN: Record<Shown, boolean> = { NOTE: true, TASK: true };
+const SHOWN_LABEL: Record<Shown, string> = { NOTE: 'Ghi chú', TASK: 'Việc' };
 
 /**
- * Bản đồ của khu Ghi chú (QD-54, QD-57), như Obsidian: mỗi chấm là một ghi chú của Không gian (kể cả chưa nối với gì),
- * mỗi đường là một liên kết bạn tự đặt. Hai chế độ:
- * - Xem: bấm chấm mở ghi chú; kéo để xếp; cuộn để phóng to.
- * - Nối: bấm ghi chú thứ nhất (điểm đầu), rồi bấm các ghi chú cần nối với nó; bấm lại điểm đầu hoặc chỗ trống thì thôi.
+ * Khu Bản đồ (QD-58; nối như QD-57), như Obsidian: mỗi chấm tròn là một ghi chú, mỗi ô vuông là một việc của Không gian
+ * (kể cả chưa nối; không có Mốc và việc đã huỷ), mỗi đường là một liên kết bạn tự đặt. Hai chế độ:
+ * - Xem: bấm ghi chú mở trang ghi chú, bấm việc mở khung chi tiết ngay trên bản đồ; kéo để xếp; cuộn để phóng to.
+ * - Nối: bấm một mục làm điểm đầu, rồi bấm các mục cần nối với nó; bấm lại điểm đầu hoặc chỗ trống thì thôi. Nối được ghi chú
+ *   với ghi chú, ghi chú với việc; hai việc không nối thẳng với nhau (việc chỉ nối với ghi chú, như QD-56).
  *   Bấm một đường để bỏ liên kết (có Hoàn tác). Chỉ cần bấm nên dùng được trên điện thoại.
- * `?from=<id>` (nút «Nối trên bản đồ» ở trang ghi chú): mở sẵn chế độ Nối với ghi chú đó làm điểm đầu.
+ * `?from=<id>` («Nối trên bản đồ» ở trang ghi chú và khung chi tiết việc): mở sẵn chế độ Nối với mục đó làm điểm đầu.
  */
-function GraphPageInner({ embedded = false }: { embedded?: boolean }) {
+function GraphPageInner() {
   const router = useRouter();
   const params = useSearchParams();
   const { spaceId, href } = useScope();
@@ -32,24 +40,28 @@ function GraphPageInner({ embedded = false }: { embedded?: boolean }) {
   const removeRel = useDeleteRelation();
   const [hideIsolated, setHideIsolated] = useState(false);
   const [search, setSearch] = useState('');
+  const [shown, setShown] = useState<Record<Shown, boolean>>(ALL_SHOWN);
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const fromParam = params.get('from');
   const [mode, setMode] = useState<'view' | 'connect'>(fromParam ? 'connect' : 'view');
   const [from, setFrom] = useState<string | null>(fromParam);
-  // Vào lại từ «Nối trên bản đồ» của ghi chú khác: chọn ghi chú đó làm điểm đầu
+  // Vào lại từ «Nối trên bản đồ» của mục khác: chọn mục đó làm điểm đầu, hiện đủ các loại để thấy nó
   useEffect(() => {
     if (!fromParam) return;
     setMode('connect');
     setFrom(fromParam);
+    setShown(ALL_SHOWN);
+    setOpenTaskId(null);
   }, [fromParam]);
 
-  const { data, isLoading, isError } = useKnowledgeGraph(spaceId, 'NOTE');
+  const { data, isLoading, isError } = useKnowledgeGraph(spaceId, MAP_TYPES);
 
   const { nodes, edges } = useMemo(() => {
     if (!data) return { nodes: [], edges: [] };
-    const all = data.nodes.filter((n) => n.type === 'NOTE');
+    const all = data.nodes.filter((n) => (n.type === 'NOTE' || n.type === 'TASK') && shown[n.type]);
     const ids = new Set(all.map((n) => n.id));
     const edgeList = data.edges.filter((e) => LINK_TYPES.has(e.relationType) && ids.has(e.from) && ids.has(e.to));
-    // Đang nối thì luôn hiện đủ ghi chú (để nối được cả ghi chú lẻ)
+    // Đang nối thì luôn hiện đủ mục (để nối được cả mục lẻ)
     if (!hideIsolated || mode === 'connect') return { nodes: all, edges: edgeList };
     const linked = new Set<string>();
     edgeList.forEach((e) => {
@@ -57,9 +69,9 @@ function GraphPageInner({ embedded = false }: { embedded?: boolean }) {
       linked.add(e.to);
     });
     return { nodes: all.filter((n) => linked.has(n.id)), edges: edgeList };
-  }, [data, hideIsolated, mode]);
+  }, [data, hideIsolated, mode, shown]);
 
-  // Điểm đầu không còn trên bản đồ (bị xoá, chuyển đi) thì bỏ chọn
+  // Điểm đầu không còn trên bản đồ (bị xoá, chuyển đi, ẩn loại) thì bỏ chọn
   useEffect(() => {
     if (from && data && !nodes.some((n) => n.id === from)) setFrom(null);
   }, [from, data, nodes]);
@@ -70,21 +82,30 @@ function GraphPageInner({ embedded = false }: { embedded?: boolean }) {
     return new Set(nodes.filter((n) => n.title.toLowerCase().includes(q)).map((n) => n.id));
   }, [search, nodes]);
 
-  const titleOf = (id: string) => nodes.find((n) => n.id === id)?.title ?? '';
+  const nodeOf = (id: string) => nodes.find((n) => n.id === id);
+  const titleOf = (id: string) => nodeOf(id)?.title ?? '';
   const linkedTogether = (a: string, b: string) => edges.some((e) => (e.from === a && e.to === b) || (e.from === b && e.to === a));
+  const noteCount = nodes.filter((n) => n.type === 'NOTE').length;
+  const fromIsTask = !!from && nodeOf(from)?.type === 'TASK';
 
   const pickNode = (id: string) => {
+    const node = nodeOf(id);
     if (mode === 'view') {
-      router.push(href(`/notes/${id}`));
+      if (node?.type === 'TASK') setOpenTaskId(id);
+      else router.push(href(`/notes/${id}`));
       return;
     }
     if (!from) return setFrom(id);
     if (from === id) return setFrom(null);
+    if (fromIsTask && node?.type === 'TASK') {
+      toast.error('Hai việc không nối thẳng với nhau. Hãy nối cả hai vào một ghi chú.');
+      return;
+    }
     if (linkedTogether(from, id)) {
       toast.error(`«${titleOf(from)}» và «${titleOf(id)}» đã nối với nhau`);
       return;
     }
-    // Giữ điểm đầu để nối tiếp nhiều ghi chú với nó
+    // Giữ điểm đầu để nối tiếp nhiều mục với nó
     createRel.mutate(
       { fromObjectId: from, toObjectId: id, relationType: 'RELATES_TO' },
       { onError: (e) => toast.error(e instanceof Error ? e.message : 'Không nối được') },
@@ -105,20 +126,20 @@ function GraphPageInner({ embedded = false }: { embedded?: boolean }) {
 
   const switchMode = (m: 'view' | 'connect') => {
     setMode(m);
-    if (m === 'view') setFrom(null);
+    if (m === 'view') {
+      setFrom(null);
+      if (fromParam) router.replace(href('/map'));
+    }
+  };
+
+  const emptyText = () => {
+    if (!shown.NOTE && !shown.TASK) return 'Chọn «Ghi chú» hoặc «Việc» để hiện lên bản đồ.';
+    if (hideIsolated && mode === 'view') return 'Chưa có mục nào được liên kết.';
+    return `Không gian này chưa có ${shown.NOTE && shown.TASK ? 'ghi chú hay việc' : shown.NOTE ? 'ghi chú' : 'việc'} nào.`;
   };
 
   return (
     <div className={styles.page}>
-      {!embedded && (
-        <div>
-          <h1 className={styles.title}>
-            <Network size={22} style={{ verticalAlign: '-3px', marginRight: 8 }} color="var(--primary-blue)" />
-            Bản đồ ghi chú
-          </h1>
-        </div>
-      )}
-
       <div className={styles.toolbar}>
         <div className={styles.modes} role="group" aria-label="Chế độ bản đồ">
           <button type="button" className={`${styles.modeBtn} ${mode === 'view' ? styles.modeOn : ''}`} aria-pressed={mode === 'view'} onClick={() => switchMode('view')}>
@@ -130,16 +151,32 @@ function GraphPageInner({ embedded = false }: { embedded?: boolean }) {
             Nối
           </button>
         </div>
-        <input className={styles.search} type="search" placeholder="Tìm ghi chú trên bản đồ…" aria-label="Tìm ghi chú trên bản đồ" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className={styles.types} role="group" aria-label="Hiện trên bản đồ">
+          {(['NOTE', 'TASK'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              className={`${styles.typeBtn} ${shown[t] ? styles.typeOn : ''}`}
+              aria-pressed={shown[t]}
+              onClick={() => setShown((v) => ({ ...v, [t]: !v[t] }))}
+            >
+              <svg width="10" height="10" viewBox="-5 -5 10 10" aria-hidden="true">
+                {t === 'TASK' ? <rect x={-4.2} y={-4.2} width={8.4} height={8.4} rx={2.4} fill={TYPE_COLOR.TASK} /> : <circle r={4.6} fill={TYPE_COLOR.NOTE} />}
+              </svg>
+              {SHOWN_LABEL[t]}
+            </button>
+          ))}
+        </div>
+        <input className={styles.search} type="search" placeholder="Tìm trên bản đồ…" aria-label="Tìm trên bản đồ" value={search} onChange={(e) => setSearch(e.target.value)} />
         {mode === 'view' && (
           <label className={styles.check}>
             <input type="checkbox" checked={hideIsolated} onChange={(e) => setHideIsolated(e.target.checked)} />
-            Ẩn ghi chú chưa có liên kết
+            Ẩn mục chưa có liên kết
           </label>
         )}
         {data && (
           <span className={styles.count}>
-            {nodes.length} ghi chú · {edges.length} liên kết
+            {noteCount} ghi chú · {nodes.length - noteCount} việc · {edges.length} liên kết
           </span>
         )}
       </div>
@@ -148,10 +185,10 @@ function GraphPageInner({ embedded = false }: { embedded?: boolean }) {
         <p className={styles.connectHint} aria-live="polite">
           {from ? (
             <>
-              Đang nối từ <strong>«{titleOf(from)}»</strong>: bấm các ghi chú cần nối với nó. Bấm lại ghi chú này hoặc chỗ trống để thôi. Bấm một đường để bỏ liên kết.
+              Đang nối từ <strong>«{titleOf(from)}»</strong>: bấm {fromIsTask ? 'các ghi chú' : 'các ghi chú hoặc việc'} cần nối với nó. Bấm lại mục này hoặc chỗ trống để thôi. Bấm một đường để bỏ liên kết.
             </>
           ) : (
-            'Bấm một ghi chú để bắt đầu nối, rồi bấm ghi chú thứ hai. Bấm một đường để bỏ liên kết.'
+            'Bấm một ghi chú hoặc việc để bắt đầu nối, rồi bấm mục thứ hai. Bấm một đường để bỏ liên kết.'
           )}
         </p>
       )}
@@ -161,9 +198,13 @@ function GraphPageInner({ embedded = false }: { embedded?: boolean }) {
         {isError && <div className={styles.empty}>Không tải được bản đồ. Thử tải lại trang.</div>}
         {data && nodes.length === 0 && (
           <div className={styles.empty}>
-            {hideIsolated ? 'Chưa có ghi chú nào được liên kết.' : 'Không gian này chưa có ghi chú nào.'}
-            <br />
-            Nối các ghi chú ở chế độ «Nối», hoặc ở dòng «Liên kết» trên trang một ghi chú.
+            {emptyText()}
+            {(shown.NOTE || shown.TASK) && (
+              <>
+                <br />
+                Nối các mục ở chế độ «Nối», ở dòng «Liên kết» trên trang ghi chú, hoặc ở mục «Ghi chú» của việc.
+              </>
+            )}
           </div>
         )}
         {data && nodes.length > 0 && (
@@ -179,18 +220,17 @@ function GraphPageInner({ embedded = false }: { embedded?: boolean }) {
         )}
       </div>
 
-      <div className={styles.legend}>
-        <span>Mỗi chấm là một ghi chú, mỗi đường là một liên kết bạn tự đặt. {mode === 'view' ? 'Bấm chấm để mở ghi chú.' : ''}</span>
-      </div>
-      {data?.truncated && <div className={styles.warn}>Chỉ hiển thị 400 ghi chú mới cập nhật nhất.</div>}
+      {data?.truncated && <div className={styles.warn}>Chỉ hiển thị 400 mục mới cập nhật nhất.</div>}
+
+      {openTaskId && <ObjectDetailDrawer objectId={openTaskId} onClose={() => setOpenTaskId(null)} onSelectObject={(oid) => setOpenTaskId(oid)} />}
     </div>
   );
 }
 
-export default function GraphScreen({ embedded = false }: { embedded?: boolean }) {
+export default function GraphScreen() {
   return (
     <Suspense fallback={<Skeleton height={400} />}>
-      <GraphPageInner embedded={embedded} />
+      <GraphPageInner />
     </Suspense>
   );
 }

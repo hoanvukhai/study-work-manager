@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { FileText, Plus, X } from 'lucide-react';
+import { FileText, Plus, Waypoints, X } from 'lucide-react';
 import { useCreateObject, useObjects } from '@/hooks/useObjects';
 import { useCreateRelation, useDeleteRelation, useObjectRelations } from '@/hooks/useRelations';
 import { useToast } from '@/components/ui/Toast';
@@ -23,12 +23,15 @@ export default function TaskNotes({
   spaceId,
   readOnly = false,
   onOpenNote,
+  onOpenMap,
 }: {
   taskId: string;
   taskTitle: string;
   spaceId?: string;
   readOnly?: boolean;
   onOpenNote: (id: string) => void | Promise<void>;
+  /** «Nối trên bản đồ»: mở khu Bản đồ ở chế độ Nối, việc này làm điểm đầu (QD-58). */
+  onOpenMap?: () => void | Promise<void>;
 }) {
   const { data: rel } = useObjectRelations(taskId);
   const { data: notes = [] } = useObjects({ type: 'NOTE', spaceId });
@@ -101,6 +104,12 @@ export default function TaskNotes({
           <button type="button" className={styles.add} aria-label="Nối ghi chú với việc" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             <Plus size={14} aria-hidden="true" />
             Ghi chú
+          </button>
+        )}
+        {!readOnly && onOpenMap && (
+          <button type="button" className={styles.mapLink} title="Nối việc này với nhiều ghi chú trên bản đồ" onClick={() => void onOpenMap()}>
+            <Waypoints size={13} aria-hidden="true" />
+            Nối trên bản đồ
           </button>
         )}
       </div>

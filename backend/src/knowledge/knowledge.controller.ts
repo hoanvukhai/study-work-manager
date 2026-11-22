@@ -1,5 +1,6 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { IsIn, IsOptional, IsUUID } from 'class-validator';
+import { IsArray, IsIn, IsOptional, IsUUID } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { ObjectType } from '@prisma/client';
 import { KnowledgeService } from './knowledge.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -10,10 +11,12 @@ class GraphQueryDto {
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
 
-  /** Chỉ một loại mục (bản đồ của khu Ghi chú: NOTE, QD-54). */
+  /** Các loại mục trên bản đồ, cách nhau bởi dấu phẩy (khu Bản đồ: `NOTE,TASK`, QD-58). Bỏ trống: mọi loại. */
   @IsOptional()
-  @IsIn(Object.values(ObjectType), { message: 'Loại mục không hợp lệ' })
-  type?: ObjectType;
+  @Transform(({ value }) => (typeof value === 'string' ? value.split(',').map((v) => v.trim()).filter(Boolean) : value))
+  @IsArray()
+  @IsIn(Object.values(ObjectType), { each: true, message: 'Loại mục không hợp lệ' })
+  types?: ObjectType[];
 }
 
 @Controller('knowledge')
@@ -23,6 +26,6 @@ export class KnowledgeController {
 
   @Get('graph')
   getGraph(@CurrentUser('id') userId: string, @Query() query: GraphQueryDto) {
-    return this.knowledgeService.getGraph(userId, query.spaceId, query.type);
+    return this.knowledgeService.getGraph(userId, query.spaceId, query.types);
   }
 }

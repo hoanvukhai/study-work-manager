@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Check, Link2, Network, Plus, X } from 'lucide-react';
+import { Check, Link2, Plus, Waypoints, X } from 'lucide-react';
 import { useCreateObject, useObjects, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { RELATIONS_QUERY_KEY, useCreateRelation, useDeleteRelation, useObjectRelations } from '@/hooks/useRelations';
 import { useToast } from '@/components/ui/Toast';
@@ -34,7 +34,7 @@ export default function NoteLinks({
   spaceId?: string;
   onOpenNote: (id: string) => void;
   onOpenTask: (id: string) => void;
-  /** «Nối trên bản đồ»: mở bản đồ ở chế độ Nối, ghi chú này làm điểm đầu (QD-57). */
+  /** «Nối trên bản đồ»: mở khu Bản đồ ở chế độ Nối, ghi chú này làm điểm đầu (QD-57, QD-58). */
   mapHref?: string;
 }) {
   const { data: rel } = useObjectRelations(noteId);
@@ -166,8 +166,8 @@ export default function NoteLinks({
         )}
       </div>
       {mapHref && (
-        <Link href={mapHref} className={styles.mapLink} title="Nối nhiều ghi chú trên bản đồ">
-          <Network size={13} aria-hidden="true" />
+        <Link href={mapHref} className={styles.mapLink} title="Nối ghi chú này với nhiều ghi chú, việc trên bản đồ">
+          <Waypoints size={13} aria-hidden="true" />
           Nối trên bản đồ
         </Link>
       )}

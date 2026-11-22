@@ -29,6 +29,21 @@ interface Props {
 const W = 1000;
 const H = 700;
 
+/** Tên loại mục trong chú giải. */
+const TYPE_LABEL: Record<string, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện', REFERENCE: 'Tài liệu' };
+
+/**
+ * Hình của một mục (QD-58): việc là ô vuông bo góc, mục khác là chấm tròn. Khác cả hình lẫn màu, không chỉ dựa vào màu.
+ * `r`: bán kính chấm; ô vuông nhỏ hơn chút cho cùng độ đậm.
+ */
+function NodeShape({ type, r, ...rest }: { type: string; r: number } & React.SVGAttributes<SVGElement>) {
+  if (type === 'TASK') {
+    const s = r * 0.9;
+    return <rect x={-s} y={-s} width={s * 2} height={s * 2} rx={s * 0.3} {...rest} />;
+  }
+  return <circle r={r} {...rest} />;
+}
+
 /** Phóng/dịch để toàn bộ nút nằm vừa khung nhìn (chừa lề cho nhãn). */
 function fitView(points: Map<string, Point>): { x: number; y: number; k: number } {
   if (points.size === 0) return { x: 0, y: 0, k: 1 };
@@ -158,6 +173,7 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
   };
 
   const nodeById = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
+  const typesShown = useMemo(() => ['NOTE', 'TASK', 'EVENT', 'REFERENCE'].filter((t) => nodes.some((n) => n.type === t)), [nodes]);
   const hasHighlight = !!highlightIds && highlightIds.size > 0;
   const showAllLabels = view.k >= 0.9 || nodes.length <= 40;
 
@@ -172,7 +188,7 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
       viewBox={`0 0 ${W} ${H}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
-      aria-label="Bản đồ tri thức"
+      aria-label="Bản đồ"
       onPointerMove={onMove}
       onPointerUp={onUp}
     >
@@ -252,6 +268,7 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
             <g
               key={n.id}
               data-node-title={n.title}
+              data-node-type={n.type}
               transform={`translate(${p.x} ${p.y})`}
               opacity={dim ? 0.15 : 1}
               style={{ cursor: 'pointer' }}
@@ -260,9 +277,11 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
               onPointerLeave={() => setHoverId((h) => (h === n.id ? null : h))}
             >
               <title>{n.title}</title>
-              {connectFrom === n.id && <circle r={r + 5} fill="none" stroke="var(--primary-blue)" strokeWidth={3} data-connect-from="true" />}
-              <circle
+              {connectFrom === n.id && <NodeShape type={n.type} r={r + 5} fill="none" stroke="var(--primary-blue)" strokeWidth={3} data-connect-from="true" />}
+              <NodeShape
+                type={n.type}
                 r={r}
+                data-node-shape="true"
                 fill={TYPE_COLOR[n.type] ?? '#888'}
                 stroke={selected ? 'var(--text-primary)' : 'var(--surface)'}
                 strokeWidth={selected ? 3 : 2}
@@ -279,7 +298,15 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
       </g>
     </svg>
     <div className={styles.legend} aria-label="Chú giải">
-      <span><i style={{ background: 'var(--text-secondary)', opacity: 0.6 }} /> Liên kết giữa các mục</span>
+      {typesShown.map((t) => (
+        <span key={t}>
+          <svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true">
+            <NodeShape type={t} r={5} fill={TYPE_COLOR[t] ?? '#888'} />
+          </svg>
+          {TYPE_LABEL[t] ?? t}
+        </span>
+      ))}
+      <span><i style={{ background: 'var(--text-secondary)', opacity: 0.6 }} /> Liên kết</span>
     </div>
     </div>
   );

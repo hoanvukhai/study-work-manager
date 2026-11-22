@@ -322,3 +322,8 @@
 - Bạn hỏi nối ghi chú với việc: gộp theo trạng thái, ghi chú có trạng thái, bảng trung gian hay lẻ hai bên (K10). Mình phân tích, chọn giữ riêng và nối bằng liên kết; bạn «ok».
 - Commit QD-56: dòng «Liên kết» trên ghi chú có việc (tick, hạn, mở khung chi tiết tại chỗ, «＋ Việc mới»); mục «Ghi chú» trong khung chi tiết việc. `tsc` sạch.
 - Nhận xét 23:43: thêm liên kết đang khó; bản đồ là để nối. Commit QD-57: chế độ Nối trên bản đồ, «Nối trên bản đồ» từ trang ghi chú, tab «Bản đồ». `tsc` sạch.
+
+## 22–23/11/2026 (đêm) — Bản đồ thành khu riêng
+
+- Nhận xét 23:50 (ảnh) và 23:53 (K12): bản đồ vẫn nằm trong Ghi chú, tưởng phải ở menu; phải hiện cả việc lẫn ghi chú; nó đi cùng tính năng liên kết nên bắt buộc có. Mình đồng ý cả ba, đề xuất QD-58 kèm sửa dòng chữ lạc ở góc dưới trái (hai lớp CSS trùng tên); bạn «ok» 23:55.
+- Commit QD-58: khu «Bản đồ» trên thanh trái, luôn có (ghi chú chấm tròn, việc ô vuông; bấm việc mở khung chi tiết tại chỗ; hai việc không nối thẳng); «Nối trên bản đồ» ở cả khung chi tiết việc; Ghi chú chỉ còn danh sách. `tsc` sạch hai phía; jest unit 159/159.

@@ -57,7 +57,7 @@ const toolIcon = (id: string) => {
  * (bấm tên mở Cài đặt, Quản trị, Giao diện, Đăng xuất) cạnh chuông Thông báo. Không có ô tìm kiếm, không có chân thanh.
  * Ngoài: ＋ Không gian mới, Trang chủ, Không gian, Tất cả việc, Lịch, Báo cáo tuần, Đã ghim, Lưu trữ, Thùng rác.
  * Trong (điện thoại): Không gian đang mở + ＋ Thêm nhanh, rồi các khu như thanh biểu tượng của máy tính (Tổng quan, Công việc,
- * Ghi chú, Thư viện, Thời gian, Học tập khi bật), «+ Thêm tính năng» (chủ).
+ * Ghi chú, Thư viện, Thời gian, Bản đồ, Học tập khi bật), «+ Thêm tính năng» (chủ).
  */
 export default function Sidebar() {
   const pathname = usePathname();

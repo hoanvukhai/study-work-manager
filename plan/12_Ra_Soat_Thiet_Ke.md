@@ -430,6 +430,7 @@ Tính năng nhỏ lớn dần (có loại dữ liệu riêng và từ 3 tab tr�
 - Thanh trên: tên ▾ · ＋ Thêm · đồng hồ (khi bật Tập trung) · Trợ lý AI (sau) · chuông · tài khoản.
 - Khung chi tiết khi mở một mục: liên kết · bình luận · tệp · nhắc · lặp lại · lịch sử.
 - Luôn có: Tổng quan, Công việc, Ghi chú, Thư viện, Thời gian. Bật tắt: khu Học tập; trong khu: Mốc, Tiến độ (Công việc), Tập trung (Thời gian).
+- Cập nhật 23/11 (QD-58): «Bản đồ» ra khỏi Ghi chú, thành khu riêng luôn có, đứng sau Thời gian (ghi chú và việc, nối bằng liên kết tự đặt); Ghi chú chỉ còn danh sách.
 
 ### Thử luật thêm với ý của bạn
 

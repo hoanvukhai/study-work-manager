@@ -220,15 +220,14 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 
-  await step(page, S, 'Bình xem «Báo cáo tuần» và bản đồ ghi chú: hiện được, không lỗi', async () => {
+  await step(page, S, 'Bình xem «Báo cáo tuần» và khu Bản đồ: hiện được, không lỗi', async () => {
     await page.goto('/reports');
     await expect(page.getByRole('heading', { name: 'Báo cáo tuần' }).first()).toBeVisible();
     await page.goto('/spaces', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Mở Không gian Học Docker' }).click();
     await expect(page).toHaveURL(/\?.*space=/);
-    await nav(page).getByRole('link', { name: 'Ghi chú', exact: true }).click();
-    await page.getByRole('tab', { name: 'Bản đồ', exact: true }).click();
-    await expect(page.getByText(/Ẩn ghi chú chưa có liên kết/)).toBeVisible();
+    await nav(page).getByRole('link', { name: 'Bản đồ', exact: true }).click();
+    await expect(page.getByText(/Ẩn mục chưa có liên kết/)).toBeVisible();
   });
 });
 
@@ -405,7 +404,7 @@ test('Câu chuyện 7 · Người mới mắc lỗi và dùng điện thoại: �
   });
 
   await step(page, S, 'Người mới đi qua MỌI trang khi chưa có gì: không trang nào lỗi hay trắng trơn', async () => {
-    for (const path of ['/', '/tasks', '/calendar', '/notes', '/notes?view=map', '/spaces', '/reports', '/focus', '/settings', '/trash', '/archive', '/notifications', '/milestones', '/library', '/review', '/tools']) {
+    for (const path of ['/', '/tasks', '/calendar', '/notes', '/map', '/spaces', '/reports', '/focus', '/settings', '/trash', '/archive', '/notifications', '/milestones', '/library', '/review', '/tools']) {
       await page.goto(path);
       await expect(page.locator('main'), `trang ${path}`).toBeVisible();
       await expect(page.getByText(/Application error|Unhandled Runtime Error|Internal Server Error/)).toHaveCount(0);

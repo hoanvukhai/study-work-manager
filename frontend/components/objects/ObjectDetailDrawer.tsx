@@ -458,6 +458,13 @@ export default function ObjectDetailDrawer({
     else router.push(spaceUrl(object?.spaceObjects?.[0]?.spaceId, `/notes/${noteId}`));
   };
 
+  /** «Nối trên bản đồ» (QD-58): lưu nốt chỗ đang sửa, rồi mở khu Bản đồ ở chế độ Nối với việc này làm điểm đầu. */
+  const openMap = async () => {
+    if (!object) return;
+    if (isDirty && title.trim()) await handleSave(true);
+    router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/map?from=${object.id}`));
+  };
+
   /** Mục liên quan: loại liên kết tự chọn theo mục đích (Tài liệu → tham chiếu, còn lại → liên quan). */
   const handleCreateRelation = async (targetId: string) => {
     if (!object) return;
@@ -975,7 +982,7 @@ export default function ObjectDetailDrawer({
                 <div className={styles.sectionHeader}>
                   <span className={styles.sectionTitle}>Ghi chú</span>
                 </div>
-                <TaskNotes taskId={object.id} taskTitle={title || object.title} spaceId={currentSpaceId} readOnly={readOnly} onOpenNote={openNote} />
+                <TaskNotes taskId={object.id} taskTitle={title || object.title} spaceId={currentSpaceId} readOnly={readOnly} onOpenNote={openNote} onOpenMap={currentSpaceId ? openMap : undefined} />
               </div>
             )}
 

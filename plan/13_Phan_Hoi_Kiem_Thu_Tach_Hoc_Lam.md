@@ -81,7 +81,8 @@ Nhận xét:
 | K8 | Công việc · chốt khu (14:14) | Tính năng khu Công việc đã ổn; giao diện chưa đẹp nhưng để sửa sau. Khu tiếp theo: Ghi chú, gồm cả chỗ nối ghi chú với việc | Khu Công việc xong phần tính năng. Giao diện: để «Đợt làm đẹp giao diện» chung cho mọi khu sau khi test hết (cùng màu, cỡ chữ, nút), không sửa lẻ từng khu. Tiếp: test khu Ghi chú |
 | K9 | Ghi chú (14:25, 15:13) | (1) Bỏ phím tắt (bôi đen thành việc, `[[`, `Hỏi :: Đáp`). (2) Danh sách: sao lại có «📁 Test» trên thẻ, lọc theo thẻ ôn? Chức năng nào rõ chức năng đấy, cả bên trong. Chuyển, sao chép ghi chú sang Không gian khác như Công việc. (3) Soạn cho đẹp: Markdown, chữ thuần hay thanh công cụ? (4) Bản đồ trắng: hiện mọi ghi chú, liên kết do mình tự đặt, như Obsidian. Tập trung chức năng chính, liên kết giữa các khu làm sau | (1), (2) QD-53. (3) QD-55: soạn trực quan, lưu Markdown. (4) QD-54 |
 | K10 | Ghi chú · nối với việc (23:27) | Thêm trạng thái thì ghi chú thành việc, bỏ thì như cũ? Gộp, ghi chú có trạng thái, bảng trung gian hay lẻ hai bên? | Chọn giữ riêng, nối bằng liên kết (QD-56), «ok» 23:34; N9–N11 |
-| K11 | Ghi chú · thêm liên kết (23:43) | Thêm liên kết đang khó; đó chính là tác dụng của bản đồ liên kết; bản đồ phải thuộc menu để xem? | Bản đồ có chế độ Nối (QD-57), «ok cứ tạm thế» 23:44; bản đồ giữ là tab «Bản đồ» của Ghi chú; N12 |
+| K11 | Ghi chú · thêm liên kết (23:43) | Thêm liên kết đang khó; đó chính là tác dụng của bản đồ liên kết; bản đồ phải thuộc menu để xem? | Bản đồ có chế độ Nối (QD-57), «ok cứ tạm thế» 23:44; bản đồ tạm là tab «Bản đồ» của Ghi chú (ra thanh trái ở K12); N12 |
+| K12 | Ghi chú · Bản đồ (ảnh 23:50, 23:53) | Bản đồ vẫn ở trong Ghi chú, tưởng phải ở menu? Phải hiện tất cả việc và ghi chú? Nó đi cùng tính năng liên kết nên bắt buộc có? | Đúng cả ba: QD-58, «ok» 23:55; khu «Bản đồ» luôn có, sau Thời gian; sửa dòng chữ lạc ở góc dưới trái; N6, N12 đổi theo, N13 |
 | K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc», QD-46, QD-47: xong 22/11 (D1–D9, C1–C3) |
 
 Xem lại phần thêm sau khi sửa:
@@ -197,7 +198,7 @@ Xem cột tự đặt và Bảng (22/11, QD-49, QD-51, QD-52). Trước khi test
 
 H0 → H13 đã làm hết, chưa có lần xem nào. Khi test, ghi nhận xét vào hai mục 👁 phía trên (đánh dấu theo mã HT-xx hoặc tên màn hình). Danh sách nên xem kỹ bằng mắt: menu ngoài và menu trong, Trang chủ (thẻ Ôn tập theo Không gian, chip trên sự kiện), Lịch toàn cục, Báo cáo tuần có bộ lọc, khung chi tiết (đổi Không gian), Thùng rác (khối Không gian đã xoá), thông báo (tên Không gian), giao diện điện thoại.
 
-Xem khu Ghi chú (22/11, QD-53, QD-54, QD-55). Trước khi test: tắt máy chủ, `npx prisma migrate deploy` (migration `20261122070000_lien_ket_tu_dat`), `npx prisma generate`; ở frontend chạy `npm install` (thư viện Tiptap).
+Xem khu Ghi chú (22–23/11, QD-53 → QD-58). Trước khi test: tắt máy chủ, `npx prisma migrate deploy` (migration `20261122070000_lien_ket_tu_dat`), `npx prisma generate`; ở frontend chạy `npm install` (thư viện Tiptap).
 
 | # | Xem gì | Kỳ vọng | Nhận xét |
 |---|---|---|---|
@@ -206,11 +207,12 @@ Xem khu Ghi chú (22/11, QD-53, QD-54, QD-55). Trước khi test: tắt máy ch�
 | N3 | ⋯ của trang ghi chú → Tạo bản sao ở Không gian này / Không gian khác; Chuyển sang Không gian khác | Bản sao có «(bản sao)» khi cùng Không gian; chuyển xong trang đi theo Không gian mới; thông báo có Hoàn tác | |
 | N4 | Ghi chú cũ từng có `[[…]]` | Chữ vẫn còn; liên kết cũ vẫn còn (thành liên kết thường) | |
 | N5 | Trang ghi chú → «＋ Thêm liên kết» | Danh sách ghi chú của Không gian hiện ngay (không phải gõ), sửa gần đây trước; chọn thì thành chip; bấm chip mở ghi chú kia, bên kia cũng có chip; × bỏ liên kết | |
-| N6 | Tab Bản đồ liên kết | Mọi ghi chú của Không gian (kể cả chưa nối), không có việc; «N ghi chú · M liên kết»; tick «Ẩn ghi chú chưa có liên kết» thì chỉ còn ghi chú đã nối; bấm chấm mở ghi chú | |
+| N6 | Thanh trái → «Bản đồ» (QD-58) | Mọi ghi chú (chấm tròn) và việc (ô vuông) của Không gian, kể cả chưa nối; không có Mốc, việc đã huỷ; «N ghi chú · M việc · K liên kết»; nút «Ghi chú», «Việc» ẩn hiện từng loại; tick «Ẩn mục chưa có liên kết» thì chỉ còn mục đã nối; bấm chấm tròn mở ghi chú; khu Ghi chú không còn tab Bản đồ | |
 | N7 | Trang ghi chú: viết, dùng thanh công cụ (kiểu đoạn, đậm, danh sách, tick, liên kết web…), Ctrl+Z | Một chế độ, không còn Soạn / Xem; thấy ngay định dạng; thanh công cụ dính trên khi cuộn; tự lưu | |
 | N8 | Mở một ghi chú cũ viết bằng Markdown (`##`, `- [ ]`, `**…**`) | Hiện đúng tiêu đề, ô tick, chữ đậm; sửa xong thì Danh sách, Tổng quan, tìm kiếm vẫn đúng | |
 | N9 | Trang ghi chú → «＋ Thêm liên kết» | Hai nhóm Việc · Ghi chú hiện ngay; gõ «chuong» vẫn lọc ra «Chương»; gõ tên rồi «＋ Việc mới «…»» thì có việc mới trong Không gian và chip việc trên ghi chú | |
 | N10 | Chip việc trên ghi chú: tick; bấm tên | Tick là đổi trạng thái việc (Danh sách, Bảng cũng đổi; ↶ được); bấm tên mở khung chi tiết ngay trên trang ghi chú, đóng là về ghi chú | |
 | N11 | Khung chi tiết một việc → mục «Ghi chú» | Không còn «Mục liên quan» kiểu gõ để tìm; «＋ Ghi chú» chọn từ danh sách; «＋ Ghi chú mới» tạo ghi chú tên theo việc rồi mở trang viết; ghi chú đó có chip việc kèm ô tick | |
-| N12 | Tab «Bản đồ» → «Nối»: bấm hai ghi chú; bấm thêm ghi chú khác; bấm một đường; trang ghi chú → «Nối trên bản đồ» | Có đường nối ngay, các chấm không nhảy; điểm đầu giữ nguyên để nối tiếp; bấm đường là bỏ, có Hoàn tác; mở từ trang ghi chú thì ghi chú đó đã là điểm đầu; dùng được trên điện thoại | |
+| N12 | Bản đồ → «Nối»: bấm hai ghi chú; bấm thêm ghi chú khác; bấm một đường; trang ghi chú → «Nối trên bản đồ» | Có đường nối ngay, các chấm không nhảy; điểm đầu giữ nguyên để nối tiếp; bấm đường là bỏ, có Hoàn tác; mở từ trang ghi chú thì ghi chú đó đã là điểm đầu; dùng được trên điện thoại | |
+| N13 | Bản đồ có việc: bấm một việc (ô vuông); trong khung việc bấm «Nối trên bản đồ»; nối việc với một ghi chú; thử nối hai việc | Khung chi tiết mở ngay trên bản đồ; «Nối trên bản đồ» đóng khung, việc thành điểm đầu; việc nối được với ghi chú (trang ghi chú và khung việc cùng thấy); hai việc thì báo «Hai việc không nối thẳng với nhau»; không còn dòng chữ lạc ở góc dưới trái | |
 

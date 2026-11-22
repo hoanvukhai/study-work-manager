@@ -24,9 +24,10 @@ export interface GraphResponse {
   edges: GraphEdge[];
 }
 
-export function getKnowledgeGraph(spaceId?: string, type?: ObjectType): Promise<GraphResponse> {
+/** `types`: các loại mục lên bản đồ (khu Bản đồ: ghi chú và việc, QD-58). Bỏ trống: mọi loại. */
+export function getKnowledgeGraph(spaceId?: string, types?: ObjectType[]): Promise<GraphResponse> {
   const q = new URLSearchParams();
   if (spaceId) q.set('spaceId', spaceId);
-  if (type) q.set('type', type);
+  if (types?.length) q.set('types', types.join(','));
   return apiRequest<GraphResponse>(`/knowledge/graph${q.toString() ? `?${q}` : ''}`);
 }

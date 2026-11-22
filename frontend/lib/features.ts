@@ -2,8 +2,8 @@ import type { Space } from './spaces-api';
 
 /**
  * Khu và tính năng của Không gian (plan/12 Phần 9, 9.D).
- * - Khu (tính năng lớn): mỗi khu một mục trên thanh biểu tượng và một trang riêng. Công việc, Ghi chú, Thư viện, Thời gian luôn có;
- *   Học tập bật tắt cả khu.
+ * - Khu (tính năng lớn): mỗi khu một mục trên thanh biểu tượng và một trang riêng. Công việc, Ghi chú, Thư viện, Thời gian,
+ *   Bản đồ luôn có (Bản đồ đi cùng liên kết: ghi chú và việc nối với nhau, QD-58); Học tập bật tắt cả khu.
  * - Tính năng nhỏ: thuộc đúng một khu, hiện thành tab, trường hoặc nút trong trang của khu, không bao giờ có mục riêng trên thanh.
  *   Hiện có: Mốc (tab của Công việc), Tập trung (tab của Thời gian, kèm nút đồng hồ ở thanh trên), Thanh tiến độ (khối ở Tổng quan).
  * Công tắc nằm ở một chỗ duy nhất: Cài đặt Không gian → Tính năng, xếp theo khu (`KHU_GROUPS`).
@@ -27,7 +27,7 @@ export function featureOn(settings: Record<string, unknown> | undefined | null, 
 /** Tên cũ, giữ cho chỗ đã dùng. */
 export const toolOn = featureOn;
 
-export type KhuId = 'tasks' | 'notes' | 'library' | 'time' | 'learn';
+export type KhuId = 'tasks' | 'notes' | 'library' | 'time' | 'map' | 'learn';
 
 export interface FeatureInfo {
   key: FeatureKey;
@@ -77,7 +77,7 @@ export const KHU_GROUPS: KhuGroup[] = [
       { key: 'enableProgress', label: 'Thanh tiến độ', hint: 'Hiện thanh tiến độ của Không gian ở Tổng quan.' },
     ],
   },
-  { id: 'notes', label: 'Ghi chú', always: true, intro: 'Thứ bạn tự viết: ghi chú và Bản đồ liên kết.', rows: [] },
+  { id: 'notes', label: 'Ghi chú', always: true, intro: 'Thứ bạn tự viết.', rows: [] },
   { id: 'library', label: 'Thư viện', always: true, intro: 'Thứ lấy từ ngoài vào: liên kết, video.', rows: [] },
   {
     id: 'time',
@@ -86,6 +86,7 @@ export const KHU_GROUPS: KhuGroup[] = [
     intro: 'Lịch của việc và sự kiện.',
     rows: [{ key: 'enableFocus', label: 'Tập trung', hint: 'Đồng hồ Pomodoro ở thanh trên và tab Tập trung ghi lại phút tập trung.' }],
   },
+  { id: 'map', label: 'Bản đồ', always: true, intro: 'Ghi chú và việc, nối với nhau bằng liên kết bạn tự đặt.', rows: [] },
   {
     id: 'learn',
     label: 'Học tập',
@@ -118,6 +119,7 @@ export const CORE_NAV: NavItem[] = [
   { id: 'notes', label: 'Ghi chú', href: '/notes' },
   { id: 'library', label: 'Thư viện', href: '/library' },
   { id: 'time', label: 'Thời gian', href: '/calendar' },
+  { id: 'map', label: 'Bản đồ', href: '/map' },
 ];
 
 /** Tính năng bật tắt có thật sự đang bật ở Không gian này (cả khu lẫn tính năng nhỏ). */
@@ -154,7 +156,7 @@ export function spaceTools(space: Space | undefined): SpaceTool[] {
 /** Các trang chỉ có ở ngoài: nếu đang có `?space` thì bỏ. */
 export const OUTSIDE_ONLY = ['/spaces', '/reports', '/settings', '/notifications', '/trash', '/archive', '/admin'];
 /** Các trang chỉ có ở trong: ở ngoài thì chuyển về /spaces. */
-export const INSIDE_ONLY = ['/review', '/space-settings', '/notes', '/library'];
+export const INSIDE_ONLY = ['/review', '/space-settings', '/notes', '/library', '/map'];
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 export const isOutsideOnly = (path: string) => OUTSIDE_ONLY.some((b) => under(path, b));

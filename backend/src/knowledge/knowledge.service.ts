@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ObjectLifecycle, ObjectType, Prisma, RelationType } from '@prisma/client';
+import { ObjectKind, ObjectLifecycle, ObjectType, Prisma, RelationType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseMentions } from './mentions';
 
@@ -45,16 +45,23 @@ export class KnowledgeService {
     return { created: res.count };
   }
 
-  /** Dữ liệu cho bản đồ: các mục đang hoạt động (có thể chỉ một loại, vd ghi chú) và liên kết giữa chúng. */
-  async getGraph(userId: string, spaceId?: string, type?: ObjectType) {
-    const sid = spaceId;
+  /**
+   * Dữ liệu cho khu Bản đồ (QD-58): các mục đang hoạt động thuộc các loại đã chọn (Bản đồ: ghi chú và việc) và liên kết giữa chúng.
+   * Không có Mốc (thuộc tab Mốc của Công việc) và việc đã huỷ.
+   */
+  async getGraph(userId: string, spaceId?: string, types?: ObjectType[]) {
     const raw = await this.prisma.object.findMany({
       where: {
         userId,
         lifecycle: ObjectLifecycle.ACTIVE,
         deletedAt: null,
-        ...(sid && { spaceObjects: { some: { spaceId: sid } } }),
-        ...(type && { type }),
+        ...(spaceId && { spaceObjects: { some: { spaceId } } }),
+        ...(types && types.length > 0 && { type: { in: types } }),
+        // `kind`, `status` có thể rỗng: ghi rõ «rỗng hoặc khác» để không lỡ loại mất ghi chú
+        AND: [
+          { OR: [{ kind: null }, { kind: { not: ObjectKind.MILESTONE } }] },
+          { OR: [{ status: null }, { status: { not: TaskStatus.CANCELLED } }] },
+        ],
       },
       orderBy: { updatedAt: 'desc' },
       take: MAX_GRAPH_NODES + 1,

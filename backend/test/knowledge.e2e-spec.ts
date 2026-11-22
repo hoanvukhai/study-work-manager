@@ -85,7 +85,7 @@ describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đ
       expect(g.truncated).toBe(false);
     });
 
-    it('QD-54 bản đồ ghi chú (type=NOTE): mọi ghi chú, kể cả chưa liên kết; chỉ cạnh giữa hai ghi chú; loại sai → 400', async () => {
+    it('QD-54 chỉ ghi chú (types=NOTE): mọi ghi chú, kể cả chưa liên kết; chỉ cạnh giữa hai ghi chú; loại sai → 400', async () => {
       const space = (await http.post('/api/v1/spaces').set(auth(token)).send({ name: 'Bản đồ ghi chú' }).expect(201)).body.id;
       const n1 = await create({ type: 'NOTE', title: 'N1', spaceId: space });
       const n2 = await create({ type: 'NOTE', title: 'N2', spaceId: space });
@@ -93,11 +93,30 @@ describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đ
       const t = await create({ type: 'TASK', title: 'Việc', spaceId: space });
       await http.post('/api/v1/relations').set(auth(token)).send({ fromObjectId: n1.id, toObjectId: n2.id, relationType: 'RELATES_TO' }).expect(201);
       await http.post('/api/v1/relations').set(auth(token)).send({ fromObjectId: t.id, toObjectId: n1.id, relationType: 'RELATES_TO' }).expect(201);
-      const g = (await http.get(`/api/v1/knowledge/graph?spaceId=${space}&type=NOTE`).set(auth(token)).expect(200)).body;
+      const g = (await http.get(`/api/v1/knowledge/graph?spaceId=${space}&types=NOTE`).set(auth(token)).expect(200)).body;
       expect(g.nodes.map((n: { id: string }) => n.id).sort()).toEqual([n1.id, n2.id, lone.id].sort());
       expect(g.edges).toHaveLength(1);
       expect(g.edges[0]).toMatchObject({ from: n1.id, to: n2.id });
-      await http.get('/api/v1/knowledge/graph?type=ABC').set(auth(token)).expect(400);
+      await http.get('/api/v1/knowledge/graph?types=ABC').set(auth(token)).expect(400);
+      await http.get('/api/v1/knowledge/graph?types=NOTE,ABC').set(auth(token)).expect(400);
+    });
+
+    it('QD-58 khu Bản đồ (types=NOTE,TASK): ghi chú và việc, kể cả chưa nối; không có Mốc, việc đã huỷ, sự kiện', async () => {
+      const space = (await http.post('/api/v1/spaces').set(auth(token)).send({ name: 'Bản đồ chung' }).expect(201)).body.id;
+      const n = await create({ type: 'NOTE', title: 'Dàn ý chương 2', spaceId: space });
+      const t = await create({ type: 'TASK', title: 'Viết chương 2', spaceId: space });
+      const done = await create({ type: 'TASK', title: 'Việc đã xong', spaceId: space, status: 'DONE' });
+      const lone = await create({ type: 'TASK', title: 'Việc lẻ', spaceId: space });
+      await create({ type: 'TASK', kind: 'MILESTONE', title: 'Mốc giữa kỳ', spaceId: space });
+      await create({ type: 'TASK', title: 'Việc đã huỷ', spaceId: space, status: 'CANCELLED' });
+      await create({ type: 'EVENT', title: 'Họp nhóm', spaceId: space, startAt: new Date(Date.now() + 86400000).toISOString() });
+      await http.post('/api/v1/relations').set(auth(token)).send({ fromObjectId: n.id, toObjectId: t.id, relationType: 'RELATES_TO' }).expect(201);
+
+      const g = (await http.get(`/api/v1/knowledge/graph?spaceId=${space}&types=NOTE,TASK`).set(auth(token)).expect(200)).body;
+      expect(g.nodes.map((x: { id: string }) => x.id).sort()).toEqual([n.id, t.id, done.id, lone.id].sort());
+      expect(g.nodes.find((x: { id: string }) => x.id === done.id)).toMatchObject({ type: 'TASK', status: 'DONE' });
+      expect(g.edges).toHaveLength(1);
+      expect(g.edges[0]).toMatchObject({ from: n.id, to: t.id, relationType: 'RELATES_TO' });
     });
 
     it('lọc theo Space', async () => {
