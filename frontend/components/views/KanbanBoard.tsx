@@ -2,37 +2,44 @@
 
 import React, { useState } from 'react';
 import { AppObject, TaskStatus, Priority } from '@/lib/objects-api';
-import { Calendar, Plus, MoreHorizontal, Edit3, Trash2, Link as LinkIcon, Check } from 'lucide-react';
+import { Calendar, Plus, Edit3, Trash2, Link as LinkIcon } from 'lucide-react';
 import TaskAdd from '@/components/capture/TaskAdd';
 import { countSteps, withoutSteps } from '@/lib/steps';
+import { ADDABLE_GROUPS, columnOf, GROUP_LABEL, GROUP_ORDER, type TaskColumn } from '@/lib/columns-api';
 import addStyles from '@/components/capture/Capture.module.css';
 
-/** Một chỗ trên Bảng: cột và hai thẻ kề trên, dưới. */
+/** Một chỗ trên Bảng: cột (nhóm trạng thái và cột tự đặt) và hai thẻ kề trên, dưới. */
 export interface BoardPlace {
   status: TaskStatus;
+  columnId?: string;
   beforeId?: string;
   afterId?: string;
 }
 
 interface Props {
   tasks: AppObject[];
+  /** Cột trạng thái của Không gian (QD-49), theo thứ tự hiển thị. */
+  columns: TaskColumn[];
   /** Kéo thả: đổi cột và/hoặc vị trí trong cột (thẻ phía trên/dưới chỗ thả); `from` là chỗ cũ để hoàn tác. */
-  onMove: (p: { taskId: string; status: TaskStatus; beforeId?: string; afterId?: string; from: BoardPlace }) => Promise<unknown>;
+  onMove: (p: { taskId: string; column: TaskColumn; beforeId?: string; afterId?: string; from: BoardPlace }) => Promise<unknown>;
   onTaskDeleted?: (task: AppObject) => void;
   onEditTask?: (task: AppObject) => void;
   onOpenRelations?: (task: AppObject) => void;
-  /** Có thì mỗi cột (trừ Đã huỷ) có ô thêm việc ngay trong cột; việc mới vào Không gian này với trạng thái của cột. */
+  /** Có thì mỗi cột (trừ Đã huỷ) có ô thêm việc ngay trong cột; việc mới vào Không gian này, đúng cột. */
   addSpaceId?: string;
   onSelectTask?: (task: AppObject) => void;
   showCancelled?: boolean;
+  /** Mở «Sửa cột» (có nhóm thì mở sẵn ô thêm cột của nhóm đó). */
+  onEditColumns?: (group?: TaskStatus) => void;
 }
 
-const ALL_COLUMNS: { status: TaskStatus; title: string; color: string; bg: string }[] = [
-  { status: 'TODO', title: 'Cần làm', color: '#6366f1', bg: 'rgba(99, 102, 241, 0.08)' },
-  { status: 'IN_PROGRESS', title: 'Đang thực hiện', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.08)' },
-  { status: 'DONE', title: 'Hoàn thành', color: '#10b981', bg: 'rgba(16, 185, 129, 0.08)' },
-  { status: 'CANCELLED', title: 'Đã hủy', color: '#64748b', bg: 'rgba(100, 116, 139, 0.08)' },
-];
+/** Màu theo nhóm: cột trong cùng nhóm cùng màu. */
+const GROUP_STYLE: Record<TaskStatus, { color: string; bg: string }> = {
+  TODO: { color: '#6366f1', bg: 'rgba(99, 102, 241, 0.08)' },
+  IN_PROGRESS: { color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.08)' },
+  DONE: { color: '#10b981', bg: 'rgba(16, 185, 129, 0.08)' },
+  CANCELLED: { color: '#64748b', bg: 'rgba(100, 116, 139, 0.08)' },
+};
 
 const PRIORITY_CONFIG: Record<Priority, { label: string; color: string; bg: string }> = {
   LOW: { label: 'Thấp', color: '#10b981', bg: 'rgba(16, 185, 129, 0.15)' },
@@ -41,8 +48,13 @@ const PRIORITY_CONFIG: Record<Priority, { label: string; color: string; bg: stri
   URGENT: { label: 'Khẩn cấp', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.15)' },
 };
 
+/**
+ * Bảng (Kanban) theo cột tự đặt (QD-49, cách A): các cột nằm cạnh nhau, cột cùng nhóm gom lại dưới nhãn nhóm
+ * khi nhóm có từ hai cột. Kéo thẻ sang cột khác là đổi cột (trạng thái theo nhóm của cột).
+ */
 export default function KanbanBoard({
   tasks,
+  columns,
   onMove,
   onTaskDeleted,
   onEditTask,
@@ -50,32 +62,33 @@ export default function KanbanBoard({
   addSpaceId,
   onSelectTask,
   showCancelled = false,
+  onEditColumns,
 }: Props) {
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
-  const [dragOverCol, setDragOverCol] = useState<TaskStatus | null>(null);
+  /** Cột (id) đang rê tới. */
+  const [dragOverCol, setDragOverCol] = useState<string | null>(null);
   /** Vị trí chèn trong cột đang rê tới (không tính thẻ đang kéo). */
   const [dropIndex, setDropIndex] = useState<number | null>(null);
-  /** Cột đang mở ô thêm việc. */
-  const [adding, setAdding] = useState<TaskStatus | null>(null);
+  /** Cột (id) đang mở ô thêm việc. */
+  const [adding, setAdding] = useState<string | null>(null);
 
   // Cột sắp theo thứ hạng kéo thả (thẻ chưa có thứ hạng giữ thứ tự cũ, nằm sau)
   const rank = (t: AppObject) => (t.boardRank === null || t.boardRank === undefined ? Number.POSITIVE_INFINITY : t.boardRank);
-  const sortedColumn = (status: TaskStatus) =>
-    tasks.filter(t => t.status === status).sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1));
+  const sortedColumn = (col: TaskColumn) =>
+    tasks.filter(t => columnOf(t, columns)?.id === col.id).sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1));
 
-  const columns = showCancelled
-    ? ALL_COLUMNS
-    : ALL_COLUMNS.filter(c => c.status !== 'CANCELLED');
+  const visible = columns.filter(c => showCancelled || c.group !== 'CANCELLED');
+  const groups = GROUP_ORDER.map(group => ({ group, cols: visible.filter(c => c.group === group) })).filter(g => g.cols.length > 0);
 
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
     e.dataTransfer.setData('text/plain', taskId);
     setDraggedTaskId(taskId);
   };
 
-  const handleDragOver = (e: React.DragEvent, status: TaskStatus) => {
+  const handleDragOver = (e: React.DragEvent, colId: string) => {
     e.preventDefault();
-    if (dragOverCol !== status) {
-      setDragOverCol(status);
+    if (dragOverCol !== colId) {
+      setDragOverCol(colId);
     }
     // Vị trí chèn = số thẻ (trừ thẻ đang kéo) có tâm nằm phía trên con trỏ
     const cards = Array.from((e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[data-card-id]'));
@@ -95,7 +108,7 @@ export default function KanbanBoard({
     setDropIndex(null);
   };
 
-  const handleDrop = async (e: React.DragEvent, targetStatus: TaskStatus) => {
+  const handleDrop = async (e: React.DragEvent, target: TaskColumn) => {
     e.preventDefault();
     const idx = dropIndex;
     setDragOverCol(null);
@@ -106,23 +119,24 @@ export default function KanbanBoard({
     const task = tasks.find(t => t.id === taskId);
     if (!task) return;
 
-    const column = sortedColumn(targetStatus);
-    const others = column.filter(t => t.id !== taskId);
+    const list = sortedColumn(target);
+    const others = list.filter(t => t.id !== taskId);
     const at = idx === null ? others.length : Math.min(idx, others.length);
     // Thả lại đúng chỗ cũ trong cùng cột thì không làm gì
-    if (task.status === targetStatus && column.findIndex(t => t.id === taskId) === at) {
+    const originCol = columnOf(task, columns);
+    if (originCol?.id === target.id && list.findIndex(t => t.id === taskId) === at) {
       setDraggedTaskId(null);
       return;
     }
 
-    // Chỗ cũ của thẻ (để hoàn tác đặt lại đúng chỗ)
+    // Chỗ cũ của thẻ (để hoàn tác đặt lại đúng chỗ, đúng cột)
     const fromStatus = (task.status ?? 'TODO') as TaskStatus;
-    const origin = sortedColumn(fromStatus);
+    const origin = originCol ? sortedColumn(originCol) : [];
     const oi = origin.findIndex(t => t.id === taskId);
-    const from: BoardPlace = { status: fromStatus, beforeId: origin[oi - 1]?.id, afterId: origin[oi + 1]?.id };
+    const from: BoardPlace = { status: fromStatus, columnId: originCol?.id, beforeId: origin[oi - 1]?.id, afterId: origin[oi + 1]?.id };
 
     try {
-      await onMove({ taskId, status: targetStatus, beforeId: others[at - 1]?.id, afterId: others[at]?.id, from });
+      await onMove({ taskId, column: target, beforeId: others[at - 1]?.id, afterId: others[at]?.id, from });
     } catch {
       // Lỗi: giao diện tự làm mới theo dữ liệu máy chủ
     } finally {
@@ -131,27 +145,55 @@ export default function KanbanBoard({
   };
 
   return (
-    <div style={{
-      display: 'grid',
-      gridTemplateColumns: `repeat(${columns.length}, 1fr)`,
-      gap: '16px',
-      alignItems: 'start',
-      minHeight: '520px',
-    }}>
-      {columns.map(col => {
-        const colTasks = sortedColumn(col.status);
-        const isTarget = dragOverCol === col.status;
-        const canAddHere = !!addSpaceId && col.status !== 'CANCELLED';
+    <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start', overflowX: 'auto', paddingBottom: '8px', minHeight: '520px' }}>
+      {groups.map(({ group, cols }) => {
+        const grouped = cols.length > 1;
+        return (
+          <section
+            key={group}
+            aria-label={`Nhóm ${GROUP_LABEL[group]}`}
+            data-group={group}
+            style={{
+              flex: `${cols.length} 1 0`,
+              minWidth: `${cols.length * 250 + (grouped ? 18 : 0)}px`,
+              border: grouped ? `1px solid ${GROUP_STYLE[group].color}55` : 'none',
+              borderRadius: '18px',
+              padding: grouped ? '8px' : 0,
+            }}
+          >
+            {grouped && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 6px 8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                <span>Nhóm {GROUP_LABEL[group]} · {cols.length} cột</span>
+                {onEditColumns && ADDABLE_GROUPS.includes(group) && (
+                  <button
+                    type="button"
+                    onClick={() => onEditColumns(group)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '12px' }}
+                  >
+                    ＋ Thêm cột
+                  </button>
+                )}
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+      {cols.map(c => {
+        const col = { ...c, title: c.name, ...GROUP_STYLE[c.group] };
+        const colTasks = sortedColumn(c);
+        const isTarget = dragOverCol === c.id;
+        const canAddHere = !!addSpaceId && c.group !== 'CANCELLED';
         let visibleIndex = 0;
 
         return (
           <div
-            key={col.status}
-            data-column-status={col.status}
-            onDragOver={e => handleDragOver(e, col.status)}
+            key={c.id}
+            data-column-status={c.group}
+            data-column-id={c.id}
+            onDragOver={e => handleDragOver(e, c.id)}
             onDragLeave={handleDragLeave}
-            onDrop={e => handleDrop(e, col.status)}
+            onDrop={e => handleDrop(e, c)}
             style={{
+              flex: '1 1 0',
+              minWidth: '240px',
               background: isTarget ? col.bg : 'var(--surface)',
               border: isTarget ? `2px dashed ${col.color}` : '1px solid var(--border-subtle)',
               borderRadius: '14px',
@@ -167,12 +209,12 @@ export default function KanbanBoard({
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid var(--border-subtle)',
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
                 <span style={{
-                  width: '10px', height: '10px', borderRadius: '50%',
+                  width: '10px', height: '10px', borderRadius: '50%', flex: 'none',
                   background: col.color,
                 }} />
-                <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
+                <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {col.title}
                 </h3>
                 <span style={{
@@ -187,7 +229,7 @@ export default function KanbanBoard({
               {canAddHere && (
                 <button
                   type="button"
-                  onClick={() => setAdding(col.status)}
+                  onClick={() => setAdding(c.id)}
                   title="Thêm việc vào cột này"
                   aria-label={`Thêm việc vào cột ${col.title}`}
                   style={{
@@ -358,15 +400,19 @@ export default function KanbanBoard({
 
               {/* Thêm ngay trong cột: gõ, Enter, gõ tiếp; Esc hoặc bấm ra ngoài khi ô trống thì đóng */}
               {canAddHere &&
-                (adding === col.status ? (
-                  <TaskAdd variant="column" spaceId={addSpaceId!} status={col.status} autoFocus onCancel={() => setAdding(null)} />
+                (adding === c.id ? (
+                  <TaskAdd variant="column" spaceId={addSpaceId!} status={c.group} columnId={c.id} autoFocus onCancel={() => setAdding(null)} />
                 ) : (
-                  <button type="button" className={addStyles.colAdd} onClick={() => setAdding(col.status)}>
+                  <button type="button" className={addStyles.colAdd} onClick={() => setAdding(c.id)}>
                     ＋ Thêm việc
                   </button>
                 ))}
             </div>
           </div>
+        );
+      })}
+            </div>
+          </section>
         );
       })}
     </div>

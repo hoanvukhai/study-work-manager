@@ -588,7 +588,7 @@ Trước khi làm lại, trả lời «chia sẻ để làm gì»; mỗi mục �
 
 **Cần bạn trả lời:** «thẻ» là (a) hay (b); có trường hợp thật nào cần hai bộ cột khác nhau trong cùng một Không gian không.
 
-**Chốt 22/11:** giữ như đề xuất trên: trạng thái tự đặt theo Không gian, mỗi trạng thái thuộc một trong 4 nhóm cố định (làm sau, chưa xếp lịch); thẻ kiểu sheet (b) vào Kho ý tưởng. Bạn hỏi thêm Danh sách (todolist) đang chung với Bảng thì giữ hay tách: **giữ chung một bộ việc**, Danh sách và Bảng chỉ là hai cách xem (tick ở Danh sách thì thẻ sang cột Xong và ngược lại). Tách thành hai kho thì việc bị nhân đôi, Trang chủ, Lịch, nhắc hạn, Báo cáo tuần phải gộp hai nguồn, và trạng thái tự đặt không còn chỗ khớp. Phần làm riêng là cách vào: Danh sách là thẻ mặc định, chỉ có ô tick, không hiện chữ «trạng thái» hay «cột»; ai không cần nhiều trạng thái thì không phải mở Bảng.
+**Chốt 22/11:** giữ như đề xuất trên: trạng thái tự đặt theo Không gian, mỗi trạng thái thuộc một trong 4 nhóm cố định (đã làm 22/11 theo cách A: các cột nằm cạnh nhau, gom dưới nhãn nhóm; QD-49); thẻ kiểu sheet (b) vào Kho ý tưởng. Bạn hỏi thêm Danh sách (todolist) đang chung với Bảng thì giữ hay tách: **giữ chung một bộ việc**, Danh sách và Bảng chỉ là hai cách xem (tick ở Danh sách thì thẻ sang cột Xong và ngược lại). Tách thành hai kho thì việc bị nhân đôi, Trang chủ, Lịch, nhắc hạn, Báo cáo tuần phải gộp hai nguồn, và trạng thái tự đặt không còn chỗ khớp. Phần làm riêng là cách vào: Danh sách là thẻ mặc định, chỉ có ô tick, không hiện chữ «trạng thái» hay «cột»; ai không cần nhiều trạng thái thì không phải mở Bảng.
 
 ## Tệp và khung chi tiết việc (22/11)
 

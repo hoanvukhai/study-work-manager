@@ -7,6 +7,8 @@ import { useSpaces } from '@/hooks/useSpaces';
 import { dueGroup, formatDue, formatMinutes, relativeDue, type DueGroup } from '@/lib/datetime';
 import type { AppObject } from '@/lib/objects-api';
 import { countSteps } from '@/lib/steps';
+import { useColumns } from '@/hooks/useColumns';
+import { columnOf, firstOfGroup } from '@/lib/columns-api';
 import TaskAdd from '@/components/capture/TaskAdd';
 import { Skeleton } from '@/components/ui/Skeleton';
 import styles from './Tasks.module.css';
@@ -43,6 +45,16 @@ export default function TaskList({
     ...(spaceId && { spaceId }),
   });
   const q = query.trim().toLowerCase();
+  // Cột tự đặt của Không gian (QD-49): việc ở cột riêng thì ghi tên cột thay cho «Đang làm»
+  const { data: columns = [] } = useColumns(spaceId);
+  const columnLabel = (t: AppObject): string | undefined => {
+    if (!columns.length) return t.status ? STATUS_TEXT[t.status] : undefined;
+    const c = columnOf(t, columns);
+    if (!c) return undefined;
+    if (c.group === 'IN_PROGRESS') return c.name;
+    if (c.group === 'TODO' && c.id !== firstOfGroup(columns, 'TODO')?.id) return c.name;
+    return undefined;
+  };
   const tasks = q ? raw.filter((t) => t.title.toLowerCase().includes(q)) : raw;
   const { data: spaces = [] } = useSpaces();
   const setStatus = useSetStatusWithUndo();
@@ -99,13 +111,14 @@ export default function TaskList({
     const pr = t.priority ? PRIORITY[t.priority] : null;
     const firstSpace = t.spaceObjects?.[0]?.spaceId;
     const steps = countSteps(t.description);
+    const label = columnLabel(t);
     return (
       <li key={t.id} className={`${styles.row} ${t.status === 'DONE' ? styles.rowDone : ''}`}>
         <button type="button" className={`${styles.check} ${t.status === 'DONE' ? styles.checked : ''}`} aria-label={t.status === 'DONE' ? 'Mở lại việc' : 'Đánh dấu xong'} onClick={() => toggle(t)} />
         <button type="button" className={styles.main} onClick={() => onOpen(t.id)}>
           <span className={styles.title}>{t.title}</span>
           <span className={styles.meta}>
-            {t.status && STATUS_TEXT[t.status] && <span className={`${styles.chip} ${styles.chipBlue}`}>{STATUS_TEXT[t.status]}</span>}
+            {label && <span className={`${styles.chip} ${styles.chipBlue}`}>{label}</span>}
             {pr && <span className={`${styles.chip} ${pr.cls}`}>{pr.label}</span>}
             {t.estimatedMinutes ? <span className={styles.muted}>{formatMinutes(t.estimatedMinutes)}</span> : null}
             {steps.total > 0 && (

@@ -167,8 +167,10 @@ export function useSetStatusWithUndo() {
   const toast = useToast();
   const history = useUndo();
   return useCallback(
-    async (task: { id: string; title: string; status: TaskStatus | null }, next: TaskStatus) => {
+    async (task: { id: string; title: string; status: TaskStatus | null; columnId?: string | null }, next: TaskStatus) => {
       const prev: TaskStatus = task.status ?? 'TODO';
+      // Hoàn tác đưa về đúng cột tự đặt cũ (QD-49), không chỉ về nhóm
+      const prevColumn = task.columnId ?? null;
       if (prev === next) return;
       let res;
       try {
@@ -182,7 +184,7 @@ export function useSetStatusWithUndo() {
       history?.push({
         label: next === 'DONE' ? `Xong «${name}»` : `Mở lại «${name}»`,
         undo: async () => {
-          await updateObject(task.id, { status: prev });
+          await updateObject(task.id, { status: prev, ...(prevColumn && { columnId: prevColumn }) }).catch(() => updateObject(task.id, { status: prev }));
           if (spawned) await updateObjectLifecycle(spawned, 'TRASH').catch(() => undefined);
         },
         redo: () => updateObject(task.id, { status: next }),

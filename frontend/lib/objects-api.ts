@@ -52,6 +52,8 @@ export interface AppObject {
   nextOccurrenceId?: string;
   /** Thứ tự trong cột Kanban (null = chưa được kéo thả). */
   boardRank?: number | null;
+  /** Cột tự đặt (QD-49); null = cột đầu tiên của nhóm `status` trong Không gian của việc. */
+  columnId?: string | null;
   /** Chỉ có trong phản hồi khi sửa: các việc phía sau có thể bị trễ do dời hạn. */
   kind?: ObjectKind | null;
   metadata: any;
@@ -66,6 +68,8 @@ export interface CreateObjectPayload {
   title: string;
   description?: string;
   status?: TaskStatus;
+  /** Cột tự đặt (QD-49), phải thuộc Không gian của việc; trạng thái theo nhóm của cột. */
+  columnId?: string;
   priority?: Priority;
   dueDate?: string;
   startAt?: string;
@@ -82,6 +86,8 @@ export interface UpdateObjectPayload {
   title?: string;
   description?: string | null;
   status?: TaskStatus | null;
+  /** Cột tự đặt (QD-49); null = về cột đầu của nhóm. */
+  columnId?: string | null;
   priority?: Priority | null;
   dueDate?: string | null;
   startAt?: string | null;

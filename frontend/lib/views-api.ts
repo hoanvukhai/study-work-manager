@@ -70,6 +70,8 @@ export async function getDashboardSummary(): Promise<DashboardSummaryResponse> {
 export interface MoveCardPayload {
   objectId: string;
   status: 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
+  /** Cột tự đặt nơi thả (QD-49); có thì trạng thái theo nhóm của cột. */
+  columnId?: string;
   /** Thẻ nằm ngay trên chỗ thả. */
   beforeId?: string;
   /** Thẻ nằm ngay dưới chỗ thả. */

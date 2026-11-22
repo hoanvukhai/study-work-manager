@@ -48,6 +48,8 @@ import { useRouter } from 'next/navigation';
 import { spaceUrl } from '@/lib/space-url';
 import { featureOn } from '@/lib/features';
 import { addStep, countSteps, toggleStepAt } from '@/lib/steps';
+import { useColumns } from '@/hooks/useColumns';
+import { columnOf, GROUP_LABEL, GROUP_ORDER } from '@/lib/columns-api';
 import { useToast } from '@/components/ui/Toast';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Button } from '@/components/ui/Button';
@@ -96,11 +98,12 @@ const PRIORITIES: { value: Priority; label: string }[] = [
   { value: 'URGENT', label: 'Khẩn cấp' },
 ];
 
+/** Khi chưa tải được cột của Không gian: chọn theo nhóm (tên thống nhất với cột mặc định, QD-49). */
 const STATUSES: { value: TaskStatus; label: string }[] = [
   { value: 'TODO', label: 'Cần làm' },
   { value: 'IN_PROGRESS', label: 'Đang làm' },
-  { value: 'DONE', label: 'Hoàn thành' },
-  { value: 'CANCELLED', label: 'Đã hủy' },
+  { value: 'DONE', label: 'Xong' },
+  { value: 'CANCELLED', label: 'Đã huỷ' },
 ];
 
 interface PickCandidate {
@@ -195,6 +198,8 @@ export default function ObjectDetailDrawer({
     return () => document.body.classList.remove('dock-open');
   }, [isDesktop, objectId]);
   const { data: relations } = useObjectRelations(objectId || '');
+  // Cột trạng thái tự đặt của Không gian chứa việc (QD-49)
+  const { data: columns = [] } = useColumns(object?.type === 'TASK' ? object?.spaceObjects?.[0]?.spaceId : null);
   const { data: allObjects = [] } = useObjects({ lifecycle: 'ACTIVE' });
 
   const updateObjectMutation = useUpdateObject();
@@ -216,6 +221,9 @@ export default function ObjectDetailDrawer({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<TaskStatus>('TODO');
+  /** Cột đã chọn ở ô Trạng thái; chỉ gửi lên khi người dùng chọn (columnTouched). */
+  const [columnId, setColumnId] = useState<string | null>(null);
+  const [columnTouched, setColumnTouched] = useState(false);
   const [priority, setPriority] = useState<Priority>('MEDIUM');
   const [dueDate, setDueDate] = useState('');
   const [startAt, setStartAt] = useState('');
@@ -249,6 +257,8 @@ export default function ObjectDetailDrawer({
       setTitle(object.title || '');
       setDescription(object.description || '');
       setStatus(object.status || 'TODO');
+      setColumnId(object.columnId ?? null);
+      setColumnTouched(false);
       setPriority(object.priority || 'MEDIUM');
       setDueDate(isoToLocalInput(object.dueDate));
       setStartAt(isoToLocalInput(object.startAt));
@@ -304,7 +314,7 @@ export default function ObjectDetailDrawer({
     if (!isDirty || !title.trim()) return;
     const t = setTimeout(() => void saveRef.current(true), 800);
     return () => clearTimeout(t);
-  }, [isDirty, title, description, status, priority, dueDate, startAt, endAt, url, estimated, recurrence]);
+  }, [isDirty, title, description, status, columnId, priority, dueDate, startAt, endAt, url, estimated, recurrence]);
 
   if (!objectId) return null;
 
@@ -317,6 +327,7 @@ export default function ObjectDetailDrawer({
         description: description.trim() || null,
         ...(object.type === 'TASK' && {
           status,
+          ...(columnTouched && { columnId }),
           priority,
           dueDate: localInputToIso(dueDate),
           estimatedMinutes: estimated ? Math.max(1, Math.round(Number(estimated))) : null,
@@ -655,21 +666,51 @@ export default function ObjectDetailDrawer({
                 <>
                   <div className={styles.propItem}>
                     <label className={styles.propLabel}>Trạng thái</label>
-                    <select
-                      className={styles.propInput}
-                      value={status}
-                      onChange={(e) => {
-                        const next = e.target.value as TaskStatus;
-                        setStatus(next);
-                        setIsDirty(true);
-                      }}
-                    >
-                      {STATUSES.map((s) => (
-                        <option key={s.value} value={s.value}>
-                          {s.label}
-                        </option>
-                      ))}
-                    </select>
+                    {columns.length > 0 ? (
+                      // Các cột của Không gian, gom theo nhóm (QD-49)
+                      <select
+                        className={styles.propInput}
+                        aria-label="Trạng thái"
+                        value={columnOf({ status, columnId }, columns)?.id ?? ''}
+                        onChange={(e) => {
+                          const c = columns.find((x) => x.id === e.target.value);
+                          if (!c) return;
+                          setStatus(c.group);
+                          setColumnId(c.id);
+                          setColumnTouched(true);
+                          setIsDirty(true);
+                        }}
+                      >
+                        {GROUP_ORDER.map((g) => {
+                          const list = columns.filter((c) => c.group === g);
+                          return list.length > 0 ? (
+                            <optgroup key={g} label={GROUP_LABEL[g]}>
+                              {list.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.name}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ) : null;
+                        })}
+                      </select>
+                    ) : (
+                      <select
+                        className={styles.propInput}
+                        aria-label="Trạng thái"
+                        value={status}
+                        onChange={(e) => {
+                          setStatus(e.target.value as TaskStatus);
+                          setIsDirty(true);
+                        }}
+                      >
+                        {STATUSES.map((s) => (
+                          <option key={s.value} value={s.value}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </div>
                   <div className={styles.propItem}>
                     <label className={styles.propLabel}>Độ ưu tiên</label>

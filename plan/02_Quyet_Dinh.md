@@ -58,7 +58,7 @@
 | QD-46 | Khung chi tiết việc tập trung xử lý việc: bỏ đổi loại; ⋯ → chuyển Không gian có Hoàn tác; mô tả bấm để sửa; việc con thay bằng «Các bước»; «Đang chờ», «Mục liên quan»; nút «Đóng» | ✅ (22/11) |
 | QD-47 | «Tạo bản sao…» ở nút ⋯ (mặc định Không gian hiện tại); chuyển vẫn là mặc định để sửa chỗ đặt nhầm | ✅ (22/11) |
 | QD-48 | Bỏ «Đang chờ» (việc chờ việc khác, DEPENDS_ON): việc phải chờ thì để ở cột tự đặt như «Đang chờ» | ✅ (22/11) |
-| QD-49 | Cột trạng thái tự đặt theo Không gian, mỗi cột thuộc một trong 4 nhóm cố định; Bảng gom cột theo nhóm (cách A) | 🟨 (22/11, máy chủ xong; giao diện đang làm) |
+| QD-49 | Cột trạng thái tự đặt theo Không gian, mỗi cột thuộc một trong 4 nhóm cố định; Bảng gom cột theo nhóm (cách A) | ✅ (22/11) |
 
 > Từ 31/10/2026, chi tiết các quyết định QD-18…29 và toàn bộ đặc tả hướng mới nằm ở [`spec/`](../spec/README.md). Khi code, **spec/ được ưu tiên** hơn docs/.
 >
@@ -508,8 +508,8 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 
 ---
 
-## QD-49 — Cột trạng thái tự đặt (22/11) 🟨
+## QD-49 — Cột trạng thái tự đặt (22/11) ✅
 
 - **Chọn gì:** (plan/12 «Trạng thái và thẻ trong Công việc», bạn chọn cách A) mỗi Không gian có bộ cột riêng; mỗi cột thuộc một trong 4 nhóm cố định: Cần làm · Đang làm · Xong · Đã huỷ. Không gian mới có sẵn 4 cột mặc định (tên thống nhất: Cần làm, Đang làm, Xong, Đã huỷ). «Sửa cột» trên Bảng: thêm cột vào nhóm Cần làm, Đang làm, Xong; đổi tên; xếp lại trong nhóm; xoá (việc trong cột về cột đầu của nhóm). Luật: mỗi nhóm còn ít nhất một cột; Đã huỷ chỉ một cột (ẩn như cũ); tối đa 10 cột; tên 1–40 ký tự, không trùng. Bảng: các cột nằm cạnh nhau, gom dưới nhãn nhóm. Danh sách vẫn là ô tick: tick là sang cột đầu nhóm Xong, bỏ tick là về cột đầu nhóm Cần làm; việc ở cột riêng hiện nhãn tên cột. Khung chi tiết: ô Trạng thái liệt kê các cột, gom theo nhóm.
 - **Vì sao:** bạn muốn tự đặt các bước trong «Đang thực hiện» (vd «Đang viết», «Chờ thầy xem») mà vẫn giữ được chế độ todolist đơn giản. Nhóm cố định giúp mọi chỗ khác (Trang chủ, Báo cáo tuần, nhắc hạn, % tiến độ, Mốc x/y, việc lặp, lịch `.ics`) giữ nguyên, như Jira, Linear, Notion. Thay cho «Đang chờ» (QD-48).
-- **Ảnh hưởng:** migration `20261122050000_cot_tu_dat`: bảng `task_columns` (Không gian, tên, nhóm `status_group`, thứ tự), cột `objects.column_id` (null = cột đầu của nhóm; xoá cột thì về null), tạo 4 cột cho mọi Không gian đang có. `objects.status` luôn là nhóm của cột. API: `GET/POST /spaces/:id/columns`, `PATCH`/`DELETE /spaces/:id/columns/:columnId`, `PUT /spaces/:id/columns/order`; `POST`/`PATCH /objects` nhận `columnId` (phải thuộc Không gian của việc, trạng thái theo nhóm); chỉ đổi trạng thái sang nhóm khác thì về cột đầu; chuyển Không gian, tạo bản sao, việc lặp sinh lần sau đều về cột đầu nhóm; `PATCH /views/kanban/move` nhận `columnId`. Xuất dữ liệu phiên bản 5 có `taskColumns`. Seed: «Đồ án» có thêm cột «Chờ thầy xem».
+- **Ảnh hưởng:** migration `20261122050000_cot_tu_dat`: bảng `task_columns` (Không gian, tên, nhóm `status_group`, thứ tự), cột `objects.column_id` (null = cột đầu của nhóm; xoá cột thì về null), tạo 4 cột cho mọi Không gian đang có. `objects.status` luôn là nhóm của cột. API: `GET/POST /spaces/:id/columns`, `PATCH`/`DELETE /spaces/:id/columns/:columnId`, `PUT /spaces/:id/columns/order`; `POST`/`PATCH /objects` nhận `columnId` (phải thuộc Không gian của việc, trạng thái theo nhóm); chỉ đổi trạng thái sang nhóm khác thì về cột đầu; chuyển Không gian, tạo bản sao, việc lặp sinh lần sau đều về cột đầu nhóm; `PATCH /views/kanban/move` nhận `columnId`. Xuất dữ liệu phiên bản 5 có `taskColumns`. Seed: «Đồ án» có thêm cột «Chờ thầy xem». Giao diện: `components/tasks/ColumnEditor.tsx` («Sửa cột»), `KanbanBoard` vẽ theo cột và nhóm, `hooks/useColumns.ts`, `lib/columns-api.ts`; hoàn tác tick, kéo thẻ trả về đúng cột cũ.

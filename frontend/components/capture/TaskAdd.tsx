@@ -127,6 +127,8 @@ export interface TaskAddProps {
   variant: 'row' | 'dialog' | 'column';
   /** Trạng thái của việc mới (cột của Bảng). */
   status?: TaskStatus;
+  /** Cột tự đặt của Bảng (QD-49): việc mới vào đúng cột này. */
+  columnId?: string;
   /** Hạn điền sẵn (ISO), ví dụ ngày vừa bấm trên Lịch; câu gõ không ghi đè. */
   defaultDue?: string;
   initialText?: string;
@@ -141,7 +143,7 @@ export interface TaskAddProps {
  * thành thẻ nhỏ để sửa hoặc bỏ. Nút nhanh: Hạn, Ưu tiên; Mốc khi đã bật.
  * Lặp lại, mô tả và các trường ít dùng khác vẫn ở khung chi tiết.
  */
-export default function TaskAdd({ spaceId, variant, status, defaultDue, initialText, autoFocus, onTextChange, onAdded, onCancel }: TaskAddProps) {
+export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue, initialText, autoFocus, onTextChange, onAdded, onCancel }: TaskAddProps) {
   const toast = useToast();
   const qc = useQueryClient();
   const opener = useItemOpener();
@@ -232,6 +234,7 @@ export default function TaskAdd({ spaceId, variant, status, defaultDue, initialT
         ...(dueIso && { dueDate: dueIso }),
         ...(pr && { priority: pr }),
         ...(status && { status }),
+        ...(columnId && { columnId }),
         ...(est && est > 0 && { estimatedMinutes: est }),
       });
       if (milestoneId) {
