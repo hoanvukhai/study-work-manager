@@ -42,6 +42,9 @@ describe('ObjectsService (Unit Tests)', () => {
       findFirst: jest.fn(),
       deleteMany: jest.fn(),
     },
+    mapPosition: {
+      deleteMany: jest.fn(),
+    },
     $transaction: jest.fn((callback) => callback(mockPrismaService)),
   };
 
@@ -209,6 +212,19 @@ describe('ObjectsService (Unit Tests)', () => {
       expect(res.leftMilestoneId).toBeNull();
       expect(mockPrismaService.spaceObject.deleteMany).toHaveBeenCalledWith({ where: { objectId: { in: [objectId, 'k1', 'k2'] } } });
       expect(mockPrismaService.objectRelation.deleteMany).not.toHaveBeenCalled();
+      // Sang bản đồ khác: bỏ vị trí cũ của cả mốc lẫn các việc đi theo (QD-59)
+      expect(mockPrismaService.mapPosition.deleteMany).toHaveBeenCalledWith({ where: { objectId: { in: [objectId, 'k1', 'k2'] } } });
+    });
+
+    it('8c. «Chuyển» vào đúng Không gian đang ở thì giữ vị trí trên Bản đồ (QD-59)', async () => {
+      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId, type: ObjectType.NOTE, kind: null, title: 'Ghi chú' });
+      mockPrismaService.objectRelation.findFirst.mockResolvedValue(null);
+      mockPrismaService.spaceObject.findFirst.mockResolvedValueOnce({ spaceId: 'space-b' });
+      mockPrismaService.$transaction.mockImplementationOnce(async (ops: unknown) => ops);
+
+      await service.attachToSpace(userId, 'space-b', objectId);
+
+      expect(mockPrismaService.mapPosition.deleteMany).not.toHaveBeenCalled();
     });
 
     it('9. Dọn sạch Thùng rác xóa vĩnh viễn các đối tượng TRASH của user (BUG-03)', async () => {

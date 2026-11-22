@@ -72,6 +72,7 @@ export class KnowledgeService {
         title: true,
         status: true,
         spaceObjects: { select: { spaceId: true } },
+        mapPosition: { select: { x: true, y: true } },
       },
     });
     const objects = raw;
@@ -95,6 +96,9 @@ export class KnowledgeService {
         title: n.title,
         status: n.status,
         spaceIds: n.spaceObjects.map((s) => s.spaceId),
+        // Vị trí đã lưu trên Bản đồ (QD-59); null: chưa có, giao diện tự đặt rồi lưu
+        x: n.mapPosition?.x ?? null,
+        y: n.mapPosition?.y ?? null,
       })),
       edges: relations.map((r) => ({
         id: r.id,
@@ -104,5 +108,23 @@ export class KnowledgeService {
         auto: r.auto,
       })),
     };
+  }
+
+  /**
+   * Lưu vị trí các mục trên Bản đồ (QD-59), ghi đè vị trí cũ. Chỉ lưu mục của chính mình; mục không có (đã xoá, của người
+   * khác) thì bỏ qua để một mục vừa bị xoá không làm hỏng cả lần lưu. Một mục gửi nhiều lần thì lấy lần cuối.
+   */
+  async savePositions(userId: string, positions: { id: string; x: number; y: number }[]) {
+    const byId = new Map(positions.map((p) => [p.id, p]));
+    if (byId.size === 0) return { saved: 0 };
+    const own = await this.prisma.object.findMany({ where: { id: { in: [...byId.keys()] }, userId }, select: { id: true } });
+    if (own.length === 0) return { saved: 0 };
+    const ids = own.map((o) => o.id);
+    const now = new Date();
+    await this.prisma.$transaction([
+      this.prisma.mapPosition.deleteMany({ where: { objectId: { in: ids } } }),
+      this.prisma.mapPosition.createMany({ data: ids.map((id) => ({ objectId: id, x: byId.get(id)!.x, y: byId.get(id)!.y, updatedAt: now })) }),
+    ]);
+    return { saved: ids.length };
   }
 }

@@ -12,9 +12,22 @@ export const TYPE_COLOR: Record<string, string> = {
   REFERENCE: '#9334e6',
 };
 
+/** Vì sao vị trí đổi (QD-59): mục mới tự đặt, chấm vừa kéo, hoặc bấm «Xếp lại». */
+export type PlaceReason = 'auto' | 'drag' | 'relayout';
+
 interface Props {
+  /** Mọi mục của bản đồ, kể cả đang ẩn vì lọc: mục nào cũng có chỗ, lọc chỉ ẩn hiện nên các chấm không nhảy (QD-59). */
   nodes: GraphNode[];
+  /** Mọi liên kết giữa các mục trên (vẽ khi cả hai đầu đang hiện). */
   edges: GraphEdge[];
+  /** Mục đang hiện. Không truyền: hiện hết. */
+  visibleIds?: Set<string>;
+  /** Vị trí đã lưu (QD-59). Mục chưa có thì tự đặt quanh các mục đã có chỗ, rồi báo qua `onPlace` để lưu. */
+  positions: Map<string, Point>;
+  /** Vị trí mới cần lưu; «Xếp lại» kèm vị trí cũ để hoàn tác. */
+  onPlace: (changes: Map<string, Point>, reason: PlaceReason, previous?: Map<string, Point>) => void;
+  /** Đổi số này thì căn lại cho vừa khung (vd sau khi hoàn tác «Xếp lại»). */
+  fitSignal?: number;
   selectedId?: string | null;
   highlightIds?: Set<string>;
   onSelect: (id: string) => void;
@@ -63,19 +76,19 @@ function NodeShape({ type, r, ...rest }: { type: string; r: number } & React.SVG
   return <circle r={r} {...rest} />;
 }
 
-/** Phóng/dịch để toàn bộ nút nằm vừa khung nhìn (chừa lề cho nhãn). */
-function fitView(points: Map<string, Point>, box: Box): { x: number; y: number; k: number } {
-  if (points.size === 0) return { x: 0, y: 0, k: 1 };
+/** Phóng/dịch để các điểm nằm vừa khung nhìn (chừa lề cho nhãn). */
+function fitView(points: Point[], box: Box): { x: number; y: number; k: number } {
+  if (points.length === 0) return { x: 0, y: 0, k: 1 };
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  points.forEach((p) => {
+  for (const p of points) {
     minX = Math.min(minX, p.x);
     minY = Math.min(minY, p.y);
     maxX = Math.max(maxX, p.x);
     maxY = Math.max(maxY, p.y);
-  });
+  }
   const pad = 70;
   const w = Math.max(maxX - minX, 1);
   const h = Math.max(maxY - minY, 1);
@@ -87,7 +100,20 @@ function trim(text: string, max = 22): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-export default function GraphView({ nodes, edges, selectedId, highlightIds, onSelect, connectFrom, onEdgeClick, onBackgroundClick }: Props) {
+export default function GraphView({
+  nodes,
+  edges,
+  visibleIds,
+  positions,
+  onPlace,
+  fitSignal,
+  selectedId,
+  highlightIds,
+  onSelect,
+  connectFrom,
+  onEdgeClick,
+  onBackgroundClick,
+}: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
@@ -116,32 +142,66 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
     return () => ro.disconnect();
   }, []);
   const [hoverId, setHoverId] = useState<string | null>(null);
-  const [positions, setPositions] = useState<Map<string, Point>>(new Map());
   const [hoverEdge, setHoverEdge] = useState<string | null>(null);
   /** Con trỏ (toạ độ bản đồ) để vẽ đường nét đứt từ điểm đầu khi đang nối. */
   const [pointer, setPointer] = useState<Point | null>(null);
   useEffect(() => setPointer(null), [connectFrom]);
+  /** Chấm đang kéo: vị trí tạm, thả tay mới lưu (QD-59). */
+  const [dragPos, setDragPos] = useState<{ id: string; p: Point } | null>(null);
+  const posOf = (id: string) => (dragPos && dragPos.id === id ? dragPos.p : positions.get(id));
 
-  // Tính lại bố cục khi tập nút đổi. Chỉ thêm / bớt đường (nối trên bản đồ) thì giữ nguyên chỗ các chấm, không nhảy.
+  const shown = useMemo(() => (visibleIds ? nodes.filter((n) => visibleIds.has(n.id)) : nodes), [nodes, visibleIds]);
+  const shownEdges = useMemo(() => (visibleIds ? edges.filter((e) => visibleIds.has(e.from) && visibleIds.has(e.to)) : edges), [edges, visibleIds]);
+  const shownPoints = () => shown.map((n) => posOf(n.id)).filter((p): p is Point => !!p);
+
+  // Mục chưa có chỗ: tự đặt quanh các mục đã có chỗ (chưa mục nào có: xếp cả bản đồ theo cỡ khung), rồi báo lên để lưu.
+  // Xếp cả mục đang ẩn vì lọc, nên bật tắt lọc không làm các chấm nhảy.
   const nodeSig = useMemo(() => nodes.map((n) => n.id).join('|'), [nodes]);
-  const laidOutFor = useRef<string | null>(null);
+  const placedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!measured || laidOutFor.current === nodeSig) return;
-    laidOutFor.current = nodeSig;
-    const layout = forceLayout(nodes.map((n) => n.id), edges, { width: measured.w, height: measured.h });
-    setPositions(layout);
-    setView(fitView(layout, measured));
+    if (!measured) return;
+    const missing = nodes.filter((n) => !positions.has(n.id));
+    if (missing.length === 0) return;
+    const sig = missing.map((n) => n.id).join('|');
+    if (placedFor.current === sig) return; // đã báo, đang chờ nơi gọi cập nhật
+    placedFor.current = sig;
+    const fixed = new Map<string, Point>();
+    for (const n of nodes) {
+      const p = positions.get(n.id);
+      if (p) fixed.set(n.id, p);
+    }
+    const layout = forceLayout(
+      nodes.map((n) => n.id),
+      edges,
+      { width: measured.w, height: measured.h, fixed },
+    );
+    onPlace(new Map(missing.map((n) => [n.id, layout.get(n.id)!])), 'auto');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodeSig, measured]);
+  }, [nodeSig, measured, positions]);
+
+  // Căn cho vừa khung một lần, khi mọi chấm đang hiện đã có chỗ; sau đó giữ nguyên (thêm mục, bật tắt lọc không làm khung nhảy)
+  const fitted = useRef(false);
+  useEffect(() => {
+    if (!measured || fitted.current || shown.length === 0) return;
+    if (shown.some((n) => !positions.has(n.id))) return;
+    fitted.current = true;
+    setView(fitView(shown.map((n) => positions.get(n.id)!), measured));
+  }, [measured, positions, shown]);
+  // Nơi gọi xin căn lại (vd sau khi hoàn tác «Xếp lại»)
+  useEffect(() => {
+    if (!fitSignal) return;
+    setView(fitView(shownPoints(), boxRef.current));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitSignal]);
 
   const degree = useMemo(() => {
     const d = new Map<string, number>();
-    for (const e of edges) {
+    for (const e of shownEdges) {
       d.set(e.from, (d.get(e.from) ?? 0) + 1);
       d.set(e.to, (d.get(e.to) ?? 0) + 1);
     }
     return d;
-  }, [edges]);
+  }, [shownEdges]);
 
   // Chuyển toạ độ màn hình → toạ độ bản đồ (trước phép dịch, phóng của `view`)
   const toWorld = (clientX: number, clientY: number) => {
@@ -167,8 +227,8 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
     return () => svg.removeEventListener('wheel', onWheel);
   }, []);
 
-  // Kéo nền để dịch chuyển; kéo nút để di chuyển nút
-  const drag = useRef<{ kind: 'pan' | 'node'; id?: string; sx: number; sy: number; moved: boolean; vx: number; vy: number } | null>(null);
+  // Kéo nền để dịch chuyển; kéo nút để di chuyển nút (thả tay thì lưu vị trí)
+  const drag = useRef<{ kind: 'pan' | 'node'; id?: string; sx: number; sy: number; moved: boolean; vx: number; vy: number; p?: Point } | null>(null);
 
   const onBackgroundDown = (e: React.PointerEvent) => {
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
@@ -191,15 +251,34 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
       const { s } = clientToBox(svgRef.current!, box, e.clientX, e.clientY);
       setView((v) => ({ ...v, x: d.vx + dxs / s, y: d.vy + dys / s }));
     } else if (d.id) {
-      const p = toWorld(e.clientX, e.clientY);
-      setPositions((prev) => new Map(prev).set(d.id!, p));
+      d.p = toWorld(e.clientX, e.clientY);
+      setDragPos({ id: d.id, p: d.p });
     }
   };
   const onUp = () => {
     const d = drag.current;
     drag.current = null;
-    if (d && d.kind === 'node' && !d.moved && d.id) onSelect(d.id);
-    else if (d && d.kind === 'pan' && !d.moved) onBackgroundClick?.();
+    if (d && d.kind === 'node' && d.id) {
+      if (!d.moved) onSelect(d.id);
+      else if (d.p) onPlace(new Map([[d.id, d.p]]), 'drag');
+      setDragPos(null);
+    } else if (d && d.kind === 'pan' && !d.moved) onBackgroundClick?.();
+  };
+
+  /** «Xếp lại»: tự xếp cả bản đồ (cả mục đang ẩn) theo cỡ khung; nơi gọi lưu và cho hoàn tác. */
+  const relayout = () => {
+    const layout = forceLayout(
+      nodes.map((n) => n.id),
+      edges,
+      { width: box.w, height: box.h },
+    );
+    const previous = new Map<string, Point>();
+    for (const n of nodes) {
+      const p = positions.get(n.id);
+      if (p) previous.set(n.id, p);
+    }
+    onPlace(layout, 'relayout', previous);
+    setView(fitView(shown.map((n) => layout.get(n.id)).filter((p): p is Point => !!p), box));
   };
 
   const radiusOf = (id: string) => 7 + Math.min(8, (degree.get(id) ?? 0) * 1.5);
@@ -212,16 +291,21 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
     return { x: x2 - (dx / len) * cut, y: y2 - (dy / len) * cut };
   };
 
-  const nodeById = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
-  const typesShown = useMemo(() => ['NOTE', 'TASK', 'EVENT', 'REFERENCE'].filter((t) => nodes.some((n) => n.type === t)), [nodes]);
+  const typesShown = useMemo(() => ['NOTE', 'TASK', 'EVENT', 'REFERENCE'].filter((t) => shown.some((n) => n.type === t)), [shown]);
   const hasHighlight = !!highlightIds && highlightIds.size > 0;
-  const showAllLabels = view.k >= 0.9 || nodes.length <= 40;
+  const showAllLabels = view.k >= 0.9 || shown.length <= 40;
+  const fromPos = connectFrom ? posOf(connectFrom) : undefined;
 
   return (
     <div ref={wrapRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
-    <button type="button" className={styles.fitBtn} onClick={() => setView(fitView(positions, box))}>
-      Căn lại
-    </button>
+    <div className={styles.mapTools}>
+      <button type="button" className={styles.fitBtn} onClick={relayout} title="Tự xếp lại cả bản đồ (có Hoàn tác)">
+        Xếp lại
+      </button>
+      <button type="button" className={styles.fitBtn} onClick={() => setView(fitView(shownPoints(), box))} title="Đưa cả bản đồ vào vừa khung">
+        Căn lại
+      </button>
+    </div>
     <svg
       ref={svgRef}
       className={styles.svg}
@@ -239,9 +323,9 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
       </defs>
       <rect x={0} y={0} width={box.w} height={box.h} fill="transparent" onPointerDown={onBackgroundDown} style={{ cursor: 'grab' }} />
       <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
-        {edges.map((e) => {
-          const a = positions.get(e.from);
-          const b = positions.get(e.to);
+        {shownEdges.map((e) => {
+          const a = posOf(e.from);
+          const b = posOf(e.to);
           if (!a || !b) return null;
           const dim = hasHighlight && !(highlightIds!.has(e.from) && highlightIds!.has(e.to));
           // Mũi tên chỉ còn cho Mốc → việc (PARENT_OF); «Đang chờ» đã bỏ (QD-48)
@@ -284,10 +368,10 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
             </g>
           );
         })}
-        {connectFrom && pointer && positions.get(connectFrom) && (
+        {connectFrom && pointer && fromPos && (
           <line
-            x1={positions.get(connectFrom)!.x}
-            y1={positions.get(connectFrom)!.y}
+            x1={fromPos.x}
+            y1={fromPos.y}
             x2={pointer.x}
             y2={pointer.y}
             stroke="var(--primary-blue)"
@@ -296,8 +380,8 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
             style={{ pointerEvents: 'none' }}
           />
         )}
-        {nodes.map((n) => {
-          const p = positions.get(n.id);
+        {shown.map((n) => {
+          const p = posOf(n.id);
           if (!p) return null;
           const deg = degree.get(n.id) ?? 0;
           const r = 7 + Math.min(8, deg * 1.5);
@@ -329,7 +413,7 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
               />
               {showLabel && (
                 <text y={r + 13} textAnchor="middle" className={styles.nodeLabel}>
-                  {trim(nodeById.get(n.id)!.title)}
+                  {trim(n.title)}
                 </text>
               )}
             </g>

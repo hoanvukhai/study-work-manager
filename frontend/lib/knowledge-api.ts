@@ -8,6 +8,9 @@ export interface GraphNode {
   title: string;
   status: TaskStatus | null;
   spaceIds: string[];
+  /** Vị trí đã lưu trên Bản đồ (QD-59); null: chưa có, bản đồ tự đặt rồi lưu. */
+  x: number | null;
+  y: number | null;
 }
 
 export interface GraphEdge {
@@ -30,4 +33,15 @@ export function getKnowledgeGraph(spaceId?: string, types?: ObjectType[]): Promi
   if (spaceId) q.set('spaceId', spaceId);
   if (types?.length) q.set('types', types.join(','));
   return apiRequest<GraphResponse>(`/knowledge/graph${q.toString() ? `?${q}` : ''}`);
+}
+
+export interface MapPosition {
+  id: string;
+  x: number;
+  y: number;
+}
+
+/** Lưu vị trí các mục trên Bản đồ (QD-59): chấm vừa kéo, mục mới tự đặt, hoặc cả bản đồ khi «Xếp lại». */
+export function saveMapPositions(positions: MapPosition[]): Promise<{ saved: number }> {
+  return apiRequest<{ saved: number }>('/knowledge/positions', { method: 'PUT', body: JSON.stringify({ positions }) });
 }

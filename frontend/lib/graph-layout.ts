@@ -11,7 +11,16 @@ export interface LayoutOptions {
   width?: number;
   height?: number;
   iterations?: number;
+  /**
+   * Nút đã có chỗ (QD-59: vị trí đã lưu trên Bản đồ): đứng yên, chỉ xếp các nút còn lại quanh chúng. Nút mới có hàng xóm
+   * đã có chỗ thì bắt đầu cạnh hàng xóm; không có thì bắt đầu ở mép vùng các nút cũ (chỗ trống). Nút mới chỉ đi trong vùng
+   * bao các nút cũ nới thêm một khoảng, nên không bay ra xa.
+   */
+  fixed?: Map<string, Point>;
 }
+
+/** Góc vàng (radian): rải các điểm quanh vòng tròn đều mà không cần số ngẫu nhiên. */
+const GOLDEN = 2.399963229728653;
 
 export function forceLayout(
   ids: string[],
@@ -24,7 +33,14 @@ export function forceLayout(
   const n = ids.length;
   const out = new Map<string, Point>();
   if (n === 0) return out;
-  if (n === 1) {
+  const fixedMap = opts.fixed;
+  const fixedIds = fixedMap ? ids.filter((id) => fixedMap.has(id)) : [];
+  const incremental = fixedIds.length > 0;
+  if (incremental && fixedIds.length === n) {
+    for (const id of ids) out.set(id, { ...fixedMap!.get(id)! });
+    return out;
+  }
+  if (!incremental && n === 1) {
     out.set(ids[0], { x: width / 2, y: height / 2 });
     return out;
   }
@@ -32,13 +48,7 @@ export function forceLayout(
   const index = new Map(ids.map((id, i) => [id, i]));
   const px = new Float64Array(n);
   const py = new Float64Array(n);
-  // Khởi tạo trên vòng tròn, lệch nhẹ theo chỉ số để tránh trùng điểm
-  for (let i = 0; i < n; i++) {
-    const angle = (2 * Math.PI * i) / n;
-    const r = Math.min(width, height) * 0.35 * (0.6 + 0.4 * ((i * 7) % 10) / 10);
-    px[i] = width / 2 + r * Math.cos(angle);
-    py[i] = height / 2 + r * Math.sin(angle);
-  }
+  const isFixed = new Uint8Array(n);
 
   const links: [number, number][] = [];
   for (const e of edges) {
@@ -51,7 +61,77 @@ export function forceLayout(
   const area = width * height;
   const k = Math.sqrt(area / n) * 0.8;
   const reach = k * 3;
-  let temp = width / 8;
+
+  // Vùng giữ nút và tâm hút: cả khung khi xếp từ đầu; vùng bao các nút cũ (nới thêm) khi chỉ xếp nút mới
+  let minX = pad;
+  let minY = pad;
+  let maxX = width - pad;
+  let maxY = height - pad;
+  let cx = width / 2;
+  let cy = height / 2;
+
+  if (!incremental) {
+    // Khởi tạo trên vòng tròn, lệch nhẹ theo chỉ số để tránh trùng điểm
+    for (let i = 0; i < n; i++) {
+      const angle = (2 * Math.PI * i) / n;
+      const r = Math.min(width, height) * 0.35 * (0.6 + 0.4 * ((i * 7) % 10) / 10);
+      px[i] = width / 2 + r * Math.cos(angle);
+      py[i] = height / 2 + r * Math.sin(angle);
+    }
+  } else {
+    let a = Infinity;
+    let b = Infinity;
+    let c = -Infinity;
+    let d = -Infinity;
+    const placed = new Uint8Array(n);
+    for (const id of fixedIds) {
+      const i = index.get(id)!;
+      const p = fixedMap!.get(id)!;
+      px[i] = p.x;
+      py[i] = p.y;
+      isFixed[i] = 1;
+      placed[i] = 1;
+      a = Math.min(a, p.x);
+      b = Math.min(b, p.y);
+      c = Math.max(c, p.x);
+      d = Math.max(d, p.y);
+    }
+    const margin = Math.max(120, 0.25 * Math.max(c - a, d - b));
+    minX = a - margin;
+    minY = b - margin;
+    maxX = c + margin;
+    maxY = d + margin;
+    cx = (a + c) / 2;
+    cy = (b + d) / 2;
+    const ring = Math.max(c - a, d - b) / 2 + margin * 0.6;
+    let onRing = 0;
+    for (let i = 0; i < n; i++) {
+      if (placed[i]) continue;
+      // Cạnh các hàng xóm đã có chỗ; chưa nối với ai thì ra mép vùng các nút cũ
+      let sx = 0;
+      let sy = 0;
+      let cnt = 0;
+      for (const [u, v] of links) {
+        const o = u === i ? v : v === i ? u : -1;
+        if (o >= 0 && placed[o]) {
+          sx += px[o];
+          sy += py[o];
+          cnt++;
+        }
+      }
+      if (cnt > 0) {
+        px[i] = sx / cnt + Math.cos(GOLDEN * i) * k * 0.6;
+        py[i] = sy / cnt + Math.sin(GOLDEN * i) * k * 0.6;
+      } else {
+        px[i] = cx + Math.cos(GOLDEN * onRing) * ring;
+        py[i] = cy + Math.sin(GOLDEN * onRing) * ring;
+        onRing++;
+      }
+      placed[i] = 1;
+    }
+  }
+
+  let temp = incremental ? Math.max(k, 40) : width / 8;
   const cool = temp / (iterations + 1);
   const dx = new Float64Array(n);
   const dy = new Float64Array(n);
@@ -99,19 +179,20 @@ export function forceLayout(
 
     // Trọng lực về tâm để các cụm không nối với nhau (nhiều thành phần liên thông) không đẩy nhau trôi xa
     for (let i = 0; i < n; i++) {
-      dx[i] += (width / 2 - px[i]) * 0.06;
-      dy[i] += (height / 2 - py[i]) * 0.06;
+      dx[i] += (cx - px[i]) * 0.06;
+      dy[i] += (cy - py[i]) * 0.06;
     }
 
-    // Di chuyển, giới hạn bởi nhiệt độ
+    // Di chuyển, giới hạn bởi nhiệt độ; nút đã có chỗ đứng yên
     for (let i = 0; i < n; i++) {
+      if (isFixed[i]) continue;
       const d = Math.sqrt(dx[i] * dx[i] + dy[i] * dy[i]) || 0.01;
       const step = Math.min(d, temp);
       px[i] += (dx[i] / d) * step;
       py[i] += (dy[i] / d) * step;
       // Giữ nút trong khung (như bản gốc của Fruchterman–Reingold)
-      px[i] = Math.min(width - pad, Math.max(pad, px[i]));
-      py[i] = Math.min(height - pad, Math.max(pad, py[i]));
+      px[i] = Math.min(maxX, Math.max(minX, px[i]));
+      py[i] = Math.min(maxY, Math.max(minY, py[i]));
     }
     temp -= cool;
   }

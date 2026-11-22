@@ -218,6 +218,54 @@ test('P43 khu Bản đồ có việc (QD-58): bấm việc mở khung chi tiết
   await expect(page.getByRole('button', { name: 'Bỏ liên kết với «Dàn ý chương 2»' })).toBeVisible();
 });
 
+test('P44 Bản đồ giữ vị trí (QD-59): lần đầu tự xếp rồi lưu; kéo chấm, tải lại vẫn ở chỗ mới; mục mới không làm chấm cũ nhảy; «Xếp lại» có Hoàn tác', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Bản đồ' });
+  const a = await api.post('/objects', { type: 'NOTE', title: 'Docker', spaceId: sp.id });
+  await api.post('/objects', { type: 'NOTE', title: 'Kubernetes', spaceId: sp.id });
+  await api.post('/objects', { type: 'TASK', title: 'Cài Docker', spaceId: sp.id });
+  await signIn(page, u);
+  await page.goto(`/map?space=${sp.id}`);
+  type Pos = { id: string; x: number | null; y: number | null };
+  const graph = async () => (await api.get(`/knowledge/graph?spaceId=${sp.id}&types=NOTE,TASK`)).nodes as Pos[];
+  const node = (t: string) => page.locator(`svg [data-node-title="${t}"]`);
+  const xy = async (t: string) => ((await node(t).getAttribute('transform')) ?? '').match(/-?[\d.]+/g)!.map(Number);
+  const near = (p: number[], q: number[]) => Math.abs(p[0] - q[0]) < 0.2 && Math.abs(p[1] - q[1]) < 0.2;
+
+  // Lần đầu: bản đồ tự xếp rồi lưu vị trí mọi mục
+  await expect.poll(async () => (await graph()).every((n) => n.x !== null)).toBe(true);
+
+  // Kéo «Docker»: thả tay là lưu; tải lại vẫn ở chỗ mới
+  const before = await xy('Docker');
+  const box = (await node('Docker').locator('[data-node-shape]').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2 + 60, { steps: 8 });
+  await page.mouse.up();
+  const after = await xy('Docker');
+  expect(near(after, before)).toBe(false);
+  await expect.poll(async () => { const d = (await graph()).find((n) => n.id === a.id)!; return near([d.x!, d.y!], after); }).toBe(true);
+  await page.reload();
+  await expect(node('Docker')).toBeVisible();
+  expect(near(await xy('Docker'), after)).toBe(true);
+
+  // Thêm mục mới: các chấm cũ đứng yên
+  const k8s = await xy('Kubernetes');
+  await api.post('/objects', { type: 'NOTE', title: 'Helm', spaceId: sp.id });
+  await page.reload();
+  await expect(node('Helm')).toBeVisible();
+  expect(near(await xy('Kubernetes'), k8s)).toBe(true);
+  expect(near(await xy('Docker'), after)).toBe(true);
+
+  // «Xếp lại» rồi Hoàn tác: về đúng chỗ cũ, cả trên máy chủ
+  await page.getByRole('button', { name: 'Xếp lại', exact: true }).click();
+  await expect(page.getByText('Đã xếp lại bản đồ')).toBeVisible();
+  await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
+  await expect.poll(async () => near(await xy('Docker'), after)).toBe(true);
+  await expect.poll(async () => { const d = (await graph()).find((n) => n.id === a.id)!; return near([d.x!, d.y!], after); }).toBe(true);
+});
+
 test('P41 nối ghi chú với việc (QD-56): trên ghi chú tạo việc mới và tick xong ngay; mở khung chi tiết việc tại chỗ; từ việc thêm ghi chú mới rồi mở trang viết', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);

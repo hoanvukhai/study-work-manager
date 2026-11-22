@@ -191,11 +191,17 @@
   }
 }
 
-.fitBtn {
+/* Nút trên khung bản đồ (góc trên phải): Xếp lại, Căn lại */
+.mapTools {
   position: absolute;
   top: 10px;
   right: 10px;
   z-index: 2;
+  display: flex;
+  gap: 6px;
+}
+
+.fitBtn {
   padding: 5px 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);

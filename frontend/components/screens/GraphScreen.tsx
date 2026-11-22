@@ -2,15 +2,17 @@
 
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { Eye, Link2 } from 'lucide-react';
-import { useKnowledgeGraph } from '@/hooks/useKnowledge';
+import { graphQueryKey, useKnowledgeGraph } from '@/hooks/useKnowledge';
 import { useCreateRelation, useDeleteRelation } from '@/hooks/useRelations';
 import { useScope } from '@/lib/scope-context';
 import { useToast } from '@/components/ui/Toast';
-import GraphView, { TYPE_COLOR } from '@/components/knowledge/GraphView';
+import GraphView, { TYPE_COLOR, type PlaceReason } from '@/components/knowledge/GraphView';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { Skeleton } from '@/components/ui/Skeleton';
-import type { GraphEdge } from '@/lib/knowledge-api';
+import { saveMapPositions, type GraphEdge, type GraphResponse } from '@/lib/knowledge-api';
+import type { Point } from '@/lib/graph-layout';
 import type { ObjectType } from '@/lib/objects-api';
 import styles from '@/components/knowledge/Knowledge.module.css';
 
@@ -30,10 +32,13 @@ const SHOWN_LABEL: Record<Shown, string> = { NOTE: 'Ghi chú', TASK: 'Việc' };
  *   với ghi chú, ghi chú với việc; hai việc không nối thẳng với nhau (việc chỉ nối với ghi chú, như QD-56).
  *   Bấm một đường để bỏ liên kết (có Hoàn tác). Chỉ cần bấm nên dùng được trên điện thoại.
  * `?from=<id>` («Nối trên bản đồ» ở trang ghi chú và khung chi tiết việc): mở sẵn chế độ Nối với mục đó làm điểm đầu.
+ * Vị trí lưu trên máy chủ (QD-59): kéo chấm xong là lưu; mục mới tự đặt cạnh mục nó nối rồi lưu; lọc chỉ ẩn hiện,
+ * không làm các chấm nhảy; «Xếp lại» tự xếp cả bản đồ, có Hoàn tác.
  */
 function GraphPageInner() {
   const router = useRouter();
   const params = useSearchParams();
+  const qc = useQueryClient();
   const { spaceId, href } = useScope();
   const toast = useToast();
   const createRel = useCreateRelation();
@@ -42,6 +47,7 @@ function GraphPageInner() {
   const [search, setSearch] = useState('');
   const [shown, setShown] = useState<Record<Shown, boolean>>(ALL_SHOWN);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const [fitSignal, setFitSignal] = useState(0);
   const fromParam = params.get('from');
   const [mode, setMode] = useState<'view' | 'connect'>(fromParam ? 'connect' : 'view');
   const [from, setFrom] = useState<string | null>(fromParam);
@@ -56,20 +62,58 @@ function GraphPageInner() {
 
   const { data, isLoading, isError } = useKnowledgeGraph(spaceId, MAP_TYPES);
 
-  const { nodes, edges } = useMemo(() => {
-    if (!data) return { nodes: [], edges: [] };
-    const all = data.nodes.filter((n) => (n.type === 'NOTE' || n.type === 'TASK') && shown[n.type]);
-    const ids = new Set(all.map((n) => n.id));
-    const edgeList = data.edges.filter((e) => LINK_TYPES.has(e.relationType) && ids.has(e.from) && ids.has(e.to));
-    // Đang nối thì luôn hiện đủ mục (để nối được cả mục lẻ)
-    if (!hideIsolated || mode === 'connect') return { nodes: all, edges: edgeList };
+  // Mọi mục của bản đồ (kể cả đang ẩn vì lọc) và liên kết giữa chúng: mục nào cũng có chỗ, lọc chỉ ẩn hiện (QD-59)
+  const allNodes = useMemo(() => (data?.nodes ?? []).filter((n) => n.type === 'NOTE' || n.type === 'TASK'), [data]);
+  const allEdges = useMemo(() => {
+    const ids = new Set(allNodes.map((n) => n.id));
+    return (data?.edges ?? []).filter((e) => LINK_TYPES.has(e.relationType) && ids.has(e.from) && ids.has(e.to));
+  }, [data, allNodes]);
+  const positions = useMemo(() => {
+    const m = new Map<string, Point>();
+    for (const n of allNodes) if (n.x != null && n.y != null) m.set(n.id, { x: n.x, y: n.y });
+    return m;
+  }, [allNodes]);
+
+  // Mục đang hiện: theo loại; «Ẩn mục chưa có liên kết» (đang nối thì luôn hiện đủ, để nối được cả mục lẻ)
+  const { nodes, edges, visibleIds } = useMemo(() => {
+    const byType = allNodes.filter((n) => shown[n.type as Shown]);
+    const ids = new Set(byType.map((n) => n.id));
+    const edgeList = allEdges.filter((e) => ids.has(e.from) && ids.has(e.to));
+    if (!hideIsolated || mode === 'connect') return { nodes: byType, edges: edgeList, visibleIds: ids };
     const linked = new Set<string>();
     edgeList.forEach((e) => {
       linked.add(e.from);
       linked.add(e.to);
     });
-    return { nodes: all.filter((n) => linked.has(n.id)), edges: edgeList };
-  }, [data, hideIsolated, mode, shown]);
+    return { nodes: byType.filter((n) => linked.has(n.id)), edges: edgeList, visibleIds: linked };
+  }, [allNodes, allEdges, hideIsolated, mode, shown]);
+
+  /** Lưu vị trí (QD-59): sửa bộ nhớ đệm ngay để bản đồ vẽ theo, rồi gửi lên máy chủ. «Xếp lại» thì cho hoàn tác. */
+  const placeNodes = (changes: Map<string, Point>, reason: PlaceReason, previous?: Map<string, Point>) => {
+    if (changes.size === 0) return;
+    qc.setQueryData<GraphResponse>(graphQueryKey(spaceId, MAP_TYPES), (old) =>
+      old
+        ? {
+            ...old,
+            nodes: old.nodes.map((n) => {
+              const p = changes.get(n.id);
+              return p ? { ...n, x: p.x, y: p.y } : n;
+            }),
+          }
+        : old,
+    );
+    const list = Array.from(changes, ([id, p]) => ({ id, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }));
+    saveMapPositions(list).catch((e) => toast.error(e instanceof Error ? e.message : 'Không lưu được vị trí trên bản đồ'));
+    if (reason === 'relayout' && previous) {
+      toast.success('Đã xếp lại bản đồ', {
+        undoText: 'Hoàn tác',
+        onUndo: () => {
+          placeNodes(previous, 'auto');
+          setFitSignal((x) => x + 1);
+        },
+      });
+    }
+  };
 
   // Điểm đầu không còn trên bản đồ (bị xoá, chuyển đi, ẩn loại) thì bỏ chọn
   useEffect(() => {
@@ -82,9 +126,9 @@ function GraphPageInner() {
     return new Set(nodes.filter((n) => n.title.toLowerCase().includes(q)).map((n) => n.id));
   }, [search, nodes]);
 
-  const nodeOf = (id: string) => nodes.find((n) => n.id === id);
+  const nodeOf = (id: string) => allNodes.find((n) => n.id === id);
   const titleOf = (id: string) => nodeOf(id)?.title ?? '';
-  const linkedTogether = (a: string, b: string) => edges.some((e) => (e.from === a && e.to === b) || (e.from === b && e.to === a));
+  const linkedTogether = (a: string, b: string) => allEdges.some((e) => (e.from === a && e.to === b) || (e.from === b && e.to === a));
   const noteCount = nodes.filter((n) => n.type === 'NOTE').length;
   const fromIsTask = !!from && nodeOf(from)?.type === 'TASK';
 
@@ -209,8 +253,12 @@ function GraphPageInner() {
         )}
         {data && nodes.length > 0 && (
           <GraphView
-            nodes={nodes}
-            edges={edges}
+            nodes={allNodes}
+            edges={allEdges}
+            visibleIds={visibleIds}
+            positions={positions}
+            onPlace={placeNodes}
+            fitSignal={fitSignal}
             highlightIds={highlightIds}
             onSelect={pickNode}
             connectFrom={mode === 'connect' ? from : null}

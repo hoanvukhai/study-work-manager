@@ -357,11 +357,14 @@ export class ObjectsService {
       if (parent) leftMilestoneId = parent.fromObjectId;
     }
 
+    const from = await this.prisma.spaceObject.findFirst({ where: { objectId }, select: { spaceId: true } });
     await this.prisma.$transaction([
       this.prisma.spaceObject.deleteMany({ where: { objectId: { in: moving } } }),
       this.prisma.spaceObject.createMany({ data: moving.map((id) => ({ spaceId, objectId: id })) }),
       // Cột tự đặt thuộc Không gian cũ: sang chỗ mới thì về cột đầu của cùng nhóm (QD-49)
       this.prisma.object.updateMany({ where: { id: { in: moving } }, data: { columnId: null } }),
+      // Vị trí trên Bản đồ thuộc bản đồ cũ: sang Không gian khác thì bỏ, bản đồ mới tự đặt (QD-59)
+      ...(from?.spaceId !== spaceId ? [this.prisma.mapPosition.deleteMany({ where: { objectId: { in: moving } } })] : []),
       ...(leftMilestoneId
         ? [this.prisma.objectRelation.deleteMany({ where: { toObjectId: objectId, relationType: RelationType.PARENT_OF } })]
         : []),

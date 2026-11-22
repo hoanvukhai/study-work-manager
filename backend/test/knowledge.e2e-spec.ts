@@ -137,4 +137,54 @@ describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đ
       await http.get('/api/v1/knowledge/graph?spaceId=abc').set(auth(token)).expect(400);
     });
   });
+
+  describe('Vị trí trên Bản đồ PUT /knowledge/positions (QD-59)', () => {
+    const save = (positions: { id: string; x: unknown; y: unknown }[], t = token) =>
+      http.put('/api/v1/knowledge/positions').set(auth(t)).send({ positions });
+    const graphOf = async (space: string) =>
+      (await http.get(`/api/v1/knowledge/graph?spaceId=${space}&types=NOTE,TASK`).set(auth(token)).expect(200)).body as {
+        nodes: { id: string; x: number | null; y: number | null }[];
+      };
+    const newSpace = async (name: string) => (await http.post('/api/v1/spaces').set(auth(token)).send({ name }).expect(201)).body.id as string;
+
+    it('lưu rồi bản đồ trả x, y; lưu lại thì ghi đè; mục chưa lưu là null', async () => {
+      const space = await newSpace('Vị trí');
+      const a = await create({ type: 'NOTE', title: 'VT-A', spaceId: space });
+      const b = await create({ type: 'TASK', title: 'VT-B', spaceId: space });
+      const c = await create({ type: 'NOTE', title: 'VT-C', spaceId: space });
+      expect((await save([{ id: a.id, x: 120.5, y: -40 }, { id: b.id, x: 300, y: 200 }]).expect(200)).body).toEqual({ saved: 2 });
+      await save([{ id: a.id, x: 10, y: 20 }]).expect(200);
+      const g = await graphOf(space);
+      const at = (id: string) => g.nodes.find((n) => n.id === id);
+      expect(at(a.id)).toMatchObject({ x: 10, y: 20 });
+      expect(at(b.id)).toMatchObject({ x: 300, y: 200 });
+      expect(at(c.id)).toMatchObject({ x: null, y: null });
+    });
+
+    it('mục của người khác: bỏ qua, không lưu; sai định dạng, số quá lớn → 400; cần đăng nhập', async () => {
+      const space = await newSpace('Vị trí riêng');
+      const mine = await create({ type: 'NOTE', title: 'VT riêng', spaceId: space });
+      expect((await save([{ id: mine.id, x: 1, y: 1 }], tokenOther).expect(200)).body).toEqual({ saved: 0 });
+      expect((await graphOf(space)).nodes.find((n) => n.id === mine.id)).toMatchObject({ x: null, y: null });
+      await save([{ id: 'abc', x: 1, y: 1 }]).expect(400);
+      await save([{ id: mine.id, x: 'a', y: 1 }]).expect(400);
+      await save([{ id: mine.id, x: 1e9, y: 1 }]).expect(400);
+      await http.put('/api/v1/knowledge/positions').send({ positions: [] }).expect(401);
+    });
+
+    it('chuyển mục sang Không gian khác thì bỏ vị trí; xoá hẳn mục thì vị trí xoá theo', async () => {
+      const s1 = await newSpace('VT nguồn');
+      const s2 = await newSpace('VT đích');
+      const n = await create({ type: 'NOTE', title: 'VT chuyển', spaceId: s1 });
+      const m = await create({ type: 'NOTE', title: 'VT xoá', spaceId: s1 });
+      await save([{ id: n.id, x: 5, y: 5 }, { id: m.id, x: 6, y: 6 }]).expect(200);
+
+      await http.post(`/api/v1/objects/${n.id}/spaces/${s2}`).set(auth(token)).expect(201);
+      expect((await graphOf(s2)).nodes.find((x) => x.id === n.id)).toMatchObject({ x: null, y: null });
+
+      await http.patch(`/api/v1/objects/${m.id}/lifecycle`).set(auth(token)).send({ action: 'TRASH' }).expect(200);
+      await http.delete(`/api/v1/objects/${m.id}`).set(auth(token)).expect(200);
+      expect(await prisma.mapPosition.count({ where: { objectId: m.id } })).toBe(0);
+    });
+  });
 });

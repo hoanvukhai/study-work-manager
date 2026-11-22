@@ -200,6 +200,7 @@ model Object {
   studySessions StudySession[]
   reflections   Reflection[]     @relation("ReflectionOfObject")
   lessonEntries Reflection[]     @relation("ReflectionIntoNote")
+  mapPosition   MapPosition?
 
   @@index([userId, lifecycle])
   @@index([userId, type])
@@ -246,6 +247,19 @@ model ObjectRelation {
   @@unique([fromObjectId, toObjectId, relationType])
   @@index([toObjectId])
   @@map("object_relations")
+}
+
+/// Vị trí một mục trên Bản đồ của Không gian (QD-59): chấm người dùng kéo, hoặc mục mới máy tự đặt, rồi lưu lại.
+/// Mỗi mục thuộc đúng một Không gian nên khoá là mục; chuyển sang Không gian khác thì xoá (mục sang bản đồ khác).
+model MapPosition {
+  objectId  String   @id @map("object_id") @db.Uuid
+  x         Float
+  y         Float
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  object Object @relation(fields: [objectId], references: [id], onDelete: Cascade)
+
+  @@map("map_positions")
 }
 
 model Notification {
