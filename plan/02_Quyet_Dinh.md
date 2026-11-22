@@ -581,3 +581,9 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Vì sao:** trước đây vị trí chỉ nằm trong trang đang mở: tải lại là mất chỗ đã kéo; thêm mục hay bật tắt lọc làm cả bản đồ xếp lại. Lưu trong trình duyệt thì đổi máy (vd điện thoại) là mất, nên lưu trên máy chủ.
 - **Ảnh hưởng:** CSDL thêm bảng `map_positions` (mục, x, y; xoá theo mục), migration `20261123010000_vi_tri_ban_do`. Máy chủ: `GET /knowledge/graph` trả `x`, `y`; `PUT /knowledge/positions` (tối đa 400 mục một lần, bỏ qua mục không phải của mình); chuyển Không gian thì xoá vị trí. Giao diện: `forceLayout` nhận chấm cố định (`fixed`); `GraphView` vẽ theo vị trí được truyền vào, báo vị trí mới qua `onPlace`; `GraphScreen` sửa bộ nhớ đệm ngay rồi lưu. Test: e2e knowledge (QD-59, 3 ca); Playwright P44 mới.
 
+## QD-60 — Giới hạn phóng to, kéo nền, kéo chấm trên Bản đồ (23/11) ✅ tạm
+
+- **Chọn gì:** (bạn hỏi 00:33, «ok tạm trước» 00:43) ở 100% chữ nhãn 12 điểm ảnh, chấm bán kính 7–15. Phóng to tối đa 300% (trước 400%). Thu nhỏ tối thiểu 30%; bản đồ rộng hơn khung ở 30% (vd xếp trên máy tính, mở trên điện thoại) thì cho thấp hơn, tới mức vừa khung. Dưới 60% ẩn nhãn, rê chuột mới hiện (đúng cỡ 12). Cuộn phóng theo độ dài lần cuộn (như d3: con lăn khoảng 15% một nấc, bàn di chuột laptop mượt, chụm hai ngón nhanh hơn) thay cho 12% mỗi sự kiện. Kéo nền: giữa khung luôn nằm trong vùng bản đồ (vùng bao các chấm, nới thêm 1/4 khung mỗi phía). Kéo chấm: chỉ thả trong khung đang thấy, cách mép 20 điểm ảnh. Nút − / % / ＋ ở góc dưới phải khung (mỗi lần 25%), tắt khi chạm giới hạn; điện thoại cũng phóng được. «Căn lại» vẫn phóng to nhất 160%.
+- **Vì sao:** trước đây kéo nền, kéo chấm không giới hạn (bản đồ trôi mất, chấm thả ra ngoài khung và từ QD-59 được lưu luôn); 400% chỉ thấy vài chấm; 30% chữ còn 3,6 điểm ảnh; bàn di chuột phóng quá nhanh; điện thoại không phóng được.
+- **Ảnh hưởng:** chỉ `GraphView` (giới hạn, nút, nhãn) và CSS. Playwright P45 mới.
+

@@ -330,3 +330,51 @@
   color: var(--text-primary);
   font-size: 13px;
 }
+
+/* Nút phóng to, thu nhỏ kèm % (QD-60), góc dưới phải khung bản đồ: điện thoại cũng phóng được */
+.zoomTools {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.zoomBtn {
+  width: 32px;
+  height: 30px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.zoomBtn:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.zoomBtn:disabled {
+  color: var(--text-muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.zoomPct {
+  min-width: 46px;
+  padding: 0 4px;
+  border-left: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  font-size: 12px;
+  line-height: 30px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+

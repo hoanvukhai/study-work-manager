@@ -85,6 +85,7 @@ Nhận xét:
 | K12 | Ghi chú · Bản đồ (ảnh 23:50, 23:53) | Bản đồ vẫn ở trong Ghi chú, tưởng phải ở menu? Phải hiện tất cả việc và ghi chú? Nó đi cùng tính năng liên kết nên bắt buộc có? | Đúng cả ba: QD-58, «ok» 23:55; khu «Bản đồ» luôn có, sau Thời gian; sửa dòng chữ lạc ở góc dưới trái; N6, N12 đổi theo, N13 |
 | K13 | Bản đồ · chuột lệch (ảnh 00:12) | Đường nét đứt khi nối bị lệch so với chuột | Khung vẽ khớp đúng cỡ khung, sửa cả kéo chấm, kéo nền, phóng to; «ok» 00:17; N14 |
 | K14 | Bản đồ · vị trí (00:27) | Sắp xếp lại các chấm rồi tải lại thì mất hết | Lưu vị trí trên máy chủ (QD-59), «ok» 00:33; N15 |
+| K15 | Bản đồ · phóng và kéo (00:33) | Hiện phóng xa, kéo xa được tối đa bao nhiêu? Số nào hợp lý? | Đề xuất QD-60, «ok tạm trước» 00:43; N16 |
 | K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc», QD-46, QD-47: xong 22/11 (D1–D9, C1–C3) |
 
 Xem lại phần thêm sau khi sửa:
@@ -200,7 +201,7 @@ Xem cột tự đặt và Bảng (22/11, QD-49, QD-51, QD-52). Trước khi test
 
 H0 → H13 đã làm hết, chưa có lần xem nào. Khi test, ghi nhận xét vào hai mục 👁 phía trên (đánh dấu theo mã HT-xx hoặc tên màn hình). Danh sách nên xem kỹ bằng mắt: menu ngoài và menu trong, Trang chủ (thẻ Ôn tập theo Không gian, chip trên sự kiện), Lịch toàn cục, Báo cáo tuần có bộ lọc, khung chi tiết (đổi Không gian), Thùng rác (khối Không gian đã xoá), thông báo (tên Không gian), giao diện điện thoại.
 
-Xem khu Ghi chú (22–23/11, QD-53 → QD-59). Trước khi test: tắt máy chủ, `npx prisma migrate deploy` (migration `20261122070000_lien_ket_tu_dat`, `20261123010000_vi_tri_ban_do`), `npx prisma generate`; ở frontend chạy `npm install` (thư viện Tiptap).
+Xem khu Ghi chú (22–23/11, QD-53 → QD-60). Trước khi test: tắt máy chủ, `npx prisma migrate deploy` (migration `20261122070000_lien_ket_tu_dat`, `20261123010000_vi_tri_ban_do`), `npx prisma generate`; ở frontend chạy `npm install` (thư viện Tiptap).
 
 | # | Xem gì | Kỳ vọng | Nhận xét |
 |---|---|---|---|
@@ -219,4 +220,5 @@ Xem khu Ghi chú (22–23/11, QD-53 → QD-59). Trước khi test: tắt máy ch
 | N13 | Bản đồ có việc: bấm một việc (ô vuông); trong khung việc bấm «Nối trên bản đồ»; nối việc với một ghi chú; thử nối hai việc | Khung chi tiết mở ngay trên bản đồ; «Nối trên bản đồ» đóng khung, việc thành điểm đầu; việc nối được với ghi chú (trang ghi chú và khung việc cùng thấy); hai việc thì báo «Hai việc không nối thẳng với nhau»; không còn dòng chữ lạc ở góc dưới trái | |
 | N14 | Bản đồ → «Nối»: chọn điểm đầu rồi rê chuột khắp khung (cả hai mép trái, phải); kéo một chấm; kéo nền; cuộn để phóng to; thu phóng cửa sổ | Đầu đường nét đứt luôn ở đúng mũi chuột; chấm, nền đi theo chuột; phóng to quanh chỗ con trỏ; kéo nền được ở cả hai mép; bản đồ dùng hết bề ngang | |
 | N15 | Bản đồ: kéo vài chấm rồi tải lại; mở trên máy hoặc trình duyệt khác; thêm một ghi chú mới (nối và không nối); bật tắt «Việc»; «Xếp lại» rồi Hoàn tác | Tải lại, máy khác vẫn đúng chỗ đã kéo; mục mới hiện cạnh mục nó nối (không nối thì ở mép), các chấm cũ không nhảy; bật tắt lọc không làm chấm nhảy; «Xếp lại» xếp cả bản đồ, Hoàn tác về đúng chỗ cũ | |
+| N16 | Bản đồ: cuộn chuột, bàn di chuột laptop, nút − / ＋ (cả trên điện thoại); thu nhỏ hết cỡ rồi rê chuột vào một chấm; kéo nền thật xa; kéo một chấm ra ngoài khung | Phóng tối đa 300%, tối thiểu 30% (bản đồ rộng hơn khung thì tới mức vừa khung), nút tắt khi chạm giới hạn; bàn di chuột phóng mượt; dưới 60% không có nhãn, rê chuột thì hiện đúng cỡ; kéo nền không làm mất bản đồ; chấm dừng ở mép khung | |
 

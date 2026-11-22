@@ -266,6 +266,45 @@ test('P44 Bản đồ giữ vị trí (QD-59): lần đầu tự xếp rồi lư
   await expect.poll(async () => { const d = (await graph()).find((n) => n.id === a.id)!; return near([d.x!, d.y!], after); }).toBe(true);
 });
 
+test('P45 giới hạn phóng và kéo trên Bản đồ (QD-60): nút ＋ / − kèm %, tối đa 300%, tối thiểu 30%, dưới 60% ẩn nhãn (rê chuột mới hiện); kéo nền không làm mất bản đồ', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Bản đồ' });
+  await api.post('/objects', { type: 'NOTE', title: 'Docker', spaceId: sp.id });
+  await api.post('/objects', { type: 'NOTE', title: 'Kubernetes', spaceId: sp.id });
+  await signIn(page, u);
+  await page.goto(`/map?space=${sp.id}`);
+  const shape = (t: string) => page.locator(`svg [data-node-title="${t}"] [data-node-shape]`);
+  await expect(shape('Docker')).toBeVisible();
+  const zoom = page.getByRole('group', { name: 'Phóng to, thu nhỏ' });
+  const plus = zoom.getByRole('button', { name: 'Phóng to' });
+  const minus = zoom.getByRole('button', { name: 'Thu nhỏ' });
+
+  for (let i = 0; i < 15 && (await plus.isEnabled()); i++) await plus.click();
+  await expect(zoom).toContainText('300%');
+  await expect(plus).toBeDisabled();
+  for (let i = 0; i < 25 && (await minus.isEnabled()); i++) await minus.click();
+  await expect(zoom).toContainText('30%');
+  await expect(minus).toBeDisabled();
+  await expect(page.locator('svg text')).toHaveCount(0);
+  await shape('Docker').hover();
+  await expect(page.locator('svg text', { hasText: 'Docker' })).toBeVisible();
+
+  // Kéo nền thật xa: vẫn còn chấm trong khung
+  const frame = (await page.locator('svg[role="img"]').boundingBox())!;
+  await page.mouse.move(frame.x + 20, frame.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(frame.x + frame.width - 20, frame.y + frame.height - 20, { steps: 10 });
+  await page.mouse.up();
+  const inside = async (t: string) => {
+    const b = (await shape(t).boundingBox())!;
+    const cx = b.x + b.width / 2;
+    const cy = b.y + b.height / 2;
+    return cx > frame.x && cx < frame.x + frame.width && cy > frame.y && cy < frame.y + frame.height;
+  };
+  expect((await inside('Docker')) || (await inside('Kubernetes'))).toBe(true);
+});
+
 test('P41 nối ghi chú với việc (QD-56): trên ghi chú tạo việc mới và tick xong ngay; mở khung chi tiết việc tại chỗ; từ việc thêm ghi chú mới rồi mở trang viết', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);

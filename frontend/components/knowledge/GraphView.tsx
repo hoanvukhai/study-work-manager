@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { forceLayout, Point } from '@/lib/graph-layout';
 import type { GraphEdge, GraphNode } from '@/lib/knowledge-api';
 import styles from './Knowledge.module.css';
@@ -76,9 +76,21 @@ function NodeShape({ type, r, ...rest }: { type: string; r: number } & React.SVG
   return <circle r={r} {...rest} />;
 }
 
-/** Phóng/dịch để các điểm nằm vừa khung nhìn (chừa lề cho nhãn). */
-function fitView(points: Point[], box: Box): { x: number; y: number; k: number } {
-  if (points.length === 0) return { x: 0, y: 0, k: 1 };
+/**
+ * Giới hạn phóng (QD-60). Ở 100%: chữ nhãn 12 điểm ảnh, chấm bán kính 7–15.
+ * - Tối đa 300% (chữ 36, chấm tới 45): đủ đọc nhãn, tách chấm dính nhau; to hơn chỉ còn thấy vài chấm.
+ * - Tối thiểu 30% (chấm còn 2–4,5, vẫn thấy hình bản đồ); bản đồ rộng hơn khung ở 30% (vd xếp trên máy tính, mở trên
+ *   điện thoại) thì thấp hơn, tới mức vừa khung, để luôn xem được toàn bộ.
+ * - Dưới 60% chữ còn dưới 7 điểm ảnh: ẩn nhãn, rê chuột mới hiện (hiện đúng cỡ 12).
+ */
+const MAX_ZOOM = 3;
+const MIN_ZOOM = 0.3;
+const LABEL_ZOOM = 0.6;
+/** Lề chừa cho nhãn khi căn vừa khung. */
+const FIT_PAD = 70;
+
+function bounds(points: Point[]) {
+  if (points.length === 0) return null;
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -89,11 +101,39 @@ function fitView(points: Point[], box: Box): { x: number; y: number; k: number }
     maxX = Math.max(maxX, p.x);
     maxY = Math.max(maxY, p.y);
   }
-  const pad = 70;
-  const w = Math.max(maxX - minX, 1);
-  const h = Math.max(maxY - minY, 1);
-  const k = Math.max(0.3, Math.min(1.6, (box.w - pad * 2) / w, (box.h - pad * 2) / h));
-  return { k, x: box.w / 2 - ((minX + maxX) / 2) * k, y: box.h / 2 - ((minY + maxY) / 2) * k };
+  return { minX, minY, maxX, maxY };
+}
+
+/** Mức phóng để các điểm vừa khung (chừa lề cho nhãn), chưa giới hạn. */
+function fitScale(points: Point[], box: Box): number {
+  const b = bounds(points);
+  if (!b) return 1;
+  return Math.min((box.w - FIT_PAD * 2) / Math.max(b.maxX - b.minX, 1), (box.h - FIT_PAD * 2) / Math.max(b.maxY - b.minY, 1));
+}
+
+/** Mức thu nhỏ tối thiểu: 30%, hoặc thấp hơn nếu 30% chưa vừa khung. */
+function minZoomFor(points: Point[], box: Box): number {
+  return Math.max(0.02, Math.min(MIN_ZOOM, fitScale(points, box)));
+}
+
+/** Phóng/dịch để các điểm nằm vừa khung nhìn (chừa lề cho nhãn); «Căn lại» phóng to nhất 160%. */
+function fitView(points: Point[], box: Box): { x: number; y: number; k: number } {
+  const b = bounds(points);
+  if (!b) return { x: 0, y: 0, k: 1 };
+  const k = Math.max(minZoomFor(points, box), Math.min(1.6, fitScale(points, box)));
+  return { k, x: box.w / 2 - ((b.minX + b.maxX) / 2) * k, y: box.h / 2 - ((b.minY + b.maxY) / 2) * k };
+}
+
+/**
+ * Giới hạn kéo nền (QD-60): giữa khung luôn nằm trong vùng bản đồ (vùng bao các chấm, nới thêm 1/4 khung mỗi phía),
+ * nên kéo tới đâu cũng còn thấy bản đồ, không trôi mất.
+ */
+function clampView(v: { x: number; y: number; k: number }, points: Point[], box: Box) {
+  const b = bounds(points);
+  if (!b) return v;
+  const x = Math.min(box.w * 0.75 - b.minX * v.k, Math.max(box.w * 0.25 - b.maxX * v.k, v.x));
+  const y = Math.min(box.h * 0.75 - b.minY * v.k, Math.max(box.h * 0.25 - b.maxY * v.k, v.y));
+  return x === v.x && y === v.y ? v : { ...v, x, y };
 }
 
 function trim(text: string, max = 22): string {
@@ -153,6 +193,9 @@ export default function GraphView({
   const shown = useMemo(() => (visibleIds ? nodes.filter((n) => visibleIds.has(n.id)) : nodes), [nodes, visibleIds]);
   const shownEdges = useMemo(() => (visibleIds ? edges.filter((e) => visibleIds.has(e.from) && visibleIds.has(e.to)) : edges), [edges, visibleIds]);
   const shownPoints = () => shown.map((n) => posOf(n.id)).filter((p): p is Point => !!p);
+  /** Các chấm đang hiện (cho giới hạn phóng, kéo trong trình nghe cuộn chỉ gắn một lần). */
+  const pointsRef = useRef<Point[]>([]);
+  pointsRef.current = shownPoints();
 
   // Mục chưa có chỗ: tự đặt quanh các mục đã có chỗ (chưa mục nào có: xếp cả bản đồ theo cỡ khung), rồi báo lên để lưu.
   // Xếp cả mục đang ẩn vì lọc, nên bật tắt lọc không làm các chấm nhảy.
@@ -209,23 +252,33 @@ export default function GraphView({
     return { x: (p.x - view.x) / view.k, y: (p.y - view.y) / view.k };
   };
 
-  // Cuộn chuột để phóng to/thu nhỏ quanh con trỏ (cần listener không-passive để chặn cuộn trang)
+  /** Phóng quanh một điểm của khung vẽ, trong giới hạn (QD-60). */
+  const zoomAt = useCallback((sx: number, sy: number, factor: number) => {
+    const pts = pointsRef.current;
+    const bx = boxRef.current;
+    const lo = minZoomFor(pts, bx);
+    setView((v) => {
+      const k = Math.min(MAX_ZOOM, Math.max(lo, v.k * factor));
+      const wx = (sx - v.x) / v.k;
+      const wy = (sy - v.y) / v.k;
+      return clampView({ k, x: sx - wx * k, y: sy - wy * k }, pts, bx);
+    });
+  }, []);
+
+  // Cuộn chuột để phóng to/thu nhỏ quanh con trỏ (cần listener không-passive để chặn cuộn trang).
+  // Phóng theo độ dài lần cuộn (như d3): con lăn khoảng 15% một nấc, bàn di chuột laptop mượt; chụm hai ngón (ctrl) nhanh hơn.
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const { x: sx, y: sy } = clientToBox(svg, boxRef.current, e.clientX, e.clientY);
-      setView((v) => {
-        const k = Math.min(4, Math.max(0.3, v.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
-        const wx = (sx - v.x) / v.k;
-        const wy = (sy - v.y) / v.k;
-        return { k, x: sx - wx * k, y: sy - wy * k };
-      });
+      const delta = -e.deltaY * (e.deltaMode === 1 ? 0.05 : e.deltaMode ? 1 : 0.002) * (e.ctrlKey ? 10 : 1);
+      zoomAt(sx, sy, Math.pow(2, Math.max(-1, Math.min(1, delta))));
     };
     svg.addEventListener('wheel', onWheel, { passive: false });
     return () => svg.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [zoomAt]);
 
   // Kéo nền để dịch chuyển; kéo nút để di chuyển nút (thả tay thì lưu vị trí)
   const drag = useRef<{ kind: 'pan' | 'node'; id?: string; sx: number; sy: number; moved: boolean; vx: number; vy: number; p?: Point } | null>(null);
@@ -249,9 +302,15 @@ export default function GraphView({
     if (!d.moved) return;
     if (d.kind === 'pan') {
       const { s } = clientToBox(svgRef.current!, box, e.clientX, e.clientY);
-      setView((v) => ({ ...v, x: d.vx + dxs / s, y: d.vy + dys / s }));
+      setView((v) => clampView({ ...v, x: d.vx + dxs / s, y: d.vy + dys / s }, pointsRef.current, box));
     } else if (d.id) {
-      d.p = toWorld(e.clientX, e.clientY);
+      // Chỉ thả trong khung đang thấy, cách mép 20 điểm ảnh (QD-60): không lỡ tay đưa chấm ra ngoài
+      const m = 20;
+      const w = toWorld(e.clientX, e.clientY);
+      d.p = {
+        x: Math.min((box.w - m - view.x) / view.k, Math.max((m - view.x) / view.k, w.x)),
+        y: Math.min((box.h - m - view.y) / view.k, Math.max((m - view.y) / view.k, w.y)),
+      };
       setDragPos({ id: d.id, p: d.p });
     }
   };
@@ -293,7 +352,10 @@ export default function GraphView({
 
   const typesShown = useMemo(() => ['NOTE', 'TASK', 'EVENT', 'REFERENCE'].filter((t) => shown.some((n) => n.type === t)), [shown]);
   const hasHighlight = !!highlightIds && highlightIds.size > 0;
-  const showAllLabels = view.k >= 0.9 || shown.length <= 40;
+  const showAllLabels = view.k >= LABEL_ZOOM && (view.k >= 0.9 || shown.length <= 40);
+  /** Nhãn hiện khi rê chuột lúc thu nhỏ dưới 60%: phóng chữ lên để trên màn hình vẫn cỡ 12. */
+  const labelBoost = view.k < LABEL_ZOOM ? 1 / view.k : 1;
+  const lo = minZoomFor(pointsRef.current, box);
   const fromPos = connectFrom ? posOf(connectFrom) : undefined;
 
   return (
@@ -412,7 +474,12 @@ export default function GraphView({
                 opacity={n.status === 'DONE' || n.status === 'CANCELLED' ? 0.45 : 1}
               />
               {showLabel && (
-                <text y={r + 13} textAnchor="middle" className={styles.nodeLabel}>
+                <text
+                  y={r + 13 * labelBoost}
+                  textAnchor="middle"
+                  className={styles.nodeLabel}
+                  style={labelBoost > 1 ? { fontSize: 12 * labelBoost, strokeWidth: 3 * labelBoost } : undefined}
+                >
                   {trim(n.title)}
                 </text>
               )}
@@ -421,6 +488,15 @@ export default function GraphView({
         })}
       </g>
     </svg>
+    <div className={styles.zoomTools} role="group" aria-label="Phóng to, thu nhỏ">
+      <button type="button" className={styles.zoomBtn} aria-label="Thu nhỏ" title="Thu nhỏ" disabled={view.k <= lo + 1e-3} onClick={() => zoomAt(box.w / 2, box.h / 2, 1 / 1.25)}>
+        −
+      </button>
+      <span className={styles.zoomPct} aria-label="Mức phóng">{Math.round(view.k * 100)}%</span>
+      <button type="button" className={styles.zoomBtn} aria-label="Phóng to" title="Phóng to" disabled={view.k >= MAX_ZOOM - 1e-3} onClick={() => zoomAt(box.w / 2, box.h / 2, 1.25)}>
+        ＋
+      </button>
+    </div>
     <div className={styles.legend} aria-label="Chú giải">
       {typesShown.map((t) => (
         <span key={t}>
