@@ -56,8 +56,8 @@ describe('Trụ Học tập (e2e) — thẻ hỏi–đáp, SM-2, phiên học', 
       .send({ description: 'JWT là gì? :: Chuỗi token đã ký\nSalt là gì? :: Chuỗi ngẫu nhiên' })
       .expect(200);
     const second = await http.post(`/api/v1/study/notes/${note.id}/sync-cards`).set(auth(token)).expect(200);
-    // Thẻ mới và đáp án sửa đã được thêm/cập nhật ngay khi lưu ghi chú; "Đồng bộ" chỉ còn việc xoá thẻ không còn trong nội dung
-    expect(second.body).toEqual({ created: 0, updated: 0, removed: 1, total: 2 });
+    // QD-53: lưu ghi chú không còn tự tạo / cập nhật thẻ; «Đồng bộ» làm cả ba việc
+    expect(second.body).toEqual({ created: 1, updated: 1, removed: 1, total: 2 });
 
     const cards = (await http.get(`/api/v1/study/notes/${note.id}/cards`).set(auth(token)).expect(200)).body;
     expect(cards.map((c: { front: string }) => c.front).sort()).toEqual(['JWT là gì?', 'Salt là gì?']);

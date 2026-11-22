@@ -234,7 +234,7 @@ model ObjectRelation {
   fromObjectId String       @map("from_object_id") @db.Uuid
   toObjectId   String       @map("to_object_id") @db.Uuid
   relationType RelationType @default(RELATES_TO) @map("relation_type")
-  // true = tự sinh từ [[Tiêu đề]] trong nội dung; tự xoá khi không còn được nhắc
+  // Cũ: true = tự sinh từ [[Tiêu đề]]. Từ QD-53 (22/11) liên kết chỉ do người dùng tự đặt, luôn false
   auto         Boolean      @default(false)
   // Đoạn trích nguồn (SPAWNED_FROM) hoặc nhãn tay; tối đa 300 ký tự
   label        String?      @db.VarChar(300)

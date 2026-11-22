@@ -67,12 +67,19 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
     await expect(page.getByRole('button', { name: 'Đánh dấu xong' })).toHaveCount(1);
   });
 
-  await step(page, S, 'Lan thêm ghi chú có dòng «Câu hỏi :: Trả lời»; ghi chú tự lưu', async () => {
+  await step(page, S, 'Lan thêm ghi chú có dòng «Câu hỏi :: Trả lời»; ghi chú tự lưu (từ QD-53 không còn tự tạo thẻ ôn)', async () => {
     await quickAdd(page, 'Ghi chú', 'Image và container');
     await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}/);
     await page.getByRole('tab', { name: 'Soạn' }).click();
     await page.locator('textarea').first().fill('Image là khuôn, container là bản chạy.\n\nContainer khác image ở đâu? :: Container là bản đang chạy của image.');
     await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
+  });
+
+  await step(page, S, '(Tạm) tạo thẻ ôn từ ghi chú bằng API: cách tạo thẻ sẽ làm lại ở khu Học tập (CT-01)', async () => {
+    const id = /\/notes\/([0-9a-f-]{36})/.exec(page.url())![1];
+    const t = await page.evaluate(() => localStorage.getItem('accessToken'));
+    const res = await page.request.post(`${API}/study/notes/${id}/sync-cards`, { headers: { Authorization: `Bearer ${t}` } });
+    expect(res.ok()).toBeTruthy();
   });
 
   await step(page, S, 'Sang «Học tập»: thẻ vừa viết đã nằm trong lượt ôn; Lan chấm «Nhớ»', async () => {

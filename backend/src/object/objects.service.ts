@@ -5,11 +5,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateObjectDto } from './dto/create-object.dto';
 import { UpdateObjectDto } from './dto/update-object.dto';
 import { QueryObjectsDto } from './dto/query-objects.dto';
-import { KnowledgeService } from '../knowledge/knowledge.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RecurrenceService } from '../recurrence/recurrence.service';
 import { AccessService } from '../access/access.service';
-import { parseCards } from '../study/cards';
 import { ObjectKind, ObjectLifecycle, ObjectType, TaskStatus, Priority, RelationType } from '@prisma/client';
 import { NOT_MILESTONE } from '../common/kinds';
 import { SpacesService } from '../space/spaces.service';
@@ -34,7 +32,6 @@ export class ObjectsService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly knowledge: KnowledgeService,
     private readonly notifications: NotificationsService,
     private readonly recurrence: RecurrenceService,
     private readonly access: AccessService,
@@ -117,22 +114,7 @@ export class ObjectsService {
       return object;
     });
 
-    if (created.description) await this.knowledge.syncMentions(userId, created.id, created.description);
-
     return this.findOne(userId, created.id);
-  }
-
-  /** Thẻ ôn tự thêm/cập nhật khi lưu ghi chú. Việc XOÁ thẻ không tự làm (mất lịch sử ôn) — vẫn qua "Đồng bộ". */
-  private async autoAddCards(userId: string, noteId: string, description: string | null | undefined) {
-    const parsed = parseCards(description);
-    if (parsed.length === 0) return;
-    const existing = await this.prisma.flashcard.findMany({ where: { objectId: noteId, userId }, select: { id: true, front: true, back: true } });
-    const byFront = new Map(existing.map((c) => [c.front, c]));
-    const ops = [
-      ...parsed.filter((p) => !byFront.has(p.front)).map((p) => this.prisma.flashcard.create({ data: { userId, objectId: noteId, front: p.front, back: p.back } })),
-      ...parsed.filter((p) => byFront.has(p.front) && byFront.get(p.front)!.back !== p.back).map((p) => this.prisma.flashcard.update({ where: { id: byFront.get(p.front)!.id }, data: { back: p.back } })),
-    ];
-    if (ops.length) await this.prisma.$transaction(ops);
   }
 
   /** Chỉ mục của chính người dùng (mỗi Không gian và mục trong đó thuộc về một người). */
@@ -316,11 +298,7 @@ export class ObjectsService {
       spawnedId = await this.recurrence.spawnNext(id);
     }
 
-    // Nội dung đổi → đồng bộ liên kết tự động từ [[Tiêu đề]] và thẻ ôn từ dòng `Hỏi :: Đáp`
-    if (dto.description !== undefined) {
-      if (existing.type === ObjectType.NOTE) await this.autoAddCards(ownerId, id, dto.description);
-      await this.knowledge.syncMentions(ownerId, id, dto.description?.trim() || null);
-    }
+    // QD-53: lưu nội dung không còn tự nối [[Tiêu đề]] hay tự tạo thẻ ôn từ dòng `Hỏi :: Đáp` (liên kết chỉ do người dùng tự đặt)
 
     const result = await this.findAccessible(userId, id);
     return {

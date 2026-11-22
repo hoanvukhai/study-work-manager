@@ -39,8 +39,6 @@ import {
 } from '@/hooks/useRelations';
 import MilestoneField from './MilestoneField';
 import { RELATION_LABELS, ObjectRelationItem } from '@/lib/relations-api';
-import NoteCards from '@/components/study/NoteCards';
-import LinkTextarea from '@/components/knowledge/LinkTextarea';
 import MarkdownView from '@/components/knowledge/MarkdownView';
 import RecurrenceField, { RecurrenceValue } from '@/components/objects/RecurrenceField';
 import { useLayout } from '@/lib/layout-context';
@@ -507,7 +505,6 @@ export default function ObjectDetailDrawer({
   const PLAN_TYPES = ['PARENT_OF'];
   const relKind = (rel: ObjectRelationItem, dir: 'out' | 'in') => {
     if (rel.relationType === 'SPAWNED_FROM' || rel.relationType === 'LEARNED_FROM' || rel.relationType === 'LEARN_FOR') return RELATION_LABELS[rel.relationType];
-    if (rel.auto) return dir === 'out' ? 'Nhắc trong nội dung' : 'Được nhắc ở';
     if (rel.relationType === 'REFERENCES') return dir === 'out' ? 'Tài liệu' : 'Dùng làm tài liệu ở';
     return 'Liên quan';
   };
@@ -527,7 +524,6 @@ export default function ObjectDetailDrawer({
   const currentSpace = object?.spaceObjects?.[0]?.space;
   // Tính năng nhỏ chỉ hiện khi Không gian của mục đang bật (plan/12 9.D)
   const itemSpace = spaces.find((s) => s.id === currentSpaceId);
-  const reviewOn = featureOn(itemSpace?.settings, 'enableReview');
   const milestonesOn = featureOn(itemSpace?.settings, 'enableMilestones');
   const steps = { done: stepItems.filter((x) => x.done).length, total: stepItems.length };
   const readOnly = object?.lifecycle === 'TRASH';
@@ -904,15 +900,13 @@ export default function ObjectDetailDrawer({
                     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDescEditing(false);
                   }}
                 >
-                  <LinkTextarea
-                    textareaRef={descRef}
+                  <textarea
+                    ref={descRef}
                     className={`${styles.textarea} ${styles.descBox}`}
-                    placeholder="Nhập nội dung… Gõ [[ để nhắc tới mục khác."
+                    placeholder="Nhập nội dung…"
+                    aria-label="Nội dung"
                     value={proseDraft ?? prose}
-                    onChange={handleProse}
-                    candidates={allObjects.map((o) => ({ id: o.id, title: o.title, type: o.type }))}
-                    selfId={object.id}
-                    onOpen={(id) => onSelectObject && onSelectObject(id)}
+                    onChange={(e) => handleProse(e.target.value)}
                   />
                 </div>
               ) : (
@@ -933,11 +927,7 @@ export default function ObjectDetailDrawer({
                     }
                   }}
                 >
-                  <MarkdownView
-                    text={prose}
-                    resolve={(t) => allObjects.find((o) => o.id !== object.id && o.title.toLowerCase() === t.toLowerCase())?.id}
-                    onOpen={(id) => onSelectObject && onSelectObject(id)}
-                  />
+                  <MarkdownView text={prose} />
                 </div>
               )}
             </div>
@@ -962,13 +952,6 @@ export default function ObjectDetailDrawer({
                     </>
                   }
                 />
-              </div>
-            )}
-
-            {object.type === 'NOTE' && reviewOn && (
-              <div className={styles.section}>
-                <span className={styles.sectionTitle}>Thẻ ôn tập</span>
-                <NoteCards noteId={object.id} dirty={isDirty} />
               </div>
             )}
 

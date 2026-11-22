@@ -308,3 +308,8 @@
 - Nhận xét 13:25: ↑ ↓ ở chế độ sửa các bước để mờ thay vì để trống (xong, `03b15c6`); hỏi cột tự đặt nên cho cả 3 nhóm hay chỉ Đang làm; muốn Bảng đẹp, hợp lý hơn. Mình đồng ý chỉ Đang làm, phân tích Bảng (khung lồng khung, thẻ rối, hai chỗ thêm việc, màu đặt cứng, cột Xong dài mãi, điện thoại không kéo được); bạn bảo cứ làm (13:31).
 - Commit QD-51: cột tự đặt chỉ ở nhóm Đang làm (máy chủ, migration `20261122060000_cot_chi_o_dang_lam`, «Sửa cột» chỉ còn Đang làm). `tsc` sạch hai phía; jest unit 159/159.
 - Commit QD-52: Bảng làm lại theo bản phác (dải cột, thẻ gọn, ⋯ trên thẻ có «Sang «cột»», sửa cột Đang làm ngay trên Bảng, cột Xong 10 việc gần nhất); bỏ «Sửa cột». Playwright P33, P38. `tsc` frontend sạch.
+
+## 22/11/2026 (chiều) — Khu Ghi chú
+
+- Nhận xét 14:25 (K9): bỏ phím tắt; nhãn «📁 Test» và lọc theo thẻ ôn trên danh sách là thừa, chức năng nào rõ chức năng đấy; chuyển / sao chép ghi chú như Công việc; chọn cách soạn (Markdown, chữ thuần hay thanh công cụ); bản đồ trắng. Mình phân tích, đề xuất; bạn «ok» (15:13) và chốt bản đồ: hiện mọi ghi chú, liên kết do mình tự đặt, như Obsidian.
+- Commit QD-53: ghi chú chỉ để viết (bỏ phím tắt, thẻ ôn khỏi Ghi chú, nhãn thừa; ⋯ chuyển / sao chép). `tsc` sạch hai phía.

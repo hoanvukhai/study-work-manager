@@ -103,7 +103,7 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
   });
 
   describe('B7 — nhập Markdown / Obsidian', () => {
-    it('E-IM-01 nhiều tệp .md: tiêu đề từ H1, front-matter bị bỏ, [[ ]] nối với nhau, thẻ ôn tạo ra, tệp lạ bị bỏ qua', async () => {
+    it('E-IM-01 nhiều tệp .md: tiêu đề từ H1, front-matter bị bỏ, [[ ]] thành liên kết thường giữa các ghi chú, thẻ ôn tạo ra, tệp lạ bị bỏ qua', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'Nhập');
       const res = await api
@@ -119,7 +119,7 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       const docker = await prisma.object.findFirst({ where: { userId: u.id, title: 'Docker' } });
       expect(docker!.description).not.toContain('tags');
       const k = await prisma.object.findFirst({ where: { userId: u.id, title: 'Kubernetes' } });
-      expect(await prisma.objectRelation.count({ where: { fromObjectId: docker!.id, toObjectId: k!.id, auto: true } })).toBe(1);
+      expect(await prisma.objectRelation.count({ where: { fromObjectId: docker!.id, toObjectId: k!.id, auto: false } })).toBe(1);
       expect(await prisma.flashcard.count({ where: { objectId: docker!.id } })).toBe(1);
       expect(await prisma.spaceObject.count({ where: { spaceId: s.id } })).toBe(2);
     });

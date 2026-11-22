@@ -30,23 +30,39 @@ test('P2 Trang chủ: thẻ Học tập theo Không gian đang bật Học tập
   await expect(page).toHaveURL(/\/review\?.*space=/);
 });
 
-test('P3 ghi chú: ＋ Thêm thẻ ghi dòng «Hỏi :: Đáp» vào ghi chú và tạo thẻ ôn', async ({ page, request }) => {
+test('P3 trang ghi chú chỉ để viết (QD-53): không còn dòng mẹo, cột Thẻ ôn; [[ ]] và «Hỏi :: Đáp» không tự làm gì; ⋯ tạo bản sao, chuyển sang Không gian khác', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
-  const sp = await api.post('/spaces', { name: 'Học Docker', settings: { enableReview: true } }); // thẻ ôn là tính năng của Không gian
+  const sp = await api.post('/spaces', { name: 'Học Docker', settings: { enableReview: true } });
+  const other = await api.post('/spaces', { name: 'Đồ án' });
+  await api.post('/objects', { type: 'NOTE', title: 'Kubernetes', spaceId: sp.id });
   const note = await api.post('/objects', { type: 'NOTE', title: 'Docker cơ bản', description: 'Image là khuôn.', spaceId: sp.id });
   await signIn(page, u);
   await page.goto(`/notes/${note.id}`);
-  await page.getByRole('button', { name: '＋ Thêm thẻ' }).click();
-  await page.getByLabel('Mặt trước của thẻ').fill('Container là gì?');
-  await page.getByLabel('Mặt sau của thẻ').fill('Bản đang chạy của image');
-  await page.getByRole('button', { name: 'Thêm thẻ', exact: true }).click();
-  await expect(page.getByText('Container là gì?').first()).toBeVisible();
-  const saved = await api.get(`/objects/${note.id}`);
-  expect(saved.description).toContain('## Ghi nhớ');
-  expect(saved.description).toContain('Container là gì? :: Bản đang chạy của image');
-  const cards = await api.get(`/study/notes/${note.id}/cards`);
-  expect(cards).toHaveLength(1);
+  await expect(page.getByText(/Bôi đen một câu/)).toHaveCount(0);
+  await expect(page.getByRole('complementary', { name: 'Thẻ ôn' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '＋ Thêm thẻ' })).toHaveCount(0);
+
+  // Gõ [[ ]] và «Hỏi :: Đáp»: chỉ là chữ, không tự nối, không tự tạo thẻ
+  await page.getByRole('tab', { name: 'Soạn' }).click();
+  await page.getByLabel('Nội dung ghi chú').fill('Xem [[Kubernetes]].\nImage là gì? :: Khuôn chỉ đọc');
+  await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
+  expect(await api.get(`/study/notes/${note.id}/cards`)).toHaveLength(0);
+  expect((await api.get(`/relations/object/${note.id}`)).outgoing).toHaveLength(0);
+
+  // ⋯: không còn «Xem trên bản đồ», «Mở khung chi tiết»; tạo bản sao ngay trong Không gian này
+  await page.getByRole('button', { name: 'Thêm tuỳ chọn' }).click();
+  await expect(page.getByRole('menuitem', { name: /Xem trên bản đồ|Mở khung chi tiết/ })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Tạo bản sao ở «Học Docker»' }).click();
+  await expect
+    .poll(async () => ((await api.get(`/objects?type=NOTE&spaceId=${sp.id}`)) as { title: string }[]).some((n) => n.title === 'Docker cơ bản (bản sao)'))
+    .toBe(true);
+
+  // Chuyển sang «Đồ án»: ghi chú về Không gian mới, trang đi theo
+  await page.getByRole('button', { name: 'Thêm tuỳ chọn' }).click();
+  await page.getByRole('menuitem', { name: 'Chuyển sang «Đồ án»' }).click();
+  await expect.poll(async () => (await api.get(`/objects/${note.id}`)).spaceObjects?.[0]?.spaceId).toBe(other.id);
+  await expect(page).toHaveURL(new RegExp(`space=${other.id}`));
 });
 
 test('P4 Tổng quan Không gian; Việc và Ghi chú theo phạm vi ?space=', async ({ page, request }) => {

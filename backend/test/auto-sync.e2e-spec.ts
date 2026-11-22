@@ -22,16 +22,12 @@ describe('Tự động hoá giao diện mới: A1b tick checklist · thẻ ôn t
     expect((await api.get(u.token, `/objects/${n.id}`).expect(200)).body.description).toBe('- [ ] Bước 1\n- [ ] Bước 2');
   });
 
-  it('E-ST-20 lưu ghi chú có Hỏi :: Đáp thì thẻ tự được tạo/cập nhật; bỏ dòng thì thẻ cũ vẫn còn', async () => {
+  it('E-ST-20 (QD-53) lưu ghi chú có dòng Hỏi :: Đáp không còn tự tạo thẻ ôn; chỉ «sync-cards» mới tạo', async () => {
     const u = await api.newUser();
     const n = await api.note(u.token, 'JWT', '');
     await api.patch(u.token, `/objects/${n.id}`, { description: 'JWT gồm mấy phần? :: 3 phần' }).expect(200);
-    let cards = (await api.get(u.token, `/study/notes/${n.id}/cards`).expect(200)).body;
-    expect(cards).toHaveLength(1);
-    await api.patch(u.token, `/objects/${n.id}`, { description: 'JWT gồm mấy phần? :: Ba phần: header, payload, signature' }).expect(200);
-    cards = (await api.get(u.token, `/study/notes/${n.id}/cards`).expect(200)).body;
-    expect(cards[0].back).toContain('Ba phần');
-    await api.patch(u.token, `/objects/${n.id}`, { description: 'đã xoá hết' }).expect(200);
+    expect((await api.get(u.token, `/study/notes/${n.id}/cards`).expect(200)).body).toHaveLength(0);
+    await api.post(u.token, `/study/notes/${n.id}/sync-cards`).expect(200);
     expect((await api.get(u.token, `/study/notes/${n.id}/cards`).expect(200)).body).toHaveLength(1);
   });
 });

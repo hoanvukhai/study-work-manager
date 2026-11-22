@@ -44,7 +44,6 @@ export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }:
   const { spaceId, href } = useScope();
   const type = only;
   const isLib = only === 'REFERENCE';
-  const [has, setHas] = useState<'' | 'cards'>('');
   const [sort, setSort] = useState<NonNullable<LibraryParams['sort']>>('updated');
   const [page, setPage] = useState(0);
   const router = useRouter();
@@ -56,12 +55,11 @@ export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }:
     spaceId,
     type,
     kind: isLib ? kind : undefined,
-    has: !isLib && has ? has : undefined,
     sort,
     limit: PAGE,
     offset: page * PAGE,
   });
-  useEffect(() => setPage(0), [q, spaceId, type, kind, has, sort]);
+  useEffect(() => setPage(0), [q, spaceId, type, kind, sort]);
 
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE)) : 1;
 
@@ -74,7 +72,7 @@ export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }:
           {isLib ? 'Thư viện' : 'Kho ghi chú'}
         </h1>
         <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 14 }}>
-          {isLib ? 'Liên kết và video bạn đã lấy về.' : 'Mọi ghi chú của bạn, kèm số thẻ ôn của từng mục.'}
+          {isLib ? 'Liên kết và video bạn đã lấy về.' : 'Mọi ghi chú của bạn.'}
         </p>
       </div>
 )}
@@ -84,12 +82,6 @@ export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }:
           <Search size={14} color="var(--text-secondary)" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm trong tiêu đề và nội dung…" aria-label={isLib ? 'Tìm trong Thư viện' : 'Tìm trong kho ghi chú'} />
         </label>
-        {!isLib && (
-          <select value={has} onChange={(e) => setHas(e.target.value as typeof has)} aria-label="Lọc theo thẻ ôn">
-            <option value="">Tất cả</option>
-            <option value="cards">Có thẻ cần ôn</option>
-          </select>
-        )}
         <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sắp xếp">
           <option value="updated">Mới sửa</option>
           <option value="title">Theo tên</option>
@@ -116,14 +108,10 @@ export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }:
                       {resourceLabel(it.url)}
                     </span>
                   )}
-                  {it.cards.total > 0 && (
-                    <span className={`${styles.chip} ${it.cards.due > 0 ? styles.chipPending : styles.chipSkipped}`}>
-                      {it.cards.total} thẻ{it.cards.due > 0 ? ` · ${it.cards.due} cần ôn` : ''}
-                    </span>
-                  )}
                 </div>
                 <div className={styles.libraryFoot}>
-                  <span>{it.spaces.map((s) => `${s.icon} ${s.name}`).join(' · ')}</span>
+                  {/* Nhãn Không gian chỉ cần ở tầng ngoài, nơi gom mục của nhiều Không gian */}
+                  <span>{spaceId ? '' : it.spaces.map((s) => `${s.icon} ${s.name}`).join(' · ')}</span>
                   <span>Sửa {fmt(it.updatedAt)}</span>
                 </div>
               </button>

@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Flag, MoreHorizontal, Plus, Repeat } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Flag, Plus, Repeat } from 'lucide-react';
+import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
 import type { AppObject, TaskStatus } from '@/lib/objects-api';
 import TaskAdd from '@/components/capture/TaskAdd';
 import StepsChip from '@/components/tasks/StepsChip';
@@ -56,106 +56,6 @@ function dueChip(task: AppObject): { text: string; cls: string } | null {
   if (n === 0) return { text: 'Hôm nay', cls: styles.chipWarn };
   if (n === 1) return { text: 'Mai', cls: styles.chipWarn };
   return { text: date, cls: '' };
-}
-
-interface MenuItem {
-  label: string;
-  onSelect: () => void;
-  danger?: boolean;
-  disabled?: boolean;
-  dividerBefore?: boolean;
-}
-
-/**
- * Nút ⋯ và menu của nó. Menu nằm ngoài Bảng (portal, vị trí cố định) nên không bị khung cuộn của Bảng cắt;
- * bấm ra ngoài, Esc, cuộn trang thì đóng. Bấm trong menu không lan ra thẻ (không mở khung chi tiết).
- */
-function PopMenu({ label, items, className }: { label: string; items: MenuItem[]; className: string }) {
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-  const btnRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!pos) return;
-    const outside = (e: Event) => {
-      const t = e.target as Node;
-      if (menuRef.current?.contains(t) || btnRef.current?.contains(t)) return;
-      setPos(null);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      setPos(null);
-      btnRef.current?.focus();
-    };
-    const close = () => setPos(null);
-    document.addEventListener('mousedown', outside);
-    document.addEventListener('keydown', onKey, true);
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
-    return () => {
-      document.removeEventListener('mousedown', outside);
-      document.removeEventListener('keydown', onKey, true);
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
-    };
-  }, [pos]);
-
-  const open = () => {
-    const r = btnRef.current?.getBoundingClientRect();
-    if (!r) return;
-    const width = 220;
-    const height = items.length * 34 + items.filter((i) => i.dividerBefore).length * 9 + 12;
-    const left = Math.max(8, Math.min(r.right - width, window.innerWidth - width - 8));
-    const top = window.innerHeight - r.bottom > height + 8 ? r.bottom + 4 : Math.max(8, r.top - height - 4);
-    setPos({ top, left });
-  };
-
-  return (
-    <>
-      <button
-        ref={btnRef}
-        type="button"
-        className={`${className} ${pos ? styles.menuBtnOpen : ''}`}
-        aria-label={label}
-        title={label}
-        aria-haspopup="menu"
-        aria-expanded={!!pos}
-        draggable={false}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (pos) setPos(null);
-          else open();
-        }}
-      >
-        <MoreHorizontal size={16} />
-      </button>
-      {pos &&
-        createPortal(
-          <div ref={menuRef} role="menu" aria-label={label} className={styles.menu} style={{ top: pos.top, left: pos.left }} onClick={(e) => e.stopPropagation()}>
-            {items.map((it, i) => (
-              <React.Fragment key={i}>
-                {it.dividerBefore && <div className={styles.menuDivider} role="separator" />}
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={`${styles.menuItem} ${it.danger ? styles.menuDanger : ''}`}
-                  disabled={it.disabled}
-                  onClick={(e) => {
-                    e.currentTarget.blur(); // bỏ chọn trước khi menu được gỡ
-                    setPos(null);
-                    it.onSelect();
-                  }}
-                >
-                  {it.label}
-                </button>
-              </React.Fragment>
-            ))}
-          </div>,
-          document.body,
-        )}
-    </>
-  );
 }
 
 /** Đầu cột: chấm màu nhóm, tên, số việc; cột Đang làm có ⋯ (Đổi tên, Sang trái, Sang phải, Xoá cột). */
@@ -448,8 +348,8 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
     }
   };
 
-  const cardMenu = (task: AppObject, current: TaskColumn): MenuItem[] => {
-    const items: MenuItem[] = columns.filter((x) => x.id !== current.id).map((x) => ({ label: `Sang «${x.name}»`, onSelect: () => moveTo(task, x) }));
+  const cardMenu = (task: AppObject, current: TaskColumn): PopMenuItem[] => {
+    const items: PopMenuItem[] = columns.filter((x) => x.id !== current.id).map((x) => ({ label: `Sang «${x.name}»`, onSelect: () => moveTo(task, x) }));
     if (onCopyTask) items.push({ label: 'Tạo bản sao', onSelect: () => onCopyTask(task), dividerBefore: true });
     if (onTaskDeleted) items.push({ label: 'Xoá', onSelect: () => onTaskDeleted(task), danger: true, dividerBefore: !onCopyTask });
     return items;

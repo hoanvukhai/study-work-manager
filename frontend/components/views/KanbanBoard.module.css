@@ -135,7 +135,8 @@
 
 .headMenuBtn:hover,
 .cardMenuBtn:hover,
-.menuBtnOpen {
+.headMenuBtn[aria-expanded='true'],
+.cardMenuBtn[aria-expanded='true'] {
   background: var(--surface-active);
   color: var(--text-primary);
 }
@@ -220,7 +221,7 @@
 
 .card:hover .cardMenuBtn,
 .card:focus-within .cardMenuBtn,
-.cardMenuBtn.menuBtnOpen {
+.cardMenuBtn[aria-expanded='true'] {
   opacity: 1;
 }
 
@@ -359,56 +360,6 @@
   margin: 6px 4px 0;
   font-size: 12px;
   color: var(--text-muted);
-}
-
-/* Menu ⋯ (nằm ngoài Bảng, vị trí cố định) */
-.menu {
-  position: fixed;
-  z-index: 1000;
-  width: 220px;
-  padding: 6px;
-  background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-}
-
-.menuItem {
-  display: block;
-  width: 100%;
-  padding: 8px 10px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  font: inherit;
-  font-size: 13px;
-  color: var(--text-primary);
-  text-align: left;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.menuItem:hover:not(:disabled),
-.menuItem:focus-visible {
-  background: var(--surface-hover);
-  outline: none;
-}
-
-.menuItem:disabled {
-  color: var(--text-muted);
-  cursor: default;
-}
-
-.menuDanger {
-  color: var(--danger);
-}
-
-.menuDivider {
-  height: 1px;
-  margin: 4px 0;
-  background: var(--border-subtle);
 }
 
 @media (max-width: 768px) {

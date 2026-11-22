@@ -5,7 +5,7 @@ import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
 import { PrismaService } from '../src/prisma/prisma.service';
 
-describe('Trụ Tri thức (e2e) — liên kết [[ ]], backlink, bản đồ', () => {
+describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đồ', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let http: ReturnType<typeof request>;
@@ -44,78 +44,25 @@ describe('Trụ Tri thức (e2e) — liên kết [[ ]], backlink, bản đồ', 
     await app.close();
   });
 
-  describe('Liên kết nhanh [[Tiêu đề]]', () => {
-    it('tạo liên kết tự động khi tạo mục có nhắc tới mục khác (không phân biệt hoa thường)', async () => {
+  describe('Liên kết do người dùng tự đặt (QD-53)', () => {
+    it('nhắc [[Tiêu đề]] khi tạo hay sửa nội dung không còn tự tạo liên kết; liên kết tạo tay vẫn giữ khi sửa nội dung', async () => {
       const target = await create({ type: 'NOTE', title: 'Lý thuyết JWT' });
-      const source = await create({ type: 'TASK', title: 'Viết Auth', description: 'Đọc [[lý thuyết jwt]] trước' });
-
-      const rel = await relationsOf(source.id);
-      expect(rel.outgoing).toHaveLength(1);
-      expect(rel.outgoing[0].toObjectId).toBe(target.id);
-      expect(rel.outgoing[0].relationType).toBe('RELATES_TO');
-      expect(rel.outgoing[0].auto).toBe(true);
-
-      // backlink: mục được nhắc thấy liên kết đi vào
-      const back = await relationsOf(target.id);
-      expect(back.incoming.map((r: { fromObjectId: string }) => r.fromObjectId)).toEqual([source.id]);
-    });
-
-    it('sửa nội dung: thêm nhắc thì thêm liên kết, bỏ nhắc thì xoá liên kết tự động', async () => {
-      const a = await create({ type: 'NOTE', title: 'Mục A' });
-      const b = await create({ type: 'NOTE', title: 'Mục B' });
-      const src = await create({ type: 'NOTE', title: 'Nguồn', description: 'Có [[Mục A]]' });
-      expect((await relationsOf(src.id)).outgoing.map((r: { toObjectId: string }) => r.toObjectId)).toEqual([a.id]);
-
-      await http.patch(`/api/v1/objects/${src.id}`).set(auth(token)).send({ description: 'Giờ chỉ có [[Mục B]]' }).expect(200);
-      expect((await relationsOf(src.id)).outgoing.map((r: { toObjectId: string }) => r.toObjectId)).toEqual([b.id]);
-
-      await http.patch(`/api/v1/objects/${src.id}`).set(auth(token)).send({ description: 'Hết nhắc' }).expect(200);
+      const src = await create({ type: 'NOTE', title: 'Nguồn', description: 'Đọc [[lý thuyết jwt]] trước' });
       expect((await relationsOf(src.id)).outgoing).toHaveLength(0);
-    });
+      await http.patch(`/api/v1/objects/${src.id}`).set(auth(token)).send({ description: 'Vẫn nhắc [[Lý thuyết JWT]]' }).expect(200);
+      expect((await relationsOf(src.id)).outgoing).toHaveLength(0);
 
-    it('liên kết tạo tay không bị xoá khi bỏ nhắc; nhắc trùng liên kết tay thì giữ bản tay', async () => {
-      const x = await create({ type: 'NOTE', title: 'Mục X' });
-      const src = await create({ type: 'NOTE', title: 'Nguồn tay' });
       await http
         .post('/api/v1/relations')
         .set(auth(token))
-        .send({ fromObjectId: src.id, toObjectId: x.id, relationType: 'RELATES_TO' })
+        .send({ fromObjectId: src.id, toObjectId: target.id, relationType: 'RELATES_TO' })
         .expect(201);
-
-      await http.patch(`/api/v1/objects/${src.id}`).set(auth(token)).send({ description: 'Nhắc [[Mục X]]' }).expect(200);
-      let rel = (await relationsOf(src.id)).outgoing;
-      expect(rel).toHaveLength(1);
-      expect(rel[0].auto).toBe(false); // vẫn là bản tay
-
       await http.patch(`/api/v1/objects/${src.id}`).set(auth(token)).send({ description: 'Hết nhắc' }).expect(200);
-      rel = (await relationsOf(src.id)).outgoing;
-      expect(rel).toHaveLength(1); // không bị xoá
-    });
-
-    it('không tự liên kết với chính mình; mục không tồn tại hoặc trong Thùng rác thì bỏ qua', async () => {
-      const trashed = await create({ type: 'NOTE', title: 'Đã vứt' });
-      await http.patch(`/api/v1/objects/${trashed.id}/lifecycle`).set(auth(token)).send({ action: 'TRASH' }).expect(200);
-      const src = await create({
-        type: 'NOTE',
-        title: 'Tự nhắc',
-        description: 'Nhắc [[Tự nhắc]], [[Không có mục này]], [[Đã vứt]]',
-      });
-      expect((await relationsOf(src.id)).outgoing).toHaveLength(0);
-    });
-
-    it('không bao giờ liên kết tới mục cùng tiêu đề của người dùng khác', async () => {
-      await create({ type: 'NOTE', title: 'Tiêu đề chung' }, tokenOther);
-      const src = await create({ type: 'NOTE', title: 'Nguồn của tôi', description: '[[Tiêu đề chung]]' });
-      expect((await relationsOf(src.id)).outgoing).toHaveLength(0);
-      expect(await prisma.objectRelation.count({ where: { fromObjectId: src.id } })).toBe(0);
-    });
-
-    it('trùng tiêu đề trong cùng tài khoản: nối tới mục mới cập nhật nhất', async () => {
-      await create({ type: 'NOTE', title: 'Trùng tên' });
-      await new Promise((r) => setTimeout(r, 30));
-      const newer = await create({ type: 'NOTE', title: 'Trùng tên' });
-      const src = await create({ type: 'NOTE', title: 'Nguồn trùng', description: '[[Trùng tên]]' });
-      expect((await relationsOf(src.id)).outgoing.map((r: { toObjectId: string }) => r.toObjectId)).toEqual([newer.id]);
+      const rel = (await relationsOf(src.id)).outgoing;
+      expect(rel).toHaveLength(1);
+      expect(rel[0].auto).toBe(false);
+      // backlink: ghi chú được nối thấy liên kết đi vào
+      expect((await relationsOf(target.id)).incoming.map((r: { fromObjectId: string }) => r.fromObjectId)).toEqual([src.id]);
     });
   });
 

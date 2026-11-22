@@ -79,6 +79,7 @@ Nhận xét:
 | K6 | Công việc · Khung chi tiết và Bảng (08:17) | (1) Mô tả chỉ để soạn ghi chú, đang không đóng được ô soạn: thiết kế cho hợp lý. (2, 4) Bỏ «Đang chờ» cho đơn giản (dùng khoá, ghi chú hay không cần gì). (3) «Mục liên quan» phải dễ dùng hơn, gõ để tìm không ổn: tạm để sau, nó thuộc quản lý liên quan của từng phần à? (5) Cột tự đặt trong nhóm Đang làm: chọn A | QD-48 bỏ Đang chờ: xong 22/11 (W1–W3). QD-49 cột tự đặt: xong 22/11 (CL1–CL7). Mô tả và Các bước: xong 22/11 (QD-50, S1–S4). Mục liên quan: Kho ý tưởng Y-50, làm khi test Ghi chú |
 | K7 | Công việc · Các bước và Bảng (13:25) | (1) ↑ ↓ ở chế độ sửa các bước: để mờ chứ đừng để trống. (2) Cột tự đặt chỉ cần ở Đang làm hay cả 3 nhóm? Cần làm và Xong là chưa làm gì và làm xong, trạng thái nhiều chủ yếu ở Đang làm. (3) Bảng sửa giao diện cho đẹp, hợp lý hơn | (1) xong `03b15c6`. (2) Đồng ý, QD-51 xong 22/11. (3) QD-52 xong 22/11 (CL1–CL7, B1–B6) |
 | K8 | Công việc · chốt khu (14:14) | Tính năng khu Công việc đã ổn; giao diện chưa đẹp nhưng để sửa sau. Khu tiếp theo: Ghi chú, gồm cả chỗ nối ghi chú với việc | Khu Công việc xong phần tính năng. Giao diện: để «Đợt làm đẹp giao diện» chung cho mọi khu sau khi test hết (cùng màu, cỡ chữ, nút), không sửa lẻ từng khu. Tiếp: test khu Ghi chú |
+| K9 | Ghi chú (14:25, 15:13) | (1) Bỏ phím tắt (bôi đen thành việc, `[[`, `Hỏi :: Đáp`). (2) Danh sách: sao lại có «📁 Test» trên thẻ, lọc theo thẻ ôn? Chức năng nào rõ chức năng đấy, cả bên trong. Chuyển, sao chép ghi chú sang Không gian khác như Công việc. (3) Soạn cho đẹp: Markdown, chữ thuần hay thanh công cụ? (4) Bản đồ trắng: hiện mọi ghi chú, liên kết do mình tự đặt, như Obsidian. Tập trung chức năng chính, liên kết giữa các khu làm sau | (1), (2) QD-53. (3) QD-55: soạn trực quan, lưu Markdown. (4) QD-54 |
 | K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc», QD-46, QD-47: xong 22/11 (D1–D9, C1–C3) |
 
 Xem lại phần thêm sau khi sửa:
@@ -193,3 +194,12 @@ Xem cột tự đặt và Bảng (22/11, QD-49, QD-51, QD-52). Trước khi test
 ### Thi công xong (19/11)
 
 H0 → H13 đã làm hết, chưa có lần xem nào. Khi test, ghi nhận xét vào hai mục 👁 phía trên (đánh dấu theo mã HT-xx hoặc tên màn hình). Danh sách nên xem kỹ bằng mắt: menu ngoài và menu trong, Trang chủ (thẻ Ôn tập theo Không gian, chip trên sự kiện), Lịch toàn cục, Báo cáo tuần có bộ lọc, khung chi tiết (đổi Không gian), Thùng rác (khối Không gian đã xoá), thông báo (tên Không gian), giao diện điện thoại.
+
+Xem khu Ghi chú (22/11, QD-53). Trước khi test: tắt máy chủ, `npx prisma migrate deploy` (migration `20261122070000_lien_ket_tu_dat`), `npx prisma generate`.
+
+| # | Xem gì | Kỳ vọng | Nhận xét |
+|---|---|---|---|
+| N1 | Trang một ghi chú | Không còn dòng mẹo «Bôi đen…», không còn cột Thẻ ôn bên phải; gõ `[[` không hiện gợi ý; dòng `Hỏi :: Đáp` chỉ là chữ | |
+| N2 | Danh sách ghi chú trong một Không gian | Không còn «📁 tên Không gian» trên thẻ, không còn bộ lọc thẻ ôn, nhãn số thẻ; còn ô tìm và sắp xếp | |
+| N3 | ⋯ của trang ghi chú → Tạo bản sao ở Không gian này / Không gian khác; Chuyển sang Không gian khác | Bản sao có «(bản sao)» khi cùng Không gian; chuyển xong trang đi theo Không gian mới; thông báo có Hoàn tác | |
+| N4 | Ghi chú cũ từng có `[[…]]` | Chữ vẫn còn; liên kết cũ vẫn còn (thành liên kết thường) | |

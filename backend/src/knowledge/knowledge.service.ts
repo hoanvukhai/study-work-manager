@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ObjectLifecycle, Prisma, RelationType } from '@prisma/client';
+import { ObjectLifecycle, ObjectType, Prisma, RelationType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseMentions } from './mentions';
 
@@ -11,65 +11,38 @@ export class KnowledgeService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Đồng bộ liên kết tự động từ các nhắc `[[Tiêu đề]]` trong nội dung của một mục:
-   * tạo liên kết RELATES_TO tới mục trùng tiêu đề, xoá liên kết tự động không còn được nhắc.
-   * Liên kết do người dùng tạo tay (auto = false) không bao giờ bị đụng tới.
+   * Khi nhập tệp `.md` (vd từ Obsidian): biến các nhắc `[[Tiêu đề]]` thành liên kết thường (RELATES_TO, auto = false)
+   * tới ghi chú cùng tiêu đề của chính người dùng. Chỉ thêm, không xoá; không nối với chính mình, mục trong Thùng rác
+   * hay mục không phải ghi chú. Từ QD-53, lưu nội dung không còn tự nối: liên kết do người dùng tự đặt.
    */
-  async syncMentions(userId: string, objectId: string, description: string | null | undefined) {
+  async linkMentions(userId: string, objectId: string, description: string | null | undefined) {
     const titles = parseMentions(description);
-
-    let targetIds: string[] = [];
-    if (titles.length > 0) {
-      const found = await this.prisma.object.findMany({
-        where: {
-          userId,
-          id: { not: objectId },
-          lifecycle: { not: ObjectLifecycle.TRASH },
-          deletedAt: null,
-          OR: titles.map((t) => ({ title: { equals: t, mode: 'insensitive' as Prisma.QueryMode } })),
-        },
-        select: { id: true, title: true },
-        orderBy: { updatedAt: 'desc' },
-      });
-      // Trùng tiêu đề: lấy mục mới cập nhật nhất cho mỗi tiêu đề
-      const byTitle = new Map<string, string>();
-      for (const o of found) {
-        const key = o.title.toLowerCase();
-        if (!byTitle.has(key)) byTitle.set(key, o.id);
-      }
-      targetIds = [...new Set(titles.map((t) => byTitle.get(t.toLowerCase())).filter((x): x is string => !!x))];
-    }
-
-    const existingAuto = await this.prisma.objectRelation.findMany({
-      where: { fromObjectId: objectId, auto: true, relationType: RelationType.RELATES_TO },
-      select: { id: true, toObjectId: true },
+    if (titles.length === 0) return { created: 0 };
+    const found = await this.prisma.object.findMany({
+      where: {
+        userId,
+        type: ObjectType.NOTE,
+        id: { not: objectId },
+        lifecycle: { not: ObjectLifecycle.TRASH },
+        deletedAt: null,
+        OR: titles.map((t) => ({ title: { equals: t, mode: 'insensitive' as Prisma.QueryMode } })),
+      },
+      select: { id: true, title: true },
+      orderBy: { updatedAt: 'desc' },
     });
-
-    const wanted = new Set(targetIds);
-    const toRemove = existingAuto.filter((r) => !wanted.has(r.toObjectId)).map((r) => r.id);
-    const alreadyAuto = new Set(existingAuto.map((r) => r.toObjectId));
-    const toCreate = targetIds.filter((id) => !alreadyAuto.has(id));
-
-    if (toRemove.length === 0 && toCreate.length === 0) return { created: 0, removed: 0 };
-
-    await this.prisma.$transaction([
-      ...(toRemove.length ? [this.prisma.objectRelation.deleteMany({ where: { id: { in: toRemove } } })] : []),
-      ...(toCreate.length
-        ? [
-            this.prisma.objectRelation.createMany({
-              data: toCreate.map((toObjectId) => ({
-                fromObjectId: objectId,
-                toObjectId,
-                relationType: RelationType.RELATES_TO,
-                auto: true,
-              })),
-              skipDuplicates: true, // đã có liên kết tay cùng loại thì giữ nguyên bản tay
-            }),
-          ]
-        : []),
-    ]);
-
-    return { created: toCreate.length, removed: toRemove.length };
+    // Trùng tiêu đề: lấy ghi chú mới cập nhật nhất cho mỗi tiêu đề
+    const byTitle = new Map<string, string>();
+    for (const o of found) {
+      const key = o.title.toLowerCase();
+      if (!byTitle.has(key)) byTitle.set(key, o.id);
+    }
+    const targetIds = [...new Set(titles.map((t) => byTitle.get(t.toLowerCase())).filter((x): x is string => !!x))];
+    if (targetIds.length === 0) return { created: 0 };
+    const res = await this.prisma.objectRelation.createMany({
+      data: targetIds.map((toObjectId) => ({ fromObjectId: objectId, toObjectId, relationType: RelationType.RELATES_TO })),
+      skipDuplicates: true,
+    });
+    return { created: res.count };
   }
 
   /** Dữ liệu cho bản đồ tri thức: các mục đang hoạt động và liên kết giữa chúng. */

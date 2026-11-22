@@ -1,23 +1,18 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { MoreHorizontal, Network, Trash2 } from 'lucide-react';
-import { OBJECTS_QUERY_KEY, useCreateObject, useObject, useObjects, useTrashWithUndo, useUpdateObject } from '@/hooks/useObjects';
+import { MoreHorizontal } from 'lucide-react';
+import { OBJECTS_QUERY_KEY, useCopyWithUndo, useCreateObject, useMoveToSpaceWithUndo, useObject, useTrashWithUndo, useUpdateObject } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
 import { useScope } from '@/lib/scope-context';
-import { featureOn } from '@/lib/features';
-import { useUpdateSpace } from '@/hooks/useSpaces';
 import { useToast } from '@/components/ui';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { DropdownMenu } from '@/components/ui/DropdownMenu';
-import LinkTextarea from '@/components/knowledge/LinkTextarea';
+import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
 import MarkdownView from '@/components/knowledge/MarkdownView';
 import { toggleStepAt } from '@/lib/steps';
-import NoteCards from '@/components/study/NoteCards';
-import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import styles from './NotePage.module.css';
 import { spaceUrl } from '@/lib/space-url';
 
@@ -30,7 +25,7 @@ const KHU_PAGE: Record<string, string> = { TASK: '/tasks', EVENT: '/calendar', R
 const UNTITLED = 'Ghi chú chưa đặt tên';
 
 /**
- * Trang một ghi chú. Tự lưu; cột bên phải gom thẻ ôn của ghi chú.
+ * Trang một ghi chú: chỉ để viết (QD-53). Tự lưu; ⋯ có Chuyển sang Không gian, Tạo bản sao ở, Xoá.
  * `/notes/new` (plan/12 «Thêm theo khu»): trang viết mới, chưa có gì trên máy chủ; gõ chữ đầu tiên thì tạo ghi chú rồi
  * đổi đường dẫn sang `/notes/<id>` mà không tải lại trang. Để trống rồi rời đi thì không có gì được lưu.
  */
@@ -45,20 +40,19 @@ export default function NotePage() {
   const toast = useToast();
   const qc = useQueryClient();
   const { data: note, isLoading, error } = useObject(isNew ? '' : id);
-  const { data: allObjects = [] } = useObjects();
   const { data: spaces = [] } = useSpaces();
   const { spaceId: scopeId, space: scopeSpace, href } = useScope();
-  const updateSpace = useUpdateSpace();
   const update = useUpdateObject();
   const create = useCreateObject();
   const trashWithUndo = useTrashWithUndo();
+  const moveWithUndo = useMoveToSpaceWithUndo();
+  const copyWithUndo = useCopyWithUndo();
   const creating = useRef(false);
 
   const [title, setTitle] = useState(() => (isNew ? (search.get('title') ?? '') : ''));
   const [body, setBody] = useState('');
   const [mode, setMode] = useState<'edit' | 'view'>(isNew ? 'edit' : 'view');
   const [save, setSave] = useState<SaveState>('idle');
-  const [openId, setOpenId] = useState<string | null>(null);
   const loadedFor = useRef<string | null>(null);
   const server = useRef({ title: '', body: '' });
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -142,9 +136,6 @@ export default function NotePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNew, scopeSpace]);
 
-  const candidates = useMemo(() => allObjects.map((o) => ({ id: o.id, title: o.title, type: o.type })), [allObjects]);
-  const resolve = useCallback((t: string) => candidates.find((c) => c.title.toLowerCase() === t.toLowerCase())?.id, [candidates]);
-
   // Mở một ghi chú từ ngoài (hoặc từ Không gian khác) thì vào trong Không gian của chính nó (plan/14 §3.1)
   const ownSpaceId = note?.spaceObjects?.[0]?.space?.id;
   // Chỉ ghi chú có trang riêng. Việc, sự kiện, tài liệu mở khung chi tiết ở trang của khu chứa nó
@@ -154,13 +145,6 @@ export default function NotePage() {
     if (elsewhere) router.replace(spaceUrl(ownSpaceId, `${elsewhere}?open=${note.id}`));
     else if (ownSpaceId && scopeId !== ownSpaceId) router.replace(spaceUrl(ownSpaceId, `/notes/${id}`));
   }, [note, elsewhere, ownSpaceId, scopeId, id, router]);
-  // Liên kết [[…]] trong ghi chú: tới ghi chú khác thì sang trang của nó, tới mục khác thì mở khung chi tiết
-  const openLinked = (oid: string) => {
-    const t = candidates.find((c) => c.id === oid)?.type;
-    if (t && t !== 'NOTE') setOpenId(oid);
-    else router.push(href(`/notes/${oid}`));
-  };
-
   if (isNew && scopeId && !scopeSpace) return <Skeleton height={360} />;
   if (isNew && !scopeId) {
     return (
@@ -182,10 +166,45 @@ export default function NotePage() {
   if (note && note.type !== 'NOTE') return null;
 
   const firstSpace = note?.spaceObjects?.[0]?.space ?? (isNew && scopeSpace ? { id: scopeSpace.id, name: scopeSpace.name, icon: scopeSpace.icon } : undefined);
-  const cardsDirty = dirty;
-  const noteSpace = spaces.find((sp) => sp.id === firstSpace?.id);
-  const reviewOn = featureOn(noteSpace?.settings, 'enableReview');
-  const hasCardLines = /^.+\s::\s.+$/m.test(body);
+  // ⋯: chuyển sang / tạo bản sao ở Không gian khác (giống Công việc, QD-46, QD-47)
+  const currentSpaceId = note?.spaceObjects?.[0]?.space?.id;
+  const otherSpaces = spaces.filter((sp) => sp.id !== currentSpaceId && !sp.archivedAt);
+  const copyTargets = [...spaces.filter((sp) => sp.id === currentSpaceId), ...otherSpaces];
+  const menuItems: PopMenuItem[] = !note
+    ? []
+    : [
+        { heading: 'Chuyển sang Không gian' },
+        ...(otherSpaces.length
+          ? otherSpaces.map((sp) => ({
+              label: `${sp.icon || '📁'} ${sp.name}`,
+              ariaLabel: `Chuyển sang «${sp.name}»`,
+              onSelect: () => {
+                flush();
+                if (currentSpaceId) void moveWithUndo({ id: note.id, title: effTitle, fromSpaceId: currentSpaceId }, sp);
+              },
+            }))
+          : [{ label: 'Chưa có Không gian nào khác', onSelect: () => undefined, disabled: true }]),
+        { heading: 'Tạo bản sao ở' },
+        ...copyTargets.map((sp) => ({
+          label: `${sp.icon || '📁'} ${sp.name}`,
+          ariaLabel: `Tạo bản sao ở «${sp.name}»`,
+          hint: sp.id === currentSpaceId ? 'đang ở đây' : undefined,
+          onSelect: () => {
+            flush();
+            void copyWithUndo({ id: note.id, title: effTitle }, sp, (cid) => router.push(spaceUrl(sp.id, `/notes/${cid}`)));
+          },
+        })),
+        {
+          // Xoá ngay, không hỏi; thông báo có «Hoàn tác» (plan/12 «Xoá, hoàn tác và chia sẻ»)
+          label: 'Xoá ghi chú',
+          danger: true,
+          dividerBefore: true,
+          onSelect: () => {
+            flush();
+            void trashWithUndo({ id: note.id, title: effTitle }).then((ok) => ok && router.push(href('/notes')));
+          },
+        },
+      ];
 
   return (
     <div>
@@ -203,29 +222,7 @@ export default function NotePage() {
         <span className={`${styles.saveState} ${save === 'error' ? styles.saveErr : ''}`} aria-live="polite">
           {isNew && !dirty ? 'Gõ để bắt đầu, tự lưu' : save === 'saving' || dirty ? 'Đang lưu…' : save === 'error' ? 'Chưa lưu được' : '● Đã lưu'}
         </span>
-        {note && (
-        <DropdownMenu
-          trigger={
-            <button type="button" className={styles.iconBtn} aria-label="Thêm tuỳ chọn">
-              <MoreHorizontal size={18} />
-            </button>
-          }
-          items={[
-            { label: 'Xem trên bản đồ', icon: <Network size={14} />, onClick: () => router.push(href('/notes?view=map')) },
-            { label: 'Mở khung chi tiết (liên kết, không gian…)', icon: <MoreHorizontal size={14} />, onClick: () => setOpenId(note.id) },
-            {
-              // Xoá ngay, không hỏi; thông báo có «Hoàn tác» (plan/12 «Xoá, hoàn tác và chia sẻ»)
-              label: 'Xoá ghi chú',
-              icon: <Trash2 size={14} />,
-              danger: true,
-              onClick: () => {
-                flush();
-                void trashWithUndo({ id: note.id, title: effTitle }).then((ok) => ok && router.push(href('/notes')));
-              },
-            },
-          ]}
-        />
-        )}
+        {note && <PopMenu label="Thêm tuỳ chọn" className={styles.iconBtn} icon={<MoreHorizontal size={18} />} items={menuItems} />}
       </div>
 
       <input
@@ -249,52 +246,28 @@ export default function NotePage() {
                 Soạn
               </button>
             </div>
-            <span className={styles.tip}>Bôi đen một câu để biến nó thành việc · gõ <code>[[</code> để nhắc tới ghi chú khác · <code>Hỏi :: Đáp</code> thành thẻ ôn</span>
           </div>
 
           {mode === 'edit' ? (
-            <LinkTextarea
+            <textarea
+              ref={textareaRef}
               value={body}
-              onChange={setBody}
-              candidates={candidates}
-              selfId={note?.id}
-              onOpen={openLinked}
+              onChange={(e) => setBody(e.target.value)}
               className={styles.editor}
+              aria-label="Nội dung ghi chú"
               placeholder="Viết ghi chú ở đây… Dùng - [ ] cho danh sách việc, ## cho tiêu đề."
-              textareaRef={textareaRef}
             />
           ) : body.trim() ? (
             <div className={styles.view}>
-              <MarkdownView text={body} resolve={resolve} onOpen={openLinked} onToggleStep={(line) => setBody((b) => toggleStepAt(b, line))} />
+              <MarkdownView text={body} onToggleStep={(line) => setBody((b) => toggleStepAt(b, line))} />
             </div>
           ) : (
             <p className={styles.emptyDoc}>Ghi chú còn trống. Bấm <strong>Soạn</strong> để bắt đầu viết.</p>
           )}
         </section>
 
-        {note && (
-        <aside className={styles.rail} aria-label="Thẻ ôn">
-          {note.type === 'NOTE' && reviewOn && <NoteCards noteId={note.id} dirty={cardsDirty} />}
-          {note.type === 'NOTE' && !reviewOn && hasCardLines && (
-            <div className={styles.hintBox}>
-              Ghi chú có dòng «Hỏi :: Đáp». Bật Học tập để ôn các thẻ này.
-              {noteSpace && (
-                <button
-                  type="button"
-                  className={styles.hintBtn}
-                  disabled={updateSpace.isPending}
-                  onClick={() => updateSpace.mutate({ id: noteSpace.id, payload: { settings: { enableReview: true } } }, { onSuccess: () => toast.success('Đã bật Học tập') })}
-                >
-                  Bật Học tập
-                </button>
-              )}
-            </div>
-          )}
-        </aside>
-        )}
       </div>
 
-      {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={(oid) => setOpenId(oid)} />}
     </div>
   );
 }

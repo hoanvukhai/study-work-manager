@@ -92,7 +92,7 @@ export class ImportService {
     // Hai lượt không cần: tất cả đã tồn tại nên [[ ]] trỏ được tới nhau ngay ở lượt này
     for (const c of created) {
       const row = await this.prisma.object.findUnique({ where: { id: c.id }, select: { description: true } });
-      await this.knowledge.syncMentions(userId, c.id, row?.description);
+      await this.knowledge.linkMentions(userId, c.id, row?.description);
       await this.study.syncCards(userId, c.id);
     }
     return { created: created.length, notes: created, skipped };
