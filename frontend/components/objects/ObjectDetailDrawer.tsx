@@ -9,17 +9,12 @@ import {
   Calendar,
   Link2,
   Trash2,
-  RotateCcw,
   Plus,
   ExternalLink,
-  ChevronDown,
-  ArrowRight,
-  ArrowLeft,
-  Search,
+  MoreHorizontal,
 } from 'lucide-react';
 import styles from './ObjectDetailDrawer.module.css';
 import {
-  AppObject,
   ObjectType,
   TaskStatus,
   Priority,
@@ -30,9 +25,8 @@ import {
   useUpdateObject,
   useUpdateObjectLifecycle,
   useTrashWithUndo,
-  useConvertObjectType,
   useDeleteObject,
-  useAttachObjectToSpace,
+  useMoveToSpaceWithUndo,
   useObjects,
 } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
@@ -43,16 +37,16 @@ import {
   useUpdateRelationLabel,
 } from '@/hooks/useRelations';
 import MilestoneField from './MilestoneField';
-import { RelationType, RELATION_LABELS, ObjectRelationItem } from '@/lib/relations-api';
+import { RELATION_LABELS, ObjectRelationItem } from '@/lib/relations-api';
 import NoteCards from '@/components/study/NoteCards';
 import LinkTextarea from '@/components/knowledge/LinkTextarea';
 import MarkdownView from '@/components/knowledge/MarkdownView';
 import RecurrenceField, { RecurrenceValue } from '@/components/objects/RecurrenceField';
 import { useLayout } from '@/lib/layout-context';
-import mdStyles from '@/components/knowledge/Markdown.module.css';
 import { useRouter } from 'next/navigation';
 import { spaceUrl } from '@/lib/space-url';
 import { featureOn } from '@/lib/features';
+import { addStep, countSteps, toggleStepAt } from '@/lib/steps';
 import { useToast } from '@/components/ui/Toast';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Button } from '@/components/ui/Button';
@@ -108,6 +102,83 @@ const STATUSES: { value: TaskStatus; label: string }[] = [
   { value: 'CANCELLED', label: 'Đã hủy' },
 ];
 
+interface PickCandidate {
+  id: string;
+  title: string;
+  type: ObjectType;
+}
+
+/** Ô tìm rồi chọn một mục (dùng cho «Đang chờ» và «Mục liên quan»). Enter chọn mục đầu, Esc đóng. */
+function ObjectPicker({ candidates, label, onPick, onCancel }: { candidates: PickCandidate[]; label: string; onPick: (id: string) => void; onCancel: () => void }) {
+  const [q, setQ] = useState('');
+  const needle = q.trim().toLowerCase();
+  const list = candidates.filter((c) => !needle || c.title.toLowerCase().includes(needle)).slice(0, 8);
+  return (
+    <div className={styles.picker}>
+      <input
+        autoFocus
+        className={styles.propInput}
+        placeholder="Gõ để tìm…"
+        aria-label={label}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.stopPropagation();
+            onCancel();
+          } else if (e.key === 'Enter' && !e.nativeEvent.isComposing && list[0]) {
+            e.preventDefault();
+            onPick(list[0].id);
+          }
+        }}
+      />
+      <div className={styles.pickerList} role="listbox" aria-label={label}>
+        {list.length === 0 ? (
+          <span className={styles.emptySpaceNote}>Không có mục nào khớp</span>
+        ) : (
+          list.map((c) => (
+            <button key={c.id} type="button" role="option" aria-selected={false} className={styles.pickerItem} onClick={() => onPick(c.id)}>
+              {TYPE_CONFIG[c.type].icon}
+              <span>{c.title}</span>
+            </button>
+          ))
+        )}
+      </div>
+      <button type="button" className={styles.linkBtn} onClick={onCancel}>
+        Huỷ
+      </button>
+    </div>
+  );
+}
+
+/** Ô «＋ Thêm bước»: Enter thêm một dòng `- [ ] …` vào cuối mô tả (QD-46). */
+function StepAdd({ onAdd }: { onAdd: (text: string) => void }) {
+  const [v, setV] = useState('');
+  return (
+    <input
+      className={styles.stepAdd}
+      value={v}
+      maxLength={300}
+      placeholder="＋ Thêm bước…"
+      aria-label="Thêm bước"
+      onChange={(e) => setV(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          if (v.trim()) {
+            onAdd(v);
+            setV('');
+          }
+        }
+      }}
+    />
+  );
+}
+
+/**
+ * Khung chi tiết dùng chung cho mọi loại mục (QD-46): việc thì tập trung vào xử lý việc
+ * (trạng thái, hạn, các bước, đang chờ); thứ của khu khác chỉ là lối đi sang (Mục liên quan).
+ */
 export default function ObjectDetailDrawer({
   objectId,
   onClose,
@@ -128,15 +199,13 @@ export default function ObjectDetailDrawer({
   const updateObjectMutation = useUpdateObject();
   const updateLifecycleMutation = useUpdateObjectLifecycle();
   const trashWithUndo = useTrashWithUndo();
-  const convertTypeMutation = useConvertObjectType();
+  const moveWithUndo = useMoveToSpaceWithUndo();
   const deleteObjectMutation = useDeleteObject();
-  const attachSpaceMutation = useAttachObjectToSpace();
   const createRelationMutation = useCreateRelation();
   const deleteRelationMutation = useDeleteRelation(objectId || undefined);
   const updateLabelMutation = useUpdateRelationLabel();
   const [editingLabelId, setEditingLabelId] = useState<string | null>(null);
   const [labelDraft, setLabelDraft] = useState('');
-  const [newRelationLabel, setNewRelationLabel] = useState('');
 
   const toast = useToast();
   const router = useRouter();
@@ -155,21 +224,27 @@ export default function ObjectDetailDrawer({
   const [confirmDoneBlocked, setConfirmDoneBlocked] = useState(false);
 
   // UI state
-  const [showTypeMenu, setShowTypeMenu] = useState(false);
-  const [showSpaceMenu, setShowSpaceMenu] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showAddRelation, setShowAddRelation] = useState(false);
-  const [relationTargetId, setRelationTargetId] = useState('');
-  const [relationType, setRelationType] = useState<RelationType>('RELATES_TO');
-  const [relationSearch, setRelationSearch] = useState('');
+  const [showAddWait, setShowAddWait] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [descMode, setDescMode] = useState<'edit' | 'preview'>('edit');
+  /** Mô tả: không bấm là xem, bấm vào là soạn, bấm ra ngoài là xem (QD-46). */
+  const [descEditing, setDescEditing] = useState(false);
 
   const drawerRef = useRef<HTMLDivElement>(null);
   const descRef = useRef<HTMLTextAreaElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
 
   // Sync state when object loads or changes
+  useEffect(() => {
+    setDescEditing(false);
+    setShowAddRelation(false);
+    setShowAddWait(false);
+    setShowMoreMenu(false);
+  }, [objectId]);
+
   useEffect(() => {
     if (object) {
       setTitle(object.title || '');
@@ -180,7 +255,6 @@ export default function ObjectDetailDrawer({
       setStartAt(isoToLocalInput(object.startAt));
       setEndAt(isoToLocalInput(object.endAt));
       setUrl(object.url || '');
-      setDescMode(object.type === 'NOTE' && object.description ? 'preview' : 'edit');
       setEstimated(object.estimatedMinutes ? String(object.estimatedMinutes) : '');
       setRecurrence(object.recurrence ?? null);
       setIsDirty(false);
@@ -195,15 +269,36 @@ export default function ObjectDetailDrawer({
       if (e.key === 'Escape') {
         // Đang có hộp thoại (xác nhận, chọn...) mở trên khung này: để hộp thoại tự đóng, đừng đóng luôn khung
         if (document.querySelector('[data-modal-dialog]')) return;
-        if (showTypeMenu) setShowTypeMenu(false);
-        else if (showSpaceMenu) setShowSpaceMenu(false);
+        if (showMoreMenu) setShowMoreMenu(false);
         else if (showAddRelation) setShowAddRelation(false);
+        else if (showAddWait) setShowAddWait(false);
+        else if (descEditing) setDescEditing(false);
         else void closeRef.current();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showTypeMenu, showSpaceMenu, showAddRelation, onClose]);
+  }, [showMoreMenu, showAddRelation, showAddWait, descEditing, onClose]);
+
+  // Menu ⋯: bấm ra ngoài thì đóng
+  useEffect(() => {
+    if (!showMoreMenu) return;
+    const onDown = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setShowMoreMenu(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [showMoreMenu]);
+
+  // Vừa bấm vào phần xem để soạn: đặt con trỏ ở cuối ô gõ
+  useEffect(() => {
+    if (!descEditing) return;
+    const el = descRef.current;
+    if (el && document.activeElement !== el) {
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }
+  }, [descEditing]);
 
   // Tự lưu 800ms sau khi ngừng sửa (spec/09: một kiểu lưu duy nhất). Dùng ref để luôn gọi bản handleSave mới nhất.
   const saveRef = useRef<(silent?: boolean) => Promise<void>>(async () => undefined);
@@ -266,21 +361,6 @@ export default function ObjectDetailDrawer({
     onClose();
   };
 
-  const handleConvertType = async (targetType: ObjectType) => {
-    if (!object || object.type === targetType) {
-      setShowTypeMenu(false);
-      return;
-    }
-
-    try {
-      await convertTypeMutation.mutateAsync({ id: object.id, targetType });
-      setShowTypeMenu(false);
-      toast.success(`Đã chuyển thành ${TYPE_CONFIG[targetType].label}`);
-    } catch {
-      toast.error('Không thể chuyển đổi loại đối tượng');
-    }
-  };
-
   /** Xoá ngay, không hỏi lại; thông báo có «Hoàn tác» (plan/12 «Xoá, hoàn tác và chia sẻ»). */
   const handleTrash = async () => {
     if (!object) return;
@@ -312,16 +392,14 @@ export default function ObjectDetailDrawer({
     }
   };
 
-  const handleAttachSpace = async (target: { id: string; name: string }) => {
+  /** Chuyển sang Không gian khác: không hỏi, có Hoàn tác (QD-46). Việc rời Mốc cũ; Mốc thì kéo theo việc của nó. */
+  const handleMove = async (target: { id: string; name: string }) => {
     if (!object) return;
-    setShowSpaceMenu(false);
-    if (!window.confirm(`Chuyển mục này sang Không gian «${target.name}»? Liên kết sang mục thuộc Không gian khác vẫn giữ.`)) return;
-    try {
-      await attachSpaceMutation.mutateAsync({ objectId: object.id, spaceId: target.id });
-      toast.success(`Đã chuyển sang «${target.name}»`);
-    } catch {
-      toast.error('Không thể chuyển Không gian');
-    }
+    setShowMoreMenu(false);
+    const fromSpaceId = object.spaceObjects?.[0]?.spaceId;
+    if (!fromSpaceId) return;
+    if (isDirty && title.trim()) await handleSave(true);
+    await moveWithUndo({ id: object.id, title: title.trim() || object.title, fromSpaceId }, target);
   };
 
   /** A4: lưu nhãn "vì sao nối" của một liên kết. */
@@ -371,64 +449,96 @@ export default function ObjectDetailDrawer({
       </button>
     );
 
-  const handleCreateRelation = async () => {
-    if (!object || !relationTargetId) return;
+  /** Mục liên quan: loại liên kết tự chọn theo mục đích (Tài liệu → tham chiếu, còn lại → liên quan). */
+  const handleCreateRelation = async (targetId: string) => {
+    if (!object) return;
+    const target = allObjects.find((o) => o.id === targetId);
     try {
       await createRelationMutation.mutateAsync({
         fromObjectId: object.id,
-        toObjectId: relationTargetId,
-        relationType,
-        ...(newRelationLabel.trim() && { label: newRelationLabel.trim() }),
+        toObjectId: targetId,
+        relationType: target?.type === 'REFERENCE' ? 'REFERENCES' : 'RELATES_TO',
       });
       setShowAddRelation(false);
-      setRelationTargetId('');
-      setNewRelationLabel('');
-      toast.success('Đã tạo liên kết thành công');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể tạo liên kết');
+      toast.error(err instanceof Error ? err.message : 'Không thêm được mục liên quan');
     }
+  };
+
+  /** Đang chờ: việc này chờ `targetId` xong trước (DEPENDS_ON). */
+  const handleAddWait = async (targetId: string) => {
+    if (!object) return;
+    try {
+      await createRelationMutation.mutateAsync({ fromObjectId: object.id, toObjectId: targetId, relationType: 'DEPENDS_ON' });
+      setShowAddWait(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thêm được');
+    }
+  };
+
+  /** Các bước (QD-46): tick ở phần xem, thêm ở ô «＋ Thêm bước»; tự lưu như mọi chỗ sửa khác. */
+  const handleToggleStep = (line: number) => {
+    setDescription((d) => toggleStepAt(d, line));
+    setIsDirty(true);
+  };
+  const handleAddStep = (text: string) => {
+    setDescription((d) => addStep(d, text));
+    setIsDirty(true);
   };
 
   const handleDeleteRelation = async (relationId: string) => {
     try {
       await deleteRelationMutation.mutateAsync(relationId);
-      toast.success('Đã xoá liên kết');
     } catch {
-      toast.error('Không thể xoá liên kết');
+      toast.error('Không gỡ được');
     }
   };
 
-  // Trụ Kế hoạch: việc tiền đề chưa xong, việc con, việc cha
+  // Đang chờ (DEPENDS_ON) và việc trong Mốc (PARENT_OF chỉ còn từ Mốc tới việc, QD-46)
   const isOpen = (st?: string | null) => st !== 'DONE' && st !== 'CANCELLED';
-  const blockers = (relations?.outgoing ?? []).filter(
-    (r) => r.relationType === 'DEPENDS_ON' && r.toObject && isOpen(r.toObject.status),
-  );
+  const blockers = (relations?.outgoing ?? []).filter((r) => r.relationType === 'DEPENDS_ON' && r.toObject);
+  const openBlockers = blockers.filter((r) => isOpen(r.toObject!.status));
   const waitingOnMe = (relations?.incoming ?? []).filter(
     (r) => r.relationType === 'DEPENDS_ON' && r.fromObject && isOpen(r.fromObject.status),
   );
   const children = (relations?.outgoing ?? []).filter((r) => r.relationType === 'PARENT_OF' && r.toObject);
-  const parent = (relations?.incoming ?? []).find((r) => r.relationType === 'PARENT_OF' && r.fromObject);
   const childrenDone = children.filter((r) => r.toObject!.status === 'DONE').length;
   const childrenTotal = children.filter((r) => r.toObject!.status !== 'CANCELLED').length;
 
-  // Spaces assigned
-  const assignedSpaceIds = new Set(
-    object?.spaceObjects?.map((so) => so.spaceId) || [],
-  );
-  const availableSpaces = spaces.filter((s) => !assignedSpaceIds.has(s.id) && !s.archivedAt);
+  // Mục liên quan: mọi liên kết trừ «Đang chờ» và Mốc
+  const PLAN_TYPES = ['DEPENDS_ON', 'PARENT_OF'];
+  const relKind = (rel: ObjectRelationItem, dir: 'out' | 'in') => {
+    if (rel.relationType === 'SPAWNED_FROM' || rel.relationType === 'LEARNED_FROM' || rel.relationType === 'LEARN_FOR') return RELATION_LABELS[rel.relationType];
+    if (rel.auto) return dir === 'out' ? 'Nhắc trong nội dung' : 'Được nhắc ở';
+    if (rel.relationType === 'REFERENCES') return dir === 'out' ? 'Tài liệu' : 'Dùng làm tài liệu ở';
+    return 'Liên quan';
+  };
+  const related = [
+    ...(relations?.outgoing ?? [])
+      .filter((r) => !PLAN_TYPES.includes(r.relationType))
+      .map((r) => ({ rel: r, otherId: r.toObjectId, title: r.toObject?.title, kind: relKind(r, 'out') })),
+    ...(relations?.incoming ?? [])
+      .filter((r) => !PLAN_TYPES.includes(r.relationType))
+      .map((r) => ({ rel: r, otherId: r.fromObjectId, title: r.fromObject?.title, kind: relKind(r, 'in') })),
+  ];
+  const relatedIds = new Set(related.map((r) => r.otherId));
+  const blockerIds = new Set(blockers.map((r) => r.toObjectId));
+
+  const currentSpaceId = object?.spaceObjects?.[0]?.spaceId;
+  const availableSpaces = spaces.filter((s) => s.id !== currentSpaceId && !s.archivedAt);
   const currentSpace = object?.spaceObjects?.[0]?.space;
   // Tính năng nhỏ chỉ hiện khi Không gian của mục đang bật (plan/12 9.D)
-  const itemSpace = spaces.find((s) => s.id === object?.spaceObjects?.[0]?.spaceId);
+  const itemSpace = spaces.find((s) => s.id === currentSpaceId);
   const reviewOn = featureOn(itemSpace?.settings, 'enableReview');
   const milestonesOn = featureOn(itemSpace?.settings, 'enableMilestones');
-
-  // Eligible targets for relations (active, not self)
-  const candidateObjects = allObjects.filter(
-    (o) =>
-      o.id !== objectId &&
-      (!relationSearch ||
-        o.title.toLowerCase().includes(relationSearch.toLowerCase())),
-  );
+  const steps = countSteps(description);
+  const readOnly = object?.lifecycle === 'TRASH';
+  const inSpaceFirst = (a: PickCandidate & { spaceObjects?: { spaceId: string }[] }, b: PickCandidate & { spaceObjects?: { spaceId: string }[] }) =>
+    Number(b.spaceObjects?.[0]?.spaceId === currentSpaceId) - Number(a.spaceObjects?.[0]?.spaceId === currentSpaceId);
+  const relCandidates = allObjects.filter((o) => o.id !== objectId && !relatedIds.has(o.id)).sort(inSpaceFirst);
+  const waitCandidates = allObjects
+    .filter((o) => o.id !== objectId && o.type === 'TASK' && o.kind !== 'MILESTONE' && isOpen(o.status) && !blockerIds.has(o.id))
+    .sort(inSpaceFirst);
 
   return (
     <>
@@ -448,52 +558,50 @@ export default function ObjectDetailDrawer({
         <div className={styles.header}>
           <div className={styles.headerLeft}>
             {object && (
-              <button
-                className={styles.typeBadgeBtn}
+              <span
+                className={styles.typeBadge}
                 style={{
                   color: TYPE_CONFIG[object.type].color,
                   backgroundColor: TYPE_CONFIG[object.type].bg,
                 }}
-                onClick={() => setShowTypeMenu(!showTypeMenu)}
-                title="Bấm để đổi loại mục"
               >
                 {TYPE_CONFIG[object.type].icon}
-                <span>{TYPE_CONFIG[object.type].label}</span>
-                <ChevronDown size={14} />
-              </button>
-            )}
-
-            {/* Type Conversion Dropdown (QD-06) */}
-            {showTypeMenu && (
-              <div className={styles.typeMenu}>
-                <div
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: 'var(--text-muted)',
-                    padding: '4px 8px',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  Đổi loại mục này
-                </div>
-                {(['TASK', 'NOTE', 'EVENT', 'REFERENCE'] as ObjectType[]).map(
-                  (t) => (
-                    <button
-                      key={t}
-                      className={styles.typeMenuItem}
-                      onClick={() => handleConvertType(t)}
-                    >
-                      {TYPE_CONFIG[t].icon}
-                      <span>{TYPE_CONFIG[t].label}</span>
-                    </button>
-                  ),
-                )}
-              </div>
+                <span>{object.kind === 'MILESTONE' ? 'Mốc' : TYPE_CONFIG[object.type].label}</span>
+              </span>
             )}
           </div>
 
           <div className={styles.headerRight}>
+            {object?.lifecycle === 'ACTIVE' && (
+              <div className={styles.moreWrap} ref={moreRef}>
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  onClick={() => setShowMoreMenu((v) => !v)}
+                  aria-label="Thao tác khác"
+                  aria-haspopup="menu"
+                  aria-expanded={showMoreMenu}
+                  title="Chuyển sang Không gian khác…"
+                >
+                  <MoreHorizontal size={18} />
+                </button>
+                {showMoreMenu && (
+                  <div className={styles.moreMenu} role="menu" aria-label="Thao tác khác">
+                    <div className={styles.menuLabel}>Chuyển sang Không gian</div>
+                    {availableSpaces.length === 0 ? (
+                      <div className={styles.menuEmpty}>Chưa có Không gian nào khác</div>
+                    ) : (
+                      availableSpaces.map((s) => (
+                        <button key={s.id} type="button" role="menuitem" className={styles.menuItem} onClick={() => void handleMove(s)}>
+                          <span>{s.icon || '📁'}</span>
+                          <span>{s.name}</span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             {object?.lifecycle === 'ACTIVE' && (
               <button
                 className={styles.iconBtn}
@@ -533,46 +641,22 @@ export default function ObjectDetailDrawer({
                 className={styles.titleInput}
                 value={title}
                 placeholder="Tiêu đề..."
+                aria-label="Tiêu đề"
                 onChange={(e) => {
                   setTitle(e.target.value);
                   setIsDirty(true);
                 }}
               />
+              {/* Mỗi mục thuộc đúng một Không gian; chuyển ở nút ⋯ (QD-46) */}
+              {currentSpace && (
+                <div className={styles.spaceLine} aria-label="Không gian của mục">
+                  <span>{currentSpace.icon || '📁'}</span>
+                  <span>{currentSpace.name}</span>
+                </div>
+              )}
             </div>
 
-            {/* Mỗi mục thuộc đúng một Không gian: một dòng, đổi = chuyển */}
-            <div className={styles.section}>
-              <div className={styles.sectionHeader}>
-                <span className={styles.sectionTitle}>Không gian</span>
-              </div>
-              <div className={styles.chipsContainer}>
-                {currentSpace && (
-                  <span className={styles.spaceChip}>
-                    <span>{currentSpace.icon || '📁'}</span>
-                    <span>{currentSpace.name}</span>
-                  </span>
-                )}
-                {availableSpaces.length > 0 && (
-                  <div className={styles.addSpaceWrapper}>
-                    <button className={styles.addSpaceBtn} onClick={() => setShowSpaceMenu(!showSpaceMenu)} aria-haspopup="listbox">
-                      Chuyển sang… ▾
-                    </button>
-                    {showSpaceMenu && (
-                      <div className={styles.spaceDropdown}>
-                        {availableSpaces.map((s) => (
-                          <button key={s.id} className={styles.spaceDropdownItem} onClick={() => handleAttachSpace(s)}>
-                            <span>{s.icon || '📁'}</span>
-                            <span>{s.name}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {(milestonesOn || object.kind === 'MILESTONE') && <MilestoneField object={object} readOnly={object.lifecycle === 'TRASH'} onSelectObject={onSelectObject} />}
+            {(milestonesOn || object.kind === 'MILESTONE') && <MilestoneField object={object} readOnly={readOnly} onSelectObject={onSelectObject} />}
 
             {/* Properties Grid based on Object Type */}
             <div className={styles.propsGrid}>
@@ -585,7 +669,7 @@ export default function ObjectDetailDrawer({
                       value={status}
                       onChange={(e) => {
                         const next = e.target.value as TaskStatus;
-                        if (next === 'DONE' && blockers.length > 0) {
+                        if (next === 'DONE' && openBlockers.length > 0) {
                           setConfirmDoneBlocked(true);
                           return;
                         }
@@ -724,7 +808,6 @@ export default function ObjectDetailDrawer({
               )}
             </div>
 
-            {/* Description / Content */}
             {(object.type === 'TASK' || object.type === 'EVENT') && (
               <div className={styles.section}>
                 <span className={styles.sectionTitle}>Lặp lại</span>
@@ -740,112 +823,149 @@ export default function ObjectDetailDrawer({
               </div>
             )}
 
-            {object.type === 'TASK' && (blockers.length > 0 || waitingOnMe.length > 0 || children.length > 0 || parent) && (
+            {/* Mốc: các việc trong mốc và tiến độ */}
+            {object.kind === 'MILESTONE' && (
               <div className={styles.section}>
-                <span className={styles.sectionTitle}>Kế hoạch</span>
+                <div className={styles.childBox}>
+                  <div className={styles.childHeader}>
+                    <span>Việc trong mốc</span>
+                    <span>
+                      {childrenDone}/{childrenTotal} xong
+                    </span>
+                  </div>
+                  <div className={styles.progressTrack}>
+                    <div
+                      className={styles.progressFill}
+                      style={{ width: childrenTotal ? `${Math.round((childrenDone / childrenTotal) * 100)}%` : '0%' }}
+                    />
+                  </div>
+                  {children.length === 0 && <span className={styles.emptySpaceNote}>Chưa có việc nào. Gắn việc vào mốc ở ô «Thuộc mốc» của việc.</span>}
+                  {children.map((r) => (
+                    <button key={r.id} type="button" className={styles.childItem} onClick={() => onSelectObject && onSelectObject(r.toObjectId)}>
+                      <span>{r.toObject!.status === 'DONE' ? '✓' : r.toObject!.status === 'CANCELLED' ? '–' : '○'}</span>
+                      <span>{r.toObject!.title}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Mô tả: không bấm là xem, bấm vào là soạn, bấm ra ngoài là xem (QD-46). Việc có thêm «Các bước». */}
+            <div className={styles.section}>
+              <div className={styles.sectionHeader}>
+                <span className={styles.sectionTitle}>{object.type === 'TASK' && object.kind !== 'MILESTONE' ? 'Mô tả và các bước' : 'Nội dung'}</span>
+                {object.type === 'TASK' && steps.total > 0 && (
+                  <span className={`${styles.stepCount} ${steps.done === steps.total ? styles.stepCountDone : ''}`} aria-label={`Đã xong ${steps.done} trên ${steps.total} bước`}>
+                    {steps.done}/{steps.total} bước
+                  </span>
+                )}
+              </div>
+              {descEditing || !description.trim() ? (
+                <div
+                  onFocus={() => setDescEditing(true)}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDescEditing(false);
+                  }}
+                >
+                  <LinkTextarea
+                    textareaRef={descRef}
+                    className={styles.textarea}
+                    placeholder={
+                      object.type === 'TASK'
+                        ? 'Mô tả việc… Gõ [[ để nhắc tới mục khác. Dòng «- [ ] …» là một bước.'
+                        : 'Nhập nội dung… Gõ [[ để nhắc tới mục khác.'
+                    }
+                    value={description}
+                    onChange={(v) => {
+                      setDescription(v);
+                      setIsDirty(true);
+                      setDescEditing(true); // đang gõ thì giữ ô soạn (kể cả khi vừa gõ chữ đầu tiên)
+                    }}
+                    candidates={allObjects.map((o) => ({ id: o.id, title: o.title, type: o.type }))}
+                    selfId={object.id}
+                    onOpen={(id) => onSelectObject && onSelectObject(id)}
+                  />
+                </div>
+              ) : (
+                <div
+                  className={styles.descView}
+                  tabIndex={0}
+                  role="group"
+                  aria-label="Nội dung, bấm để sửa"
+                  title="Bấm để sửa"
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest('a, button, input, label')) return;
+                    setDescEditing(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && e.target === e.currentTarget) {
+                      e.preventDefault();
+                      setDescEditing(true);
+                    }
+                  }}
+                >
+                  <MarkdownView
+                    text={description}
+                    resolve={(t) => allObjects.find((o) => o.id !== object.id && o.title.toLowerCase() === t.toLowerCase())?.id}
+                    onOpen={(id) => onSelectObject && onSelectObject(id)}
+                    onToggleStep={readOnly ? undefined : handleToggleStep}
+                  />
+                </div>
+              )}
+              {object.type === 'TASK' && object.kind !== 'MILESTONE' && !readOnly && <StepAdd onAdd={handleAddStep} />}
+            </div>
+
+            {/* Đang chờ: việc này chờ việc khác xong trước (DEPENDS_ON) */}
+            {object.type === 'TASK' && object.kind !== 'MILESTONE' && (
+              <div className={styles.section}>
+                <div className={styles.sectionHeader}>
+                  <span className={styles.sectionTitle}>Đang chờ</span>
+                  {!showAddWait && !readOnly && (
+                    <button className={styles.addSpaceBtn} onClick={() => setShowAddWait(true)}>
+                      <Plus size={14} /> Chờ việc khác
+                    </button>
+                  )}
+                </div>
+                {openBlockers.length > 0 && (
+                  <div className={styles.blockedBanner}>Còn chờ {openBlockers.length} việc xong trước rồi mới làm được việc này.</div>
+                )}
                 {blockers.length > 0 && (
-                  <div className={styles.blockedBanner}>
-                    Đang chờ {blockers.length} việc hoàn thành trước:{' '}
-                    {blockers.map((r, i) => (
+                  <div className={styles.relationsList}>
+                    {blockers.map((r) => (
+                      <div key={r.id} className={styles.relationItem}>
+                        <div className={styles.relationMeta}>
+                          <span className={styles.relationTypeBadge}>{isOpen(r.toObject!.status) ? 'Chưa xong' : 'Đã xong'}</span>
+                          <button type="button" className={styles.relationTitle} onClick={() => onSelectObject && onSelectObject(r.toObjectId)}>
+                            {r.toObject!.title}
+                          </button>
+                        </div>
+                        {!readOnly && (
+                          <button className={styles.spaceChipRemove} onClick={() => handleDeleteRelation(r.id)} title="Bỏ chờ việc này" aria-label={`Bỏ chờ «${r.toObject!.title}»`}>
+                            <X size={14} />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {showAddWait && (
+                  <ObjectPicker candidates={waitCandidates} label="Chọn việc phải xong trước" onPick={(id) => void handleAddWait(id)} onCancel={() => setShowAddWait(false)} />
+                )}
+                {waitingOnMe.length > 0 && (
+                  <div className={styles.planNote}>
+                    Xong việc này sẽ mở khoá {waitingOnMe.length} việc:{' '}
+                    {waitingOnMe.map((r, i) => (
                       <React.Fragment key={r.id}>
                         {i > 0 && ', '}
-                        <button type="button" className={styles.linkBtn} onClick={() => onSelectObject && onSelectObject(r.toObjectId)}>
-                          {r.toObject!.title}
+                        <button type="button" className={styles.linkBtn} onClick={() => onSelectObject && onSelectObject(r.fromObjectId)}>
+                          {r.fromObject!.title}
                         </button>
                       </React.Fragment>
                     ))}
                   </div>
                 )}
-                {waitingOnMe.length > 0 && (
-                  <div className={styles.planNote}>
-                    Hoàn thành việc này sẽ mở khoá {waitingOnMe.length} việc khác:{' '}
-                    {waitingOnMe.map((r) => r.fromObject!.title).join(', ')}
-                  </div>
-                )}
-                {parent && (
-                  <div className={styles.planNote}>
-                    Là việc con của{' '}
-                    <button type="button" className={styles.linkBtn} onClick={() => onSelectObject && onSelectObject(parent.fromObjectId)}>
-                      {parent.fromObject!.title}
-                    </button>
-                  </div>
-                )}
-                {children.length > 0 && (
-                  <div className={styles.childBox}>
-                    <div className={styles.childHeader}>
-                      <span>Việc con</span>
-                      <span>
-                        {childrenDone}/{childrenTotal} xong
-                      </span>
-                    </div>
-                    <div className={styles.progressTrack}>
-                      <div
-                        className={styles.progressFill}
-                        style={{ width: childrenTotal ? `${Math.round((childrenDone / childrenTotal) * 100)}%` : '0%' }}
-                      />
-                    </div>
-                    {children.map((r) => (
-                      <button
-                        key={r.id}
-                        type="button"
-                        className={styles.childItem}
-                        onClick={() => onSelectObject && onSelectObject(r.toObjectId)}
-                      >
-                        <span>{r.toObject!.status === 'DONE' ? '' : r.toObject!.status === 'CANCELLED' ? '' : '⬜'}</span>
-                        <span>{r.toObject!.title}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
               </div>
             )}
-
-            <div className={styles.section}>
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <span className={styles.sectionTitle}>Nội dung / Ghi chú</span>
-                <div className={mdStyles.modeBar} role="tablist" aria-label="Chế độ nội dung">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={descMode === 'edit'}
-                    className={`${mdStyles.modeBtn} ${descMode === 'edit' ? mdStyles.modeBtnActive : ''}`}
-                    onClick={() => setDescMode('edit')}
-                  >
-                    Soạn
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={descMode === 'preview'}
-                    className={`${mdStyles.modeBtn} ${descMode === 'preview' ? mdStyles.modeBtnActive : ''}`}
-                    onClick={() => setDescMode('preview')}
-                  >
-                    Xem
-                  </button>
-                </div>
-              </div>
-              {descMode === 'preview' ? (
-                <MarkdownView
-                  text={description}
-                  resolve={(t) => allObjects.find((o) => o.id !== object.id && o.title.toLowerCase() === t.toLowerCase())?.id}
-                  onOpen={(id) => onSelectObject && onSelectObject(id)}
-                />
-              ) : (
-              <LinkTextarea
-                textareaRef={descRef}
-                className={styles.textarea}
-                placeholder="Nhập ghi chú hoặc mô tả chi tiết... Gõ [[ để liên kết tới mục khác."
-                value={description}
-                onChange={(v) => {
-                  setDescription(v);
-                  setIsDirty(true);
-                }}
-                candidates={allObjects.map((o) => ({ id: o.id, title: o.title, type: o.type }))}
-                selfId={object.id}
-                onOpen={(id) => onSelectObject && onSelectObject(id)}
-              />
-              )}
-            </div>
 
             {object.type === 'NOTE' && reviewOn && (
               <div className={styles.section}>
@@ -854,166 +974,48 @@ export default function ObjectDetailDrawer({
               </div>
             )}
 
-            {/* 2-Way Cross-Linking Section (BUG-11, BUG-15) */}
+            {/* Mục liên quan: lối đi sang mục khác (ghi chú, tài liệu…). Bản đồ và nhãn chỉ ở Ghi chú, Tài liệu, Sự kiện. */}
             <div className={styles.section}>
               <div className={styles.sectionHeader}>
-                <span className={styles.sectionTitle}>Liên kết liên quan</span>
-                <button
-                  className={styles.addSpaceBtn}
-                  onClick={() => setShowAddRelation(!showAddRelation)}
-                >
-                  <Plus size={14} /> Thêm liên kết
-                </button>
-                <button
-                  className={styles.addSpaceBtn}
-                  onClick={() => router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/notes?view=map&focus=${object.id}`))}
-                  title="Xem các mục quanh mục này trên bản đồ tri thức"
-                >
-                  Xem trên bản đồ
-                </button>
+                <span className={styles.sectionTitle}>Mục liên quan</span>
+                {!showAddRelation && !readOnly && (
+                  <button className={styles.addSpaceBtn} onClick={() => setShowAddRelation(true)} aria-label="Thêm mục liên quan">
+                    <Plus size={14} /> Thêm
+                  </button>
+                )}
+                {object.type === 'NOTE' && (
+                  <button
+                    className={styles.addSpaceBtn}
+                    onClick={() => router.push(spaceUrl(currentSpaceId, `/notes?view=map&focus=${object.id}`))}
+                    title="Xem các mục quanh ghi chú này trên bản đồ"
+                  >
+                    Xem trên bản đồ
+                  </button>
+                )}
               </div>
 
-              {/* Add Relation Box */}
               {showAddRelation && (
-                <div className={styles.addRelationBox}>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <select
-                      className={styles.propInput}
-                      value={relationType}
-                      onChange={(e) =>
-                        setRelationType(e.target.value as RelationType)
-                      }
-                      style={{ flex: 1 }}
-                    >
-                      <option value="RELATES_TO">Liên quan đến</option>
-                      <option value="DEPENDS_ON">Phụ thuộc vào</option>
-                      <option value="REFERENCES">Tham chiếu tài liệu</option>
-                      <option value="PARENT_OF">Mục cha của</option>
-                    </select>
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <input
-                      type="text"
-                      className={styles.propInput}
-                      placeholder="Tìm đối tượng cần liên kết..."
-                      value={relationSearch}
-                      onChange={(e) => setRelationSearch(e.target.value)}
-                    />
-                    <select
-                      className={styles.propInput}
-                      value={relationTargetId}
-                      onChange={(e) => setRelationTargetId(e.target.value)}
-                    >
-                      <option value="">-- Chọn đối tượng liên kết --</option>
-                      {candidateObjects.map((co) => (
-                        <option key={co.id} value={co.id}>
-                          [{TYPE_CONFIG[co.type].label}] {co.title}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="text"
-                      className={styles.propInput}
-                      placeholder="Nhãn: vì sao nối? (tuỳ chọn)"
-                      maxLength={300}
-                      value={newRelationLabel}
-                      onChange={(e) => setNewRelationLabel(e.target.value)}
-                    />
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setShowAddRelation(false)}
-                    >
-                      Hủy
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      disabled={!relationTargetId}
-                      onClick={handleCreateRelation}
-                    >
-                      Tạo liên kết
-                    </Button>
-                  </div>
-                </div>
+                <ObjectPicker candidates={relCandidates} label="Chọn mục liên quan" onPick={(id) => void handleCreateRelation(id)} onCancel={() => setShowAddRelation(false)} />
               )}
 
-              {/* Relations List */}
               <div className={styles.relationsList}>
-                {/* Outgoing */}
-                {relations?.outgoing?.map((rel) => (
+                {related.map(({ rel, otherId, title: otherTitle, kind }) => (
                   <div key={rel.id} className={styles.relationItem}>
                     <div className={styles.relationMeta}>
-                      <ArrowRight size={14} style={{ color: 'var(--text-muted)' }} />
-                      <span className={styles.relationTypeBadge}>
-                        {RELATION_LABELS[rel.relationType] || rel.relationType}
-                      </span>
-                      <span
-                        className={styles.relationTitle}
-                        onClick={() => {
-                          if (onSelectObject && rel.toObjectId) {
-                            onSelectObject(rel.toObjectId);
-                          }
-                        }}
-                        title="Bấm để mở chi tiết đối tượng này"
-                      >
-                        {rel.toObject?.title || 'Đối tượng liên kết'}
-                      </span>
-                      {renderRelationLabel(rel)}
+                      <span className={styles.relationTypeBadge}>{kind}</span>
+                      <button type="button" className={styles.relationTitle} onClick={() => onSelectObject && onSelectObject(otherId)} title="Bấm để mở">
+                        {otherTitle || 'Mục liên quan'}
+                      </button>
+                      {object.type !== 'TASK' && renderRelationLabel(rel)}
                     </div>
-                    <button
-                      className={styles.spaceChipRemove}
-                      onClick={() => handleDeleteRelation(rel.id)}
-                      title="Xoá liên kết"
-                    >
-                      <X size={14} />
-                    </button>
+                    {!readOnly && (
+                      <button className={styles.spaceChipRemove} onClick={() => handleDeleteRelation(rel.id)} title="Gỡ khỏi Mục liên quan" aria-label={`Gỡ «${otherTitle ?? ''}» khỏi Mục liên quan`}>
+                        <X size={14} />
+                      </button>
+                    )}
                   </div>
                 ))}
-
-                {/* Incoming */}
-                {relations?.incoming?.map((rel) => (
-                  <div key={rel.id} className={styles.relationItem}>
-                    <div className={styles.relationMeta}>
-                      <ArrowLeft size={14} style={{ color: 'var(--text-muted)' }} />
-                      <span className={styles.relationTypeBadge}>
-                        {rel.relationType === 'SPAWNED_FROM' || rel.relationType === 'LEARNED_FROM' || rel.relationType === 'LEARN_FOR'
-                          ? `${RELATION_LABELS[rel.relationType]}`
-                          : `Backlink${rel.auto ? ' · [[ ]]' : ''}`}
-                      </span>
-                      <span
-                        className={styles.relationTitle}
-                        onClick={() => {
-                          if (onSelectObject && rel.fromObjectId) {
-                            onSelectObject(rel.fromObjectId);
-                          }
-                        }}
-                        title="Bấm để mở chi tiết đối tượng này"
-                      >
-                        {rel.fromObject?.title || 'Đối tượng nguồn'}
-                      </span>
-                      {renderRelationLabel(rel)}
-                    </div>
-                    <button
-                      className={styles.spaceChipRemove}
-                      onClick={() => handleDeleteRelation(rel.id)}
-                      title="Xoá liên kết"
-                    >
-                      <X size={14} />
-                    </button>
-                  </div>
-                ))}
-
-                {(!relations?.outgoing || relations.outgoing.length === 0) &&
-                  (!relations?.incoming || relations.incoming.length === 0) && (
-                    <span className={styles.emptySpaceNote}>
-                      Chưa có liên kết nào
-                    </span>
-                  )}
+                {related.length === 0 && !showAddRelation && <span className={styles.emptySpaceNote}>Chưa có mục liên quan</span>}
               </div>
             </div>
           </div>
@@ -1030,7 +1032,7 @@ export default function ObjectDetailDrawer({
           </div>
           <div className={styles.footerRight}>
             <Button variant="primary" size="sm" onClick={() => void closeSafely()}>
-              Xong
+              Đóng
             </Button>
           </div>
         </div>
@@ -1040,7 +1042,7 @@ export default function ObjectDetailDrawer({
       <ConfirmDialog
         open={confirmDoneBlocked}
         title="Việc này đang bị chặn"
-        description={`Việc này còn chờ: ${blockers.map((r) => r.toObject!.title).join(', ')}. Vẫn đánh dấu là đã xong?`}
+        description={`Việc này còn chờ: ${openBlockers.map((r) => r.toObject!.title).join(', ')}. Vẫn đánh dấu là đã xong?`}
         confirmLabel="Vẫn đánh dấu xong"
         onConfirm={() => {
           setStatus('DONE');

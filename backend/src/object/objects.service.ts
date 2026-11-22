@@ -340,69 +340,40 @@ export class ObjectsService {
     return { message: 'Đã xoá mục thành công' };
   }
 
-  /** Chuyển mục sang một Không gian khác của mình (mỗi mục đúng một Không gian). */
+  /**
+   * Chuyển mục sang một Không gian khác của mình (mỗi mục đúng một Không gian).
+   * Mốc thuộc một Không gian (QD-46): chuyển một Mốc thì các việc trong mốc đi theo;
+   * chuyển một việc đang thuộc mốc thì việc rời mốc đó (trả `leftMilestoneId` để giao diện hoàn tác được).
+   */
   async attachToSpace(userId: string, spaceId: string, objectId: string) {
     const object = await this.prisma.object.findFirst({ where: { id: objectId, userId } });
     if (!object) throw new NotFoundException('Không tìm thấy mục');
     if (!(await this.access.spaceRole(userId, spaceId))) throw new NotFoundException('Không tìm thấy Không gian');
 
+    const isMilestone = object.kind === ObjectKind.MILESTONE;
+    const moving = [objectId];
+    let leftMilestoneId: string | null = null;
+    if (isMilestone) {
+      const kids = await this.prisma.objectRelation.findMany({ where: { fromObjectId: objectId, relationType: RelationType.PARENT_OF }, select: { toObjectId: true } });
+      moving.push(...kids.map((k) => k.toObjectId));
+    } else {
+      const parent = await this.prisma.objectRelation.findFirst({ where: { toObjectId: objectId, relationType: RelationType.PARENT_OF }, select: { id: true, fromObjectId: true } });
+      if (parent) leftMilestoneId = parent.fromObjectId;
+    }
+
     await this.prisma.$transaction([
-      this.prisma.spaceObject.deleteMany({ where: { objectId } }),
-      this.prisma.spaceObject.create({ data: { spaceId, objectId } }),
+      this.prisma.spaceObject.deleteMany({ where: { objectId: { in: moving } } }),
+      this.prisma.spaceObject.createMany({ data: moving.map((id) => ({ spaceId, objectId: id })) }),
+      ...(leftMilestoneId
+        ? [this.prisma.objectRelation.deleteMany({ where: { toObjectId: objectId, relationType: RelationType.PARENT_OF } })]
+        : []),
     ]);
 
-    return this.findOne(userId, objectId);
+    return { ...(await this.findOne(userId, objectId)), leftMilestoneId, movedCount: moving.length };
   }
 
   async removeFromSpace(_userId: string, _spaceId: string, _objectId: string) {
     throw new BadRequestException('Mục phải thuộc một Không gian. Hãy chuyển sang Không gian khác.');
-  }
-
-  async convertType(userId: string, id: string, targetType: ObjectType) {
-    const existing = await this.findOne(userId, id);
-    if (existing.type === targetType) {
-      return existing;
-    }
-
-    let nextStatus: TaskStatus | null = null;
-    let nextPriority: Priority | null = null;
-    let nextDueDate: Date | null = null;
-    let nextStartAt: Date | null = null;
-    let nextEndAt: Date | null = null;
-    let nextUrl: string | null = null;
-
-    if (targetType === ObjectType.TASK) {
-      nextStatus = existing.status || TaskStatus.TODO;
-      nextPriority = existing.priority || Priority.MEDIUM;
-      nextDueDate = existing.dueDate || existing.startAt || null;
-    } else if (targetType === ObjectType.EVENT) {
-      nextPriority = existing.priority || Priority.MEDIUM;
-      const baseDate = existing.dueDate || existing.startAt || new Date();
-      nextStartAt = baseDate;
-      nextEndAt = existing.endAt || new Date(baseDate.getTime() + 60 * 60 * 1000);
-    } else if (targetType === ObjectType.REFERENCE) {
-      nextUrl = existing.url || null;
-    }
-
-    await this.prisma.object.update({
-      where: { id },
-      data: {
-        type: targetType,
-        status: nextStatus,
-        priority: nextPriority,
-        dueDate: nextDueDate,
-        startAt: nextStartAt,
-        endAt: nextEndAt,
-        url: nextUrl,
-        ...(targetType !== ObjectType.TASK && { estimatedMinutes: null }),
-        recurrence: Prisma.DbNull,
-        recurrenceSpawned: false,
-        completedAt: null,
-        kind: null, // DR6: phân loại gắn với loại mục cũ
-      },
-    });
-
-    return this.findOne(userId, id);
   }
 
   /** Các việc chưa xong đang chờ `taskId` (DEPENDS_ON) mà hạn của chúng sớm hơn hoặc bằng hạn mới của `taskId`. */

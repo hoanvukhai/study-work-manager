@@ -7,7 +7,7 @@ export const RELATION_LABELS: Record<RelationType, string> = {
   RELATES_TO: 'Liên quan đến',
   DEPENDS_ON: 'Phụ thuộc vào',
   REFERENCES: 'Tham chiếu tài liệu',
-  PARENT_OF: 'Mục cha của',
+  PARENT_OF: 'Mốc của', // chỉ còn từ Mốc tới việc (QD-46)
   SPAWNED_FROM: 'Sinh từ (cũ)',
   LEARNED_FROM: 'Rút ra từ (cũ)',
   LEARN_FOR: 'Học để làm (cũ)',

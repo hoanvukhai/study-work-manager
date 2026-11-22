@@ -55,6 +55,7 @@
 | QD-43 | Bỏ Lưu trữ cho từng mục; chỉ còn Lưu trữ cả Không gian | ✅ (22/11) |
 | QD-44 | Hoàn tác / Làm lại trong phiên: nút ↶ ↷, Ctrl+Z; mỗi Không gian một chồng, không lưu lịch sử | ✅ (22/11) |
 | QD-45 | Bỏ tải tệp lên: Thư viện chỉ còn liên kết và video; tệp để ở Google Drive, OneDrive… rồi dán liên kết | ✅ (22/11) |
+| QD-46 | Khung chi tiết việc tập trung xử lý việc: bỏ đổi loại; ⋯ → chuyển Không gian có Hoàn tác; mô tả bấm để sửa; việc con thay bằng «Các bước»; «Đang chờ», «Mục liên quan»; nút «Đóng» | ✅ (22/11) |
 
 > Từ 31/10/2026, chi tiết các quyết định QD-18…29 và toàn bộ đặc tả hướng mới nằm ở [`spec/`](../spec/README.md). Khi code, **spec/ được ưu tiên** hơn docs/.
 >
@@ -470,3 +471,17 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Vì sao:** khi đưa lên mạng, lưu tệp kéo theo nhiều việc: chỗ lưu bền (nhiều nơi deploy xoá ổ đĩa mỗi lần khởi động lại, phải thuê S3 / R2), bảo mật (tệp độc đổi đuôi, «bom nén» zip/docx, ảnh mang vị trí GPS, chặn người này xem tệp người kia), sao lưu tệp riêng, dọn tệp khi xoá, theo dõi dung lượng. Dịch vụ lưu trữ lớn làm việc này tốt hơn và mở tệp ngay được; docx, xlsx trong app cũng chỉ để tải về. Đọc chữ từ tệp thì mất bảng, công thức, bố cục; OCR tiếng Việt hay sai dấu.
 - **Ảnh hưởng:** migration `20261122020000_bo_tep_dinh_kem` xoá bảng `attachments` (chưa có người dùng thật nên không giữ dữ liệu cũ); thư mục `UPLOAD_DIR` (`backend/uploads`, volume `uploads` ở Docker) xoá tay. Backend bỏ module `attachments`; Thư viện có loại `video`, `link`, `other` (chưa có link, vd tên một cuốn sách giấy; không còn `file`); tệp xuất dữ liệu lên phiên bản 4, không còn `attachments`. Thay QD-39. «Nhập Markdown / Obsidian» vẫn giữ (đọc chữ một lần, không lưu tệp).
 - **Hướng phát triển:** «Nhập PDF / Word thành ghi chú» (đọc chữ một lần, không lưu tệp, không OCR) để ở Kho ý tưởng.
+
+---
+
+## QD-46 — Khung chi tiết việc tập trung vào xử lý việc (22/11) ✅
+
+- **Chọn gì:** (plan/12 «Tệp và khung chi tiết việc», bảng giữ / bỏ)
+  - Bỏ đổi loại mục (nút «Việc ▾», API `PATCH /objects/:id/convert-type`) cho mọi loại; tạo nhầm thì xoá (có hoàn tác) rồi tạo lại.
+  - Không gian chỉ còn một dòng nhỏ dưới tiêu đề; chuyển ở nút ⋯ cạnh 🗑, không hỏi lại, có «Hoàn tác» và ↶. Việc đang thuộc Mốc thì rời mốc (hoàn tác thì gắn lại); chuyển Mốc thì các việc trong mốc đi theo.
+  - Mô tả không còn nút Soạn / Xem (mọi loại trong khung): không bấm là xem, bấm vào là soạn, bấm ra ngoài là xem. Trang viết ghi chú riêng giữ nguyên.
+  - Việc con thay bằng **Các bước**: dòng `- [ ] …` trong mô tả; tick ngay ở phần xem; ô «＋ Thêm bước»; đếm «x/y bước» ở khung, «☑ x/y» ở dòng Danh sách và thẻ Bảng. Ô tick bấm được cả ở trang ghi chú (Xem).
+  - «Phụ thuộc vào» thành mục **Đang chờ** (chọn việc, × để bỏ, nhắc «Xong việc này sẽ mở khoá…»). «Liên kết liên quan» đổi thành **Mục liên quan**: danh sách gọn, «＋ Thêm» tự chọn loại liên kết; ở Việc không có nhãn «vì sao nối» và «Xem trên bản đồ» (Ghi chú vẫn có).
+  - Nút cuối khung «Xong» → «Đóng».
+- **Vì sao:** khu Công việc tập trung vào xử lý việc; khung chi tiết mở từ nhiều nơi nên phải đủ để xử lý một việc ở đâu cũng được, còn thứ của khu khác chỉ là lối đi sang. Mốc → Việc → Việc con là ba tầng, rối; bước nhỏ chỉ cần tick. «Xong» ở cuối khung dễ tưởng là đánh dấu việc xong. Sửa lỗi: chuyển việc sang Không gian khác thì trước đây việc vẫn bị tính vào Mốc cũ.
+- **Ảnh hưởng:** migration `20261122030000_cha_con_chi_cho_moc`: cha–con giữa hai việc thường đổi thành «Liên quan», gỡ gắn mốc khác Không gian. API: `PARENT_OF` chỉ từ Mốc tới việc cùng Không gian (khác thì 400); `POST /objects/:id/spaces/:spaceId` trả thêm `leftMilestoneId`, `movedCount`; bỏ `convert-type` (404). Seed: việc con thành các bước. Frontend: `lib/steps.ts`, `useMoveToSpaceWithUndo`, `MarkdownView` có `onToggleStep`. Sửa một phần QD-06 (đổi loại).

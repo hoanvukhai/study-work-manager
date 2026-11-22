@@ -76,7 +76,7 @@ Nhận xét:
 | K2 | Xoá (mọi khu) | Thùng rác ngoài là để xoá Không gian; bên trong có cần Thùng rác không, xoá mục thì Ctrl+Z hay sao; lịch sử thì nhiều và phức tạp. Vướng vì phần chia sẻ: bỏ hết phần mời, chỉ còn Riêng tư / Công khai, chia sẻ để làm gì thì phân tích sau. Lưu trữ mục bỏ | plan/12 «Xoá, hoàn tác và chia sẻ», QD-41; Đợt 1 bỏ phần mời xong 22/11 |
 | K3 | Công việc · Trạng thái | Việc có trạng thái nên có ba mức: nhanh là hai trạng thái (chưa / đã như todolist), 3–4 trạng thái như Bảng, tự đặt tên trạng thái rồi xếp việc vào. Trong Không gian chia nhiều phần như vậy thì mỗi phần có cần «thẻ» riêng như tab Google Docs, sheet Excel không, hay tuỳ phần. Danh sách (todolist) đang chung với Bảng: giữ hay tách? | plan/12 «Trạng thái và thẻ trong Công việc»: chốt 22/11 theo đề xuất (trạng thái tự đặt có 4 nhóm, làm sau; thẻ kiểu sheet vào Kho ý tưởng; Danh sách và Bảng giữ chung một bộ việc) |
 | K4 | Thư viện · Tệp | Không nên cho tải tệp, kể cả ảnh, PDF; không dùng thư viện đọc ảnh ra chữ hay AI. Lưu tệp thì lên mạng phải lo thêm chỗ lưu, bảo mật; tận dụng các trang lớn | QD-45, plan/12 «Tệp và khung chi tiết việc»: bỏ hẳn tải tệp, xong 22/11 |
-| K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc»: chốt 22/11, đang làm |
+| K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc», QD-46: khung chi tiết xong 22/11 (D1–D9); tạo bản sao đang làm |
 
 Xem lại phần thêm sau khi sửa:
 
@@ -133,6 +133,20 @@ Xem sau khi bỏ tệp (22/11, QD-45). Trước khi test: sao lưu CSDL (`pg_dum
 | F2 | Dán liên kết Google Docs, Drive, YouTube, một trang web thường | Hiện «Nhận ra: Google Docs.»…; tên gợi ý theo dịch vụ («Tài liệu Google Docs»), web thường thì theo đường dẫn; thẻ trong Thư viện và khối Thư viện ở Tổng quan ghi nhãn dịch vụ | |
 | F3 | Khung chi tiết một mục; trang một ghi chú (cột phải) | Không còn «Tệp đính kèm» | |
 | F4 | Cài đặt → Xuất dữ liệu | Tệp JSON `version: 4`, không còn `attachments` | |
+
+Xem khung chi tiết việc (22/11, QD-46). Trước khi test: `npx prisma migrate deploy` (migration `20261122030000_cha_con_chi_cho_moc`).
+
+| # | Xem gì | Kỳ vọng | Nhận xét |
+|---|---|---|---|
+| D1 | Mở một việc | Đầu khung là nhãn «Việc» (bấm không ra gì); dưới tiêu đề một dòng nhỏ tên Không gian; không còn mục «Không gian», «Tệp đính kèm», «Xem trên bản đồ»; nút cuối là «Đóng» | |
+| D2 | Nút ⋯ → chọn một Không gian khác | Chuyển ngay, không hộp hỏi; «Đã chuyển «…» sang «…»» có Hoàn tác; bấm Hoàn tác (hoặc ↶) thì về chỗ cũ | |
+| D3 | Việc đang thuộc một Mốc → chuyển sang Không gian khác; rồi Hoàn tác | Mốc cũ bớt một việc (x/y đúng), thông báo ghi «đã rời mốc cũ»; hoàn tác thì việc về lại và vào lại mốc | |
+| D4 | Mở một Mốc → ⋯ → chuyển | Các việc trong mốc đi theo, thông báo ghi «cùng N việc trong mốc» | |
+| D5 | Mô tả có chữ: bấm vào chữ; bấm ra ngoài; Esc | Bấm vào thành ô soạn, con trỏ ở cuối; bấm ra ngoài hoặc Esc thì về dạng xem; bấm vào link hay [[mục]] thì mở, không chuyển sang soạn. Mô tả trống thì ô soạn luôn hiện | |
+| D6 | «＋ Thêm bước» gõ 2–3 bước, Enter; tick một bước ở dạng xem | Mỗi bước là một dòng có ô tick; «x/y bước» ở tiêu đề mục; tự lưu; Danh sách và thẻ Bảng ghi «☑ x/y»; thẻ Bảng không hiện các dòng bước trong đoạn trích | |
+| D7 | Trang một ghi chú (Xem) có dòng `- [ ] …` | Bấm ô tick được, tự lưu | |
+| D8 | «Đang chờ» → «Chờ việc khác», gõ tìm, chọn; × để bỏ; đánh dấu Xong khi còn chờ | Hiện «Còn chờ N việc xong trước…»; ở Danh sách việc bị khoá 🔒; đánh dấu Xong vẫn hỏi «Việc này đang bị chặn»; việc kia ghi «Xong việc này sẽ mở khoá…» | |
+| D9 | «Mục liên quan» → «＋ Thêm», chọn ghi chú hoặc tài liệu | Hiện trong danh sách (nhãn Liên quan / Tài liệu), bấm để mở; × để gỡ. Ở việc không có «＋ nhãn» và «Xem trên bản đồ» | |
 
 ### Thi công xong (19/11)
 

@@ -168,10 +168,9 @@ describe('Việc / sự kiện lặp lại (e2e)', () => {
       expect(cleared.recurrence).toBeNull();
     });
 
-    it('chuyển loại sang Note thì luật lặp bị bỏ; CSDL chặn luật lặp trên Note khi đi đường tắt', async () => {
-      const t = await create({ type: 'TASK', title: 'Sẽ thành Note', dueDate: new Date(Date.now() + D).toISOString(), recurrence: { freq: 'DAILY', interval: 1 } });
-      const converted = (await http.patch(`/api/v1/objects/${t.id}/convert-type`).set(auth()).send({ targetType: 'NOTE' }).expect(200)).body;
-      expect(converted.recurrence).toBeNull();
+    it('không còn đổi loại mục (QD-46); CSDL chặn luật lặp trên Note khi đi đường tắt', async () => {
+      const t = await create({ type: 'TASK', title: 'Không đổi loại được', dueDate: new Date(Date.now() + D).toISOString(), recurrence: { freq: 'DAILY', interval: 1 } });
+      await http.patch(`/api/v1/objects/${t.id}/convert-type`).set(auth()).send({ targetType: 'NOTE' }).expect(404);
 
       const user = await prisma.user.findFirst({ where: { email: 'rec1@test.local' } });
       await expect(

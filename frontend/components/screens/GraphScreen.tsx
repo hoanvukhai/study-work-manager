@@ -137,7 +137,7 @@ function GraphPageInner({ embedded = false }: { embedded?: boolean }) {
         <span>— Liên quan / tham chiếu</span>
         <span>··· Tự sinh từ [[ ]]</span>
         <span>- - → Phụ thuộc (chỉ về việc phải làm trước)</span>
-        <span>━→ Việc cha → việc con</span>
+        <span>━→ Mốc → việc trong mốc</span>
       </div>
       {data?.truncated && <div className={styles.warn}>Chỉ hiển thị 400 mục mới cập nhật nhất. Hãy lọc theo Không gian để xem đầy đủ.</div>}
 

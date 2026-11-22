@@ -201,6 +201,6 @@ Nền móng nên giữ từ giờ (rẻ): API rõ ràng có tài liệu (Swagger
 | Mã | Ý tưởng | Khu dự kiến | Trong app | Trùng | Ghi chú | Bạn đánh giá |
 |---|---|---|---|---|---|---|
 | Y-45 | Chia sẻ theo mục đích: trang tiến độ cho thầy; liên kết một ghi chú; «Sao chép về tài khoản» một Không gian mẫu; lịch chỉ xem ẩn tên sự kiện | Cài đặt Không gian → Chia sẻ | Mới có Riêng tư / Công khai cả Không gian | | Phân tích ở plan/12 «Thiết kế lại chia sẻ»; cùng làm thật (sửa chung) để ngoài đồ án | |
-| Y-46 | Hoàn tác thêm cho sửa tên, hạn, ưu tiên, chuyển Không gian; gộp nhiều thao tác liền nhau | Mọi khu (↶ ↷) | Đã có cho thêm, xoá, tick, kéo thẻ | QD-44 | | |
+| Y-46 | Hoàn tác thêm cho sửa tên, hạn, ưu tiên; gộp nhiều thao tác liền nhau | Mọi khu (↶ ↷) | Đã có cho thêm, xoá, tick, kéo thẻ, chuyển Không gian (QD-46) | QD-44 | | |
 | Y-47 | Nhập PDF / Word thành ghi chú: đọc chữ một lần (pdf-parse, mammoth), tạo ghi chú, không lưu tệp; không OCR ảnh | Ghi chú (mở rộng «Nhập Markdown») | Không còn tải tệp (QD-45) | | Vẫn phải đọc tệp lạ nên còn rủi ro nhỏ (bom nén, lỗi thư viện đọc), cần giới hạn dung lượng. Mất bảng, công thức, bố cục | |
 | Y-48 | Nhiều bảng việc riêng trong một Không gian, như sheet trong Excel, mỗi bảng một bộ cột | Công việc | Có Mốc để nhóm việc | Trùng vai Không gian (QD-01) | plan/12 «Trạng thái và thẻ trong Công việc», nghĩa (b); xem lại khi có trường hợp thật | |

@@ -9,12 +9,12 @@ import { formatDue } from '@/lib/datetime';
 import { Skeleton } from '@/components/ui/Skeleton';
 import styles from '@/components/ui/Page.module.css';
 
-/** Tiến độ mốc = số việc con (PARENT_OF) đã xong trên tổng số (spec/10 §9.4). */
+/** Tiến độ mốc = số việc trong mốc (PARENT_OF từ Mốc) đã xong trên tổng số (spec/10 §9.4). */
 function Progress({ id }: { id: string }) {
   const { data } = useObjectRelations(id);
   const kids = (data?.outgoing ?? []).filter((r) => r.relationType === 'PARENT_OF' && r.toObject?.status !== 'CANCELLED');
   if (!data) return null;
-  if (kids.length === 0) return <span className={styles.muted}>Chưa có việc con</span>;
+  if (kids.length === 0) return <span className={styles.muted}>Chưa có việc nào</span>;
   const done = kids.filter((r) => r.toObject?.status === 'DONE').length;
   return (
     <span className={styles.muted}>

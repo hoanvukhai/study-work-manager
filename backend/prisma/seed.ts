@@ -128,7 +128,8 @@ async function main() {
       userId: demoUser.id,
       type: ObjectType.TASK,
       title: 'Khởi tạo Prisma Schema và nạp dữ liệu mẫu',
-      description: 'Cấu hình Docker PostgreSQL và kiểm tra kết nối với NestJS',
+      // Các bước nằm trong mô tả (QD-46): dòng `- [ ]` tick được ở khung chi tiết
+      description: 'Cấu hình Docker PostgreSQL và kiểm tra kết nối với NestJS\n\n- [x] Chạy Docker PostgreSQL\n- [ ] Chạy migration và seed\n- [ ] Kiểm tra kết nối từ NestJS',
       status: TaskStatus.IN_PROGRESS,
       priority: Priority.URGENT,
       lifecycle: ObjectLifecycle.ACTIVE,
@@ -137,7 +138,7 @@ async function main() {
     },
   });
 
-  // Demo Trụ Kế hoạch: việc phụ thuộc + việc con
+  // Demo Trụ Kế hoạch: việc phụ thuộc (việc con đã thay bằng các bước trong mô tả)
   const taskModule = await prisma.object.create({
     data: {
       userId: demoUser.id,
@@ -150,29 +151,6 @@ async function main() {
       estimatedMinutes: 240,
     },
   });
-  const subDocker = await prisma.object.create({
-    data: {
-      userId: demoUser.id,
-      type: ObjectType.TASK,
-      title: 'Chạy Docker PostgreSQL',
-      status: TaskStatus.DONE,
-      priority: Priority.MEDIUM,
-      lifecycle: ObjectLifecycle.ACTIVE,
-      estimatedMinutes: 30,
-    },
-  });
-  const subMigrate = await prisma.object.create({
-    data: {
-      userId: demoUser.id,
-      type: ObjectType.TASK,
-      title: 'Chạy migration và seed',
-      status: TaskStatus.TODO,
-      priority: Priority.MEDIUM,
-      lifecycle: ObjectLifecycle.ACTIVE,
-      estimatedMinutes: 45,
-    },
-  });
-
   // (c) EVENT
   const meetingEvent = await prisma.object.create({
     data: {
@@ -209,8 +187,6 @@ async function main() {
       { spaceId: thesisSpace.id, objectId: meetingEvent.id, position: 3, isPinned: false },
       { spaceId: thesisSpace.id, objectId: refNest.id, position: 4, isPinned: false },
       { spaceId: thesisSpace.id, objectId: taskModule.id, position: 5, isPinned: false },
-      { spaceId: thesisSpace.id, objectId: subDocker.id, position: 6, isPinned: false },
-      { spaceId: thesisSpace.id, objectId: subMigrate.id, position: 7, isPinned: false },
     ],
   });
   console.log('[Seed] Đã gán đối tượng vào Space (mỗi mục một Space)');
@@ -225,9 +201,6 @@ async function main() {
       },
       // Việc "viết module Space" phải chờ "khởi tạo Prisma" xong
       { fromObjectId: taskModule.id, toObjectId: taskSeed.id, relationType: RelationType.DEPENDS_ON },
-      // Việc cha – việc con
-      { fromObjectId: taskSeed.id, toObjectId: subDocker.id, relationType: RelationType.PARENT_OF },
-      { fromObjectId: taskSeed.id, toObjectId: subMigrate.id, relationType: RelationType.PARENT_OF },
       {
         fromObjectId: taskApi.id,
         toObjectId: refNest.id,
@@ -235,7 +208,7 @@ async function main() {
       },
     ],
   });
-  console.log('[Seed] Đã tạo liên kết REFERENCES, DEPENDS_ON và PARENT_OF');
+  console.log('[Seed] Đã tạo liên kết REFERENCES và DEPENDS_ON');
 
   // 6b. Demo Trụ Học tập: Note có thẻ hỏi–đáp, liên kết với việc sắp đến hạn → được ưu tiên ôn
   const noteJwt = await prisma.object.create({

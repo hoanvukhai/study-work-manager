@@ -79,4 +79,28 @@ describe('Mỗi mục thuộc đúng một Không gian (e2e, plan/14 §3.9–3.1
     await api.patch(u.token, `/spaces/${only.id}`, { isArchived: true }).expect(200); // đã có Không gian khác
     await api.http.delete(`/api/v1/spaces/${second.id}`).set(api.auth(u.token)).expect(400); // nhưng cái này giờ là cuối
   });
+
+  it('E-OS-08 chuyển việc đang thuộc Mốc: việc rời mốc cũ; chuyển Mốc: các việc trong mốc đi theo (QD-46)', async () => {
+    const u = await api.newUser();
+    const a = await api.space(u.token, 'A');
+    const b = await api.space(u.token, 'B');
+    const m = await api.create(u.token, { type: 'TASK', kind: 'MILESTONE', title: 'Mốc A', spaceId: a.id });
+    const t1 = await api.create(u.token, { type: 'TASK', title: 'Việc 1', spaceId: a.id });
+    const t2 = await api.create(u.token, { type: 'TASK', title: 'Việc 2', spaceId: a.id });
+    for (const t of [t1, t2]) await api.post(u.token, '/relations', { fromObjectId: m.id, toObjectId: t.id, relationType: 'PARENT_OF' }).expect(201);
+
+    // việc 1 sang B: rời Mốc A, Mốc A còn 1 việc
+    const moved = (await api.post(u.token, `/objects/${t1.id}/spaces/${b.id}`).expect(201)).body;
+    expect(moved.leftMilestoneId).toBe(m.id);
+    const kids = (await api.get(u.token, `/relations/object/${m.id}`).expect(200)).body.outgoing.filter((r: { relationType: string }) => r.relationType === 'PARENT_OF');
+    expect(kids.map((r: { toObjectId: string }) => r.toObjectId)).toEqual([t2.id]);
+
+    // Mốc A sang B: việc 2 đi theo, vẫn thuộc mốc
+    const mm = (await api.post(u.token, `/objects/${m.id}/spaces/${b.id}`).expect(201)).body;
+    expect(mm.movedCount).toBe(2);
+    expect(mm.leftMilestoneId).toBeNull();
+    const t2now = (await api.get(u.token, `/objects/${t2.id}`).expect(200)).body;
+    expect(t2now.spaceObjects.map((x: { spaceId: string }) => x.spaceId)).toEqual([b.id]);
+    expect((await api.get(u.token, `/objects?spaceId=${a.id}`).expect(200)).body).toHaveLength(0);
+  });
 });

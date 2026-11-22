@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, BadRequestException, ConflictException }
 import { PrismaService } from '../prisma/prisma.service';
 import { AccessService } from '../access/access.service';
 import { CreateRelationDto } from './dto/create-relation.dto';
-import { ObjectLifecycle, ObjectType, RelationType } from '@prisma/client';
+import { ObjectKind, ObjectLifecycle, ObjectType, RelationType } from '@prisma/client';
 import { wouldCreateCycle } from '../planning/graph';
 
 const objectSelect = {
@@ -43,29 +43,42 @@ export class RelationsService {
       throw new BadRequestException('Không thể liên kết với đối tượng đang nằm trong Thùng rác');
     }
 
-    // Quan hệ có ý nghĩa lập kế hoạch: chỉ giữa các Task, cấm tạo vòng (QD-09)
-    if (dto.relationType === RelationType.DEPENDS_ON || dto.relationType === RelationType.PARENT_OF) {
+    // «Đang chờ» (DEPENDS_ON): chỉ giữa các việc, cấm tạo vòng (QD-09)
+    if (dto.relationType === RelationType.DEPENDS_ON) {
       if (fromObject.type !== ObjectType.TASK || toObject.type !== ObjectType.TASK) {
-        throw new BadRequestException('Quan hệ "Phụ thuộc" và "Việc con" chỉ áp dụng giữa các công việc (Task)');
+        throw new BadRequestException('Quan hệ "Đang chờ" chỉ áp dụng giữa các công việc');
       }
 
       const edges = await this.prisma.objectRelation.findMany({
-        where: { relationType: dto.relationType, fromObject: { userId } },
+        where: { relationType: RelationType.DEPENDS_ON, fromObject: { userId } },
         select: { fromObjectId: true, toObjectId: true },
       });
       const graph = edges.map((e) => ({ from: e.fromObjectId, to: e.toObjectId }));
 
       if (wouldCreateCycle(graph, dto.fromObjectId, dto.toObjectId)) {
-        throw new BadRequestException(
-          dto.relationType === RelationType.DEPENDS_ON
-            ? 'Liên kết này tạo vòng phụ thuộc (A cần B xong trước, mà B lại cần A)'
-            : 'Liên kết này tạo vòng cha–con',
-        );
+        throw new BadRequestException('Liên kết này tạo vòng phụ thuộc (A cần B xong trước, mà B lại cần A)');
       }
+    }
 
-      if (dto.relationType === RelationType.PARENT_OF && graph.some((e) => e.to === dto.toObjectId)) {
-        throw new BadRequestException('Công việc này đã có một việc cha khác');
+    // «Cha–con» chỉ còn để gắn việc vào Mốc cùng Không gian; việc con đã thay bằng «Các bước» trong mô tả (QD-46)
+    if (dto.relationType === RelationType.PARENT_OF) {
+      const isMilestone = (o: { type: ObjectType; kind: ObjectKind | null }) => o.type === ObjectType.TASK && o.kind === ObjectKind.MILESTONE;
+      if (!isMilestone(fromObject) || toObject.type !== ObjectType.TASK || isMilestone(toObject)) {
+        throw new BadRequestException('Chỉ gắn được một việc vào Mốc. Muốn chia việc nhỏ hơn thì thêm «Các bước» trong mô tả');
       }
+      const places = await this.prisma.spaceObject.findMany({
+        where: { objectId: { in: [fromObject.id, toObject.id] } },
+        select: { objectId: true, spaceId: true },
+      });
+      const spaceOf = (id: string) => places.find((p) => p.objectId === id)?.spaceId;
+      if (spaceOf(fromObject.id) !== spaceOf(toObject.id)) {
+        throw new BadRequestException('Mốc và việc phải cùng một Không gian');
+      }
+      const already = await this.prisma.objectRelation.findFirst({
+        where: { toObjectId: dto.toObjectId, relationType: RelationType.PARENT_OF },
+        select: { id: true },
+      });
+      if (already) throw new BadRequestException('Việc này đã thuộc một mốc khác');
     }
 
     const existing = await this.prisma.objectRelation.findUnique({

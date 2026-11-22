@@ -13,7 +13,6 @@ import {
   deleteObject,
   attachObjectToSpace,
   removeObjectFromSpace,
-  convertObjectType,
   emptyTrash,
   QueryObjectsParams,
   CreateObjectPayload,
@@ -21,6 +20,7 @@ import {
   ObjectType,
   TaskStatus,
 } from '@/lib/objects-api';
+import { createRelation } from '@/lib/relations-api';
 
 export const OBJECTS_QUERY_KEY = ['objects'];
 
@@ -100,23 +100,6 @@ export function useUpdateObjectLifecycle() {
       queryClient.invalidateQueries({ queryKey: ['kanban'] });
       queryClient.invalidateQueries({ queryKey: ['calendar'] });
       queryClient.invalidateQueries({ queryKey: ['spaces'] });
-    },
-  });
-}
-
-export function useConvertObjectType() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, targetType }: { id: string; targetType: ObjectType }) =>
-      convertObjectType(id, targetType),
-    onSuccess: (_, { id }) => {
-      queryClient.invalidateQueries({ queryKey: OBJECTS_QUERY_KEY });
-      queryClient.invalidateQueries({ queryKey: [...OBJECTS_QUERY_KEY, id] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      queryClient.invalidateQueries({ queryKey: ['planning'] });
-      queryClient.invalidateQueries({ queryKey: ['knowledge'] });
-      queryClient.invalidateQueries({ queryKey: ['kanban'] });
-      queryClient.invalidateQueries({ queryKey: ['calendar'] });
     },
   });
 }
@@ -251,6 +234,56 @@ export function useAttachObjectToSpace() {
       queryClient.invalidateQueries({ queryKey: ['knowledge'] });
     },
   });
+}
+
+/**
+ * Chuyển một mục sang Không gian khác (QD-46): không hỏi lại, hiện «Đã chuyển … · Hoàn tác» và ghi vào ↶ ↷.
+ * Việc đang thuộc Mốc thì rời mốc (hoàn tác thì gắn lại); chuyển Mốc thì các việc trong mốc đi theo (hoàn tác thì về cùng).
+ */
+export function useMoveToSpaceWithUndo() {
+  const { mutateAsync } = useAttachObjectToSpace();
+  const toast = useToast();
+  const history = useUndo();
+  const queryClient = useQueryClient();
+  return useCallback(
+    async (item: { id: string; title: string; fromSpaceId: string }, to: { id: string; name: string }): Promise<boolean> => {
+      let res;
+      try {
+        res = await mutateAsync({ objectId: item.id, spaceId: to.id });
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'Không chuyển được');
+        return false;
+      }
+      const milestoneId = res.leftMilestoneId ?? null;
+      const back = async () => {
+        await attachObjectToSpace(item.id, item.fromSpaceId);
+        if (milestoneId) await createRelation({ fromObjectId: milestoneId, toObjectId: item.id, relationType: 'PARENT_OF' }).catch(() => undefined);
+      };
+      const name = shortTitle(item.title);
+      const entryId = history?.push({
+        label: `Chuyển «${name}» sang «${to.name}»`,
+        undo: back,
+        redo: () => attachObjectToSpace(item.id, to.id),
+      });
+      const backDirect = () =>
+        back()
+          .then(() => {
+            for (const key of [OBJECTS_QUERY_KEY, ['spaces'], ['relations'], ['dashboard'], ['planning'], ['kanban']]) void queryClient.invalidateQueries({ queryKey: key });
+            toast.info(`Đã đưa «${name}» về chỗ cũ`);
+          })
+          .catch(() => toast.error('Không hoàn tác được'));
+      const extra = res.movedCount && res.movedCount > 1 ? ` cùng ${res.movedCount - 1} việc trong mốc` : milestoneId ? ' (đã rời mốc cũ)' : '';
+      toast.success(`Đã chuyển «${name}» sang «${to.name}»${extra}`, {
+        undoText: 'Hoàn tác',
+        onUndo: () => void (history && entryId !== undefined ? history.undoEntry(entryId) : backDirect()),
+        duration: 8000,
+      });
+      void queryClient.invalidateQueries({ queryKey: ['relations'] });
+      void queryClient.invalidateQueries({ queryKey: ['kanban'] });
+      return true;
+    },
+    [mutateAsync, toast, history, queryClient],
+  );
 }
 
 export function useRemoveObjectFromSpace() {

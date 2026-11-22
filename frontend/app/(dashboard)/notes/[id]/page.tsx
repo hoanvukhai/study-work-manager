@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
 import LinkTextarea from '@/components/knowledge/LinkTextarea';
 import MarkdownView from '@/components/knowledge/MarkdownView';
+import { toggleStepAt } from '@/lib/steps';
 import NoteCards from '@/components/study/NoteCards';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import styles from './NotePage.module.css';
@@ -264,7 +265,7 @@ export default function NotePage() {
             />
           ) : body.trim() ? (
             <div className={styles.view}>
-              <MarkdownView text={body} resolve={resolve} onOpen={openLinked} />
+              <MarkdownView text={body} resolve={resolve} onOpen={openLinked} onToggleStep={(line) => setBody((b) => toggleStepAt(b, line))} />
             </div>
           ) : (
             <p className={styles.emptyDoc}>Ghi chú còn trống. Bấm <strong>Soạn</strong> để bắt đầu viết.</p>

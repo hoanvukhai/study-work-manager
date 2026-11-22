@@ -598,7 +598,7 @@ Nhận xét plan/13 K4, K5. Bạn «ok» cả ba phần; mỗi phần một comm
 
 Bỏ hẳn, kể cả ảnh và PDF; không làm OCR hay AI đọc tệp. Lý do và ảnh hưởng ở QD-45. Thư viện: Tất cả · Liên kết · Video; «＋ Tài liệu» chỉ dán liên kết, nhận ra YouTube, Google Docs / Sheets / Slides / Drive, OneDrive, Dropbox, GitHub (`lib/link-source.ts`) để gợi ý tên và ghi nhãn. Tài liệu cũ chưa có link ghi «Chưa có link», chỉ nằm ở thẻ Tất cả.
 
-### Khung chi tiết việc (QD-46, đang làm)
+### Khung chi tiết việc (QD-46, xong 22/11)
 
 Nguyên tắc (bạn nêu, Claude đồng ý): khu Công việc tập trung vào xử lý việc. Khung chi tiết mở được từ nhiều nơi (Trang chủ, Lịch, Tất cả việc…) nên phải đủ để xử lý một việc ở đâu cũng được; thứ của khu khác (bản đồ, ghi chú, tài liệu) chỉ hiện thành lối đi sang. Khung dùng chung cho mọi loại mục nhưng mỗi loại hiện phần riêng, nên bỏ ở khung Việc không làm mất phần đó bên Ghi chú.
 

@@ -118,7 +118,7 @@ test('Câu chuyện 2 · Minh làm đồ án: mốc, việc, rồi chia sẻ ch�
     await dlg.getByRole('button', { name: /^Thêm mốc/ }).click();
     await expect(dlg).toBeHidden();
     await expect(page.getByText('Xong backend').first()).toBeVisible();
-    await expect(page.getByText('Chưa có việc con')).toBeVisible();
+    await expect(page.getByText('Chưa có việc nào')).toBeVisible();
   });
 
   await step(page, S, 'Minh thêm việc «Viết module Space», mở nó và gắn vào mốc «Xong backend»', async () => {
@@ -127,7 +127,7 @@ test('Câu chuyện 2 · Minh làm đồ án: mốc, việc, rồi chia sẻ ch�
     await openTask(page, 'Viết module Space');
     await page.getByLabel('Mốc của việc này').selectOption({ label: 'Xong backend' });
     await expect(page.getByLabel('Mốc của việc này')).not.toHaveValue('');
-    await page.getByRole('button', { name: 'Xong', exact: true }).click();
+    await page.getByRole('button', { name: 'Đóng', exact: true }).click();
     await openMilestones(page);
     await expect(page.getByText('0/1 việc')).toBeVisible();
   });
@@ -142,7 +142,7 @@ test('Câu chuyện 2 · Minh làm đồ án: mốc, việc, rồi chia sẻ ch�
     await openTask(page, 'Viết module Space');
     await page.getByPlaceholder('Tiêu đề...').fill('Viết module Space và Object');
     await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
-    await page.getByRole('button', { name: 'Xong', exact: true }).click();
+    await page.getByRole('button', { name: 'Đóng', exact: true }).click();
     await expect(page.getByText('Viết module Space và Object').first()).toBeVisible();
   });
 

@@ -8,6 +8,7 @@ import { useSpaces } from '@/hooks/useSpaces';
 import { useBlockedIds } from '@/hooks/usePlanning';
 import { dueGroup, formatDue, formatMinutes, relativeDue, type DueGroup } from '@/lib/datetime';
 import type { AppObject } from '@/lib/objects-api';
+import { countSteps } from '@/lib/steps';
 import TaskAdd from '@/components/capture/TaskAdd';
 import { Skeleton } from '@/components/ui/Skeleton';
 import styles from './Tasks.module.css';
@@ -101,6 +102,7 @@ export default function TaskList({
     const isBlocked = blocked.has(t.id);
     const pr = t.priority ? PRIORITY[t.priority] : null;
     const firstSpace = t.spaceObjects?.[0]?.spaceId;
+    const steps = countSteps(t.description);
     return (
       <li key={t.id} className={`${styles.row} ${t.status === 'DONE' ? styles.rowDone : ''} ${isBlocked ? styles.rowBlocked : ''}`}>
         {isBlocked ? (
@@ -115,6 +117,11 @@ export default function TaskList({
             {pr && <span className={`${styles.chip} ${pr.cls}`}>{pr.label}</span>}
             {isBlocked && <span className={styles.muted}>đang chờ việc khác</span>}
             {t.estimatedMinutes ? <span className={styles.muted}>{formatMinutes(t.estimatedMinutes)}</span> : null}
+            {steps.total > 0 && (
+              <span className={styles.muted} title="Các bước đã xong" aria-label={`${steps.done} trên ${steps.total} bước đã xong`}>
+                ☑ {steps.done}/{steps.total}
+              </span>
+            )}
           </span>
         </button>
         <span className={styles.side}>

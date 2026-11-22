@@ -4,7 +4,7 @@ import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
 
-describe('Trụ Kế hoạch (e2e) — phụ thuộc, việc con, gợi ý hôm nay', () => {
+describe('Trụ Kế hoạch (e2e) — phụ thuộc, mốc, gợi ý hôm nay', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
   let token: string;
@@ -67,18 +67,27 @@ describe('Trụ Kế hoạch (e2e) — phụ thuộc, việc con, gợi ý hôm 
     });
   });
 
-  describe('Việc con PARENT_OF', () => {
-    it('một việc chỉ có một việc cha và không có vòng cha–con', async () => {
-      const p1 = (await createObj({ type: 'TASK', title: 'Cha 1' })).id;
-      const p2 = (await createObj({ type: 'TASK', title: 'Cha 2' })).id;
-      const child = (await createObj({ type: 'TASK', title: 'Con' })).id;
+  describe('PARENT_OF chỉ còn để gắn việc vào Mốc (QD-46)', () => {
+    it('E-PL-10 việc thường không làm cha được (việc con thay bằng «Các bước»); một việc thuộc tối đa một mốc', async () => {
+      const t1 = (await createObj({ type: 'TASK', title: 'Việc thường 1' })).id;
+      const t2 = (await createObj({ type: 'TASK', title: 'Việc thường 2' })).id;
+      const notChild = await link(t1, t2, 'PARENT_OF').expect(400);
+      expect(notChild.body.message).toContain('Các bước');
 
-      await link(p1, child, 'PARENT_OF').expect(201);
-      const second = await link(p2, child, 'PARENT_OF').expect(400);
-      expect(second.body.message).toContain('đã có một việc cha');
+      const m1 = (await createObj({ type: 'TASK', kind: 'MILESTONE', title: 'Mốc 1' })).id;
+      const m2 = (await createObj({ type: 'TASK', kind: 'MILESTONE', title: 'Mốc 2' })).id;
+      await link(m1, t2, 'PARENT_OF').expect(201);
+      const second = await link(m2, t2, 'PARENT_OF').expect(400);
+      expect(second.body.message).toContain('đã thuộc một mốc khác');
+      await link(m1, m2, 'PARENT_OF').expect(400); // mốc không nằm trong mốc
+    });
 
-      const cycle = await link(child, p1, 'PARENT_OF').expect(400);
-      expect(cycle.body.message).toContain('vòng cha');
+    it('E-PL-11 Mốc và việc phải cùng Không gian', async () => {
+      const s = (await http.post('/api/v1/spaces').set(auth(token)).send({ name: 'Khác' }).expect(201)).body;
+      const m = (await createObj({ type: 'TASK', kind: 'MILESTONE', title: 'Mốc ở mặc định' })).id;
+      const t = (await createObj({ type: 'TASK', title: 'Việc ở Khác', spaceId: s.id })).id;
+      const r = await link(m, t, 'PARENT_OF').expect(400);
+      expect(r.body.message).toContain('cùng một Không gian');
     });
   });
 

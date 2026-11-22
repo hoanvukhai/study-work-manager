@@ -84,59 +84,6 @@
   color: var(--text-primary);
 }
 
-.typeBadgeBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: all 0.15s ease;
-  background-color: var(--surface-hover);
-}
-
-.typeBadgeBtn:hover {
-  filter: brightness(0.95);
-}
-
-.typeMenu {
-  position: absolute;
-  top: 56px;
-  left: 20px;
-  background-color: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  padding: 6px;
-  z-index: 1010;
-  display: flex;
-  flex-direction: column;
-  min-width: 180px;
-  animation: fadeIn 0.15s ease-out;
-}
-
-.typeMenuItem {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 13px;
-  cursor: pointer;
-  text-align: left;
-  transition: background-color 0.15s;
-}
-
-.typeMenuItem:hover {
-  background-color: var(--surface-hover);
-}
-
 .body {
   flex: 1;
   overflow-y: auto;
@@ -184,26 +131,6 @@
   color: var(--text-muted);
 }
 
-.chipsContainer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-
-.spaceChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
-  font-size: 13px;
-  font-weight: 500;
-  background-color: var(--surface-hover);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-}
-
 .spaceChipRemove {
   display: inline-flex;
   align-items: center;
@@ -230,11 +157,6 @@
   font-style: italic;
 }
 
-.addSpaceWrapper {
-  position: relative;
-  display: inline-block;
-}
-
 .addSpaceBtn {
   display: inline-flex;
   align-items: center;
@@ -253,43 +175,6 @@
 .addSpaceBtn:hover {
   background-color: var(--primary-blue-subtle);
   border-color: var(--primary-blue);
-}
-
-.spaceDropdown {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  margin-top: 6px;
-  background-color: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  padding: 6px;
-  min-width: 200px;
-  max-height: 220px;
-  overflow-y: auto;
-  z-index: 1010;
-  display: flex;
-  flex-direction: column;
-}
-
-.spaceDropdownItem {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 13px;
-  cursor: pointer;
-  text-align: left;
-  transition: background-color 0.15s;
-}
-
-.spaceDropdownItem:hover {
-  background-color: var(--surface-hover);
 }
 
 .propsGrid {
@@ -403,6 +288,7 @@
 }
 
 .relationTitle {
+  font: inherit;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-primary);
@@ -410,22 +296,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  min-width: 0;
 }
 
 .relationTitle:hover {
   color: var(--primary-blue);
   text-decoration: underline;
-}
-
-.addRelationBox {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  border-radius: var(--radius-md);
-  border: 1px dashed var(--border-strong);
-  background-color: var(--surface-hover);
-  margin-top: 8px;
 }
 
 .footer {
@@ -579,4 +459,164 @@
   to {
     transform: translateY(0);
   }
+}
+
+/* ---- QD-46: khung chi tiết việc ---- */
+
+/* Nhãn loại mục (không còn đổi loại) */
+.typeBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 13px;
+  font-weight: 500;
+  background-color: var(--surface-hover);
+}
+
+/* Nút ⋯ và menu chuyển Không gian */
+.moreWrap {
+  position: relative;
+}
+.moreMenu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 6px;
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 6px;
+  min-width: 220px;
+  max-height: 320px;
+  overflow-y: auto;
+  z-index: 1010;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.menuLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  padding: 6px 8px 4px;
+}
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border: none;
+  background: none;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.menuItem:hover,
+.menuItem:focus-visible {
+  background-color: var(--surface-hover);
+}
+.menuEmpty {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 4px 8px 8px;
+}
+
+/* Không gian của mục: một dòng nhỏ dưới tiêu đề */
+.spaceLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Mô tả ở dạng xem: bấm để sửa */
+.descView {
+  cursor: text;
+  border-radius: var(--radius-md);
+  outline: none;
+}
+.descView:hover > div,
+.descView:focus-visible > div {
+  border-color: var(--border-strong);
+}
+
+/* Các bước */
+.stepCount {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background-color: var(--surface-hover);
+}
+.stepCountDone {
+  color: var(--success);
+}
+.stepAdd {
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.stepAdd:focus {
+  outline: none;
+  border-style: solid;
+  border-color: var(--primary-blue);
+}
+
+/* Ô tìm rồi chọn mục (Đang chờ, Mục liên quan) */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  margin-top: 6px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-strong);
+  background-color: var(--surface-hover);
+  align-items: stretch;
+}
+.picker > button:last-child {
+  align-self: flex-end;
+}
+.pickerList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+.pickerItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: none;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.pickerItem:hover,
+.pickerItem:focus-visible {
+  background-color: var(--surface-active, var(--surface-hover));
+  color: var(--primary-blue);
 }

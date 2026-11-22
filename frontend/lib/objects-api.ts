@@ -152,13 +152,6 @@ export async function updateObjectLifecycle(
   });
 }
 
-export async function convertObjectType(id: string, targetType: ObjectType): Promise<AppObject> {
-  return apiRequest<AppObject>(`/objects/${id}/convert-type`, {
-    method: 'PATCH',
-    body: JSON.stringify({ targetType }),
-  });
-}
-
 export async function deleteObject(id: string): Promise<{ message: string }> {
   return apiRequest<{ message: string }>(`/objects/${id}`, {
     method: 'DELETE',
@@ -171,8 +164,9 @@ export async function emptyTrash(): Promise<{ message: string; count: number }> 
   });
 }
 
-export async function attachObjectToSpace(objectId: string, spaceId: string): Promise<AppObject> {
-  return apiRequest<AppObject>(`/objects/${objectId}/spaces/${spaceId}`, {
+/** Chuyển mục sang Không gian khác. Việc rời Mốc cũ (`leftMilestoneId`); Mốc kéo theo việc của nó (QD-46). */
+export async function attachObjectToSpace(objectId: string, spaceId: string): Promise<AppObject & { leftMilestoneId?: string | null; movedCount?: number }> {
+  return apiRequest<AppObject & { leftMilestoneId?: string | null; movedCount?: number }>(`/objects/${objectId}/spaces/${spaceId}`, {
     method: 'POST',
   });
 }

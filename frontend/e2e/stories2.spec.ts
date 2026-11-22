@@ -201,7 +201,7 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await expect(page.locator('ul li button', { hasText: 'Bước 1: Tìm hiểu tổng quan' })).toBeVisible();
     await page.locator('ul li button', { hasText: 'Bước 1: Tìm hiểu tổng quan' }).first().click();
     await expect(page.getByPlaceholder('Tiêu đề...')).toHaveValue('Bước 1: Tìm hiểu tổng quan');
-    await page.getByRole('button', { name: 'Xong', exact: true }).click();
+    await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   });
 
   await step(page, S, 'Bình mở tab «Tập trung» của khu Thời gian và khu «Học tập»: trang tải được dù còn trống', async () => {

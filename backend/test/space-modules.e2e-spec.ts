@@ -15,7 +15,7 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
   });
 
   describe('phân loại mục', () => {
-    it('E-CO-07 phân loại chỉ dùng cho Việc; giá trị cũ CLASS/EXAM không còn; chuyển loại thì xoá kind', async () => {
+    it('E-CO-07 phân loại chỉ dùng cho Việc; giá trị cũ CLASS/EXAM không còn; không đổi loại được (QD-46)', async () => {
       const u = await api.newUser();
       await api.post(u.token, '/objects', { type: 'EVENT', title: 'Buổi', startAt: new Date().toISOString(), kind: 'CLASS' }).expect(400);
       await api.post(u.token, '/objects', { type: 'EVENT', title: 'Thi', startAt: new Date().toISOString(), kind: 'EXAM' }).expect(400);
@@ -23,8 +23,7 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
       await api.post(u.token, '/objects', { type: 'EVENT', title: 'Họp', startAt: new Date().toISOString(), kind: 'MILESTONE' }).expect(400);
       const m = await api.create(u.token, { type: 'TASK', title: 'Mốc 1', kind: 'MILESTONE' });
       expect(m.kind).toBe('MILESTONE');
-      const conv = (await api.patch(u.token, `/objects/${m.id}/convert-type`, { targetType: 'NOTE' }).expect(200)).body;
-      expect(conv.kind).toBeNull();
+      await api.patch(u.token, `/objects/${m.id}/convert-type`, { targetType: 'NOTE' }).expect(404);
     });
   });
 
@@ -59,11 +58,8 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
       await api.get(u.token, '/objects?spawned=true').expect(400);
     });
 
-    it('E-LK-04 đổi loại mục không còn trả removedLoopLinks; khoá enableReflect/enableLearning bị bỏ', async () => {
+    it('E-LK-04 khoá enableReflect/enableLearning bị bỏ', async () => {
       const u = await api.newUser();
-      const t = await api.create(u.token, { type: 'TASK', title: 'Việc' });
-      const conv = (await api.patch(u.token, `/objects/${t.id}/convert-type`, { targetType: 'NOTE' }).expect(200)).body;
-      expect(conv.removedLoopLinks).toBeUndefined();
       const s = await api.space(u.token, 'S');
       const sp = (await api.patch(u.token, `/spaces/${s.id}`, { settings: { enableReflect: true, enableLearning: true, enableKanban: true } }).expect(200)).body;
       expect(sp.settings.enableReflect).toBeUndefined();

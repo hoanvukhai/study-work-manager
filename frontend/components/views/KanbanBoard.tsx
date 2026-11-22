@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { AppObject, TaskStatus, Priority } from '@/lib/objects-api';
 import { Calendar, Plus, MoreHorizontal, Edit3, Trash2, Link as LinkIcon, Check, Lock } from 'lucide-react';
 import TaskAdd from '@/components/capture/TaskAdd';
+import { countSteps, withoutSteps } from '@/lib/steps';
 import addStyles from '@/components/capture/Capture.module.css';
 
 /** Một chỗ trên Bảng: cột và hai thẻ kề trên, dưới. */
@@ -293,15 +294,15 @@ export default function KanbanBoard({
                       </div>
                     </div>
 
-                    {/* Description preview */}
-                    {task.description && (
+                    {/* Description preview (bỏ các dòng bước; số bước hiện ở chân thẻ) */}
+                    {withoutSteps(task.description) && (
                       <p style={{
                         fontSize: '12px', color: 'var(--text-secondary)',
                         margin: '0 0 10px', lineHeight: '1.4',
                         display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
                         overflow: 'hidden',
                       }}>
-                        {task.description}
+                        {withoutSteps(task.description)}
                       </p>
                     )}
 
@@ -311,14 +312,24 @@ export default function KanbanBoard({
                       marginTop: '8px', paddingTop: '8px', borderTop: '1px solid var(--border-subtle)',
                       fontSize: '11px',
                     }}>
-                      {pConfig && (
-                        <span style={{
-                          padding: '2px 6px', borderRadius: '10px',
-                          background: pConfig.bg, color: pConfig.color, fontWeight: 600,
-                        }}>
-                          {pConfig.label}
-                        </span>
-                      )}
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        {pConfig && (
+                          <span style={{
+                            padding: '2px 6px', borderRadius: '10px',
+                            background: pConfig.bg, color: pConfig.color, fontWeight: 600,
+                          }}>
+                            {pConfig.label}
+                          </span>
+                        )}
+                        {(() => {
+                          const st = countSteps(task.description);
+                          return st.total > 0 ? (
+                            <span style={{ color: 'var(--text-secondary)' }} title="Các bước đã xong" aria-label={`${st.done} trên ${st.total} bước đã xong`}>
+                              ☑ {st.done}/{st.total}
+                            </span>
+                          ) : null;
+                        })()}
+                      </span>
 
                       {task.dueDate && (
                         <span style={{
