@@ -70,8 +70,12 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
   await step(page, S, 'Lan thêm ghi chú có dòng «Câu hỏi :: Trả lời»; ghi chú tự lưu (từ QD-53 không còn tự tạo thẻ ôn)', async () => {
     await quickAdd(page, 'Ghi chú', 'Image và container');
     await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}/);
-    await page.getByRole('tab', { name: 'Soạn' }).click();
-    await page.locator('textarea').first().fill('Image là khuôn, container là bản chạy.\n\nContainer khác image ở đâu? :: Container là bản đang chạy của image.');
+    // Trình soạn trực quan (QD-55): gõ như văn bản thường, Enter là xuống đoạn
+    await page.getByRole('textbox', { name: 'Nội dung ghi chú' }).click();
+    await page.keyboard.type('Image là khuôn, container là bản chạy.');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Container khác image ở đâu? :: Container là bản đang chạy của image.');
+    await expect(page.getByText('Đang lưu…')).toBeHidden({ timeout: 8000 });
     await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
   });
 

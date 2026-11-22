@@ -44,9 +44,15 @@ test('P3 trang ghi chú chỉ để viết (QD-53): không còn dòng mẹo, c�
   await expect(page.getByRole('button', { name: '＋ Thêm thẻ' })).toHaveCount(0);
 
   // Gõ [[ ]] và «Hỏi :: Đáp»: chỉ là chữ, không tự nối, không tự tạo thẻ
-  await page.getByRole('tab', { name: 'Soạn' }).click();
-  await page.getByLabel('Nội dung ghi chú').fill('Xem [[Kubernetes]].\nImage là gì? :: Khuôn chỉ đọc');
-  await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
+  const ed = page.getByRole('textbox', { name: 'Nội dung ghi chú' });
+  await ed.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Xem [[Kubernetes]].');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Image là gì? :: Khuôn chỉ đọc');
+  await expect.poll(async () => (await api.get(`/objects/${note.id}`)).description, { timeout: 8000 }).toContain('Image là gì? :: Khuôn chỉ đọc');
+  await expect(page.getByRole('listbox')).toHaveCount(0); // không còn gợi ý [[
   expect(await api.get(`/study/notes/${note.id}/cards`)).toHaveLength(0);
   expect((await api.get(`/relations/object/${note.id}`)).outgoing).toHaveLength(0);
 
@@ -384,11 +390,42 @@ test('P13 trang ghi chú: tự lưu nội dung', async ({ page, request }) => {
   const note = await api.post('/objects', { type: 'NOTE', title: 'Docker cơ bản', description: '' });
   await signIn(page, u);
   await page.goto(`/notes/${note.id}`);
-  await page.getByRole('tab', { name: 'Soạn' }).click();
-  await page.locator('textarea').first().fill('Image là khuôn.\n\n## Ghi nhớ\nImage là gì? :: Khuôn chỉ đọc');
-  await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
-  const saved = await api.get(`/objects/${note.id}`);
-  expect(saved.description).toContain('Image là khuôn');
+  await page.getByRole('textbox', { name: 'Nội dung ghi chú' }).click();
+  await page.keyboard.type('Image là khuôn.');
+  await expect.poll(async () => (await api.get(`/objects/${note.id}`)).description, { timeout: 8000 }).toContain('Image là khuôn');
+  await expect(page.getByText('● Đã lưu')).toBeVisible();
+});
+
+test('P40 trình soạn ghi chú (QD-55): một chế độ, thanh công cụ; ghi chú Markdown cũ hiện đúng định dạng; lưu vẫn là Markdown', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Học Docker' });
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker', description: '# Image\n\nLà **khuôn**.\n\n- [ ] Đọc tài liệu', spaceId: sp.id });
+  await signIn(page, u);
+  await page.goto(`/notes/${note.id}`);
+  const ed = page.getByRole('textbox', { name: 'Nội dung ghi chú' });
+  await expect(ed.locator('h1')).toHaveText('Image');
+  await expect(ed.locator('strong')).toHaveText('khuôn');
+  await expect(ed.getByRole('checkbox')).toHaveCount(1);
+  await expect(page.getByRole('tab', { name: 'Soạn' })).toHaveCount(0);
+  await expect(page.getByRole('toolbar', { name: 'Định dạng' })).toBeVisible();
+
+  // Thêm một tiêu đề vừa và một câu in đậm bằng thanh công cụ (Enter hai lần để ra khỏi danh sách tick)
+  await ed.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Container');
+  await page.getByLabel('Kiểu đoạn').selectOption('h2');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Đậm (Ctrl+B)' }).click();
+  await page.keyboard.type('chạy từ image');
+  await expect.poll(async () => (await api.get(`/objects/${note.id}`)).description, { timeout: 8000 }).toContain('**chạy từ image**');
+  const md = (await api.get(`/objects/${note.id}`)).description as string;
+  expect(md).toContain('## Container');
+  expect(md).toContain('- [ ] Đọc tài liệu');
+  expect(md).toContain('# Image');
 });
 
 test('P14 trang Việc đổi cách xem bằng tab: Danh sách / Bảng; Lịch là trang riêng; Ghi chú: Thẻ / Bản đồ; Báo cáo tuần ở ngoài', async ({ page, request }) => {

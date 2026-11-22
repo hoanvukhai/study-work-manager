@@ -1,0 +1,265 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import { TaskList } from '@tiptap/extension-task-list';
+import { TaskItem } from '@tiptap/extension-task-item';
+import { Placeholder } from '@tiptap/extensions';
+import { Markdown } from '@tiptap/markdown';
+import {
+  Bold,
+  Code,
+  CodeSquare,
+  ExternalLink,
+  Italic,
+  Link2,
+  List,
+  ListChecks,
+  ListOrdered,
+  Minus,
+  Quote,
+  Redo2,
+  Strikethrough,
+  Undo2,
+  Unlink,
+} from 'lucide-react';
+import styles from './NoteEditor.module.css';
+
+type Block = 'p' | 'h1' | 'h2' | 'h3';
+
+/**
+ * Trình soạn ghi chú (QD-55): soạn trực quan như Google Docs / Notion, một chế độ (không còn Soạn / Xem),
+ * thanh công cụ ở trên. Dữ liệu vẫn lưu dạng Markdown (Tiptap + @tiptap/markdown) nên ghi chú cũ mở được,
+ * tìm kiếm, xuất dữ liệu, đoạn trích không đổi. Không có cỡ chữ tự do hay màu tuỳ ý (Markdown không lưu được):
+ * dùng 3 cấp tiêu đề. Phím tắt chuẩn của trình soạn vẫn dùng được (Ctrl+B, Ctrl+Z…).
+ */
+export default function NoteEditor({
+  value,
+  onChange,
+  placeholder = 'Viết ghi chú ở đây…',
+  ariaLabel = 'Nội dung ghi chú',
+  autoFocus = false,
+}: {
+  /** Nội dung Markdown lúc mở (đổi ghi chú thì gắn `key` khác để tạo lại trình soạn). */
+  value: string;
+  onChange: (markdown: string) => void;
+  placeholder?: string;
+  ariaLabel?: string;
+  autoFocus?: boolean;
+}) {
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  const editor = useEditor({
+    immediatelyRender: false,
+    extensions: [
+      StarterKit.configure({
+        heading: { levels: [1, 2, 3] },
+        underline: false, // Markdown không có gạch chân
+        link: { openOnClick: false, autolink: true, defaultProtocol: 'https' },
+      }),
+      TaskList,
+      TaskItem.configure({ nested: true }),
+      Placeholder.configure({ placeholder }),
+      Markdown,
+    ],
+    content: value,
+    contentType: 'markdown',
+    autofocus: autoFocus ? 'end' : false,
+    editorProps: {
+      attributes: { 'aria-label': ariaLabel, role: 'textbox', 'aria-multiline': 'true', class: styles.prose },
+    },
+    onUpdate: ({ editor: ed }) => onChangeRef.current(ed.getMarkdown().replace(/\s+$/, '')), // bỏ dòng trống thừa ở cuối
+  });
+
+  if (!editor) return <div className={styles.shell} aria-busy="true" />;
+  return (
+    <div className={styles.shell}>
+      <Toolbar editor={editor} />
+      <EditorContent editor={editor} />
+    </div>
+  );
+}
+
+function Toolbar({ editor }: { editor: Editor }) {
+  const s = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({
+      block: (e.isActive('heading', { level: 1 }) ? 'h1' : e.isActive('heading', { level: 2 }) ? 'h2' : e.isActive('heading', { level: 3 }) ? 'h3' : 'p') as Block,
+      bold: e.isActive('bold'),
+      italic: e.isActive('italic'),
+      strike: e.isActive('strike'),
+      code: e.isActive('code'),
+      bullet: e.isActive('bulletList'),
+      ordered: e.isActive('orderedList'),
+      task: e.isActive('taskList'),
+      quote: e.isActive('blockquote'),
+      codeBlock: e.isActive('codeBlock'),
+      link: e.isActive('link'),
+      href: (e.getAttributes('link').href as string | undefined) ?? '',
+      canUndo: e.can().undo(),
+      canRedo: e.can().redo(),
+    }),
+  });
+  const [linkOpen, setLinkOpen] = useState(false);
+
+  const setBlock = (b: Block) => {
+    const c = editor.chain().focus();
+    if (b === 'p') c.setParagraph().run();
+    else c.setHeading({ level: Number(b[1]) as 1 | 2 | 3 }).run();
+  };
+
+  return (
+    <div className={styles.bar}>
+    <div className={styles.toolbar} role="toolbar" aria-label="Định dạng">
+      <select className={styles.block} value={s.block} aria-label="Kiểu đoạn" onChange={(e) => setBlock(e.target.value as Block)}>
+        <option value="p">Đoạn văn</option>
+        <option value="h1">Tiêu đề lớn</option>
+        <option value="h2">Tiêu đề vừa</option>
+        <option value="h3">Tiêu đề nhỏ</option>
+      </select>
+      <span className={styles.sep} aria-hidden="true" />
+      <Btn label="Đậm (Ctrl+B)" on={s.bold} onClick={() => editor.chain().focus().toggleBold().run()}>
+        <Bold size={16} />
+      </Btn>
+      <Btn label="Nghiêng (Ctrl+I)" on={s.italic} onClick={() => editor.chain().focus().toggleItalic().run()}>
+        <Italic size={16} />
+      </Btn>
+      <Btn label="Gạch ngang" on={s.strike} onClick={() => editor.chain().focus().toggleStrike().run()}>
+        <Strikethrough size={16} />
+      </Btn>
+      <Btn label="Mã trong dòng" on={s.code} onClick={() => editor.chain().focus().toggleCode().run()}>
+        <Code size={16} />
+      </Btn>
+      <span className={styles.sep} aria-hidden="true" />
+      <Btn label="Danh sách chấm" on={s.bullet} onClick={() => editor.chain().focus().toggleBulletList().run()}>
+        <List size={16} />
+      </Btn>
+      <Btn label="Danh sách số" on={s.ordered} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
+        <ListOrdered size={16} />
+      </Btn>
+      <Btn label="Danh sách tick" on={s.task} onClick={() => editor.chain().focus().toggleTaskList().run()}>
+        <ListChecks size={16} />
+      </Btn>
+      <span className={styles.sep} aria-hidden="true" />
+      <Btn label="Trích dẫn" on={s.quote} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
+        <Quote size={16} />
+      </Btn>
+      <Btn label="Khối mã" on={s.codeBlock} onClick={() => editor.chain().focus().toggleCodeBlock().run()}>
+        <CodeSquare size={16} />
+      </Btn>
+      <Btn label="Đường kẻ ngang" onClick={() => editor.chain().focus().setHorizontalRule().run()}>
+        <Minus size={16} />
+      </Btn>
+      <Btn label="Liên kết web" on={s.link || linkOpen} onClick={() => setLinkOpen((v) => !v)}>
+        <Link2 size={16} />
+      </Btn>
+      <span className={styles.grow} />
+      <Btn label="Hoàn tác (Ctrl+Z)" disabled={!s.canUndo} onClick={() => editor.chain().focus().undo().run()}>
+        <Undo2 size={16} />
+      </Btn>
+      <Btn label="Làm lại (Ctrl+Y)" disabled={!s.canRedo} onClick={() => editor.chain().focus().redo().run()}>
+        <Redo2 size={16} />
+      </Btn>
+    </div>
+    {linkOpen && <LinkBox editor={editor} href={s.href} onClose={() => setLinkOpen(false)} />}
+    </div>
+  );
+}
+
+/** Nút trên thanh: giữ vùng chọn của trình soạn (không lấy mất con trỏ khi bấm). */
+function Btn({ label, on, disabled, onClick, children }: { label: string; on?: boolean; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      className={`${styles.btn} ${on ? styles.on : ''}`}
+      aria-label={label}
+      title={label}
+      aria-pressed={on}
+      disabled={disabled}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Dòng nhập địa chỉ web ngay dưới thanh công cụ: gắn cho đoạn đang chọn (chưa chọn gì thì chèn địa chỉ làm chữ); đang ở liên kết thì sửa / mở / bỏ. */
+function LinkBox({ editor, href, onClose }: { editor: Editor; href: string; onClose: () => void }) {
+  const [url, setUrl] = useState(href);
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const outside = (e: MouseEvent) => {
+      if (boxRef.current?.contains(e.target as Node)) return;
+      const el = document.activeElement;
+      if (el instanceof HTMLElement && boxRef.current?.contains(el)) el.blur(); // bỏ chọn ô trước khi gỡ
+      onClose();
+    };
+    document.addEventListener('mousedown', outside);
+    return () => document.removeEventListener('mousedown', outside);
+  }, [onClose]);
+
+  const normalized = () => {
+    const v = url.trim();
+    if (!v) return '';
+    return /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`;
+  };
+  const apply = () => {
+    const link = normalized();
+    const chain = editor.chain().focus();
+    if (!link) chain.extendMarkRange('link').unsetLink().run();
+    else if (editor.state.selection.empty && !editor.isActive('link')) {
+      chain.insertContent({ type: 'text', text: url.trim(), marks: [{ type: 'link', attrs: { href: link } }] }).run();
+    } else chain.extendMarkRange('link').setLink({ href: link }).run();
+    onClose();
+  };
+
+  return (
+    <div className={styles.linkBox} ref={boxRef} role="group" aria-label="Liên kết web">
+      <input
+        className={styles.linkInput}
+        autoFocus
+        value={url}
+        placeholder="Dán địa chỉ web…"
+        aria-label="Địa chỉ web"
+        onChange={(e) => setUrl(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            apply();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            editor.commands.focus(); // về trình soạn trước khi ô được gỡ
+            onClose();
+          }
+        }}
+      />
+      <button type="button" className={styles.linkBtn} onClick={apply}>
+        Lưu
+      </button>
+      {href && (
+        <>
+          <a className={styles.linkIcon} href={href} target="_blank" rel="noopener noreferrer" aria-label="Mở liên kết" title="Mở liên kết">
+            <ExternalLink size={15} />
+          </a>
+          <button
+            type="button"
+            className={styles.linkIcon}
+            aria-label="Bỏ liên kết"
+            title="Bỏ liên kết"
+            onClick={() => {
+              editor.chain().focus().extendMarkRange('link').unsetLink().run();
+              onClose();
+            }}
+          >
+            <Unlink size={15} />
+          </button>
+        </>
+      )}
+    </div>
+  );
+}

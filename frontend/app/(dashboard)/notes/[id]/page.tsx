@@ -11,9 +11,8 @@ import { useScope } from '@/lib/scope-context';
 import { useToast } from '@/components/ui';
 import { Skeleton } from '@/components/ui/Skeleton';
 import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
-import MarkdownView from '@/components/knowledge/MarkdownView';
+import NoteEditor from '@/components/knowledge/NoteEditor';
 import NoteLinks from '@/components/knowledge/NoteLinks';
-import { toggleStepAt } from '@/lib/steps';
 import styles from './NotePage.module.css';
 import { spaceUrl } from '@/lib/space-url';
 
@@ -52,11 +51,11 @@ export default function NotePage() {
 
   const [title, setTitle] = useState(() => (isNew ? (search.get('title') ?? '') : ''));
   const [body, setBody] = useState('');
-  const [mode, setMode] = useState<'edit' | 'view'>(isNew ? 'edit' : 'view');
+  /** Trình soạn tạo một lần cho mỗi ghi chú nạp từ máy chủ (ghi chú mới vừa được tạo thì giữ nguyên, không mất con trỏ). */
+  const [editorKey, setEditorKey] = useState<string | null>(isNew ? 'new' : null);
   const [save, setSave] = useState<SaveState>('idle');
   const loadedFor = useRef<string | null>(null);
   const server = useRef({ title: '', body: '' });
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Nạp một lần cho mỗi ghi chú (không ghi đè khi đang gõ)
   useEffect(() => {
@@ -65,7 +64,7 @@ export default function NotePage() {
     setTitle(note.title === UNTITLED ? '' : note.title);
     setBody(note.description ?? '');
     server.current = { title: note.title, body: note.description ?? '' };
-    setMode(note.description ? 'view' : 'edit');
+    setEditorKey(note.id);
   }, [note]);
 
   const effTitle = title.trim() || UNTITLED;
@@ -127,15 +126,6 @@ export default function NotePage() {
   const flushRef = useRef(flush);
   flushRef.current = flush;
   useEffect(() => () => flushRef.current(), []);
-
-  // Mở từ Thêm nhanh đã có tên: con trỏ vào phần nội dung luôn (một lần, khi khung viết đã hiện)
-  const focusedOnce = useRef(false);
-  useEffect(() => {
-    if (focusedOnce.current || !isNew || !scopeSpace) return;
-    focusedOnce.current = true;
-    if (search.get('title')) textareaRef.current?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isNew, scopeSpace]);
 
   // Mở một ghi chú từ ngoài (hoặc từ Không gian khác) thì vào trong Không gian của chính nó (plan/14 §3.1)
   const ownSpaceId = note?.spaceObjects?.[0]?.space?.id;
@@ -240,32 +230,11 @@ export default function NotePage() {
       {note && <NoteLinks noteId={note.id} spaceId={currentSpaceId} onOpen={(oid) => router.push(href(`/notes/${oid}`))} />}
       <div className={styles.layout}>
         <section className={styles.doc}>
-          <div className={styles.docBar}>
-            <div className={styles.seg} role="tablist" aria-label="Chế độ">
-              <button type="button" role="tab" aria-selected={mode === 'view'} className={mode === 'view' ? styles.on : ''} onClick={() => setMode('view')}>
-                Xem
-              </button>
-              <button type="button" role="tab" aria-selected={mode === 'edit'} className={mode === 'edit' ? styles.on : ''} onClick={() => setMode('edit')}>
-                Soạn
-              </button>
-            </div>
-          </div>
-
-          {mode === 'edit' ? (
-            <textarea
-              ref={textareaRef}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              className={styles.editor}
-              aria-label="Nội dung ghi chú"
-              placeholder="Viết ghi chú ở đây… Dùng - [ ] cho danh sách việc, ## cho tiêu đề."
-            />
-          ) : body.trim() ? (
-            <div className={styles.view}>
-              <MarkdownView text={body} onToggleStep={(line) => setBody((b) => toggleStepAt(b, line))} />
-            </div>
+          {/* Soạn trực quan, lưu Markdown (QD-55); một chế độ, không còn Soạn / Xem */}
+          {editorKey ? (
+            <NoteEditor key={editorKey} value={body} onChange={setBody} autoFocus={isNew && !!search.get('title')} />
           ) : (
-            <p className={styles.emptyDoc}>Ghi chú còn trống. Bấm <strong>Soạn</strong> để bắt đầu viết.</p>
+            <Skeleton height={300} />
           )}
         </section>
 

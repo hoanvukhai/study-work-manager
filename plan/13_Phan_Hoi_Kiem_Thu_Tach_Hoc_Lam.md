@@ -195,7 +195,7 @@ Xem cột tự đặt và Bảng (22/11, QD-49, QD-51, QD-52). Trước khi test
 
 H0 → H13 đã làm hết, chưa có lần xem nào. Khi test, ghi nhận xét vào hai mục 👁 phía trên (đánh dấu theo mã HT-xx hoặc tên màn hình). Danh sách nên xem kỹ bằng mắt: menu ngoài và menu trong, Trang chủ (thẻ Ôn tập theo Không gian, chip trên sự kiện), Lịch toàn cục, Báo cáo tuần có bộ lọc, khung chi tiết (đổi Không gian), Thùng rác (khối Không gian đã xoá), thông báo (tên Không gian), giao diện điện thoại.
 
-Xem khu Ghi chú (22/11, QD-53). Trước khi test: tắt máy chủ, `npx prisma migrate deploy` (migration `20261122070000_lien_ket_tu_dat`), `npx prisma generate`.
+Xem khu Ghi chú (22/11, QD-53, QD-54, QD-55). Trước khi test: tắt máy chủ, `npx prisma migrate deploy` (migration `20261122070000_lien_ket_tu_dat`), `npx prisma generate`; ở frontend chạy `npm install` (thư viện Tiptap).
 
 | # | Xem gì | Kỳ vọng | Nhận xét |
 |---|---|---|---|
@@ -205,3 +205,6 @@ Xem khu Ghi chú (22/11, QD-53). Trước khi test: tắt máy chủ, `npx prism
 | N4 | Ghi chú cũ từng có `[[…]]` | Chữ vẫn còn; liên kết cũ vẫn còn (thành liên kết thường) | |
 | N5 | Trang ghi chú → «＋ Thêm liên kết» | Danh sách ghi chú của Không gian hiện ngay (không phải gõ), sửa gần đây trước; chọn thì thành chip; bấm chip mở ghi chú kia, bên kia cũng có chip; × bỏ liên kết | |
 | N6 | Tab Bản đồ liên kết | Mọi ghi chú của Không gian (kể cả chưa nối), không có việc; «N ghi chú · M liên kết»; tick «Ẩn ghi chú chưa có liên kết» thì chỉ còn ghi chú đã nối; bấm chấm mở ghi chú | |
+| N7 | Trang ghi chú: viết, dùng thanh công cụ (kiểu đoạn, đậm, danh sách, tick, liên kết web…), Ctrl+Z | Một chế độ, không còn Soạn / Xem; thấy ngay định dạng; thanh công cụ dính trên khi cuộn; tự lưu | |
+| N8 | Mở một ghi chú cũ viết bằng Markdown (`##`, `- [ ]`, `**…**`) | Hiện đúng tiêu đề, ô tick, chữ đậm; sửa xong thì Danh sách, Tổng quan, tìm kiếm vẫn đúng | |
+

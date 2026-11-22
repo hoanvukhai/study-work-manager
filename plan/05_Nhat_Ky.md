@@ -314,3 +314,4 @@
 - Nhận xét 14:25 (K9): bỏ phím tắt; nhãn «📁 Test» và lọc theo thẻ ôn trên danh sách là thừa, chức năng nào rõ chức năng đấy; chuyển / sao chép ghi chú như Công việc; chọn cách soạn (Markdown, chữ thuần hay thanh công cụ); bản đồ trắng. Mình phân tích, đề xuất; bạn «ok» (15:13) và chốt bản đồ: hiện mọi ghi chú, liên kết do mình tự đặt, như Obsidian.
 - Commit QD-53: ghi chú chỉ để viết (bỏ phím tắt, thẻ ôn khỏi Ghi chú, nhãn thừa; ⋯ chuyển / sao chép). `tsc` sạch hai phía.
 - Commit QD-54: bản đồ chỉ ghi chú (mọi ghi chú, liên kết tự đặt), dòng «Liên kết» trên trang ghi chú. `tsc` sạch hai phía.
+- Commit QD-55: trình soạn ghi chú trực quan (Tiptap, lưu Markdown), một chế độ, thanh công cụ. Đã thử chuyển Markdown qua lại và chạy thử trình soạn trong jsdom. `tsc` sạch. Cần `npm install` ở frontend.
