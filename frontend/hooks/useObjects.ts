@@ -12,9 +12,11 @@ import {
   updateObjectLifecycle,
   deleteObject,
   attachObjectToSpace,
+  copyObject,
   removeObjectFromSpace,
   emptyTrash,
   QueryObjectsParams,
+  type AppObject,
   CreateObjectPayload,
   UpdateObjectPayload,
   ObjectType,
@@ -283,6 +285,43 @@ export function useMoveToSpaceWithUndo() {
       return true;
     },
     [mutateAsync, toast, history, queryClient],
+  );
+}
+
+/**
+ * Tạo bản sao (QD-47): «Đã tạo bản sao …» kèm «Mở» và «Hoàn tác» (đưa bản sao vào Thùng rác), ghi vào ↶ ↷.
+ * Trả về bản sao, hoặc null khi lỗi.
+ */
+export function useCopyWithUndo() {
+  const toast = useToast();
+  const history = useUndo();
+  const queryClient = useQueryClient();
+  return useCallback(
+    async (item: { id: string; title: string }, to: { id: string; name: string }, onOpen?: (id: string) => void): Promise<AppObject | null> => {
+      let created: AppObject;
+      try {
+        created = await copyObject(item.id, to.id);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'Không tạo được bản sao');
+        return null;
+      }
+      for (const key of [OBJECTS_QUERY_KEY, ['library'], ['spaces'], ['relations'], ['dashboard'], ['planning'], ['kanban'], ['calendar']]) {
+        void queryClient.invalidateQueries({ queryKey: key });
+      }
+      const entry = createdEntry(created);
+      const entryId = history?.push({ ...entry, label: `Tạo bản sao «${shortTitle(created.title)}»` });
+      toast.success(`Đã tạo bản sao «${shortTitle(created.title)}» ở «${to.name}»`, {
+        undoText: 'Hoàn tác',
+        onUndo: () =>
+          void (history && entryId !== undefined
+            ? history.undoEntry(entryId)
+            : entry.undo().then(() => queryClient.invalidateQueries({ queryKey: OBJECTS_QUERY_KEY }))),
+        ...(onOpen && { secondary: { label: 'Mở', onClick: () => onOpen(created.id) } }),
+        duration: 8000,
+      });
+      return created;
+    },
+    [toast, history, queryClient],
   );
 }
 

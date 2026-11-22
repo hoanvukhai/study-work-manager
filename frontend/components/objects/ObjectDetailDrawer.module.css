@@ -620,3 +620,15 @@
   background-color: var(--surface-active, var(--surface-hover));
   color: var(--primary-blue);
 }
+.menuHint {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.menuLabel + .menuLabel,
+.menuItem + .menuLabel,
+.menuEmpty + .menuLabel {
+  margin-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 8px;
+}

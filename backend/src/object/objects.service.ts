@@ -13,6 +13,8 @@ import { parseCards } from '../study/cards';
 import { ObjectKind, ObjectLifecycle, ObjectType, TaskStatus, Priority, RelationType } from '@prisma/client';
 import { NOT_MILESTONE } from '../common/kinds';
 import { SpacesService } from '../space/spaces.service';
+import { RecurrenceDto } from './dto/recurrence.dto';
+import { copyTitle, uncheckSteps } from './copy';
 
 /** Giới hạn cứng số mục trả về một lần (chống truy vấn quá nặng). */
 export const MAX_PAGE_SIZE = 500;
@@ -370,6 +372,45 @@ export class ObjectsService {
     ]);
 
     return { ...(await this.findOne(userId, objectId)), leftMilestoneId, movedCount: moving.length };
+  }
+
+  /**
+   * Tạo bản sao một mục (QD-47) ở Không gian `spaceId` (mặc định: Không gian hiện tại). Bản sao là mục riêng:
+   * sửa bên này không đổi bên kia. Chép tên (cùng Không gian thì thêm «(bản sao)»), mô tả (các bước bỏ tick),
+   * ưu tiên, ước lượng, hạn, giờ, link, lặp lại, phân loại; việc về «Cần làm». Mốc chỉ giữ khi chép trong cùng
+   * Không gian. Không chép «Đang chờ», «Mục liên quan», thời gian đã ghi, thẻ ôn.
+   */
+  async copy(userId: string, id: string, spaceId?: string) {
+    const src = await this.findOne(userId, id);
+    if (src.lifecycle !== ObjectLifecycle.ACTIVE) throw new BadRequestException('Không tạo bản sao được cho mục đang ở Thùng rác');
+    const fromSpaceId = src.spaceObjects[0]?.spaceId;
+    const targetSpaceId = spaceId ?? fromSpaceId;
+    const sameSpace = targetSpaceId === fromSpaceId;
+
+    const dto: CreateObjectDto = {
+      type: src.type,
+      title: copyTitle(src.title, sameSpace),
+      ...(src.description && { description: uncheckSteps(src.description) ?? undefined }),
+      ...(src.type === ObjectType.TASK && { status: TaskStatus.TODO }),
+      ...(src.priority && { priority: src.priority }),
+      ...(src.dueDate && { dueDate: src.dueDate.toISOString() }),
+      ...(src.startAt && { startAt: src.startAt.toISOString() }),
+      ...(src.endAt && { endAt: src.endAt.toISOString() }),
+      ...(src.url && { url: src.url }),
+      ...(src.estimatedMinutes && { estimatedMinutes: src.estimatedMinutes }),
+      ...(src.kind && { kind: src.kind }),
+      ...(src.recurrence && { recurrence: src.recurrence as unknown as RecurrenceDto }),
+      ...(targetSpaceId && { spaceId: targetSpaceId }),
+    };
+    const copy = await this.create(userId, dto);
+
+    if (sameSpace && src.type === ObjectType.TASK && src.kind !== ObjectKind.MILESTONE) {
+      const inMilestone = await this.prisma.objectRelation.findFirst({ where: { toObjectId: id, relationType: RelationType.PARENT_OF }, select: { fromObjectId: true } });
+      if (inMilestone) {
+        await this.prisma.objectRelation.create({ data: { fromObjectId: inMilestone.fromObjectId, toObjectId: copy.id, relationType: RelationType.PARENT_OF } });
+      }
+    }
+    return copy;
   }
 
   async removeFromSpace(_userId: string, _spaceId: string, _objectId: string) {

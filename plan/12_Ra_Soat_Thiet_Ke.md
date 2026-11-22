@@ -618,7 +618,7 @@ Nguyên tắc (bạn nêu, Claude đồng ý): khu Công việc tập trung vào
 
 Lỗi tìm thấy khi đọc code: chuyển việc sang Không gian khác thì việc vẫn bị tính vào Mốc của Không gian cũ (x/y sai), ở chỗ mới lại không thấy mốc. Sửa: chuyển thì tự gỡ khỏi mốc; chuyển một Mốc thì các việc của mốc đi theo. Bỏ hộp «Bạn chắc chưa?», thay bằng thông báo có Hoàn tác (và ↶). Khi có trạng thái tự đặt (K3) thì chuyển sang trạng thái đầu cùng nhóm.
 
-### Tạo bản sao (QD-47, đang làm)
+### Tạo bản sao (QD-47, xong 22/11)
 
 Bạn hỏi thêm: chuyển hay sao chép. Mặc định vẫn là **Chuyển** (mục đích chính là sửa chỗ đặt nhầm; nếu sao chép thì bản ở chỗ nhầm còn lại, việc bị đếm hai lần ở Trang chủ, Báo cáo tuần, nhắc hạn hai lần). Thêm lệnh riêng **«Tạo bản sao…»** ở nút ⋯: chọn Không gian đích, mặc định là chỗ hiện tại; dùng khi muốn tái dùng (vd «Nộp báo cáo tuần» cho nhiều môn). Bản sao là mục riêng, sửa bên này không đổi bên kia. Chép: tên (cùng Không gian thì thêm «(bản sao)»), mô tả, các bước (bỏ hết tick), ưu tiên, ước lượng, hạn, lặp lại; trạng thái về Cần làm. Không chép: Mốc (trừ khi cùng Không gian), Đang chờ, Mục liên quan, thời gian đã ghi. Hoàn tác được.
 

@@ -9,6 +9,7 @@ import { CreateObjectDto } from './dto/create-object.dto';
 import { UpdateObjectDto } from './dto/update-object.dto';
 import { QueryObjectsDto } from './dto/query-objects.dto';
 import { LifecycleActionDto } from './dto/lifecycle-action.dto';
+import { CopyObjectDto } from './dto/copy-object.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
@@ -67,6 +68,12 @@ export class ObjectsController {
   @Delete(':id')
   remove(@CurrentUser('id') userId: string, @Param('id', ParseUUIDPipe) id: string) {
     return this.objectsService.remove(userId, id);
+  }
+
+  /** Tạo bản sao (QD-47) ở Không gian `spaceId`, mặc định là Không gian hiện tại. */
+  @Post(':id/copy')
+  copy(@CurrentUser('id') userId: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CopyObjectDto) {
+    return this.objectsService.copy(userId, id, dto.spaceId);
   }
 
   @Post(':id/spaces/:spaceId')

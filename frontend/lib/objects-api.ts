@@ -164,6 +164,14 @@ export async function emptyTrash(): Promise<{ message: string; count: number }> 
   });
 }
 
+/** Tạo bản sao (QD-47) ở Không gian `spaceId`, bỏ trống là Không gian hiện tại. Bản sao là mục riêng. */
+export async function copyObject(id: string, spaceId?: string): Promise<AppObject> {
+  return apiRequest<AppObject>(`/objects/${id}/copy`, {
+    method: 'POST',
+    body: JSON.stringify(spaceId ? { spaceId } : {}),
+  });
+}
+
 /** Chuyển mục sang Không gian khác. Việc rời Mốc cũ (`leftMilestoneId`); Mốc kéo theo việc của nó (QD-46). */
 export async function attachObjectToSpace(objectId: string, spaceId: string): Promise<AppObject & { leftMilestoneId?: string | null; movedCount?: number }> {
   return apiRequest<AppObject & { leftMilestoneId?: string | null; movedCount?: number }>(`/objects/${objectId}/spaces/${spaceId}`, {

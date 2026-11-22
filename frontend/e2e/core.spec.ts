@@ -902,3 +902,35 @@ test('P36 khung chi tiết việc (QD-46): không đổi loại; mô tả bấm 
   await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   await expect(page.getByLabel('Thêm bước')).toHaveCount(0);
 });
+
+test('P37 tạo bản sao (QD-47): ⋯ → «Tạo bản sao ở» Không gian hiện tại; tên thêm «(bản sao)», về Cần làm, các bước bỏ tick; Mở; ↶ bỏ bản sao', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Môn học' });
+  await api.post('/spaces', { name: 'Môn khác' });
+  const t = await api.post('/objects', { type: 'TASK', title: 'Nộp báo cáo tuần', spaceId: sp.id, status: 'IN_PROGRESS', description: '- [x] Viết\n- [ ] Gửi' });
+  await signIn(page, u);
+  await page.goto(`/tasks?space=${sp.id}&open=${t.id}`, { waitUntil: 'networkidle' });
+
+  await page.getByRole('button', { name: 'Thao tác khác' }).click();
+  // Menu có hai nhóm: chuyển sang Không gian khác, và tạo bản sao (Không gian hiện tại đứng đầu)
+  await expect(page.getByRole('menuitem', { name: /Môn khác/ })).toHaveCount(2);
+  await page.getByRole('menuitem', { name: 'Tạo bản sao ở «Môn học»' }).click();
+  await expect(page.getByText('Đã tạo bản sao «Nộp báo cáo tuần (bản sao)» ở «Môn học»')).toBeVisible();
+  await expect(page.locator('ul li', { hasText: 'Nộp báo cáo tuần (bản sao)' })).toHaveCount(1);
+  type O = { id: string; title: string; status: string; description: string; lifecycle: string };
+  const copy = ((await api.get(`/objects?type=TASK&spaceId=${sp.id}`)) as O[]).find((o) => o.title === 'Nộp báo cáo tuần (bản sao)')!;
+  expect(copy.status).toBe('TODO');
+  expect(copy.description).toBe('- [ ] Viết\n- [ ] Gửi');
+  expect((await api.get(`/objects/${t.id}`)).status).toBe('IN_PROGRESS');
+
+  // «Mở» trên thông báo: khung chi tiết chuyển sang bản sao
+  await page.getByRole('button', { name: 'Mở', exact: true }).click();
+  await expect(page.getByPlaceholder('Tiêu đề...')).toHaveValue('Nộp báo cáo tuần (bản sao)');
+
+  // ↶ bỏ bản sao (đưa vào Thùng rác)
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.getByRole('button', { name: 'Hoàn tác thao tác trước' }).click();
+  await expect.poll(async () => (await api.get(`/objects/${copy.id}`)).lifecycle).toBe('TRASH');
+});
+

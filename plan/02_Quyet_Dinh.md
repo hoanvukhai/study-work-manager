@@ -56,6 +56,7 @@
 | QD-44 | Hoàn tác / Làm lại trong phiên: nút ↶ ↷, Ctrl+Z; mỗi Không gian một chồng, không lưu lịch sử | ✅ (22/11) |
 | QD-45 | Bỏ tải tệp lên: Thư viện chỉ còn liên kết và video; tệp để ở Google Drive, OneDrive… rồi dán liên kết | ✅ (22/11) |
 | QD-46 | Khung chi tiết việc tập trung xử lý việc: bỏ đổi loại; ⋯ → chuyển Không gian có Hoàn tác; mô tả bấm để sửa; việc con thay bằng «Các bước»; «Đang chờ», «Mục liên quan»; nút «Đóng» | ✅ (22/11) |
+| QD-47 | «Tạo bản sao…» ở nút ⋯ (mặc định Không gian hiện tại); chuyển vẫn là mặc định để sửa chỗ đặt nhầm | ✅ (22/11) |
 
 > Từ 31/10/2026, chi tiết các quyết định QD-18…29 và toàn bộ đặc tả hướng mới nằm ở [`spec/`](../spec/README.md). Khi code, **spec/ được ưu tiên** hơn docs/.
 >
@@ -485,3 +486,11 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
   - Nút cuối khung «Xong» → «Đóng».
 - **Vì sao:** khu Công việc tập trung vào xử lý việc; khung chi tiết mở từ nhiều nơi nên phải đủ để xử lý một việc ở đâu cũng được, còn thứ của khu khác chỉ là lối đi sang. Mốc → Việc → Việc con là ba tầng, rối; bước nhỏ chỉ cần tick. «Xong» ở cuối khung dễ tưởng là đánh dấu việc xong. Sửa lỗi: chuyển việc sang Không gian khác thì trước đây việc vẫn bị tính vào Mốc cũ.
 - **Ảnh hưởng:** migration `20261122030000_cha_con_chi_cho_moc`: cha–con giữa hai việc thường đổi thành «Liên quan», gỡ gắn mốc khác Không gian. API: `PARENT_OF` chỉ từ Mốc tới việc cùng Không gian (khác thì 400); `POST /objects/:id/spaces/:spaceId` trả thêm `leftMilestoneId`, `movedCount`; bỏ `convert-type` (404). Seed: việc con thành các bước. Frontend: `lib/steps.ts`, `useMoveToSpaceWithUndo`, `MarkdownView` có `onToggleStep`. Sửa một phần QD-06 (đổi loại).
+
+---
+
+## QD-47 — Tạo bản sao; Chuyển vẫn là mặc định (22/11) ✅
+
+- **Chọn gì:** nút ⋯ trong khung chi tiết có hai nhóm: «Chuyển sang Không gian» (như QD-46) và «Tạo bản sao ở» (Không gian hiện tại đứng đầu, ghi «đang ở đây»). Bản sao là mục riêng, sửa bên này không đổi bên kia. Chép: tên (cùng Không gian thì thêm «(bản sao)»), mô tả (các bước bỏ hết tick), ưu tiên, ước lượng, hạn, giờ, link, lặp lại, phân loại; việc về «Cần làm». Không chép: Mốc (trừ khi chép trong cùng Không gian), Đang chờ, Mục liên quan, thời gian đã ghi, thẻ ôn. Thông báo «Đã tạo bản sao …» có «Mở» và «Hoàn tác» (đưa bản sao vào Thùng rác), ghi vào ↶ ↷.
+- **Vì sao:** bạn hỏi có sao chép được không. Mục đích chính của nút chuyển là sửa chỗ đặt nhầm; nếu mặc định là sao chép thì bản ở chỗ nhầm còn lại, việc bị đếm hai lần ở Trang chủ, Báo cáo tuần, nhắc hạn hai lần. Sao chép là lệnh riêng để tái dùng (vd «Nộp báo cáo tuần» cho nhiều môn). Không làm «một mục ở hai Không gian» vì mỗi mục chỉ thuộc một Không gian (QD-01, plan/14).
+- **Ảnh hưởng:** API `POST /objects/:id/copy` (`{ spaceId? }`, mục trong Thùng rác 400, của người khác 404); `object/copy.ts` (tên, bỏ tick, có unit test); `useCopyWithUndo`. e2e E-CP-01..03, Playwright P37.

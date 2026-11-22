@@ -27,6 +27,7 @@ import {
   useTrashWithUndo,
   useDeleteObject,
   useMoveToSpaceWithUndo,
+  useCopyWithUndo,
   useObjects,
 } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
@@ -200,6 +201,7 @@ export default function ObjectDetailDrawer({
   const updateLifecycleMutation = useUpdateObjectLifecycle();
   const trashWithUndo = useTrashWithUndo();
   const moveWithUndo = useMoveToSpaceWithUndo();
+  const copyWithUndo = useCopyWithUndo();
   const deleteObjectMutation = useDeleteObject();
   const createRelationMutation = useCreateRelation();
   const deleteRelationMutation = useDeleteRelation(objectId || undefined);
@@ -402,6 +404,14 @@ export default function ObjectDetailDrawer({
     await moveWithUndo({ id: object.id, title: title.trim() || object.title, fromSpaceId }, target);
   };
 
+  /** Tạo bản sao (QD-47) ở Không gian đã chọn; bản gốc giữ nguyên. Lưu nốt chỗ đang sửa để bản sao có đủ. */
+  const handleCopy = async (target: { id: string; name: string }) => {
+    if (!object) return;
+    setShowMoreMenu(false);
+    if (isDirty && title.trim()) await handleSave(true);
+    await copyWithUndo({ id: object.id, title: title.trim() || object.title }, target, onSelectObject);
+  };
+
   /** A4: lưu nhãn "vì sao nối" của một liên kết. */
   const saveLabel = async (rel: ObjectRelationItem) => {
     const next = labelDraft.trim();
@@ -526,6 +536,7 @@ export default function ObjectDetailDrawer({
 
   const currentSpaceId = object?.spaceObjects?.[0]?.spaceId;
   const availableSpaces = spaces.filter((s) => s.id !== currentSpaceId && !s.archivedAt);
+  const copyTargets = [...spaces.filter((s) => s.id === currentSpaceId), ...availableSpaces];
   const currentSpace = object?.spaceObjects?.[0]?.space;
   // Tính năng nhỏ chỉ hiện khi Không gian của mục đang bật (plan/12 9.D)
   const itemSpace = spaces.find((s) => s.id === currentSpaceId);
@@ -581,7 +592,7 @@ export default function ObjectDetailDrawer({
                   aria-label="Thao tác khác"
                   aria-haspopup="menu"
                   aria-expanded={showMoreMenu}
-                  title="Chuyển sang Không gian khác…"
+                  title="Chuyển sang Không gian khác, tạo bản sao…"
                 >
                   <MoreHorizontal size={18} />
                 </button>
@@ -598,6 +609,15 @@ export default function ObjectDetailDrawer({
                         </button>
                       ))
                     )}
+                    {/* Tạo bản sao (QD-47): bản gốc giữ nguyên; mặc định chép ngay ở đây */}
+                    <div className={styles.menuLabel}>Tạo bản sao ở</div>
+                    {copyTargets.map((s) => (
+                      <button key={s.id} type="button" role="menuitem" className={styles.menuItem} aria-label={`Tạo bản sao ở «${s.name}»`} onClick={() => void handleCopy(s)}>
+                        <span>{s.icon || '📁'}</span>
+                        <span>{s.name}</span>
+                        {s.id === currentSpaceId && <span className={styles.menuHint}>đang ở đây</span>}
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
