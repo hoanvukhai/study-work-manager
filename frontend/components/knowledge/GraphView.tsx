@@ -26,8 +26,27 @@ interface Props {
   onBackgroundClick?: () => void;
 }
 
-const W = 1000;
-const H = 700;
+/** Cỡ khung vẽ khi chưa đo được khung (vd đang ẩn). Đo được thì khung vẽ khớp đúng cỡ khung: 1 đơn vị = 1 điểm ảnh. */
+const DEFAULT_BOX: Box = { w: 1000, h: 700 };
+interface Box {
+  w: number;
+  h: number;
+}
+
+/**
+ * Toạ độ màn hình → toạ độ khung vẽ (viewBox). Thường khung vẽ khớp cỡ khung nên chỉ là trừ góc trên trái; vẫn tính
+ * phần lề của `meet` (hình thu đều, đặt giữa) cho đúng cả lúc khung vừa đổi cỡ mà khung vẽ chưa kịp đổi theo.
+ * `s`: số điểm ảnh của một đơn vị vẽ.
+ */
+function clientToBox(svg: SVGSVGElement, box: Box, clientX: number, clientY: number) {
+  const rect = svg.getBoundingClientRect();
+  const s = Math.min(rect.width / box.w, rect.height / box.h) || 1;
+  return {
+    x: (clientX - rect.left - (rect.width - box.w * s) / 2) / s,
+    y: (clientY - rect.top - (rect.height - box.h * s) / 2) / s,
+    s,
+  };
+}
 
 /** Tên loại mục trong chú giải. */
 const TYPE_LABEL: Record<string, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện', REFERENCE: 'Tài liệu' };
@@ -45,7 +64,7 @@ function NodeShape({ type, r, ...rest }: { type: string; r: number } & React.SVG
 }
 
 /** Phóng/dịch để toàn bộ nút nằm vừa khung nhìn (chừa lề cho nhãn). */
-function fitView(points: Map<string, Point>): { x: number; y: number; k: number } {
+function fitView(points: Map<string, Point>, box: Box): { x: number; y: number; k: number } {
   if (points.size === 0) return { x: 0, y: 0, k: 1 };
   let minX = Infinity;
   let minY = Infinity;
@@ -60,8 +79,8 @@ function fitView(points: Map<string, Point>): { x: number; y: number; k: number 
   const pad = 70;
   const w = Math.max(maxX - minX, 1);
   const h = Math.max(maxY - minY, 1);
-  const k = Math.min(1.6, (W - pad * 2) / w, (H - pad * 2) / h);
-  return { k, x: W / 2 - ((minX + maxX) / 2) * k, y: H / 2 - ((minY + maxY) / 2) * k };
+  const k = Math.max(0.3, Math.min(1.6, (box.w - pad * 2) / w, (box.h - pad * 2) / h));
+  return { k, x: box.w / 2 - ((minX + maxX) / 2) * k, y: box.h / 2 - ((minY + maxY) / 2) * k };
 }
 
 function trim(text: string, max = 22): string {
@@ -70,7 +89,32 @@ function trim(text: string, max = 22): string {
 
 export default function GraphView({ nodes, edges, selectedId, highlightIds, onSelect, connectFrom, onEdgeClick, onBackgroundClick }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
+  // Khung vẽ khớp đúng cỡ khung trên màn hình (QD-58): chuột, kéo, phóng to bám đúng chỗ, bản đồ dùng hết bề ngang
+  const [measured, setMeasured] = useState<Box | null>(null);
+  const box = measured ?? DEFAULT_BOX;
+  const boxRef = useRef(box);
+  boxRef.current = box;
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    let last: Box | null = null;
+    const measure = () => {
+      const next = { w: Math.round(el.clientWidth) || DEFAULT_BOX.w, h: Math.round(el.clientHeight) || DEFAULT_BOX.h };
+      if (last && last.w === next.w && last.h === next.h) return;
+      const prev = last;
+      last = next;
+      // Khung đổi cỡ (thu phóng cửa sổ…): giữ phần đang xem ở giữa
+      if (prev) setView((v) => ({ ...v, x: v.x + (next.w - prev.w) / 2, y: v.y + (next.h - prev.h) / 2 }));
+      setMeasured(next);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [positions, setPositions] = useState<Map<string, Point>>(new Map());
   const [hoverEdge, setHoverEdge] = useState<string | null>(null);
@@ -82,13 +126,13 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
   const nodeSig = useMemo(() => nodes.map((n) => n.id).join('|'), [nodes]);
   const laidOutFor = useRef<string | null>(null);
   useEffect(() => {
-    if (laidOutFor.current === nodeSig) return;
+    if (!measured || laidOutFor.current === nodeSig) return;
     laidOutFor.current = nodeSig;
-    const layout = forceLayout(nodes.map((n) => n.id), edges, { width: W, height: H });
+    const layout = forceLayout(nodes.map((n) => n.id), edges, { width: measured.w, height: measured.h });
     setPositions(layout);
-    setView(fitView(layout));
+    setView(fitView(layout, measured));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodeSig]);
+  }, [nodeSig, measured]);
 
   const degree = useMemo(() => {
     const d = new Map<string, number>();
@@ -99,12 +143,10 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
     return d;
   }, [edges]);
 
-  // Chuyển toạ độ màn hình → toạ độ bản đồ
+  // Chuyển toạ độ màn hình → toạ độ bản đồ (trước phép dịch, phóng của `view`)
   const toWorld = (clientX: number, clientY: number) => {
-    const rect = svgRef.current!.getBoundingClientRect();
-    const sx = ((clientX - rect.left) / rect.width) * W;
-    const sy = ((clientY - rect.top) / rect.height) * H;
-    return { x: (sx - view.x) / view.k, y: (sy - view.y) / view.k };
+    const p = clientToBox(svgRef.current!, box, clientX, clientY);
+    return { x: (p.x - view.x) / view.k, y: (p.y - view.y) / view.k };
   };
 
   // Cuộn chuột để phóng to/thu nhỏ quanh con trỏ (cần listener không-passive để chặn cuộn trang)
@@ -113,9 +155,7 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
     if (!svg) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const rect = svg.getBoundingClientRect();
-      const sx = ((e.clientX - rect.left) / rect.width) * W;
-      const sy = ((e.clientY - rect.top) / rect.height) * H;
+      const { x: sx, y: sy } = clientToBox(svg, boxRef.current, e.clientX, e.clientY);
       setView((v) => {
         const k = Math.min(4, Math.max(0.3, v.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
         const wx = (sx - v.x) / v.k;
@@ -148,8 +188,8 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
     if (Math.abs(dxs) + Math.abs(dys) > 3) d.moved = true;
     if (!d.moved) return;
     if (d.kind === 'pan') {
-      const rect = svgRef.current!.getBoundingClientRect();
-      setView((v) => ({ ...v, x: d.vx + (dxs / rect.width) * W, y: d.vy + (dys / rect.height) * H }));
+      const { s } = clientToBox(svgRef.current!, box, e.clientX, e.clientY);
+      setView((v) => ({ ...v, x: d.vx + dxs / s, y: d.vy + dys / s }));
     } else if (d.id) {
       const p = toWorld(e.clientX, e.clientY);
       setPositions((prev) => new Map(prev).set(d.id!, p));
@@ -178,14 +218,14 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
   const showAllLabels = view.k >= 0.9 || nodes.length <= 40;
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-    <button type="button" className={styles.fitBtn} onClick={() => setView(fitView(positions))}>
+    <div ref={wrapRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <button type="button" className={styles.fitBtn} onClick={() => setView(fitView(positions, box))}>
       Căn lại
     </button>
     <svg
       ref={svgRef}
       className={styles.svg}
-      viewBox={`0 0 ${W} ${H}`}
+      viewBox={`0 0 ${box.w} ${box.h}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
       aria-label="Bản đồ"
@@ -197,7 +237,7 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
           <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--text-secondary)" />
         </marker>
       </defs>
-      <rect x={0} y={0} width={W} height={H} fill="transparent" onPointerDown={onBackgroundDown} style={{ cursor: 'grab' }} />
+      <rect x={0} y={0} width={box.w} height={box.h} fill="transparent" onPointerDown={onBackgroundDown} style={{ cursor: 'grab' }} />
       <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
         {edges.map((e) => {
           const a = positions.get(e.from);

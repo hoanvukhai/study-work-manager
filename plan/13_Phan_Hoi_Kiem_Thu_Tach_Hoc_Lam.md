@@ -83,6 +83,7 @@ Nhận xét:
 | K10 | Ghi chú · nối với việc (23:27) | Thêm trạng thái thì ghi chú thành việc, bỏ thì như cũ? Gộp, ghi chú có trạng thái, bảng trung gian hay lẻ hai bên? | Chọn giữ riêng, nối bằng liên kết (QD-56), «ok» 23:34; N9–N11 |
 | K11 | Ghi chú · thêm liên kết (23:43) | Thêm liên kết đang khó; đó chính là tác dụng của bản đồ liên kết; bản đồ phải thuộc menu để xem? | Bản đồ có chế độ Nối (QD-57), «ok cứ tạm thế» 23:44; bản đồ tạm là tab «Bản đồ» của Ghi chú (ra thanh trái ở K12); N12 |
 | K12 | Ghi chú · Bản đồ (ảnh 23:50, 23:53) | Bản đồ vẫn ở trong Ghi chú, tưởng phải ở menu? Phải hiện tất cả việc và ghi chú? Nó đi cùng tính năng liên kết nên bắt buộc có? | Đúng cả ba: QD-58, «ok» 23:55; khu «Bản đồ» luôn có, sau Thời gian; sửa dòng chữ lạc ở góc dưới trái; N6, N12 đổi theo, N13 |
+| K13 | Bản đồ · chuột lệch (ảnh 00:12) | Đường nét đứt khi nối bị lệch so với chuột | Khung vẽ khớp đúng cỡ khung, sửa cả kéo chấm, kéo nền, phóng to; «ok» 00:17; N14 |
 | K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc», QD-46, QD-47: xong 22/11 (D1–D9, C1–C3) |
 
 Xem lại phần thêm sau khi sửa:
@@ -215,4 +216,5 @@ Xem khu Ghi chú (22–23/11, QD-53 → QD-58). Trước khi test: tắt máy ch
 | N11 | Khung chi tiết một việc → mục «Ghi chú» | Không còn «Mục liên quan» kiểu gõ để tìm; «＋ Ghi chú» chọn từ danh sách; «＋ Ghi chú mới» tạo ghi chú tên theo việc rồi mở trang viết; ghi chú đó có chip việc kèm ô tick | |
 | N12 | Bản đồ → «Nối»: bấm hai ghi chú; bấm thêm ghi chú khác; bấm một đường; trang ghi chú → «Nối trên bản đồ» | Có đường nối ngay, các chấm không nhảy; điểm đầu giữ nguyên để nối tiếp; bấm đường là bỏ, có Hoàn tác; mở từ trang ghi chú thì ghi chú đó đã là điểm đầu; dùng được trên điện thoại | |
 | N13 | Bản đồ có việc: bấm một việc (ô vuông); trong khung việc bấm «Nối trên bản đồ»; nối việc với một ghi chú; thử nối hai việc | Khung chi tiết mở ngay trên bản đồ; «Nối trên bản đồ» đóng khung, việc thành điểm đầu; việc nối được với ghi chú (trang ghi chú và khung việc cùng thấy); hai việc thì báo «Hai việc không nối thẳng với nhau»; không còn dòng chữ lạc ở góc dưới trái | |
+| N14 | Bản đồ → «Nối»: chọn điểm đầu rồi rê chuột khắp khung (cả hai mép trái, phải); kéo một chấm; kéo nền; cuộn để phóng to; thu phóng cửa sổ | Đầu đường nét đứt luôn ở đúng mũi chuột; chấm, nền đi theo chuột; phóng to quanh chỗ con trỏ; kéo nền được ở cả hai mép; bản đồ dùng hết bề ngang | |
 
