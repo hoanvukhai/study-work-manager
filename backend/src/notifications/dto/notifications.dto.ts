@@ -58,6 +58,7 @@ export class UpdateNotificationSettingsDto {
   @IsBoolean()
   enableStudy?: boolean;
 
+  /** Cờ cũ (thông báo «việc được mở khoá» đã bỏ cùng «Đang chờ», QD-48), giữ để tương thích. */
   @IsOptional()
   @IsBoolean()
   enableUnblocked?: boolean;

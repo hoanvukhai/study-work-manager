@@ -49,15 +49,12 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       const s = await api.space(u.token, 'Đồ án');
       const a = await api.create(u.token, { type: 'TASK', title: 'Viết chương 2', estimatedMinutes: 90, dueDate: new Date(Date.now() + 2 * D).toISOString(), spaceId: s.id });
       await api.create(u.token, { type: 'TASK', title: 'Không ước lượng' });
-      const blocker = await api.create(u.token, { type: 'TASK', title: 'Chặn', estimatedMinutes: 30 });
-      const blocked = await api.create(u.token, { type: 'TASK', title: 'Bị chặn', estimatedMinutes: 30 });
-      await api.post(u.token, '/relations', { fromObjectId: blocked.id, toObjectId: blocker.id, relationType: 'DEPENDS_ON' }).expect(201);
+      await api.create(u.token, { type: 'TASK', title: 'Việc nhỏ', estimatedMinutes: 30 });
 
       const sug = (await api.get(u.token, '/planning/schedule-suggestions?days=7').expect(200)).body;
       const titles = sug.blocks.map((b: { title: string }) => b.title);
       expect(titles).toContain('Viết chương 2');
-      expect(titles).toContain('Chặn');
-      expect(titles).not.toContain('Bị chặn'); // đang chờ việc khác
+      expect(titles).toContain('Việc nhỏ'); // «Đang chờ» đã bỏ (QD-48): không còn việc bị chặn
       expect(titles).not.toContain('Không ước lượng');
       const mine = sug.blocks.filter((b: { taskId: string }) => b.taskId === a.id);
       expect(new Date(mine[0].end).getTime()).toBeLessThanOrEqual(new Date(a.dueDate).getTime());

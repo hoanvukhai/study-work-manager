@@ -138,12 +138,12 @@ async function main() {
     },
   });
 
-  // Demo Trụ Kế hoạch: việc phụ thuộc (việc con đã thay bằng các bước trong mô tả)
+  // Việc tiếp theo của Đồ án (việc con đã thay bằng các bước, «Đang chờ» đã bỏ: QD-46, QD-48)
   const taskModule = await prisma.object.create({
     data: {
       userId: demoUser.id,
       type: ObjectType.TASK,
-      title: 'Viết module Space (chờ khởi tạo Prisma xong)',
+      title: 'Viết module Space',
       status: TaskStatus.TODO,
       priority: Priority.HIGH,
       lifecycle: ObjectLifecycle.ACTIVE,
@@ -199,8 +199,8 @@ async function main() {
         toObjectId: noteThesis.id,
         relationType: RelationType.REFERENCES,
       },
-      // Việc "viết module Space" phải chờ "khởi tạo Prisma" xong
-      { fromObjectId: taskModule.id, toObjectId: taskSeed.id, relationType: RelationType.DEPENDS_ON },
+      // Hai việc liên quan nhau (làm sau khi khởi tạo Prisma)
+      { fromObjectId: taskModule.id, toObjectId: taskSeed.id, relationType: RelationType.RELATES_TO },
       {
         fromObjectId: taskApi.id,
         toObjectId: refNest.id,
@@ -208,7 +208,7 @@ async function main() {
       },
     ],
   });
-  console.log('[Seed] Đã tạo liên kết REFERENCES và DEPENDS_ON');
+  console.log('[Seed] Đã tạo liên kết REFERENCES và RELATES_TO');
 
   // 6b. Demo Trụ Học tập: Note có thẻ hỏi–đáp, liên kết với việc sắp đến hạn → được ưu tiên ôn
   const noteJwt = await prisma.object.create({
@@ -312,9 +312,7 @@ async function main() {
     data: [noteDocker, tInstall, tDockerfile, tCompose].map((o, position) => ({ spaceId: dockerSpace.id, objectId: o.id, position })),
   });
   await prisma.objectRelation.createMany({
-    data: [
-      { fromObjectId: tCompose.id, toObjectId: tDockerfile.id, relationType: RelationType.DEPENDS_ON },
-    ],
+    data: [{ fromObjectId: tCompose.id, toObjectId: tDockerfile.id, relationType: RelationType.RELATES_TO }],
   });
   await prisma.flashcard.createMany({
     data: [

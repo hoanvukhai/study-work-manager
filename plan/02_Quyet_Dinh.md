@@ -15,10 +15,10 @@
 | QD-03 | Space tự do, "tự lắp ghép công cụ" | ✅ (bật/tắt Kanban, Lịch, Tiến độ; công cụ Ôn tập/Bản đồ theo Space chưa tách) |
 | QD-04 | Xoá Space chỉ gỡ Object ra, Object không còn Space nào thì về Hộp nhận | ✅ |
 | QD-05 | Vòng đời Object: một nguồn sự thật, chỉ đổi qua một API riêng | ✅ |
-| QD-06 | Chuyển loại Object (ví dụ Note → Task) qua thao tác riêng | ✅ |
+| QD-06 | Chuyển loại Object (ví dụ Note → Task) qua thao tác riêng | ⛔ bỏ theo QD-46 (22/11) |
 | QD-07 | Trường dữ liệu và luật kiểm tra theo từng loại Object | ✅ |
 | QD-08 | Bỏ luật "không tạo ở quá khứ" và "trạng thái chỉ đi theo thứ tự" | ✅ |
-| QD-09 | Liên kết: loại cố định + nhãn tuỳ chọn, có ý nghĩa với hệ thống | 🟨 (4 loại đã có; ngữ nghĩa DEPENDS_ON/PARENT_OF làm ở GĐ4) |
+| QD-09 | Liên kết: loại cố định + nhãn tuỳ chọn, có ý nghĩa với hệ thống | 🟨 (DEPENDS_ON bỏ theo QD-48; PARENT_OF chỉ còn cho Mốc, QD-46) |
 | QD-10 | Trục chính của đề tài: "Một Object, ba góc nhìn" | ✅ |
 | QD-11 | Có Admin, nhưng Admin không xem được nội dung cá nhân | ✅ |
 | QD-12 | Thông báo: một bộ máy chung, nhiều loại, nhiều kênh | ✅ (hướng) |
@@ -57,6 +57,7 @@
 | QD-45 | Bỏ tải tệp lên: Thư viện chỉ còn liên kết và video; tệp để ở Google Drive, OneDrive… rồi dán liên kết | ✅ (22/11) |
 | QD-46 | Khung chi tiết việc tập trung xử lý việc: bỏ đổi loại; ⋯ → chuyển Không gian có Hoàn tác; mô tả bấm để sửa; việc con thay bằng «Các bước»; «Đang chờ», «Mục liên quan»; nút «Đóng» | ✅ (22/11) |
 | QD-47 | «Tạo bản sao…» ở nút ⋯ (mặc định Không gian hiện tại); chuyển vẫn là mặc định để sửa chỗ đặt nhầm | ✅ (22/11) |
+| QD-48 | Bỏ «Đang chờ» (việc chờ việc khác, DEPENDS_ON): việc phải chờ thì để ở cột tự đặt như «Đang chờ» | ✅ (22/11) |
 
 > Từ 31/10/2026, chi tiết các quyết định QD-18…29 và toàn bộ đặc tả hướng mới nằm ở [`spec/`](../spec/README.md). Khi code, **spec/ được ưu tiên** hơn docs/.
 >
@@ -494,3 +495,12 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Chọn gì:** nút ⋯ trong khung chi tiết có hai nhóm: «Chuyển sang Không gian» (như QD-46) và «Tạo bản sao ở» (Không gian hiện tại đứng đầu, ghi «đang ở đây»). Bản sao là mục riêng, sửa bên này không đổi bên kia. Chép: tên (cùng Không gian thì thêm «(bản sao)»), mô tả (các bước bỏ hết tick), ưu tiên, ước lượng, hạn, giờ, link, lặp lại, phân loại; việc về «Cần làm». Không chép: Mốc (trừ khi chép trong cùng Không gian), Đang chờ, Mục liên quan, thời gian đã ghi, thẻ ôn. Thông báo «Đã tạo bản sao …» có «Mở» và «Hoàn tác» (đưa bản sao vào Thùng rác), ghi vào ↶ ↷.
 - **Vì sao:** bạn hỏi có sao chép được không. Mục đích chính của nút chuyển là sửa chỗ đặt nhầm; nếu mặc định là sao chép thì bản ở chỗ nhầm còn lại, việc bị đếm hai lần ở Trang chủ, Báo cáo tuần, nhắc hạn hai lần. Sao chép là lệnh riêng để tái dùng (vd «Nộp báo cáo tuần» cho nhiều môn). Không làm «một mục ở hai Không gian» vì mỗi mục chỉ thuộc một Không gian (QD-01, plan/14).
 - **Ảnh hưởng:** API `POST /objects/:id/copy` (`{ spaceId? }`, mục trong Thùng rác 400, của người khác 404); `object/copy.ts` (tên, bỏ tick, có unit test); `useCopyWithUndo`. e2e E-CP-01..03, Playwright P37.
+
+---
+
+## QD-48 — Bỏ «Đang chờ» (22/11) ✅
+
+- **Chọn gì:** bỏ hẳn việc «chờ việc khác xong trước» (liên kết DEPENDS_ON): mục «Đang chờ» ở khung chi tiết, khoá ở Danh sách và thẻ Bảng, hộp hỏi «Việc này đang bị chặn», cảnh báo khi dời hạn, thông báo «Việc được mở khoá» (và công tắc của nó), danh sách «bị chặn» và điểm cộng «mở khoá N việc» ở gợi ý hôm nay, việc bị chặn bị bỏ qua khi gợi ý xếp lịch, chuỗi phụ thuộc trong Không gian mẫu, kiểm tra vòng phụ thuộc. Việc phải chờ (thầy duyệt, chờ người khác) thì để ở một cột tự đặt như «Đang chờ», «Chờ thầy xem» (QD-49); chờ gì thì ghi trong mô tả.
+- **Vì sao:** bạn thấy chưa cần và khó hiểu; muốn Công việc đơn giản. Cột tự đặt đã đủ để thấy việc nào đang chờ mà không cần nối hai việc với nhau.
+- **Ảnh hưởng:** migration `20261122040000_bo_dang_cho` đổi liên kết chờ cũ thành «Liên quan» (không mất), tắt cờ `enable_unblocked` (cột giữ lại). API `POST /relations` chỉ nhận RELATES_TO, REFERENCES, PARENT_OF (DEPENDS_ON → 400); `GET /planning/overview` không còn `blocked`; `PATCH /objects/:id` không còn `planningWarnings`. Bỏ `planning/graph.ts`. Seed, mẫu Không gian không còn phụ thuộc. Sửa một phần QD-09.
+- **Hướng phát triển:** nếu sau này cần lại thì làm theo Kho ý tưởng Y-49; mã cũ xem ở git trước commit này.

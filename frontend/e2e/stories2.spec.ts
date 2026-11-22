@@ -413,12 +413,13 @@ test('Câu chuyện 7 · Người mới mắc lỗi và dùng điện thoại: �
     expect(errors, `lỗi JavaScript: ${errors.join(' | ')}`).toEqual([]);
   });
 
-  await step(page, S, 'Người mới tạo Không gian đầu tiên từ mẫu «Học một kỹ năng mới»: có sẵn ghi chú Lộ trình và 3 việc nối tiếp', async () => {
+  await step(page, S, 'Người mới tạo Không gian đầu tiên từ mẫu «Học một kỹ năng mới»: có sẵn ghi chú Lộ trình và 3 việc theo thứ tự', async () => {
     await page.goto('/');
     await createSpace(page, 'Học Docker', /Học một kỹ năng mới/);
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
     await expect(page.getByText('Bước 1: Tìm hiểu tổng quan').first()).toBeVisible();
-    await expect(page.locator('ul li', { hasText: 'Bước 2: Làm một bài tập nhỏ' }).getByText('đang chờ việc khác')).toBeVisible();
+    await expect(page.locator('ul li', { hasText: 'Bước 2: Làm một bài tập nhỏ' })).toBeVisible();
+    await expect(page.getByText('đang chờ việc khác')).toHaveCount(0); // «Đang chờ» đã bỏ (QD-48)
   });
 
   await step(page, S, 'Chuyển sang màn hình điện thoại 390×844: ngoài có Trang chủ, Không gian, Lịch; vào Không gian thì thanh tab dưới có Việc, Ghi chú', async () => {

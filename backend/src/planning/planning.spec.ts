@@ -1,4 +1,3 @@
-import { wouldCreateCycle } from './graph';
 import { buildOverview, scoreTask, PlanTask } from './scoring';
 
 const NOW = new Date('2026-10-26T03:00:00.000Z');
@@ -10,49 +9,7 @@ const task = (over: Partial<PlanTask> & { id: string }): PlanTask => ({
   priority: 'MEDIUM',
   dueDate: null,
   estimatedMinutes: null,
-  blockedBy: [],
-  unblocksCount: 0,
   ...over,
-});
-
-describe('wouldCreateCycle (phát hiện vòng phụ thuộc)', () => {
-  const edges = [
-    { from: 'A', to: 'B' }, // A phụ thuộc B
-    { from: 'B', to: 'C' }, // B phụ thuộc C
-  ];
-
-  it('tự phụ thuộc chính mình là vòng', () => {
-    expect(wouldCreateCycle([], 'A', 'A')).toBe(true);
-  });
-
-  it('đồ thị rỗng: thêm cạnh bất kỳ không tạo vòng', () => {
-    expect(wouldCreateCycle([], 'A', 'B')).toBe(false);
-  });
-
-  it('C phụ thuộc A khép kín chuỗi A→B→C→A (vòng gián tiếp)', () => {
-    expect(wouldCreateCycle(edges, 'C', 'A')).toBe(true);
-  });
-
-  it('B phụ thuộc A tạo vòng trực tiếp A⇄B', () => {
-    expect(wouldCreateCycle(edges, 'B', 'A')).toBe(true);
-  });
-
-  it('cạnh đi cùng chiều hoặc sang nhánh khác không tạo vòng', () => {
-    expect(wouldCreateCycle(edges, 'A', 'C')).toBe(false); // đường tắt, vẫn là DAG
-    expect(wouldCreateCycle(edges, 'D', 'A')).toBe(false);
-    expect(wouldCreateCycle(edges, 'C', 'D')).toBe(false);
-  });
-
-  it('không lặp vô hạn khi đồ thị có nhánh rẽ và hội tụ (kim cương)', () => {
-    const diamond = [
-      { from: 'A', to: 'B' },
-      { from: 'A', to: 'C' },
-      { from: 'B', to: 'D' },
-      { from: 'C', to: 'D' },
-    ];
-    expect(wouldCreateCycle(diamond, 'D', 'A')).toBe(true);
-    expect(wouldCreateCycle(diamond, 'B', 'C')).toBe(false);
-  });
 });
 
 describe('scoreTask (chấm điểm gợi ý)', () => {
@@ -77,15 +34,6 @@ describe('scoreTask (chấm điểm gợi ý)', () => {
     expect(urgent.reasons).toContain('Mức ưu tiên khẩn cấp');
   });
 
-  it('việc mở khoá nhiều việc khác được cộng điểm, tối đa 15', () => {
-    const one = scoreTask(task({ id: 'x', unblocksCount: 1 }), NOW);
-    const many = scoreTask(task({ id: 'y', unblocksCount: 10 }), NOW);
-    const zero = scoreTask(task({ id: 'z' }), NOW);
-    expect(one.score - zero.score).toBe(5);
-    expect(many.score - zero.score).toBe(15);
-    expect(many.reasons).toContain('Mở khoá 10 việc khác');
-  });
-
   it('đang làm dở được cộng điểm', () => {
     const wip = scoreTask(task({ id: 'w', status: 'IN_PROGRESS' }), NOW);
     const todo = scoreTask(task({ id: 't' }), NOW);
@@ -94,16 +42,10 @@ describe('scoreTask (chấm điểm gợi ý)', () => {
 });
 
 describe('buildOverview (gợi ý "Hôm nay làm gì?")', () => {
-  it('việc bị chặn không được gợi ý mà nằm trong danh sách blocked kèm tiền đề', () => {
-    const tasks = [
-      task({ id: 'auth', title: 'Module Auth', unblocksCount: 1 }),
-      task({ id: 'space', title: 'Module Space', blockedBy: [{ id: 'auth', title: 'Module Auth' }] }),
-    ];
-    const res = buildOverview(tasks, NOW);
-    expect(res.suggestions.map((s) => s.id)).toEqual(['auth']);
-    expect(res.blocked).toEqual([
-      { id: 'space', title: 'Module Space', waitingFor: [{ id: 'auth', title: 'Module Auth' }] },
-    ]);
+  it('không còn danh sách «bị chặn»: mọi việc chưa xong đều được xét gợi ý (QD-48)', () => {
+    const res = buildOverview([task({ id: 'auth', title: 'Module Auth' }), task({ id: 'space', title: 'Module Space' })], NOW);
+    expect(res.suggestions.map((s) => s.id).sort()).toEqual(['auth', 'space']);
+    expect((res as unknown as { blocked?: unknown }).blocked).toBeUndefined();
   });
 
   it('sắp theo điểm giảm dần, hoà điểm thì hạn gần hơn trước, tối đa 5 gợi ý', () => {

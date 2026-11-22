@@ -45,16 +45,14 @@ describe('Tạo bản sao (e2e, QD-47)', () => {
     expect((await api.get(u.token, `/objects/${t.id}`).expect(200)).body.title).toBe('Nộp báo cáo tuần');
   });
 
-  it('E-CP-02 chép sang Không gian khác: giữ tên, không kèm Mốc, Đang chờ, Mục liên quan; tài liệu giữ link', async () => {
+  it('E-CP-02 chép sang Không gian khác: giữ tên, không kèm Mốc, Mục liên quan; tài liệu giữ link', async () => {
     const u = await api.newUser();
     const a = await api.space(u.token, 'A');
     const b = await api.space(u.token, 'B');
     const m = await api.create(u.token, { type: 'TASK', kind: 'MILESTONE', title: 'Mốc A', spaceId: a.id });
     const t = await api.create(u.token, { type: 'TASK', title: 'Ôn chương 1', spaceId: a.id });
-    const other = await api.create(u.token, { type: 'TASK', title: 'Việc trước', spaceId: a.id });
     const n = await api.note(u.token, 'Ghi chú', 'x', a.id);
     await api.post(u.token, '/relations', { fromObjectId: m.id, toObjectId: t.id, relationType: 'PARENT_OF' }).expect(201);
-    await api.post(u.token, '/relations', { fromObjectId: t.id, toObjectId: other.id, relationType: 'DEPENDS_ON' }).expect(201);
     await api.post(u.token, '/relations', { fromObjectId: t.id, toObjectId: n.id, relationType: 'RELATES_TO' }).expect(201);
 
     const c = (await api.post(u.token, `/objects/${t.id}/copy`, { spaceId: b.id }).expect(201)).body;

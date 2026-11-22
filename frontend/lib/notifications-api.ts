@@ -41,7 +41,8 @@ export interface NotificationSettings {
   enableEvent: boolean;
   enableDigest: boolean;
   enableStudy: boolean;
-  enableUnblocked: boolean;
+  /** Cờ cũ (thông báo «việc được mở khoá» đã bỏ, QD-48). */
+  enableUnblocked?: boolean;
   emailDigest: boolean;
   emailWeekly: boolean;
 }

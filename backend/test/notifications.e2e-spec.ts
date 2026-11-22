@@ -195,27 +195,11 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
       expect((await list(u.token)).items.filter((i) => i.objectId === t.id)).toHaveLength(0);
     });
 
-    it('báo "được mở khoá" chỉ khi mọi việc tiền đề đã xong', async () => {
+    it('không còn thông báo «được mở khoá» khi xong việc (QD-48)', async () => {
       const u = await newUser();
-      const pre1 = await createObj(u.token, { type: 'TASK', title: 'Tiền đề 1' });
-      const pre2 = await createObj(u.token, { type: 'TASK', title: 'Tiền đề 2' });
-      const next = await createObj(u.token, { type: 'TASK', title: 'Việc chờ' });
-      for (const p of [pre1, pre2]) {
-        await http
-          .post('/api/v1/relations')
-          .set(auth(u.token))
-          .send({ fromObjectId: next.id, toObjectId: p.id, relationType: 'DEPENDS_ON' })
-          .expect(201);
-      }
-
-      await http.patch(`/api/v1/objects/${pre1.id}`).set(auth(u.token)).send({ status: 'DONE' }).expect(200);
-      expect(await typesOf(u.token)).not.toContain('UNBLOCKED'); // còn Tiền đề 2
-
-      await http.patch(`/api/v1/objects/${pre2.id}`).set(auth(u.token)).send({ status: 'DONE' }).expect(200);
-      const unblocked = (await list(u.token)).items.filter((i) => i.type === 'UNBLOCKED');
-      expect(unblocked).toHaveLength(1);
-      expect(unblocked[0].objectId).toBe(next.id);
-      expect(unblocked[0].message).toContain('Việc chờ');
+      const t = await createObj(u.token, { type: 'TASK', title: 'Xong là xong' });
+      await http.patch(`/api/v1/objects/${t.id}`).set(auth(u.token)).send({ status: 'DONE' }).expect(200);
+      expect(await typesOf(u.token)).not.toContain('UNBLOCKED');
     });
   });
 

@@ -104,7 +104,6 @@ export class SpacesService {
         },
       });
 
-      const idByKey = new Map<string, string>();
       for (const [position, item] of tpl.items.entries()) {
         const isTask = item.type === 'TASK';
         const obj = await tx.object.create({
@@ -118,18 +117,7 @@ export class SpacesService {
             estimatedMinutes: isTask ? (item.estimatedMinutes ?? null) : null,
           },
         });
-        idByKey.set(item.key, obj.id);
         await tx.spaceObject.create({ data: { spaceId: space.id, objectId: obj.id, position } });
-      }
-
-      if (tpl.dependencies.length > 0) {
-        await tx.objectRelation.createMany({
-          data: tpl.dependencies.map(([a, b]) => ({
-            fromObjectId: idByKey.get(a)!,
-            toObjectId: idByKey.get(b)!,
-            relationType: 'DEPENDS_ON' as const,
-          })),
-        });
       }
       return space;
     });

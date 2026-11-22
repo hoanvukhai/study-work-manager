@@ -176,8 +176,8 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
           const b = positions.get(e.to);
           if (!a || !b) return null;
           const dim = hasHighlight && !(highlightIds!.has(e.from) && highlightIds!.has(e.to));
-          const dependency = e.relationType === 'DEPENDS_ON';
-          const hasArrow = dependency || e.relationType === 'PARENT_OF';
+          // Mũi tên chỉ còn cho Mốc → việc (PARENT_OF); «Đang chờ» đã bỏ (QD-48)
+          const hasArrow = e.relationType === 'PARENT_OF';
           const end = hasArrow ? endAt(a.x, a.y, b.x, b.y, e.to) : b;
           return (
             <line
@@ -188,8 +188,8 @@ export default function GraphView({ nodes, edges, selectedId, highlightIds, onSe
               y2={end.y}
               stroke="var(--text-secondary)"
               strokeWidth={e.relationType === 'PARENT_OF' ? 2.4 : 1.2}
-              strokeDasharray={dependency ? '6 4' : e.auto ? '2 3' : undefined}
-              markerEnd={dependency || e.relationType === 'PARENT_OF' ? 'url(#arrow)' : undefined}
+              strokeDasharray={e.auto ? '2 3' : undefined}
+              markerEnd={hasArrow ? 'url(#arrow)' : undefined}
               opacity={dim ? 0.08 : 0.55}
             />
           );

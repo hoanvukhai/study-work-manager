@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { AppObject, TaskStatus, Priority } from '@/lib/objects-api';
-import { Calendar, Plus, MoreHorizontal, Edit3, Trash2, Link as LinkIcon, Check, Lock } from 'lucide-react';
+import { Calendar, Plus, MoreHorizontal, Edit3, Trash2, Link as LinkIcon, Check } from 'lucide-react';
 import TaskAdd from '@/components/capture/TaskAdd';
 import { countSteps, withoutSteps } from '@/lib/steps';
 import addStyles from '@/components/capture/Capture.module.css';
@@ -25,8 +25,6 @@ interface Props {
   addSpaceId?: string;
   onSelectTask?: (task: AppObject) => void;
   showCancelled?: boolean;
-  /** Id các việc đang chờ việc khác (hiện 🔒). */
-  blockedIds?: Set<string>;
 }
 
 const ALL_COLUMNS: { status: TaskStatus; title: string; color: string; bg: string }[] = [
@@ -49,7 +47,6 @@ export default function KanbanBoard({
   onTaskDeleted,
   onEditTask,
   onOpenRelations,
-  blockedIds,
   addSpaceId,
   onSelectTask,
   showCancelled = false,
@@ -239,9 +236,6 @@ export default function KanbanBoard({
                     onMouseEnter={e => (e.currentTarget.style.borderColor = col.color)}
                     onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border-subtle)')}
                   >
-                    {blockedIds?.has(task.id) && (
-                      <span title="Đang chờ việc khác hoàn thành" aria-label="Đang bị chặn" style={{ position: 'absolute', top: 8, right: 8, fontSize: 13 }}><Lock size={13} /></span>
-                    )}
                     {/* Top Row: Title & Action buttons */}
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
                       <div style={{

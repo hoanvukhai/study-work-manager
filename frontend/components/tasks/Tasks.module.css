@@ -46,10 +46,6 @@
   text-decoration: line-through;
 }
 
-.rowBlocked {
-  opacity: 0.75;
-}
-
 .check {
   width: 20px;
   height: 20px;
@@ -78,12 +74,6 @@
   color: #fff;
   font-size: 12px;
   font-weight: 700;
-}
-
-.lock {
-  width: 20px;
-  text-align: center;
-  flex-shrink: 0;
 }
 
 .main {

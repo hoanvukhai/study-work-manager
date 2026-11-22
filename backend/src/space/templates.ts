@@ -19,9 +19,8 @@ export interface SpaceTemplate {
   goal?: string;
   /** Công cụ bật/tắt sẵn (khoá không nêu thì theo mặc định). */
   settings?: Partial<Record<(typeof import('./spaces.service'))['SPACE_TOOL_KEYS'][number], boolean>>;
+  /** Thứ tự việc trong mẫu đã là thứ tự nên làm («Đang chờ» giữa các việc đã bỏ, QD-48). */
   items: TemplateItem[];
-  /** [a, b] = việc a phụ thuộc việc b (b phải xong trước). */
-  dependencies: [string, string][];
 }
 
 export const SPACE_TEMPLATES: SpaceTemplate[] = [
@@ -41,12 +40,6 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
       { key: 'test', type: 'TASK', title: 'Kiểm thử và sửa lỗi', priority: 'MEDIUM', estimatedMinutes: 480 },
       { key: 'report', type: 'TASK', title: 'Viết báo cáo', priority: 'MEDIUM', estimatedMinutes: 720 },
     ],
-    dependencies: [
-      ['design', 'survey'],
-      ['build', 'design'],
-      ['test', 'build'],
-      ['report', 'test'],
-    ],
   },
   {
     id: 'freelance',
@@ -62,11 +55,6 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
       { key: 'quote', type: 'TASK', title: 'Báo giá', priority: 'MEDIUM', estimatedMinutes: 45 },
       { key: 'work', type: 'TASK', title: 'Thực hiện', priority: 'HIGH', estimatedMinutes: 600 },
       { key: 'handover', type: 'TASK', title: 'Bàn giao và thu tiền', priority: 'HIGH', estimatedMinutes: 60 },
-    ],
-    dependencies: [
-      ['quote', 'scope'],
-      ['work', 'quote'],
-      ['handover', 'work'],
     ],
   },
   {
@@ -89,10 +77,6 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
       { key: 's1', type: 'TASK', title: 'Bước 1: Tìm hiểu tổng quan', priority: 'MEDIUM', estimatedMinutes: 60 },
       { key: 's2', type: 'TASK', title: 'Bước 2: Làm một bài tập nhỏ', priority: 'MEDIUM', estimatedMinutes: 120 },
       { key: 's3', type: 'TASK', title: 'Bước 3: Làm một dự án mini', priority: 'HIGH', estimatedMinutes: 240 },
-    ],
-    dependencies: [
-      ['s2', 's1'],
-      ['s3', 's2'],
     ],
   },
 ];

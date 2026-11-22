@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { NotificationSettings, ObjectLifecycle, ObjectType, Prisma, RelationType, TaskStatus } from '@prisma/client';
+import { NotificationSettings, ObjectLifecycle, ObjectType, Prisma, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_NAME } from '../common/brand';
 import { startOfLocalDay, toLocalDateKey } from '../common/timezone';
@@ -15,6 +15,7 @@ export const NOTIFICATION_TYPES = {
   EVENT_SOON: 'EVENT_SOON',
   DAILY_DIGEST: 'DAILY_DIGEST',
   STUDY_DUE: 'STUDY_DUE',
+  /** Cũ: «việc được mở khoá» (bỏ cùng «Đang chờ», QD-48); giữ để thông báo cũ còn hiện đúng. */
   UNBLOCKED: 'UNBLOCKED',
   SYSTEM: 'SYSTEM',
 } as const;
@@ -383,40 +384,9 @@ export class NotificationsService {
     });
   }
 
-  /** Task vừa xong/huỷ: dọn nhắc hạn và báo cho các việc đang chờ nó mà giờ đã được mở khoá. */
+  /** Task vừa xong/huỷ: dọn nhắc hạn. (Thông báo «việc được mở khoá» đã bỏ cùng «Đang chờ», QD-48.) */
   async onTaskFinished(userId: string, taskId: string) {
     await this.clearPendingReminders(userId, taskId);
-
-    const settings = await this.getSettings(userId);
-    if (!settings.enableUnblocked) return;
-
-    const dependents = await this.prisma.objectRelation.findMany({
-      where: {
-        relationType: RelationType.DEPENDS_ON,
-        toObjectId: taskId,
-        fromObject: { userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, status: OPEN_STATUSES },
-      },
-      select: { fromObject: { select: { id: true, title: true } } },
-    });
-
-    for (const d of dependents) {
-      const stillBlocking = await this.prisma.objectRelation.count({
-        where: {
-          relationType: RelationType.DEPENDS_ON,
-          fromObjectId: d.fromObject.id,
-          toObject: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, status: OPEN_STATUSES },
-        },
-      });
-      if (stillBlocking > 0) continue;
-      await this.createOnce({
-        userId,
-        objectId: d.fromObject.id,
-        type: NOTIFICATION_TYPES.UNBLOCKED,
-        title: 'Việc đã được mở khoá',
-        message: `Bạn có thể bắt đầu "${d.fromObject.title}" — các việc phải làm trước đã xong.`,
-        dedupeKey: `UNBLOCKED:${d.fromObject.id}:${taskId}`,
-      });
-    }
   }
 
   /** Gửi email thông báo; lỗi gửi không được làm hỏng cả đợt quét. */

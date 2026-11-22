@@ -9,7 +9,6 @@ import { useScope } from '@/lib/scope-context';
 import { updateObjectLifecycle, type TaskStatus } from '@/lib/objects-api';
 import KanbanBoard, { type BoardPlace } from '@/components/views/KanbanBoard';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
-import { useBlockedIds } from '@/hooks/usePlanning';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import styles from './Kanban.module.css';
@@ -29,7 +28,6 @@ export default function KanbanScreen() {
   const { spaceId: selectedSpaceId, space } = useScope();
   const canAdd = !!selectedSpaceId && !!space;
   const [showCancelled, setShowCancelled] = useState(false);
-  const blockedIds = useBlockedIds();
   const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);
 
   const { data: tasks = [], isLoading } = useObjects({
@@ -82,7 +80,6 @@ export default function KanbanScreen() {
           </div>
         ) : (
           <KanbanBoard
-            blockedIds={blockedIds}
             tasks={tasks}
             onMove={handleMove}
             onTaskDeleted={(task) => void trashWithUndo(task)}

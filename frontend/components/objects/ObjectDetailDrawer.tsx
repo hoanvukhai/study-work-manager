@@ -109,7 +109,7 @@ interface PickCandidate {
   type: ObjectType;
 }
 
-/** Ô tìm rồi chọn một mục (dùng cho «Đang chờ» và «Mục liên quan»). Enter chọn mục đầu, Esc đóng. */
+/** Ô tìm rồi chọn một mục (dùng cho «Mục liên quan»). Enter chọn mục đầu, Esc đóng. */
 function ObjectPicker({ candidates, label, onPick, onCancel }: { candidates: PickCandidate[]; label: string; onPick: (id: string) => void; onCancel: () => void }) {
   const [q, setQ] = useState('');
   const needle = q.trim().toLowerCase();
@@ -178,7 +178,7 @@ function StepAdd({ onAdd }: { onAdd: (text: string) => void }) {
 
 /**
  * Khung chi tiết dùng chung cho mọi loại mục (QD-46): việc thì tập trung vào xử lý việc
- * (trạng thái, hạn, các bước, đang chờ); thứ của khu khác chỉ là lối đi sang (Mục liên quan).
+ * (trạng thái, hạn, các bước); thứ của khu khác chỉ là lối đi sang (Mục liên quan).
  */
 export default function ObjectDetailDrawer({
   objectId,
@@ -223,12 +223,10 @@ export default function ObjectDetailDrawer({
   const [url, setUrl] = useState('');
   const [estimated, setEstimated] = useState('');
   const [recurrence, setRecurrence] = useState<RecurrenceValue | null>(null);
-  const [confirmDoneBlocked, setConfirmDoneBlocked] = useState(false);
 
   // UI state
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showAddRelation, setShowAddRelation] = useState(false);
-  const [showAddWait, setShowAddWait] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -243,7 +241,6 @@ export default function ObjectDetailDrawer({
   useEffect(() => {
     setDescEditing(false);
     setShowAddRelation(false);
-    setShowAddWait(false);
     setShowMoreMenu(false);
   }, [objectId]);
 
@@ -273,14 +270,13 @@ export default function ObjectDetailDrawer({
         if (document.querySelector('[data-modal-dialog]')) return;
         if (showMoreMenu) setShowMoreMenu(false);
         else if (showAddRelation) setShowAddRelation(false);
-        else if (showAddWait) setShowAddWait(false);
         else if (descEditing) setDescEditing(false);
         else void closeRef.current();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showMoreMenu, showAddRelation, showAddWait, descEditing, onClose]);
+  }, [showMoreMenu, showAddRelation, descEditing, onClose]);
 
   // Menu ⋯: bấm ra ngoài thì đóng
   useEffect(() => {
@@ -340,10 +336,6 @@ export default function ObjectDetailDrawer({
       setIsDirty(false);
       if (!silent) toast.success('Đã lưu thay đổi');
       if (saved.nextOccurrenceId) toast.info('Đã tạo lần lặp kế tiếp của công việc này');
-      if (saved.planningWarnings?.length) {
-        const names = saved.planningWarnings.map((w) => `"${w.title}"`).join(', ');
-        toast.info(`Cảnh báo: dời hạn này có thể làm trễ ${saved.planningWarnings.length} việc đang chờ: ${names}`, 9000);
-      }
     } catch {
       toast.error('Có lỗi xảy ra khi lưu thay đổi');
     } finally {
@@ -475,17 +467,6 @@ export default function ObjectDetailDrawer({
     }
   };
 
-  /** Đang chờ: việc này chờ `targetId` xong trước (DEPENDS_ON). */
-  const handleAddWait = async (targetId: string) => {
-    if (!object) return;
-    try {
-      await createRelationMutation.mutateAsync({ fromObjectId: object.id, toObjectId: targetId, relationType: 'DEPENDS_ON' });
-      setShowAddWait(false);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thêm được');
-    }
-  };
-
   /** Các bước (QD-46): tick ở phần xem, thêm ở ô «＋ Thêm bước»; tự lưu như mọi chỗ sửa khác. */
   const handleToggleStep = (line: number) => {
     setDescription((d) => toggleStepAt(d, line));
@@ -504,19 +485,13 @@ export default function ObjectDetailDrawer({
     }
   };
 
-  // Đang chờ (DEPENDS_ON) và việc trong Mốc (PARENT_OF chỉ còn từ Mốc tới việc, QD-46)
-  const isOpen = (st?: string | null) => st !== 'DONE' && st !== 'CANCELLED';
-  const blockers = (relations?.outgoing ?? []).filter((r) => r.relationType === 'DEPENDS_ON' && r.toObject);
-  const openBlockers = blockers.filter((r) => isOpen(r.toObject!.status));
-  const waitingOnMe = (relations?.incoming ?? []).filter(
-    (r) => r.relationType === 'DEPENDS_ON' && r.fromObject && isOpen(r.fromObject.status),
-  );
+  // Việc trong Mốc (PARENT_OF chỉ còn từ Mốc tới việc, QD-46). «Đang chờ» đã bỏ (QD-48).
   const children = (relations?.outgoing ?? []).filter((r) => r.relationType === 'PARENT_OF' && r.toObject);
   const childrenDone = children.filter((r) => r.toObject!.status === 'DONE').length;
   const childrenTotal = children.filter((r) => r.toObject!.status !== 'CANCELLED').length;
 
-  // Mục liên quan: mọi liên kết trừ «Đang chờ» và Mốc
-  const PLAN_TYPES = ['DEPENDS_ON', 'PARENT_OF'];
+  // Mục liên quan: mọi liên kết trừ Mốc
+  const PLAN_TYPES = ['PARENT_OF'];
   const relKind = (rel: ObjectRelationItem, dir: 'out' | 'in') => {
     if (rel.relationType === 'SPAWNED_FROM' || rel.relationType === 'LEARNED_FROM' || rel.relationType === 'LEARN_FOR') return RELATION_LABELS[rel.relationType];
     if (rel.auto) return dir === 'out' ? 'Nhắc trong nội dung' : 'Được nhắc ở';
@@ -532,7 +507,6 @@ export default function ObjectDetailDrawer({
       .map((r) => ({ rel: r, otherId: r.fromObjectId, title: r.fromObject?.title, kind: relKind(r, 'in') })),
   ];
   const relatedIds = new Set(related.map((r) => r.otherId));
-  const blockerIds = new Set(blockers.map((r) => r.toObjectId));
 
   const currentSpaceId = object?.spaceObjects?.[0]?.spaceId;
   const availableSpaces = spaces.filter((s) => s.id !== currentSpaceId && !s.archivedAt);
@@ -547,9 +521,6 @@ export default function ObjectDetailDrawer({
   const inSpaceFirst = (a: PickCandidate & { spaceObjects?: { spaceId: string }[] }, b: PickCandidate & { spaceObjects?: { spaceId: string }[] }) =>
     Number(b.spaceObjects?.[0]?.spaceId === currentSpaceId) - Number(a.spaceObjects?.[0]?.spaceId === currentSpaceId);
   const relCandidates = allObjects.filter((o) => o.id !== objectId && !relatedIds.has(o.id)).sort(inSpaceFirst);
-  const waitCandidates = allObjects
-    .filter((o) => o.id !== objectId && o.type === 'TASK' && o.kind !== 'MILESTONE' && isOpen(o.status) && !blockerIds.has(o.id))
-    .sort(inSpaceFirst);
 
   return (
     <>
@@ -689,10 +660,6 @@ export default function ObjectDetailDrawer({
                       value={status}
                       onChange={(e) => {
                         const next = e.target.value as TaskStatus;
-                        if (next === 'DONE' && openBlockers.length > 0) {
-                          setConfirmDoneBlocked(true);
-                          return;
-                        }
                         setStatus(next);
                         setIsDirty(true);
                       }}
@@ -935,58 +902,6 @@ export default function ObjectDetailDrawer({
               {object.type === 'TASK' && object.kind !== 'MILESTONE' && !readOnly && <StepAdd onAdd={handleAddStep} />}
             </div>
 
-            {/* Đang chờ: việc này chờ việc khác xong trước (DEPENDS_ON) */}
-            {object.type === 'TASK' && object.kind !== 'MILESTONE' && (
-              <div className={styles.section}>
-                <div className={styles.sectionHeader}>
-                  <span className={styles.sectionTitle}>Đang chờ</span>
-                  {!showAddWait && !readOnly && (
-                    <button className={styles.addSpaceBtn} onClick={() => setShowAddWait(true)}>
-                      <Plus size={14} /> Chờ việc khác
-                    </button>
-                  )}
-                </div>
-                {openBlockers.length > 0 && (
-                  <div className={styles.blockedBanner}>Còn chờ {openBlockers.length} việc xong trước rồi mới làm được việc này.</div>
-                )}
-                {blockers.length > 0 && (
-                  <div className={styles.relationsList}>
-                    {blockers.map((r) => (
-                      <div key={r.id} className={styles.relationItem}>
-                        <div className={styles.relationMeta}>
-                          <span className={styles.relationTypeBadge}>{isOpen(r.toObject!.status) ? 'Chưa xong' : 'Đã xong'}</span>
-                          <button type="button" className={styles.relationTitle} onClick={() => onSelectObject && onSelectObject(r.toObjectId)}>
-                            {r.toObject!.title}
-                          </button>
-                        </div>
-                        {!readOnly && (
-                          <button className={styles.spaceChipRemove} onClick={() => handleDeleteRelation(r.id)} title="Bỏ chờ việc này" aria-label={`Bỏ chờ «${r.toObject!.title}»`}>
-                            <X size={14} />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {showAddWait && (
-                  <ObjectPicker candidates={waitCandidates} label="Chọn việc phải xong trước" onPick={(id) => void handleAddWait(id)} onCancel={() => setShowAddWait(false)} />
-                )}
-                {waitingOnMe.length > 0 && (
-                  <div className={styles.planNote}>
-                    Xong việc này sẽ mở khoá {waitingOnMe.length} việc:{' '}
-                    {waitingOnMe.map((r, i) => (
-                      <React.Fragment key={r.id}>
-                        {i > 0 && ', '}
-                        <button type="button" className={styles.linkBtn} onClick={() => onSelectObject && onSelectObject(r.fromObjectId)}>
-                          {r.fromObject!.title}
-                        </button>
-                      </React.Fragment>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
             {object.type === 'NOTE' && reviewOn && (
               <div className={styles.section}>
                 <span className={styles.sectionTitle}>Thẻ ôn tập</span>
@@ -1059,18 +974,6 @@ export default function ObjectDetailDrawer({
       </div>
 
       {/* Delete Permanent Confirmation */}
-      <ConfirmDialog
-        open={confirmDoneBlocked}
-        title="Việc này đang bị chặn"
-        description={`Việc này còn chờ: ${openBlockers.map((r) => r.toObject!.title).join(', ')}. Vẫn đánh dấu là đã xong?`}
-        confirmLabel="Vẫn đánh dấu xong"
-        onConfirm={() => {
-          setStatus('DONE');
-          setIsDirty(true);
-          setConfirmDoneBlocked(false);
-        }}
-        onCancel={() => setConfirmDoneBlocked(false)}
-      />
       <ConfirmDialog
         isOpen={showDeleteConfirm}
         title="Xoá vĩnh viễn"

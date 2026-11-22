@@ -849,7 +849,7 @@ test('P35 hoàn tác, làm lại trong phiên: ↶ ↷ và Ctrl+Z với thêm, t
   await expect(undoBtn).toBeDisabled();
 });
 
-test('P36 khung chi tiết việc (QD-46): không đổi loại; mô tả bấm để sửa; Các bước tick được và đếm ở Danh sách; Đang chờ, Mục liên quan; nút Đóng', async ({ page, request }) => {
+test('P36 khung chi tiết việc (QD-46): không đổi loại; mô tả bấm để sửa; Các bước tick được và đếm ở Danh sách; không còn Đang chờ; Mục liên quan; nút Đóng', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Khung việc' });
@@ -885,11 +885,8 @@ test('P36 khung chi tiết việc (QD-46): không đổi loại; mô tả bấm 
   await expect.poll(async () => (await api.get(`/objects/${t.id}`)).description).toContain('- [x] Viết mục 2.1');
   await expect(page.locator('ul li', { hasText: 'Viết chương 2' }).getByText('☑ 1/2')).toBeVisible();
 
-  // Đang chờ: chờ «Thầy duyệt dàn ý»
-  await page.getByRole('button', { name: 'Chờ việc khác' }).click();
-  await page.getByLabel('Chọn việc phải xong trước').first().fill('duyệt');
-  await page.getByRole('option', { name: /Thầy duyệt dàn ý/ }).click();
-  await expect(page.getByText('Còn chờ 1 việc xong trước')).toBeVisible();
+  // «Đang chờ» đã bỏ (QD-48)
+  await expect(page.getByRole('button', { name: 'Chờ việc khác' })).toHaveCount(0);
 
   // Mục liên quan: thêm ghi chú, bấm để mở được
   await page.getByRole('button', { name: 'Thêm mục liên quan' }).click();

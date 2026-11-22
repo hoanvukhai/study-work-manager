@@ -76,6 +76,7 @@ Nhận xét:
 | K2 | Xoá (mọi khu) | Thùng rác ngoài là để xoá Không gian; bên trong có cần Thùng rác không, xoá mục thì Ctrl+Z hay sao; lịch sử thì nhiều và phức tạp. Vướng vì phần chia sẻ: bỏ hết phần mời, chỉ còn Riêng tư / Công khai, chia sẻ để làm gì thì phân tích sau. Lưu trữ mục bỏ | plan/12 «Xoá, hoàn tác và chia sẻ», QD-41; Đợt 1 bỏ phần mời xong 22/11 |
 | K3 | Công việc · Trạng thái | Việc có trạng thái nên có ba mức: nhanh là hai trạng thái (chưa / đã như todolist), 3–4 trạng thái như Bảng, tự đặt tên trạng thái rồi xếp việc vào. Trong Không gian chia nhiều phần như vậy thì mỗi phần có cần «thẻ» riêng như tab Google Docs, sheet Excel không, hay tuỳ phần. Danh sách (todolist) đang chung với Bảng: giữ hay tách? | plan/12 «Trạng thái và thẻ trong Công việc»: chốt 22/11 theo đề xuất (trạng thái tự đặt có 4 nhóm, làm sau; thẻ kiểu sheet vào Kho ý tưởng; Danh sách và Bảng giữ chung một bộ việc) |
 | K4 | Thư viện · Tệp | Không nên cho tải tệp, kể cả ảnh, PDF; không dùng thư viện đọc ảnh ra chữ hay AI. Lưu tệp thì lên mạng phải lo thêm chỗ lưu, bảo mật; tận dụng các trang lớn | QD-45, plan/12 «Tệp và khung chi tiết việc»: bỏ hẳn tải tệp, xong 22/11 |
+| K6 | Công việc · Khung chi tiết và Bảng (08:17) | (1) Mô tả chỉ để soạn ghi chú, đang không đóng được ô soạn: thiết kế cho hợp lý. (2, 4) Bỏ «Đang chờ» cho đơn giản (dùng khoá, ghi chú hay không cần gì). (3) «Mục liên quan» phải dễ dùng hơn, gõ để tìm không ổn: tạm để sau, nó thuộc quản lý liên quan của từng phần à? (5) Cột tự đặt trong nhóm Đang làm: chọn A | QD-48 bỏ Đang chờ: xong 22/11 (W1–W3). QD-49 cột tự đặt: đang làm. Mô tả và Các bước: đề xuất, chờ «ok». Mục liên quan: Kho ý tưởng Y-50, làm khi test Ghi chú |
 | K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc», QD-46, QD-47: xong 22/11 (D1–D9, C1–C3) |
 
 Xem lại phần thêm sau khi sửa:
@@ -145,7 +146,7 @@ Xem khung chi tiết việc (22/11, QD-46). Trước khi test: `npx prisma migra
 | D5 | Mô tả có chữ: bấm vào chữ; bấm ra ngoài; Esc | Bấm vào thành ô soạn, con trỏ ở cuối; bấm ra ngoài hoặc Esc thì về dạng xem; bấm vào link hay [[mục]] thì mở, không chuyển sang soạn. Mô tả trống thì ô soạn luôn hiện | |
 | D6 | «＋ Thêm bước» gõ 2–3 bước, Enter; tick một bước ở dạng xem | Mỗi bước là một dòng có ô tick; «x/y bước» ở tiêu đề mục; tự lưu; Danh sách và thẻ Bảng ghi «☑ x/y»; thẻ Bảng không hiện các dòng bước trong đoạn trích | |
 | D7 | Trang một ghi chú (Xem) có dòng `- [ ] …` | Bấm ô tick được, tự lưu | |
-| D8 | «Đang chờ» → «Chờ việc khác», gõ tìm, chọn; × để bỏ; đánh dấu Xong khi còn chờ | Hiện «Còn chờ N việc xong trước…»; ở Danh sách việc bị khoá 🔒; đánh dấu Xong vẫn hỏi «Việc này đang bị chặn»; việc kia ghi «Xong việc này sẽ mở khoá…» | |
+| D8 | ~~«Đang chờ»~~ | Bỏ 22/11 (QD-48), xem W1–W3 | |
 | D9 | «Mục liên quan» → «＋ Thêm», chọn ghi chú hoặc tài liệu | Hiện trong danh sách (nhãn Liên quan / Tài liệu), bấm để mở; × để gỡ. Ở việc không có «＋ nhãn» và «Xem trên bản đồ» | |
 
 Xem tạo bản sao (22/11, QD-47):
@@ -154,7 +155,15 @@ Xem tạo bản sao (22/11, QD-47):
 |---|---|---|---|
 | C1 | Nút ⋯ trong khung chi tiết | Hai nhóm: «Chuyển sang Không gian» (các Không gian khác) và «Tạo bản sao ở» (Không gian hiện tại đứng đầu, ghi «đang ở đây») | |
 | C2 | Tạo bản sao ở đây cho một việc đang làm, có các bước đã tick, có hạn, lặp lại, thuộc một Mốc | Bản sao tên «… (bản sao)», về Cần làm, các bước bỏ hết tick, giữ hạn, lặp lại, ước lượng và Mốc; bản gốc không đổi. Thông báo có «Mở» (mở bản sao) và «Hoàn tác» (bản sao vào Thùng rác); ↶ cũng bỏ được | |
-| C3 | Tạo bản sao sang Không gian khác (việc, ghi chú, tài liệu) | Giữ nguyên tên; không kèm Mốc, Đang chờ, Mục liên quan; tài liệu giữ link; sửa bản sao không đổi bản gốc | |
+| C3 | Tạo bản sao sang Không gian khác (việc, ghi chú, tài liệu) | Giữ nguyên tên; không kèm Mốc, Mục liên quan; tài liệu giữ link; sửa bản sao không đổi bản gốc | |
+
+Xem sau khi bỏ «Đang chờ» (22/11, QD-48). Trước khi test: `npx prisma migrate deploy` (migration `20261122040000_bo_dang_cho`).
+
+| # | Xem gì | Kỳ vọng | Nhận xét |
+|---|---|---|---|
+| W1 | Khung chi tiết việc; Danh sách; thẻ ở Bảng | Không còn mục «Đang chờ», không còn biểu tượng khoá hay chữ «đang chờ việc khác»; mọi việc đều có ô tick | |
+| W2 | Tạo Không gian từ mẫu «Đồ án / Dự án»; Trang chủ → Hôm nay làm gì | Các việc của mẫu đều gợi ý được, không còn mục «bị chặn» | |
+| W3 | Cài đặt → Thông báo | Không còn công tắc «Việc được mở khoá» | |
 
 ### Thi công xong (19/11)
 

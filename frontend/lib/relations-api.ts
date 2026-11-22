@@ -1,11 +1,11 @@
 import { apiRequest } from './api';
 
 /** Ba loại cuối là liên kết cũ của phiên bản trước: vẫn hiển thị nếu dữ liệu còn, nhưng không tạo mới được. */
-export type RelationType = 'RELATES_TO' | 'DEPENDS_ON' | 'REFERENCES' | 'PARENT_OF' | 'SPAWNED_FROM' | 'LEARNED_FROM' | 'LEARN_FOR';
+/** «Đang chờ» (DEPENDS_ON) đã bỏ (QD-48). */
+export type RelationType = 'RELATES_TO' | 'REFERENCES' | 'PARENT_OF' | 'SPAWNED_FROM' | 'LEARNED_FROM' | 'LEARN_FOR';
 
 export const RELATION_LABELS: Record<RelationType, string> = {
   RELATES_TO: 'Liên quan đến',
-  DEPENDS_ON: 'Phụ thuộc vào',
   REFERENCES: 'Tham chiếu tài liệu',
   PARENT_OF: 'Mốc của', // chỉ còn từ Mốc tới việc (QD-46)
   SPAWNED_FROM: 'Sinh từ (cũ)',

@@ -3,7 +3,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AccessService } from '../access/access.service';
 import { CreateRelationDto } from './dto/create-relation.dto';
 import { ObjectKind, ObjectLifecycle, ObjectType, RelationType } from '@prisma/client';
-import { wouldCreateCycle } from '../planning/graph';
 
 const objectSelect = {
   id: true,
@@ -41,23 +40,6 @@ export class RelationsService {
     // QD-09: Không cho phép liên kết với mục trong Thùng rác
     if (fromObject.lifecycle === ObjectLifecycle.TRASH || toObject.lifecycle === ObjectLifecycle.TRASH) {
       throw new BadRequestException('Không thể liên kết với đối tượng đang nằm trong Thùng rác');
-    }
-
-    // «Đang chờ» (DEPENDS_ON): chỉ giữa các việc, cấm tạo vòng (QD-09)
-    if (dto.relationType === RelationType.DEPENDS_ON) {
-      if (fromObject.type !== ObjectType.TASK || toObject.type !== ObjectType.TASK) {
-        throw new BadRequestException('Quan hệ "Đang chờ" chỉ áp dụng giữa các công việc');
-      }
-
-      const edges = await this.prisma.objectRelation.findMany({
-        where: { relationType: RelationType.DEPENDS_ON, fromObject: { userId } },
-        select: { fromObjectId: true, toObjectId: true },
-      });
-      const graph = edges.map((e) => ({ from: e.fromObjectId, to: e.toObjectId }));
-
-      if (wouldCreateCycle(graph, dto.fromObjectId, dto.toObjectId)) {
-        throw new BadRequestException('Liên kết này tạo vòng phụ thuộc (A cần B xong trước, mà B lại cần A)');
-      }
     }
 
     // «Cha–con» chỉ còn để gắn việc vào Mốc cùng Không gian; việc con đã thay bằng «Các bước» trong mô tả (QD-46)

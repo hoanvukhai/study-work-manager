@@ -53,7 +53,6 @@ export interface AppObject {
   /** Thứ tự trong cột Kanban (null = chưa được kéo thả). */
   boardRank?: number | null;
   /** Chỉ có trong phản hồi khi sửa: các việc phía sau có thể bị trễ do dời hạn. */
-  planningWarnings?: { id: string; title: string; dueDate: string | null }[];
   kind?: ObjectKind | null;
   metadata: any;
   deletedAt: string | null;

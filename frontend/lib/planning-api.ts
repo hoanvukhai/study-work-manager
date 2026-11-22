@@ -13,15 +13,8 @@ export interface PlanSuggestion {
   space?: { id: string; name: string; icon: string } | null;
 }
 
-export interface PlanBlockedItem {
-  id: string;
-  title: string;
-  waitingFor: { id: string; title: string }[];
-}
-
 export interface PlanOverview {
   suggestions: PlanSuggestion[];
-  blocked: PlanBlockedItem[];
   workload: {
     plannedMinutes: number;
     capacityMinutes: number;

@@ -275,7 +275,7 @@ export class ObjectsService {
       },
     });
 
-    // Task vừa xong/huỷ → dọn nhắc hạn và báo các việc được mở khoá
+    // Task vừa xong/huỷ → dọn nhắc hạn
     if (
       existing.type === ObjectType.TASK &&
       (dto.status === TaskStatus.DONE || dto.status === TaskStatus.CANCELLED) &&
@@ -296,20 +296,10 @@ export class ObjectsService {
       await this.knowledge.syncMentions(ownerId, id, dto.description?.trim() || null);
     }
 
-    // Dời hạn muộn hơn: cảnh báo các việc đang chờ việc này mà hạn của chúng sẽ bị vượt qua
-    let planningWarnings: { id: string; title: string; dueDate: Date | null }[] = [];
-    if (existing.type === ObjectType.TASK && dto.dueDate) {
-      const newDue = new Date(dto.dueDate);
-      if (!existing.dueDate || newDue.getTime() > existing.dueDate.getTime()) {
-        planningWarnings = await this.findDelayConflicts(ownerId, id, newDue);
-      }
-    }
-
     const result = await this.findAccessible(userId, id);
     return {
       ...result,
       ...(spawnedId && { nextOccurrenceId: spawnedId }),
-      ...(planningWarnings.length > 0 && { planningWarnings }),
     };
   }
 
@@ -415,26 +405,6 @@ export class ObjectsService {
 
   async removeFromSpace(_userId: string, _spaceId: string, _objectId: string) {
     throw new BadRequestException('Mục phải thuộc một Không gian. Hãy chuyển sang Không gian khác.');
-  }
-
-  /** Các việc chưa xong đang chờ `taskId` (DEPENDS_ON) mà hạn của chúng sớm hơn hoặc bằng hạn mới của `taskId`. */
-  async findDelayConflicts(userId: string, taskId: string, newDue: Date) {
-    const rels = await this.prisma.objectRelation.findMany({
-      where: {
-        relationType: 'DEPENDS_ON',
-        toObjectId: taskId,
-        fromObject: {
-          userId,
-          type: ObjectType.TASK,
-          lifecycle: ObjectLifecycle.ACTIVE,
-          deletedAt: null,
-          status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] },
-          dueDate: { not: null, lte: newDue },
-        },
-      },
-      select: { fromObject: { select: { id: true, title: true, dueDate: true } } },
-    });
-    return rels.map((r) => r.fromObject);
   }
 
   /** Luật lặp chỉ dùng cho Task (cần hạn chót) và Event (cần giờ bắt đầu). */

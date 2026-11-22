@@ -132,9 +132,9 @@ test('Câu chuyện 2 · Minh làm đồ án: mốc, việc, rồi chia sẻ ch�
     await expect(page.getByText('0/1 việc')).toBeVisible();
   });
 
-  await step(page, S, 'Việc «Viết module Space» không bị khoá bởi việc khác, và menu trong có Ghi chú', async () => {
+  await step(page, S, 'Việc «Viết module Space» có ô tick ngay ở Danh sách (không còn khoá «đang chờ»), và menu trong có Ghi chú', async () => {
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
-    await expect(page.locator('ul li', { hasText: 'Viết module Space' }).getByText('đang chờ việc khác')).toHaveCount(0);
+    await expect(page.locator('ul li', { hasText: 'Viết module Space' }).getByRole('button', { name: 'Đánh dấu xong' })).toBeVisible();
     await expect(nav(page).getByRole('link', { name: 'Ghi chú', exact: true })).toBeVisible();
   });
 

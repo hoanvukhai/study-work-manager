@@ -2,10 +2,8 @@
 
 import Link from 'next/link';
 import React, { useMemo, useState } from 'react';
-import { Lock } from 'lucide-react';
 import { useObjects, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
-import { useBlockedIds } from '@/hooks/usePlanning';
 import { dueGroup, formatDue, formatMinutes, relativeDue, type DueGroup } from '@/lib/datetime';
 import type { AppObject } from '@/lib/objects-api';
 import { countSteps } from '@/lib/steps';
@@ -47,7 +45,6 @@ export default function TaskList({
   const q = query.trim().toLowerCase();
   const tasks = q ? raw.filter((t) => t.title.toLowerCase().includes(q)) : raw;
   const { data: spaces = [] } = useSpaces();
-  const blocked = useBlockedIds();
   const setStatus = useSetStatusWithUndo();
   const [showDone, setShowDone] = useState(false);
 
@@ -99,23 +96,17 @@ export default function TaskList({
 
   const row = (t: AppObject) => {
     const rel = relativeDue(t.dueDate);
-    const isBlocked = blocked.has(t.id);
     const pr = t.priority ? PRIORITY[t.priority] : null;
     const firstSpace = t.spaceObjects?.[0]?.spaceId;
     const steps = countSteps(t.description);
     return (
-      <li key={t.id} className={`${styles.row} ${t.status === 'DONE' ? styles.rowDone : ''} ${isBlocked ? styles.rowBlocked : ''}`}>
-        {isBlocked ? (
-          <span className={styles.lock} title="Đang chờ việc khác xong"><Lock size={14} /></span>
-        ) : (
-          <button type="button" className={`${styles.check} ${t.status === 'DONE' ? styles.checked : ''}`} aria-label={t.status === 'DONE' ? 'Mở lại việc' : 'Đánh dấu xong'} onClick={() => toggle(t)} />
-        )}
+      <li key={t.id} className={`${styles.row} ${t.status === 'DONE' ? styles.rowDone : ''}`}>
+        <button type="button" className={`${styles.check} ${t.status === 'DONE' ? styles.checked : ''}`} aria-label={t.status === 'DONE' ? 'Mở lại việc' : 'Đánh dấu xong'} onClick={() => toggle(t)} />
         <button type="button" className={styles.main} onClick={() => onOpen(t.id)}>
           <span className={styles.title}>{t.title}</span>
           <span className={styles.meta}>
             {t.status && STATUS_TEXT[t.status] && <span className={`${styles.chip} ${styles.chipBlue}`}>{STATUS_TEXT[t.status]}</span>}
             {pr && <span className={`${styles.chip} ${pr.cls}`}>{pr.label}</span>}
-            {isBlocked && <span className={styles.muted}>đang chờ việc khác</span>}
             {t.estimatedMinutes ? <span className={styles.muted}>{formatMinutes(t.estimatedMinutes)}</span> : null}
             {steps.total > 0 && (
               <span className={styles.muted} title="Các bước đã xong" aria-label={`${steps.done} trên ${steps.total} bước đã xong`}>
