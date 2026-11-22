@@ -241,3 +241,9 @@
   height: 3px;
   border-radius: 2px;
 }
+
+.count {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-muted);
+}

@@ -203,3 +203,5 @@ Xem khu Ghi chú (22/11, QD-53). Trước khi test: tắt máy chủ, `npx prism
 | N2 | Danh sách ghi chú trong một Không gian | Không còn «📁 tên Không gian» trên thẻ, không còn bộ lọc thẻ ôn, nhãn số thẻ; còn ô tìm và sắp xếp | |
 | N3 | ⋯ của trang ghi chú → Tạo bản sao ở Không gian này / Không gian khác; Chuyển sang Không gian khác | Bản sao có «(bản sao)» khi cùng Không gian; chuyển xong trang đi theo Không gian mới; thông báo có Hoàn tác | |
 | N4 | Ghi chú cũ từng có `[[…]]` | Chữ vẫn còn; liên kết cũ vẫn còn (thành liên kết thường) | |
+| N5 | Trang ghi chú → «＋ Thêm liên kết» | Danh sách ghi chú của Không gian hiện ngay (không phải gõ), sửa gần đây trước; chọn thì thành chip; bấm chip mở ghi chú kia, bên kia cũng có chip; × bỏ liên kết | |
+| N6 | Tab Bản đồ liên kết | Mọi ghi chú của Không gian (kể cả chưa nối), không có việc; «N ghi chú · M liên kết»; tick «Ẩn ghi chú chưa có liên kết» thì chỉ còn ghi chú đã nối; bấm chấm mở ghi chú | |

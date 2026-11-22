@@ -45,8 +45,8 @@ export class KnowledgeService {
     return { created: res.count };
   }
 
-  /** Dữ liệu cho bản đồ tri thức: các mục đang hoạt động và liên kết giữa chúng. */
-  async getGraph(userId: string, spaceId?: string) {
+  /** Dữ liệu cho bản đồ: các mục đang hoạt động (có thể chỉ một loại, vd ghi chú) và liên kết giữa chúng. */
+  async getGraph(userId: string, spaceId?: string, type?: ObjectType) {
     const sid = spaceId;
     const raw = await this.prisma.object.findMany({
       where: {
@@ -54,6 +54,7 @@ export class KnowledgeService {
         lifecycle: ObjectLifecycle.ACTIVE,
         deletedAt: null,
         ...(sid && { spaceObjects: { some: { spaceId: sid } } }),
+        ...(type && { type }),
       },
       orderBy: { updatedAt: 'desc' },
       take: MAX_GRAPH_NODES + 1,

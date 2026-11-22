@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui';
 import { Skeleton } from '@/components/ui/Skeleton';
 import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
 import MarkdownView from '@/components/knowledge/MarkdownView';
+import NoteLinks from '@/components/knowledge/NoteLinks';
 import { toggleStepAt } from '@/lib/steps';
 import styles from './NotePage.module.css';
 import { spaceUrl } from '@/lib/space-url';
@@ -235,6 +236,8 @@ export default function NotePage() {
         onChange={(e) => setTitle(e.target.value)}
       />
 
+      {/* Liên kết tự đặt giữa các ghi chú (QD-54): bản đồ của khu Ghi chú vẽ các liên kết này */}
+      {note && <NoteLinks noteId={note.id} spaceId={currentSpaceId} onOpen={(oid) => router.push(href(`/notes/${oid}`))} />}
       <div className={styles.layout}>
         <section className={styles.doc}>
           <div className={styles.docBar}>

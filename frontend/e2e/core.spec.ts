@@ -86,18 +86,46 @@ test('P4 Tổng quan Không gian; Việc và Ghi chú theo phạm vi ?space=', a
   await expect(page).toHaveURL(new RegExp(`space=${space.id}`));
 });
 
-test('P5 bản đồ ghi chú: vẽ các liên kết, không còn nút lọc vòng Tri–Hành', async ({ page, request }) => {
+test('P5 bản đồ ghi chú (QD-54): mọi ghi chú của Không gian, kể cả chưa liên kết; không có việc; bấm chấm mở ghi chú', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
-  // Bản đồ liên kết là tab của khu Ghi chú, chỉ có bên trong một Không gian
+  // Bản đồ là tab của khu Ghi chú, chỉ có bên trong một Không gian
   const sp = await api.post('/spaces', { name: 'Bản đồ' });
   const a = await api.post('/objects', { type: 'NOTE', title: 'Gốc kiến thức', description: 'Một đoạn.', spaceId: sp.id });
-  const b = await api.post('/objects', { type: 'TASK', title: 'Việc liên quan', spaceId: sp.id });
-  await api.post('/relations', { fromObjectId: b.id, toObjectId: a.id, relationType: 'RELATES_TO' });
+  const b = await api.post('/objects', { type: 'NOTE', title: 'Nhánh', spaceId: sp.id });
+  await api.post('/objects', { type: 'NOTE', title: 'Ghi chú lẻ', spaceId: sp.id });
+  const t = await api.post('/objects', { type: 'TASK', title: 'Việc không lên bản đồ', spaceId: sp.id });
+  await api.post('/relations', { fromObjectId: a.id, toObjectId: b.id, relationType: 'RELATES_TO' });
+  await api.post('/relations', { fromObjectId: t.id, toObjectId: a.id, relationType: 'RELATES_TO' });
   await signIn(page, u);
   await page.goto(`/notes?space=${sp.id}&view=map`);
-  await expect(page.getByText(/Chỉ vòng Tri–Hành/)).toHaveCount(0);
-  await expect.poll(() => page.locator('svg circle').count()).toBeGreaterThanOrEqual(2);
+  await expect(page.getByText('3 ghi chú · 1 liên kết')).toBeVisible();
+  await expect(page.locator('svg circle')).toHaveCount(3);
+  await expect(page.locator('svg title', { hasText: 'Việc không lên bản đồ' })).toHaveCount(0);
+  await page.getByLabel('Ẩn ghi chú chưa có liên kết').check();
+  await expect(page.locator('svg circle')).toHaveCount(2);
+});
+
+test('P39 liên kết ghi chú tự đặt (QD-54): ＋ mở ngay danh sách ghi chú; chip mở ghi chú kia, bên kia cũng thấy; × bỏ liên kết', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Học Docker' });
+  const a = await api.post('/objects', { type: 'NOTE', title: 'Docker', spaceId: sp.id });
+  const b = await api.post('/objects', { type: 'NOTE', title: 'Kubernetes', spaceId: sp.id });
+  await signIn(page, u);
+  await page.goto(`/notes/${a.id}`);
+  const links = page.getByRole('group', { name: 'Liên kết' });
+  await links.getByRole('button', { name: 'Thêm liên kết' }).click();
+  await expect(page.getByRole('option', { name: 'Kubernetes' })).toBeVisible(); // không phải gõ để tìm
+  await page.getByRole('option', { name: 'Kubernetes' }).click();
+  await expect(links.getByRole('button', { name: 'Kubernetes', exact: true })).toBeVisible();
+  await expect.poll(async () => (await api.get(`/relations/object/${a.id}`)).outgoing.length).toBe(1);
+
+  await links.getByRole('button', { name: 'Kubernetes', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/notes/${b.id}`));
+  await expect(page.getByRole('group', { name: 'Liên kết' }).getByRole('button', { name: 'Docker', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Bỏ liên kết với «Docker»' }).click();
+  await expect.poll(async () => (await api.get(`/relations/object/${a.id}`)).outgoing.length).toBe(0);
 });
 
 test('P6 Báo cáo tuần: số liệu việc, ôn tập, tập trung; không còn thẻ Vòng Tri–Hành', async ({ page, request }) => {
@@ -378,7 +406,7 @@ test('P14 trang Việc đổi cách xem bằng tab: Danh sách / Bảng; Lịch 
   await page.goto('/calendar');
   await expect(page.getByRole('heading', { name: /Lịch/ }).first()).toBeVisible();
   await page.goto(`/notes?space=${s.id}&view=map`);
-  await expect(page.getByText(/Ẩn mục chưa có liên kết/)).toBeVisible();
+  await expect(page.getByText(/Ẩn ghi chú chưa có liên kết/)).toBeVisible();
   await page.goto('/reflect');
   await expect(page).toHaveURL(/\/reports/);
   await expect(page.getByRole('heading', { name: 'Báo cáo tuần' }).first()).toBeVisible();

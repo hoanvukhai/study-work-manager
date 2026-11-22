@@ -24,8 +24,9 @@ export interface GraphResponse {
   edges: GraphEdge[];
 }
 
-export function getKnowledgeGraph(spaceId?: string): Promise<GraphResponse> {
+export function getKnowledgeGraph(spaceId?: string, type?: ObjectType): Promise<GraphResponse> {
   const q = new URLSearchParams();
   if (spaceId) q.set('spaceId', spaceId);
+  if (type) q.set('type', type);
   return apiRequest<GraphResponse>(`/knowledge/graph${q.toString() ? `?${q}` : ''}`);
 }
