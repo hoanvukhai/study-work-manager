@@ -302,3 +302,8 @@
 
 - Commit 7 (QD-50): nhận xét 12:27 kèm lời khuyên của một AI khác về ô tick «Các bước»: lời khuyên đúng, chọn phương án 1 (tách giao diện, vẫn lưu trong mô tả). Khung chi tiết: «Mô tả» chỉ ghi chú, có «Thu gọn»; «Các bước» khối riêng có thanh tiến độ, sửa, xoá từng bước, gợi ý đánh dấu xong; nhãn bước ở Danh sách, Bảng. Playwright P36. `tsc` frontend sạch.
 - Các lần sửa QD-50 sau khi bạn xem (12:42 → 13:13): mô tả gõ được dấu cách, xuống dòng; mô tả của việc chỉ để soạn, bỏ `[[ ]]` (Y-51); «Các bước» hai chế độ với nút gạt ☑ | ✎, một dạng dòng; sửa lỗi `removeChild` khi Esc gỡ ô đang gõ. Lỗi máy chủ «Unknown argument columnId» là do Prisma client chưa sinh lại: tắt máy chủ, `npx prisma migrate deploy`, `npx prisma generate`.
+
+## 22/11/2026 (chiều) — Cột chỉ ở Đang làm; giao diện Bảng
+
+- Nhận xét 13:25: ↑ ↓ ở chế độ sửa các bước để mờ thay vì để trống (xong, `03b15c6`); hỏi cột tự đặt nên cho cả 3 nhóm hay chỉ Đang làm; muốn Bảng đẹp, hợp lý hơn. Mình đồng ý chỉ Đang làm, phân tích Bảng (khung lồng khung, thẻ rối, hai chỗ thêm việc, màu đặt cứng, cột Xong dài mãi, điện thoại không kéo được); bạn bảo cứ làm (13:31).
+- Commit QD-51: cột tự đặt chỉ ở nhóm Đang làm (máy chủ, migration `20261122060000_cot_chi_o_dang_lam`, «Sửa cột» chỉ còn Đang làm). `tsc` sạch hai phía; jest unit 159/159.

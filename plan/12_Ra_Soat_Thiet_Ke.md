@@ -590,6 +590,8 @@ Trước khi làm lại, trả lời «chia sẻ để làm gì»; mỗi mục �
 
 **Chốt 22/11:** giữ như đề xuất trên: trạng thái tự đặt theo Không gian, mỗi trạng thái thuộc một trong 4 nhóm cố định (đã làm 22/11 theo cách A: các cột nằm cạnh nhau, gom dưới nhãn nhóm; QD-49); thẻ kiểu sheet (b) vào Kho ý tưởng. Bạn hỏi thêm Danh sách (todolist) đang chung với Bảng thì giữ hay tách: **giữ chung một bộ việc**, Danh sách và Bảng chỉ là hai cách xem (tick ở Danh sách thì thẻ sang cột Xong và ngược lại). Tách thành hai kho thì việc bị nhân đôi, Trang chủ, Lịch, nhắc hạn, Báo cáo tuần phải gộp hai nguồn, và trạng thái tự đặt không còn chỗ khớp. Phần làm riêng là cách vào: Danh sách là thẻ mặc định, chỉ có ô tick, không hiện chữ «trạng thái» hay «cột»; ai không cần nhiều trạng thái thì không phải mở Bảng.
 
+**Sửa 22/11 (13:31):** cột tự đặt chỉ ở nhóm Đang làm (QD-51); Cần làm, Xong, Đã huỷ mỗi nhóm một cột, tên cố định. Giao diện Bảng làm lại (QD-52).
+
 ## Tệp và khung chi tiết việc (22/11)
 
 Nhận xét plan/13 K4, K5. Bạn «ok» cả ba phần; mỗi phần một commit.

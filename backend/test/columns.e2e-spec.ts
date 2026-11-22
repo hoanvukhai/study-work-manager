@@ -55,18 +55,21 @@ describe('Cột trạng thái tự đặt (e2e, QD-49)', () => {
     expect((await api.patch(u.token, `/objects/${added.id}`, { columnId: null }).expect(200)).body).toMatchObject({ status: 'IN_PROGRESS', columnId: null });
   });
 
-  it('E-CL-03 đổi tên, trùng tên, tên quá dài, thêm vào Đã huỷ, quá 10 cột → 400', async () => {
+  it('E-CL-03 (QD-51) chỉ nhóm Đang làm có cột tự đặt: đổi tên, trùng tên, tên quá dài, thêm vào nhóm khác, quá 6 cột → 400', async () => {
     const u = await api.newUser();
     const s = await api.space(u.token, 'S');
     const start = await cols(u.token, s.id);
     const renamed = (await api.patch(u.token, `/spaces/${s.id}/columns/${byName(start, 'Đang làm').id}`, { name: 'Đang viết' }).expect(200)).body as Col[];
     expect(names(renamed)).toContain('Đang viết');
     await api.patch(u.token, `/spaces/${s.id}/columns/${byName(renamed, 'Đang viết').id}`, { name: 'XONG' }).expect(400);
-    await api.post(u.token, `/spaces/${s.id}/columns`, { name: 'a'.repeat(41), group: 'TODO' }).expect(400);
-    await api.post(u.token, `/spaces/${s.id}/columns`, { name: 'Bỏ', group: 'CANCELLED' }).expect(400);
-    for (let i = 0; i < 6; i++) await api.post(u.token, `/spaces/${s.id}/columns`, { name: `Bước ${i}`, group: 'IN_PROGRESS' }).expect(201);
-    const r = await api.post(u.token, `/spaces/${s.id}/columns`, { name: 'Thừa', group: 'TODO' }).expect(400);
-    expect(String(r.body.message)).toContain('tối đa 10');
+    // Cần làm, Xong, Đã huỷ: tên cố định, không thêm cột
+    const fixed = await api.patch(u.token, `/spaces/${s.id}/columns/${byName(renamed, 'Cần làm').id}`, { name: 'Việc mới' }).expect(400);
+    expect(String(fixed.body.message)).toContain('Chỉ đổi tên được cột trong nhóm Đang làm');
+    for (const group of ['TODO', 'DONE', 'CANCELLED']) await api.post(u.token, `/spaces/${s.id}/columns`, { name: `Thêm ${group}`, group }).expect(400);
+    await api.post(u.token, `/spaces/${s.id}/columns`, { name: 'a'.repeat(41), group: 'IN_PROGRESS' }).expect(400);
+    for (let i = 0; i < 5; i++) await api.post(u.token, `/spaces/${s.id}/columns`, { name: `Bước ${i}`, group: 'IN_PROGRESS' }).expect(201);
+    const r = await api.post(u.token, `/spaces/${s.id}/columns`, { name: 'Thừa', group: 'IN_PROGRESS' }).expect(400);
+    expect(String(r.body.message)).toContain('tối đa 6');
   });
 
   it('E-CL-04 xếp lại trong nhóm; danh sách thiếu cột → 400', async () => {
@@ -97,6 +100,7 @@ describe('Cột trạng thái tự đặt (e2e, QD-49)', () => {
     expect((await api.get(u.token, `/objects/${t.id}`).expect(200)).body).toMatchObject({ status: 'IN_PROGRESS', columnId: null });
     await api.http.delete(`/api/v1/spaces/${s.id}/columns/${byName(after, 'Cần làm').id}`).set(api.auth(u.token)).expect(400);
     await api.http.delete(`/api/v1/spaces/${s.id}/columns/${byName(after, 'Đã huỷ').id}`).set(api.auth(u.token)).expect(400);
+    await api.http.delete(`/api/v1/spaces/${s.id}/columns/${byName(after, 'Đang làm').id}`).set(api.auth(u.token)).expect(400); // cột Đang làm cuối cùng
   });
 
   it('E-CL-06 cột của Không gian khác → 400; Không gian của người khác → 404', async () => {

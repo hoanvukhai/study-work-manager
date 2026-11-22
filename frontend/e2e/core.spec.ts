@@ -972,7 +972,7 @@ test('P38 cột tự đặt (QD-49): «Sửa cột» thêm «Chờ thầy xem» 
   await dlg.getByLabel('Thêm cột vào nhóm Đang làm').press('Enter');
   await expect(dlg.getByLabel('Tên cột Chờ thầy xem')).toBeVisible();
   // Cột cuối của nhóm thì không xoá được
-  await expect(dlg.getByRole('button', { name: 'Xoá cột Cần làm' })).toBeDisabled();
+  await expect(dlg.getByLabel('Tên cột Cần làm')).toHaveCount(0); // QD-51: chỉ nhóm Đang làm có cột tự đặt
   await dlg.getByRole('button', { name: 'Đóng' }).click();
 
   const group = page.getByRole('region', { name: 'Nhóm Đang làm' });

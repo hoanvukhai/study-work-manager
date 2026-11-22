@@ -525,3 +525,9 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Sửa 22/11 (13:13):** ảnh chế độ sửa bị khung lồng khung, dòng mới khác dòng sửa, ↑ ↓ thừa khi một bước, chữ «Xong» dễ đọc thành «đánh dấu xong» → nút gạt hai ô ☑ | ✎ thay nút «Sửa/Xong»; hai chế độ cùng một dạng dòng (vòng tròn · chữ · nút), chế độ sửa: chữ sửa tại chỗ chỉ gạch chân mờ, vòng tròn mờ, ↑ ↓ chỉ khi có từ 2 bước, × luôn hiện; «＋ Thêm bước» là dòng chữ xanh ngang khối. Chế độ chỉ cho phần Các bước (chỗ duy nhất một dòng có hai thao tác). Lỗi `removeChild` khi Esc: ô gõ đang được chọn bị gỡ khỏi trang → bỏ chọn trước rồi mới gỡ (Esc ở chế độ sửa, Esc ở dòng mới, Esc đóng khung).
 - **Danh sách (22/11, 13:13):** không có chế độ (bấm dòng là mở việc, như Todoist, To Do); vòng tick giữ 20px nhưng vùng bấm 40×40.
 - **Sửa 22/11 (13:25):** chế độ sửa: ↑ ↓ luôn hiện, ở đầu / cuối danh sách thì mờ (không để chỗ trống).
+
+## QD-51 — Cột tự đặt chỉ ở nhóm Đang làm (22/11) ✅
+
+- **Chọn gì:** (nhận xét 13:25) chỉ nhóm Đang làm có nhiều cột (thêm, đổi tên, xếp lại, xoá; tối đa 6 cột, còn ít nhất một). Cần làm, Xong, Đã huỷ mỗi nhóm đúng một cột, tên cố định.
+- **Vì sao:** Cần làm là «chưa bắt đầu», Xong là «đã xong»; các trạng thái trung gian (đang viết, chờ thầy xem, đang sửa) đều là đang làm. Chia nhỏ Cần làm (tuần này, để sau) thì hạn, ưu tiên, trang Hôm nay đã lo; «đã nộp, chờ duyệt» là đang làm chứ chưa xong. Bảng có khung cố định Cần làm | Đang làm (nhiều cột) | Xong; tick ở Danh sách khớp đúng một cột Cần làm và một cột Xong; ít luật hơn.
+- **Ảnh hưởng:** máy chủ `column/columns.ts` (`ADDABLE_GROUPS` chỉ Đang làm, `MAX_PROGRESS_COLUMNS` = 6, `renameError`, `deleteError` chỉ cột Đang làm). Migration `20261122060000_cot_chi_o_dang_lam`: xoá cột thừa của Cần làm, Xong, Đã huỷ (việc trong đó về cột còn lại của nhóm, trạng thái giữ nguyên), đặt lại tên cố định. Giao diện: «Sửa cột» chỉ còn nhóm Đang làm (bỏ hẳn ở QD-52). Test: unit U-CL-05, 06, 08; e2e E-CL-03, 05.

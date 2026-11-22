@@ -15,9 +15,10 @@ export interface TaskColumn {
 
 export const GROUP_ORDER: TaskStatus[] = ['TODO', 'IN_PROGRESS', 'DONE', 'CANCELLED'];
 export const GROUP_LABEL: Record<TaskStatus, string> = { TODO: 'Cần làm', IN_PROGRESS: 'Đang làm', DONE: 'Xong', CANCELLED: 'Đã huỷ' };
-/** Nhóm thêm được cột; Đã huỷ chỉ một cột. */
-export const ADDABLE_GROUPS: TaskStatus[] = ['TODO', 'IN_PROGRESS', 'DONE'];
-export const MAX_COLUMNS = 10;
+/** Nhóm có cột tự đặt (QD-51): chỉ Đang làm. Cần làm, Xong, Đã huỷ mỗi nhóm một cột, tên cố định. */
+export const ADDABLE_GROUPS: TaskStatus[] = ['IN_PROGRESS'];
+/** Số cột tối đa của nhóm Đang làm. */
+export const MAX_PROGRESS_COLUMNS = 6;
 
 const base = (spaceId: string) => `/spaces/${spaceId}/columns`;
 

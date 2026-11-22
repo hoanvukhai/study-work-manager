@@ -1,5 +1,5 @@
 import { TaskStatus } from '@prisma/client';
-import { addError, ColumnLike, deleteError, DEFAULT_COLUMNS, effectiveColumnId, MAX_COLUMNS, nameError, normalizeName, reorderPositions, sortColumns } from './columns';
+import { addError, ColumnLike, deleteError, DEFAULT_COLUMNS, effectiveColumnId, MAX_PROGRESS_COLUMNS, nameError, normalizeName, renameError, reorderPositions, sortColumns } from './columns';
 
 const col = (id: string, group: TaskStatus, position = 0, name = id): ColumnLike => ({ id, name, group, position });
 // Bộ cột của Không gian Đồ án: thêm «Chờ thầy xem» vào nhóm Đang làm
@@ -36,17 +36,24 @@ describe('Cột trạng thái tự đặt (QD-49)', () => {
     expect(nameError('Đang sửa', cols)).toBeNull();
   });
 
-  it('U-CL-05 thêm cột: không vào nhóm Đã huỷ, tối đa 10 cột', () => {
+  it('U-CL-05 thêm cột (QD-51): chỉ vào nhóm Đang làm, tối đa 6 cột Đang làm', () => {
     expect(addError('IN_PROGRESS', cols)).toBeNull();
-    expect(addError('CANCELLED', cols)).toContain('Cần làm, Đang làm hoặc Xong');
-    const full = Array.from({ length: MAX_COLUMNS }, (_, i) => col(`c${i}`, 'TODO', i));
-    expect(addError('TODO', full)).toContain('tối đa 10');
+    for (const g of ['TODO', 'DONE', 'CANCELLED'] as TaskStatus[]) expect(addError(g, cols)).toBe('Chỉ thêm được cột vào nhóm Đang làm');
+    const full = [...cols.filter((c) => c.group !== 'IN_PROGRESS'), ...Array.from({ length: MAX_PROGRESS_COLUMNS }, (_, i) => col(`p${i}`, 'IN_PROGRESS', i))];
+    expect(addError('IN_PROGRESS', full)).toBe('Nhóm Đang làm tối đa 6 cột');
   });
 
-  it('U-CL-06 xoá cột: không xoá cột cuối của nhóm, không xoá Đã huỷ', () => {
+  it('U-CL-06 xoá cột (QD-51): chỉ cột Đang làm, không xoá cột Đang làm cuối cùng', () => {
     expect(deleteError(cols.find((c) => c.id === 'cho')!, cols)).toBeNull();
-    expect(deleteError(cols.find((c) => c.id === 'can')!, cols)).toBe('Nhóm «Cần làm» phải còn ít nhất một cột');
-    expect(deleteError(cols.find((c) => c.id === 'huy')!, cols)).toBe('Không xoá được cột Đã huỷ');
+    expect(deleteError(cols.find((c) => c.id === 'can')!, cols)).toBe('Chỉ xoá được cột trong nhóm Đang làm');
+    expect(deleteError(cols.find((c) => c.id === 'huy')!, cols)).toBe('Chỉ xoá được cột trong nhóm Đang làm');
+    const one = cols.filter((c) => c.id !== 'cho');
+    expect(deleteError(one.find((c) => c.id === 'dang')!, one)).toBe('Nhóm «Đang làm» phải còn ít nhất một cột');
+  });
+
+  it('U-CL-08 đổi tên (QD-51): chỉ cột Đang làm; Cần làm, Xong, Đã huỷ giữ tên cố định', () => {
+    expect(renameError(cols.find((c) => c.id === 'dang')!)).toBeNull();
+    for (const id of ['can', 'xong', 'huy']) expect(renameError(cols.find((c) => c.id === id)!)).toBe('Chỉ đổi tên được cột trong nhóm Đang làm');
   });
 
   it('U-CL-07 xếp lại: đủ và đúng các cột; thứ tự trong nhóm theo danh sách, cột không đổi nhóm', () => {

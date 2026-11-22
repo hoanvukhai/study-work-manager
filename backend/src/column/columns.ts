@@ -3,7 +3,8 @@ import { Prisma, TaskStatus } from '@prisma/client';
 /**
  * Cột trạng thái tự đặt (QD-49), phần thuần để kiểm thử. Mỗi Không gian có bộ cột riêng; mỗi cột thuộc một
  * trong 4 nhóm cố định. Bảng hiện các cột theo thứ tự nhóm rồi thứ tự trong nhóm; Danh sách vẫn là ô tick
- * (tick là sang cột đầu nhóm Xong, bỏ tick là về cột đầu nhóm Cần làm).
+ * (tick là sang cột Xong, bỏ tick là về cột Cần làm).
+ * QD-51: chỉ nhóm Đang làm có nhiều cột (thêm, đổi tên, xếp lại, xoá); Cần làm, Xong, Đã huỷ mỗi nhóm đúng một cột, tên cố định.
  */
 export const GROUP_ORDER: TaskStatus[] = [TaskStatus.TODO, TaskStatus.IN_PROGRESS, TaskStatus.DONE, TaskStatus.CANCELLED];
 
@@ -17,10 +18,11 @@ export const GROUP_LABEL: Record<TaskStatus, string> = {
 /** Bốn cột của một Không gian mới (tên mặc định thống nhất: Cần làm · Đang làm · Xong · Đã huỷ). */
 export const DEFAULT_COLUMNS: { name: string; group: TaskStatus }[] = GROUP_ORDER.map((group) => ({ name: GROUP_LABEL[group], group }));
 
-/** Nhóm thêm được cột; Đã huỷ chỉ có một cột (ẩn trên Bảng như trước). */
-export const ADDABLE_GROUPS: TaskStatus[] = [TaskStatus.TODO, TaskStatus.IN_PROGRESS, TaskStatus.DONE];
+/** Nhóm có cột tự đặt (QD-51): chỉ Đang làm. Các nhóm khác mỗi nhóm một cột, tên cố định. */
+export const ADDABLE_GROUPS: TaskStatus[] = [TaskStatus.IN_PROGRESS];
 
-export const MAX_COLUMNS = 10;
+/** Số cột tối đa của nhóm Đang làm. */
+export const MAX_PROGRESS_COLUMNS = 6;
 export const MAX_NAME = 40;
 
 export interface ColumnLike {
@@ -66,14 +68,19 @@ export function nameError(name: string, cols: ColumnLike[], exceptId?: string): 
 
 /** Lỗi khi thêm cột vào nhóm `group`, hoặc null. */
 export function addError(group: TaskStatus, cols: ColumnLike[]): string | null {
-  if (!ADDABLE_GROUPS.includes(group)) return 'Chỉ thêm được cột vào nhóm Cần làm, Đang làm hoặc Xong';
-  if (cols.length >= MAX_COLUMNS) return `Mỗi Không gian tối đa ${MAX_COLUMNS} cột`;
+  if (!ADDABLE_GROUPS.includes(group)) return 'Chỉ thêm được cột vào nhóm Đang làm';
+  if (cols.filter((c) => c.group === group).length >= MAX_PROGRESS_COLUMNS) return `Nhóm Đang làm tối đa ${MAX_PROGRESS_COLUMNS} cột`;
   return null;
+}
+
+/** Lỗi khi đổi tên cột, hoặc null: Cần làm, Xong, Đã huỷ giữ tên cố định. */
+export function renameError(col: ColumnLike): string | null {
+  return ADDABLE_GROUPS.includes(col.group) ? null : 'Chỉ đổi tên được cột trong nhóm Đang làm';
 }
 
 /** Lỗi khi xoá cột, hoặc null. Việc trong cột bị xoá tự về cột đầu của cùng nhóm. */
 export function deleteError(col: ColumnLike, cols: ColumnLike[]): string | null {
-  if (col.group === TaskStatus.CANCELLED) return 'Không xoá được cột Đã huỷ';
+  if (!ADDABLE_GROUPS.includes(col.group)) return 'Chỉ xoá được cột trong nhóm Đang làm';
   if (cols.filter((c) => c.group === col.group).length <= 1) return `Nhóm «${GROUP_LABEL[col.group]}» phải còn ít nhất một cột`;
   return null;
 }

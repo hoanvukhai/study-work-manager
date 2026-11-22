@@ -2,12 +2,12 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { AccessService } from '../access/access.service';
 import { CreateColumnDto, RenameColumnDto } from './dto/column.dto';
-import { addError, deleteError, ensureDefaultColumns, nameError, normalizeName, reorderPositions, sortColumns } from './columns';
+import { addError, deleteError, ensureDefaultColumns, nameError, normalizeName, renameError, reorderPositions, sortColumns } from './columns';
 
 const columnSelect = { id: true, spaceId: true, name: true, group: true, position: true, createdAt: true } as const;
 
 /**
- * Cột trạng thái tự đặt của một Không gian (QD-49): xem, thêm, đổi tên, xếp lại, xoá. Chỉ chủ Không gian.
+ * Cột trạng thái tự đặt của một Không gian (QD-49, QD-51: chỉ nhóm Đang làm): xem, thêm, đổi tên, xếp lại, xoá. Chỉ chủ Không gian.
  * Xoá cột thì việc trong cột tự về cột đầu của cùng nhóm (khoá ngoại đặt column_id = null).
  */
 @Injectable()
@@ -49,9 +49,10 @@ export class ColumnsService {
   async rename(userId: string, spaceId: string, id: string, dto: RenameColumnDto) {
     await this.assertSpace(userId, spaceId);
     const cols = await this.load(spaceId);
-    if (!cols.some((c) => c.id === id)) throw new NotFoundException('Không tìm thấy cột');
+    const col = cols.find((c) => c.id === id);
+    if (!col) throw new NotFoundException('Không tìm thấy cột');
     const name = normalizeName(dto.name);
-    const err = nameError(name, cols, id);
+    const err = renameError(col) ?? nameError(name, cols, id);
     if (err) throw new BadRequestException(err);
     await this.prisma.taskColumn.update({ where: { id }, data: { name } });
     return this.shape(await this.load(spaceId));
