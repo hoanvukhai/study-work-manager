@@ -12,7 +12,7 @@ import GraphScreen from '@/components/screens/GraphScreen';
 
 const VIEWS = [
   { value: 'cards', label: 'Tất cả' },
-  { value: 'map', label: 'Bản đồ liên kết' },
+  { value: 'map', label: 'Bản đồ' },
 ];
 
 function NotesInner() {

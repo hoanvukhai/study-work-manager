@@ -247,3 +247,48 @@
   font-size: 13px;
   color: var(--text-muted);
 }
+
+/* Nút gạt Xem | Nối của bản đồ ghi chú (QD-57) */
+.modes {
+  display: inline-flex;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.modeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: none;
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.modeBtn + .modeBtn {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.modeBtn:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.modeOn,
+.modeOn:hover {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+}
+
+.connectHint {
+  margin: -4px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--primary-blue-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+}

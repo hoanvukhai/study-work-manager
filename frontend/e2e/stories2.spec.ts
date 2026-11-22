@@ -227,7 +227,7 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await page.getByRole('button', { name: 'Mở Không gian Học Docker' }).click();
     await expect(page).toHaveURL(/\?.*space=/);
     await nav(page).getByRole('link', { name: 'Ghi chú', exact: true }).click();
-    await page.getByRole('tab', { name: 'Bản đồ liên kết' }).click();
+    await page.getByRole('tab', { name: 'Bản đồ', exact: true }).click();
     await expect(page.getByText(/Ẩn ghi chú chưa có liên kết/)).toBeVisible();
   });
 });

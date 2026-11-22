@@ -321,3 +321,4 @@
 - Viết mail báo cáo tuần 12 theo mẫu cũ (kế hoạch tuần tới: hoàn thiện quyển báo cáo), lưu ở `meeting/Tong_Hop_Email_Bao_Cao.md`.
 - Bạn hỏi nối ghi chú với việc: gộp theo trạng thái, ghi chú có trạng thái, bảng trung gian hay lẻ hai bên (K10). Mình phân tích, chọn giữ riêng và nối bằng liên kết; bạn «ok».
 - Commit QD-56: dòng «Liên kết» trên ghi chú có việc (tick, hạn, mở khung chi tiết tại chỗ, «＋ Việc mới»); mục «Ghi chú» trong khung chi tiết việc. `tsc` sạch.
+- Nhận xét 23:43: thêm liên kết đang khó; bản đồ là để nối. Commit QD-57: chế độ Nối trên bản đồ, «Nối trên bản đồ» từ trang ghi chú, tab «Bản đồ». `tsc` sạch.

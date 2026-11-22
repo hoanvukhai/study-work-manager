@@ -237,6 +237,7 @@ export default function NotePage() {
           spaceId={currentSpaceId}
           onOpenNote={(oid) => router.push(href(`/notes/${oid}`))}
           onOpenTask={(tid) => setOpenTaskId(tid)}
+          mapHref={href(`/notes?view=map&from=${note.id}`)}
         />
       )}
       <div className={styles.layout}>

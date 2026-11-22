@@ -81,6 +81,7 @@ Nhận xét:
 | K8 | Công việc · chốt khu (14:14) | Tính năng khu Công việc đã ổn; giao diện chưa đẹp nhưng để sửa sau. Khu tiếp theo: Ghi chú, gồm cả chỗ nối ghi chú với việc | Khu Công việc xong phần tính năng. Giao diện: để «Đợt làm đẹp giao diện» chung cho mọi khu sau khi test hết (cùng màu, cỡ chữ, nút), không sửa lẻ từng khu. Tiếp: test khu Ghi chú |
 | K9 | Ghi chú (14:25, 15:13) | (1) Bỏ phím tắt (bôi đen thành việc, `[[`, `Hỏi :: Đáp`). (2) Danh sách: sao lại có «📁 Test» trên thẻ, lọc theo thẻ ôn? Chức năng nào rõ chức năng đấy, cả bên trong. Chuyển, sao chép ghi chú sang Không gian khác như Công việc. (3) Soạn cho đẹp: Markdown, chữ thuần hay thanh công cụ? (4) Bản đồ trắng: hiện mọi ghi chú, liên kết do mình tự đặt, như Obsidian. Tập trung chức năng chính, liên kết giữa các khu làm sau | (1), (2) QD-53. (3) QD-55: soạn trực quan, lưu Markdown. (4) QD-54 |
 | K10 | Ghi chú · nối với việc (23:27) | Thêm trạng thái thì ghi chú thành việc, bỏ thì như cũ? Gộp, ghi chú có trạng thái, bảng trung gian hay lẻ hai bên? | Chọn giữ riêng, nối bằng liên kết (QD-56), «ok» 23:34; N9–N11 |
+| K11 | Ghi chú · thêm liên kết (23:43) | Thêm liên kết đang khó; đó chính là tác dụng của bản đồ liên kết; bản đồ phải thuộc menu để xem? | Bản đồ có chế độ Nối (QD-57), «ok cứ tạm thế» 23:44; bản đồ giữ là tab «Bản đồ» của Ghi chú; N12 |
 | K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc», QD-46, QD-47: xong 22/11 (D1–D9, C1–C3) |
 
 Xem lại phần thêm sau khi sửa:
@@ -211,3 +212,5 @@ Xem khu Ghi chú (22/11, QD-53, QD-54, QD-55). Trước khi test: tắt máy ch�
 | N9 | Trang ghi chú → «＋ Thêm liên kết» | Hai nhóm Việc · Ghi chú hiện ngay; gõ «chuong» vẫn lọc ra «Chương»; gõ tên rồi «＋ Việc mới «…»» thì có việc mới trong Không gian và chip việc trên ghi chú | |
 | N10 | Chip việc trên ghi chú: tick; bấm tên | Tick là đổi trạng thái việc (Danh sách, Bảng cũng đổi; ↶ được); bấm tên mở khung chi tiết ngay trên trang ghi chú, đóng là về ghi chú | |
 | N11 | Khung chi tiết một việc → mục «Ghi chú» | Không còn «Mục liên quan» kiểu gõ để tìm; «＋ Ghi chú» chọn từ danh sách; «＋ Ghi chú mới» tạo ghi chú tên theo việc rồi mở trang viết; ghi chú đó có chip việc kèm ô tick | |
+| N12 | Tab «Bản đồ» → «Nối»: bấm hai ghi chú; bấm thêm ghi chú khác; bấm một đường; trang ghi chú → «Nối trên bản đồ» | Có đường nối ngay, các chấm không nhảy; điểm đầu giữ nguyên để nối tiếp; bấm đường là bỏ, có Hoàn tác; mở từ trang ghi chú thì ghi chú đó đã là điểm đầu; dùng được trên điện thoại | |
+

@@ -134,6 +134,38 @@ test('P39 liên kết ghi chú tự đặt (QD-54): ＋ mở ngay danh sách ghi
   await expect.poll(async () => (await api.get(`/relations/object/${a.id}`)).outgoing.length).toBe(0);
 });
 
+test('P42 nối ghi chú trên bản đồ (QD-57): chế độ Nối, bấm hai ghi chú là nối, bấm đường là bỏ (có Hoàn tác); «Nối trên bản đồ» từ trang ghi chú chọn sẵn điểm đầu', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Bản đồ' });
+  const a = await api.post('/objects', { type: 'NOTE', title: 'Docker', spaceId: sp.id });
+  const b = await api.post('/objects', { type: 'NOTE', title: 'Kubernetes', spaceId: sp.id });
+  await api.post('/objects', { type: 'NOTE', title: 'Image', spaceId: sp.id });
+  await signIn(page, u);
+  await page.goto(`/notes?space=${sp.id}&view=map`);
+  await expect(page.getByRole('tab', { name: 'Bản đồ', exact: true })).toHaveAttribute('aria-selected', 'true');
+  const node = (t: string) => page.locator(`svg [data-node-title="${t}"] circle`).last();
+
+  await page.getByRole('button', { name: 'Nối', exact: true }).click();
+  await node('Docker').click();
+  await expect(page.locator('p', { hasText: 'Đang nối từ' })).toContainText('Docker');
+  await node('Kubernetes').click();
+  await node('Image').click();
+  await expect(page.getByText('3 ghi chú · 2 liên kết')).toBeVisible();
+  await expect.poll(async () => (await api.get(`/relations/object/${a.id}`)).outgoing.length).toBe(2);
+
+  // Bấm một đường: bỏ liên kết; Hoàn tác thì nối lại
+  await page.locator('line[data-edge-id]').first().click();
+  await expect(page.getByText('3 ghi chú · 1 liên kết')).toBeVisible();
+  await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
+  await expect(page.getByText('3 ghi chú · 2 liên kết')).toBeVisible();
+
+  // Từ trang ghi chú: «Nối trên bản đồ» mở sẵn chế độ Nối với ghi chú đó làm điểm đầu
+  await page.goto(`/notes/${b.id}`);
+  await page.getByRole('link', { name: 'Nối trên bản đồ' }).click();
+  await expect(page.locator('p', { hasText: 'Đang nối từ' })).toContainText('Kubernetes');
+});
+
 test('P41 nối ghi chú với việc (QD-56): trên ghi chú tạo việc mới và tick xong ngay; mở khung chi tiết việc tại chỗ; từ việc thêm ghi chú mới rồi mở trang viết', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
