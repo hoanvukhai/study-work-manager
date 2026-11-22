@@ -6,6 +6,7 @@ import { UpdateSpaceDto } from './dto/update-space.dto';
 import { UpdatePlacementDto } from './dto/placement.dto';
 import { findTemplate, SPACE_TEMPLATES } from './templates';
 import { ensureDefaultSpace } from './default-space';
+import { ensureDefaultColumns } from '../column/columns';
 
 export const LAST_SPACE_MESSAGE = 'Bạn cần giữ ít nhất một Không gian';
 
@@ -54,17 +55,21 @@ export class SpacesService {
   }
 
   async create(userId: string, dto: CreateSpaceDto) {
-    return this.prisma.space.create({
-      data: {
-        userId,
-        name: dto.name.trim(),
-        description: dto.description?.trim() || null,
-        icon: dto.icon ?? '📁',
-        color: dto.color ?? '#6366f1',
-        settings: sanitizeSettings(dto.settings),
-        goal: dto.goal?.trim() || null,
-        dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const space = await tx.space.create({
+        data: {
+          userId,
+          name: dto.name.trim(),
+          description: dto.description?.trim() || null,
+          icon: dto.icon ?? '📁',
+          color: dto.color ?? '#6366f1',
+          settings: sanitizeSettings(dto.settings),
+          goal: dto.goal?.trim() || null,
+          dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
+        },
+      });
+      await ensureDefaultColumns(tx, space.id); // cột trạng thái mặc định (QD-49)
+      return space;
     });
   }
 
@@ -82,7 +87,7 @@ export class SpacesService {
     }));
   }
 
-  /** Tạo Không gian từ mẫu: Không gian + các mục + liên kết phụ thuộc, tất cả trong một transaction. */
+  /** Tạo Không gian từ mẫu: Không gian + cột trạng thái mặc định + các mục, tất cả trong một transaction. */
   async createFromTemplate(
     userId: string,
     templateId: string,
@@ -103,6 +108,7 @@ export class SpacesService {
           settings: sanitizeSettings(overrides.settings ?? {}, tpl.settings ?? {}),
         },
       });
+      await ensureDefaultColumns(tx, space.id);
 
       for (const [position, item] of tpl.items.entries()) {
         const isTask = item.type === 'TASK';

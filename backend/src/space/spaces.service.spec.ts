@@ -16,6 +16,10 @@ describe('SpacesService (Unit Tests)', () => {
       delete: jest.fn(),
       count: jest.fn(),
     },
+    taskColumn: {
+      count: jest.fn().mockResolvedValue(0),
+      createMany: jest.fn(),
+    },
     $executeRaw: jest.fn(),
     $transaction: jest.fn((cb) => cb(mockPrismaService)),
   };
@@ -63,6 +67,9 @@ describe('SpacesService (Unit Tests)', () => {
         }),
       });
       expect(result).toEqual(createdSpace);
+      // Không gian mới có sẵn 4 cột trạng thái (QD-49)
+      const cols = mockPrismaService.taskColumn.createMany.mock.calls[0][0].data.map((c: { name: string; group: string }) => `${c.group}:${c.name}`);
+      expect(cols).toEqual(['TODO:Cần làm', 'IN_PROGRESS:Đang làm', 'DONE:Xong', 'CANCELLED:Đã huỷ']);
     });
   });
 

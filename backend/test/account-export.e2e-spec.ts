@@ -52,7 +52,11 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     expect(res.headers['content-disposition']).toMatch(/^attachment; filename="orbit-export-\d{4}-\d{2}-\d{2}\.json"$/);
     const d = res.body;
     expect(d.format).toBe('study-work-manager-export');
-    expect(d.version).toBe(4);
+    expect(d.version).toBe(5);
+    // Cột trạng thái của các Không gian (QD-49): mỗi Không gian ít nhất 4 cột mặc định
+    expect(d.taskColumns.length).toBeGreaterThanOrEqual(8);
+    const spaceIds = new Set(d.spaces.map((s: { id: string }) => s.id));
+    expect(d.taskColumns.every((c: { spaceId: string }) => spaceIds.has(c.spaceId))).toBe(true);
     expect(d.user.email).toBe('exp1@test.local');
     expect(d.counts).toEqual({ spaces: 2, objects: 3, relations: 1, flashcards: 1, reflections: 0 });
     expect(d.attachments).toBeUndefined(); // không còn tải tệp lên (QD-45)

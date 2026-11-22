@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { ValidateNested, IsInt, Min, Max, IsString, IsOptional, IsEnum, MaxLength, IsDateString, ValidateIf } from 'class-validator';
+import { ValidateNested, IsInt, Min, Max, IsString, IsOptional, IsEnum, MaxLength, IsDateString, ValidateIf, IsUUID } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecurrenceDto } from './recurrence.dto';
 import { ObjectType, TaskStatus, Priority, ObjectLifecycle, ObjectKind } from '@prisma/client';
@@ -18,6 +18,11 @@ export class UpdateObjectDto {
   @IsOptional()
   @IsEnum(TaskStatus, { message: 'Trạng thái không hợp lệ' })
   status?: TaskStatus;
+
+  /** Cột tự đặt (QD-49): đặt việc vào cột, trạng thái theo nhóm của cột. null = về cột đầu của nhóm hiện tại. */
+  @IsOptional()
+  @IsUUID('4', { message: 'Mã cột không hợp lệ' })
+  columnId?: string | null;
 
   @IsOptional()
   @IsEnum(Priority, { message: 'Mức độ ưu tiên không hợp lệ' })

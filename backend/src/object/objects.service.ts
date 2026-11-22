@@ -75,7 +75,7 @@ export class ObjectsService {
 
     this.assertRecurrenceAllowed(dto.type, dto.recurrence, dto.type === ObjectType.TASK ? dto.dueDate : dto.startAt);
 
-    const defaultStatus = dto.type === ObjectType.TASK ? (dto.status ?? TaskStatus.TODO) : null;
+    if (dto.columnId && dto.type !== ObjectType.TASK) throw new BadRequestException('Chỉ công việc mới đặt vào cột');
     const defaultPriority =
       dto.type === ObjectType.TASK || dto.type === ObjectType.EVENT
         ? (dto.priority ?? Priority.MEDIUM)
@@ -83,6 +83,13 @@ export class ObjectsService {
 
     // BUG-07: Đưa tạo Object và gán Space vào transaction
     const created = await this.prisma.$transaction(async (tx) => {
+      // Mỗi mục thuộc đúng một Không gian: không nêu thì vào Không gian mặc định (plan/14 §3.9)
+      const targetSpaceId = spaceIds[0] ?? (await this.spaces.ensureDefault(userId, tx)).id;
+      // Cột tự đặt (QD-49): phải thuộc Không gian đó; trạng thái là nhóm của cột
+      const column = dto.columnId ? await tx.taskColumn.findFirst({ where: { id: dto.columnId, spaceId: targetSpaceId } }) : null;
+      if (dto.columnId && !column) throw new BadRequestException('Cột không thuộc Không gian của việc này');
+      const defaultStatus = dto.type === ObjectType.TASK ? (column?.group ?? dto.status ?? TaskStatus.TODO) : null;
+
       const object = await tx.object.create({
         data: {
           userId,
@@ -90,6 +97,7 @@ export class ObjectsService {
           title: dto.title.trim(),
           description: dto.description?.trim() || null,
           status: defaultStatus,
+          columnId: column?.id ?? null,
           priority: defaultPriority,
           dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
           startAt: dto.startAt ? new Date(dto.startAt) : null,
@@ -104,8 +112,6 @@ export class ObjectsService {
         },
       });
 
-      // Mỗi mục thuộc đúng một Không gian: không nêu thì vào Không gian mặc định (plan/14 §3.9)
-      const targetSpaceId = spaceIds[0] ?? (await this.spaces.ensureDefault(userId, tx)).id;
       await tx.spaceObject.create({ data: { spaceId: targetSpaceId, objectId: object.id } });
 
       return object;
@@ -215,6 +221,25 @@ export class ObjectsService {
     // Phân loại (Mốc) chỉ dùng cho Việc
     if (dto.kind !== undefined) assertKindFits(existing.type, dto.kind);
 
+    // Cột tự đặt (QD-49): đặt vào cột thì trạng thái theo nhóm của cột; chỉ đổi trạng thái (tick, chọn ở khung chi tiết)
+    // sang nhóm khác thì về cột đầu của nhóm mới (column_id = null)
+    let columnPatch: { columnId?: string | null } = {};
+    if (dto.columnId !== undefined) {
+      if (existing.type !== ObjectType.TASK) throw new BadRequestException('Chỉ công việc mới đặt vào cột');
+      if (dto.columnId === null) {
+        columnPatch = { columnId: null };
+      } else {
+        const spaceId = existing.spaceObjects[0]?.spaceId;
+        const column = spaceId ? await this.prisma.taskColumn.findFirst({ where: { id: dto.columnId, spaceId } }) : null;
+        if (!column) throw new BadRequestException('Cột không thuộc Không gian của việc này');
+        if (dto.status !== undefined && dto.status !== column.group) throw new BadRequestException('Trạng thái không khớp với nhóm của cột');
+        dto = { ...dto, status: column.group };
+        columnPatch = { columnId: column.id };
+      }
+    } else if (dto.status !== undefined && existing.type === ObjectType.TASK && dto.status !== existing.status) {
+      columnPatch = { columnId: null };
+    }
+
     // Kiểm tra ràng buộc thời gian sự kiện (SEC-06)
     const newStart = dto.startAt !== undefined ? (dto.startAt ? new Date(dto.startAt) : null) : existing.startAt;
     const newEnd = dto.endAt !== undefined ? (dto.endAt ? new Date(dto.endAt) : null) : existing.endAt;
@@ -255,6 +280,7 @@ export class ObjectsService {
         ...(dto.description !== undefined && { description: dto.description?.trim() || null }),
         // Chỉ Task có trạng thái; chỉ Task/Event có độ ưu tiên (khớp ràng buộc CHECK ở CSDL)
         ...(dto.status !== undefined && existing.type === ObjectType.TASK && { status: dto.status }),
+        ...columnPatch,
         // Ghi lại thời điểm hoàn thành thật (phục vụ báo cáo tuần); mở lại việc thì xoá
         ...(dto.status !== undefined && existing.type === ObjectType.TASK && dto.status === TaskStatus.DONE && existing.status !== TaskStatus.DONE && { completedAt: new Date() }),
         ...(dto.status !== undefined && existing.type === ObjectType.TASK && dto.status !== TaskStatus.DONE && existing.status === TaskStatus.DONE && { completedAt: null }),
@@ -356,6 +382,8 @@ export class ObjectsService {
     await this.prisma.$transaction([
       this.prisma.spaceObject.deleteMany({ where: { objectId: { in: moving } } }),
       this.prisma.spaceObject.createMany({ data: moving.map((id) => ({ spaceId, objectId: id })) }),
+      // Cột tự đặt thuộc Không gian cũ: sang chỗ mới thì về cột đầu của cùng nhóm (QD-49)
+      this.prisma.object.updateMany({ where: { id: { in: moving } }, data: { columnId: null } }),
       ...(leftMilestoneId
         ? [this.prisma.objectRelation.deleteMany({ where: { toObjectId: objectId, relationType: RelationType.PARENT_OF } })]
         : []),

@@ -30,6 +30,7 @@ describe('ObjectsService (Unit Tests)', () => {
       update: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
+      updateMany: jest.fn(),
     },
     spaceObject: {
       create: jest.fn(),

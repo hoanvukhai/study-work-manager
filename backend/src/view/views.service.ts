@@ -308,18 +308,22 @@ export class ViewsService {
       throw new BadRequestException('Thẻ lân cận không được là chính thẻ đang kéo');
     }
 
-    // Đổi trạng thái trước (nếu đổi cột) — có thể kèm khung hỏi đúc kết, nhắc việc, sinh lần lặp...
+    // Đổi cột / trạng thái trước — có thể kèm nhắc việc, sinh lần lặp... Có cột tự đặt (QD-49) thì trạng thái theo nhóm của cột.
     let result: Record<string, unknown>;
-    if (card.status !== dto.status) {
+    if (dto.columnId) {
+      result = (await this.objects.update(userId, card.id, { columnId: dto.columnId })) as unknown as Record<string, unknown>;
+    } else if (card.status !== dto.status) {
       result = (await this.objects.update(userId, card.id, { status: dto.status })) as unknown as Record<string, unknown>;
     } else {
       result = (await this.objects.findOne(ownerId, card.id)) as unknown as Record<string, unknown>;
     }
+    // Thứ tự xếp chung trong cả nhóm trạng thái (các cột cùng nhóm dùng chung dãy thứ hạng)
+    const group = (result.status as TaskStatus | null) ?? dto.status;
 
     const neighborIds = [dto.beforeId, dto.afterId].filter((x): x is string => !!x);
     const neighbors = neighborIds.length
       ? await this.prisma.object.findMany({
-          where: { id: { in: neighborIds }, userId: ownerId, type: ObjectType.TASK, status: dto.status, deletedAt: null },
+          where: { id: { in: neighborIds }, userId: ownerId, type: ObjectType.TASK, status: group, deletedAt: null },
           select: { id: true, boardRank: true },
         })
       : [];
@@ -333,7 +337,7 @@ export class ViewsService {
     if (calc.needsRenumber) {
       // Đánh số lại cả cột theo thứ tự hiển thị hiện tại (không tính thẻ đang kéo), rồi tính lại
       const column = await this.prisma.object.findMany({
-        where: { userId: ownerId, type: ObjectType.TASK, status: dto.status, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, id: { not: card.id } },
+        where: { userId: ownerId, type: ObjectType.TASK, status: group, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, id: { not: card.id } },
         orderBy: [{ boardRank: { sort: 'asc', nulls: 'last' } }, { priority: 'desc' }, { createdAt: 'desc' }],
         select: { id: true },
       });

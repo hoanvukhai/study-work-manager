@@ -6,6 +6,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { SpacesModule } from './space/spaces.module';
+import { ColumnsModule } from './column/columns.module';
 import { ObjectsModule } from './object/objects.module';
 import { RelationsModule } from './relation/relations.module';
 import { ViewsModule } from './view/views.module';
@@ -34,6 +35,7 @@ import { ShareModule } from './share/share.module';
     PrismaModule,
     AuthModule,
     SpacesModule,
+    ColumnsModule,
     ObjectsModule,
     RelationsModule,
     ViewsModule,

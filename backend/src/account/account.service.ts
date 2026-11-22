@@ -5,8 +5,9 @@ import { PrismaService } from '../prisma/prisma.service';
  * 2: thêm thông tin tệp đính kèm (không kèm nội dung tệp), bình luận, Không gian đã tham gia (plan/11 L6).
  * 3: bỏ bình luận và Không gian đã tham gia vì không còn làm nhóm kiểu mời (22/11).
  * 4: bỏ thông tin tệp đính kèm vì app không còn nhận tải tệp lên (QD-45, 22/11).
+ * 5: thêm cột trạng thái tự đặt của các Không gian (`taskColumns`); mục có `columnId` (QD-49, 22/11).
  */
-export const EXPORT_FORMAT_VERSION = 4;
+export const EXPORT_FORMAT_VERSION = 5;
 
 /** Xuất TOÀN BỘ dữ liệu của chính người dùng (quyền sở hữu và mang dữ liệu đi). Không bao giờ chứa mật khẩu hay token. */
 @Injectable()
@@ -14,7 +15,7 @@ export class AccountService {
   constructor(private readonly prisma: PrismaService) {}
 
   async exportData(userId: string) {
-    const [user, spaces, objects, spaceObjects, relations, flashcards, reviews, sessions, notifications, settings, reflections] = await Promise.all([
+    const [user, spaces, objects, spaceObjects, relations, flashcards, reviews, sessions, notifications, settings, reflections, taskColumns] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: { email: true, fullName: true, avatarUrl: true, createdAt: true },
@@ -29,6 +30,7 @@ export class AccountService {
       this.prisma.notification.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
       this.prisma.notificationSettings.findUnique({ where: { userId } }),
       this.prisma.reflection.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.taskColumn.findMany({ where: { space: { userId } }, orderBy: [{ spaceId: 'asc' }, { group: 'asc' }, { position: 'asc' }] }),
     ]);
 
     return {
@@ -44,6 +46,7 @@ export class AccountService {
         reflections: reflections.length,
       },
       spaces,
+      taskColumns,
       objects,
       placements: spaceObjects,
       relations,

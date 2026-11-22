@@ -9,6 +9,7 @@ import {
   RelationType,
   ObjectKind,
 } from '@prisma/client';
+import { ensureDefaultColumns } from '../src/column/columns';
 
 const prisma = new PrismaClient();
 
@@ -373,6 +374,11 @@ async function main() {
   await prisma.spaceObject.create({ data: { spaceId: thesisSpace.id, objectId: milestone.id } });
   await prisma.objectRelation.create({ data: { fromObjectId: milestone.id, toObjectId: taskSeed.id, relationType: RelationType.PARENT_OF } });
   console.log('[Seed] Đã bật Ôn tập cho "Học Docker" và tạo Mốc ở "Đồ án tốt nghiệp"');
+
+  // Cột trạng thái (QD-49): mỗi Không gian 4 cột mặc định; «Đồ án» có thêm «Chờ thầy xem» trong nhóm Đang làm
+  for (const s of [thesisSpace, freelanceSpace, dockerSpace]) await ensureDefaultColumns(prisma, s.id);
+  await prisma.taskColumn.create({ data: { spaceId: thesisSpace.id, name: 'Chờ thầy xem', group: TaskStatus.IN_PROGRESS, position: 1 } });
+  console.log('[Seed] Đã tạo cột trạng thái, «Đồ án» có cột «Chờ thầy xem»');
 
   // Mục nào còn chưa có Không gian thì xếp vào "Đồ án tốt nghiệp" (luật: mỗi mục đúng một Không gian)
   const orphans = await prisma.object.findMany({ where: { userId: demoUser.id, spaceObjects: { none: {} } }, select: { id: true } });

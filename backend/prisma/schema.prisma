@@ -136,9 +136,29 @@ model Space {
   spaceObjects SpaceObject[]
   // Liên kết chỉ xem công khai (Riêng tư / Công khai)
   shareLinks   SpaceShareLink[]
+  // Cột trạng thái tự đặt của Công việc (QD-49)
+  taskColumns  TaskColumn[]
 
   @@index([userId, archivedAt])
   @@map("spaces")
+}
+
+/// Cột trạng thái tự đặt của Không gian (QD-49): Bảng hiện mỗi cột một hàng dọc, gom theo nhóm cố định.
+/// `group` là nhóm (Cần làm · Đang làm · Xong · Đã huỷ); `objects.status` luôn bằng nhóm của cột việc đang ở.
+model TaskColumn {
+  id        String     @id @default(uuid()) @db.Uuid
+  spaceId   String     @map("space_id") @db.Uuid
+  name      String     @db.VarChar(40)
+  group     TaskStatus @map("status_group")
+  position  Int        @default(0)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  space   Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  objects Object[]
+
+  @@unique([spaceId, name])
+  @@index([spaceId, group, position])
+  @@map("task_columns")
 }
 
 model Object {
@@ -161,6 +181,8 @@ model Object {
   reflectPref       ReflectPref     @default(AUTO) @map("reflect_pref")
   // Thứ tự trong cột Kanban (số thực để chèn giữa hai thẻ); null = chưa sắp
   boardRank         Float?          @map("board_rank")
+  // Cột tự đặt (QD-49); null = cột đầu tiên của nhóm `status` trong Không gian của việc
+  columnId          String?         @map("column_id") @db.Uuid
   // Phân loại thêm cho Việc (Cần học, Mốc)
   kind              ObjectKind?
   metadata          Json            @default("{}")
@@ -169,6 +191,7 @@ model Object {
   updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz
 
   user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  column        TaskColumn?      @relation(fields: [columnId], references: [id], onDelete: SetNull)
   spaceObjects  SpaceObject[]
   outgoingRel   ObjectRelation[] @relation("OutgoingRelations")
   incomingRel   ObjectRelation[] @relation("IncomingRelations")
@@ -184,6 +207,7 @@ model Object {
   @@index([userId, startAt])
   @@index([userId, status, boardRank])
   @@index([userId, kind])
+  @@index([columnId])
   @@map("objects")
 }
 
