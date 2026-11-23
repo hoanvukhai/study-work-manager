@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CalendarClock } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -13,7 +13,11 @@ const when = (iso: string) =>
 const mins = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000);
 
 /** B4: gợi ý khung giờ làm cho các việc có ước lượng của Không gian này; người dùng nhận từng khối hoặc tất cả. */
-export default function ScheduleSuggestions({ spaceId }: { spaceId?: string }) {
+/**
+ * `inDialog` (QD-64): đặt trong hộp «Gợi ý xếp lịch» mở từ nút trên thanh của lịch: tự gợi ý ngay khi mở, không lặp tên
+ * (hộp đã có), nhận xong thì gọi `onDone` để đóng hộp.
+ */
+export default function ScheduleSuggestions({ spaceId, inDialog, onDone }: { spaceId?: string; inDialog?: boolean; onDone?: () => void }) {
   const toast = useToast();
   const qc = useQueryClient();
   const [result, setResult] = useState<ScheduleResult | null>(null);
@@ -33,18 +37,30 @@ export default function ScheduleSuggestions({ spaceId }: { spaceId?: string }) {
       toast.success(`Đã đặt ${r.created.length} khối giờ vào lịch`);
       setResult(null);
       for (const k of [['calendar'], ['objects'], ['dashboard'], ['planning']]) qc.invalidateQueries({ queryKey: k });
+      onDone?.();
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Không đặt được lịch'),
   });
 
+  // Trong hộp: người dùng vừa bấm «Gợi ý xếp lịch» nên gợi ý luôn, không bắt bấm thêm lần nữa
+  const started = useRef(false);
+  useEffect(() => {
+    if (inDialog && !started.current) {
+      started.current = true;
+      load.mutate();
+    }
+  }, [inDialog, load]);
+
   return (
-    <div className={styles.section} style={{ marginBottom: 12 }}>
+    <div className={styles.section} style={{ marginBottom: inDialog ? 0 : 12 }}>
       <div className={styles.sectionHead}>
-        <h4 className={styles.sectionTitle}>
-          <CalendarClock size={14} style={{ verticalAlign: '-2px' }} /> Gợi ý xếp lịch
-        </h4>
+        {!inDialog && (
+          <h4 className={styles.sectionTitle}>
+            <CalendarClock size={14} style={{ verticalAlign: '-2px' }} /> Gợi ý xếp lịch
+          </h4>
+        )}
         <Button size="sm" variant="outline" onClick={() => load.mutate()} loading={load.isPending}>
-          Gợi ý cho 7 ngày tới
+          {inDialog && result ? 'Gợi ý lại' : 'Gợi ý cho 7 ngày tới'}
         </Button>
       </div>
       {!result && <p className={styles.emptyHint}>Hệ thống tìm chỗ trống trong lịch (08:00–22:00) để đặt các việc có ước lượng thời gian, trước hạn chót của chúng.</p>}

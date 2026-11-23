@@ -63,16 +63,29 @@ function plusHour(t: string): string {
   return h >= 23 ? '23:59' : `${pad(h + 1)}:${pad(m)}`;
 }
 
-/** Sự kiện: tên, ngày, từ giờ đến giờ (hoặc cả ngày), lặp lại. `date` = ngày vừa bấm trên Lịch. */
-export function EventAdd({ spaceId, date, initialText, onTextChange, onAdded, onCancel }: FormProps & { date?: string }) {
+/**
+ * Sự kiện: tên, ngày, từ giờ đến giờ (hoặc cả ngày), lặp lại. `date` = ngày vừa bấm trên Lịch; `startTime`, `endTime`,
+ * `allDay` = khoảng giờ vừa bấm hoặc kéo chọn trên lưới giờ (QD-64).
+ */
+export function EventAdd({
+  spaceId,
+  date,
+  startTime,
+  endTime,
+  allDay: initialAllDay,
+  initialText,
+  onTextChange,
+  onAdded,
+  onCancel,
+}: FormProps & { date?: string; startTime?: string; endTime?: string; allDay?: boolean }) {
   const toast = useToast();
   const create = useCreateObject({ undoable: true });
   const startDay = date ?? localDateKey(new Date());
   const [title, setTitle] = useState(initialText ?? '');
   const [day, setDay] = useState(startDay);
-  const [allDay, setAllDay] = useState(false);
-  const [from, setFrom] = useState(() => defaultStart(startDay));
-  const [to, setTo] = useState(() => plusHour(defaultStart(startDay)));
+  const [allDay, setAllDay] = useState(!!initialAllDay);
+  const [from, setFrom] = useState(() => startTime ?? defaultStart(startDay));
+  const [to, setTo] = useState(() => endTime ?? plusHour(startTime ?? defaultStart(startDay)));
   const [repeat, setRepeat] = useState<'' | 'DAILY' | 'WEEKLY' | 'MONTHLY'>('');
   const [err, setErr] = useState('');
   const inputRef = useAutoFocus<HTMLInputElement>();

@@ -126,7 +126,7 @@
 | Y-05 | Pomodoro gắn từng việc, đo thời gian thật cho từng môn, dự án | Thời gian → Tập trung (+ Chấm công) | Một phần | HT-03, HT-04 | Phiên tập trung gắn được một mục | |
 | Y-06 | Theo dõi thói quen + biểu đồ nhiệt | Khu mới «Thói quen» nếu có chuỗi ngày (luật câu 1) | Chưa | | Chỉ là việc lặp thì thuộc Công việc | |
 | Y-07 | Mọi thứ là đối tượng có thuộc tính, liên kết hai chiều, biểu đồ tri thức | Tiện ích Liên kết + Ghi chú (Bản đồ liên kết) | Một phần | TT-01, TT-02, TT-04, KC-04 | | |
-| Y-08 | Kéo việc vào khung giờ trên lịch (time blocking) | Thời gian → Lịch | Chưa | KH-04 | Gần CT-02 (gợi ý xếp lịch) | |
+| Y-08 | Kéo việc vào khung giờ trên lịch (time blocking) | Thời gian → Lịch | Một phần: kéo việc vào lưới giờ là đặt giờ hạn (QD-64); khối giờ riêng cho việc vẫn qua «Gợi ý xếp lịch» | KH-04 | Gần CT-02 (gợi ý xếp lịch) | |
 | Y-09 | Tự dời việc chưa xong sang hôm sau bằng một chạm | Công việc | Chưa | | | |
 | Y-10 | Thẻ ôn ngay trong ghi chú; nhập ngày thi để chia đều thẻ mỗi ngày | Học tập | Một phần | HT-01, HT-02 | Hướng CT-01: bôi đen → Tạo thẻ; «ngày thi» là tính năng nhỏ mới của Học tập | |
 | Y-11 | Bảng trắng vô hạn, vẽ; ghi chú, bôi màu, cắt trích trên PDF | Ghi chú (kiểu Bản vẽ) + Thư viện (đọc PDF) | Chưa | | Tài liệu 2 khuyên bỏ vì rất nặng ↔ bạn muốn «vẽ vời» → bàn lại | |

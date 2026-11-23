@@ -342,6 +342,123 @@ test('P47 sự kiện nối với ghi chú (QD-63): khung sự kiện có mục 
   await expect(page.locator('svg [data-node-type="EVENT"]')).toHaveCount(2);
 });
 
+test('P48 lịch khu Thời gian (QD-64): Ngày · Tuần · Tháng · Lịch biểu; việc có ô tick; lọc; kéo sự kiện để dời (có Hoàn tác); bấm ô giờ trống để thêm đúng giờ; điện thoại mặc định Lịch biểu', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Lịch học' });
+  const at = (h: number, m = 0) => {
+    const d = new Date();
+    d.setHours(h, m, 0, 0);
+    return d.toISOString();
+  };
+  const ev = await api.post('/objects', { type: 'EVENT', title: 'Họp nhóm', startAt: at(10), endAt: at(11), spaceId: sp.id });
+  const task = await api.post('/objects', { type: 'TASK', title: 'Nộp bài', dueDate: at(23, 59), spaceId: sp.id });
+  const events = async () => (await api.get(`/objects?type=EVENT&spaceId=${sp.id}`)) as { id: string; title: string; startAt: string; endAt: string }[];
+  // Ô giờ của lưới (Ngày, Tuần): FullCalendar ghi data-time; ô rộng nhất là làn giờ, không phải nhãn giờ bên trái
+  const lane = async (time: string) => {
+    const els = page.locator(`[data-time="${time}"]`);
+    let best = els.first();
+    let width = 0;
+    for (let i = 0; i < (await els.count()); i++) {
+      const b = await els.nth(i).boundingBox();
+      if (b && b.width > width) [best, width] = [els.nth(i), b.width];
+    }
+    return best;
+  };
+  await signIn(page, u);
+  await page.goto(`/calendar?space=${sp.id}`, { waitUntil: 'networkidle' });
+
+  // Mặc định Tuần trên máy tính; sự kiện là khối, việc có ô tick, tick là xong
+  const views = page.getByRole('group', { name: 'Cách xem lịch' });
+  await expect(views.getByRole('button', { name: 'Tuần', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Họp nhóm', { exact: true })).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Xong «Nộp bài»' }).click();
+  await expect
+    .poll(async () => ((await api.get(`/objects?type=TASK&spaceId=${sp.id}`)) as { id: string; status: string }[]).find((t) => t.id === task.id)?.status)
+    .toBe('DONE');
+  await expect(page.getByRole('checkbox', { name: 'Xong «Nộp bài»' })).toHaveAttribute('aria-checked', 'true');
+
+  // Lọc: tắt «Việc» thì việc ẩn, sự kiện vẫn còn
+  const filters = page.getByRole('group', { name: 'Hiện trên lịch' });
+  await filters.getByRole('button', { name: 'Việc', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: 'Xong «Nộp bài»' })).toHaveCount(0);
+  await expect(page.getByText('Họp nhóm', { exact: true })).toBeVisible();
+  await filters.getByRole('button', { name: 'Việc', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: 'Xong «Nộp bài»' })).toBeVisible();
+
+  // Tháng, Lịch biểu; bấm vào sự kiện là mở khung chi tiết
+  for (const v of ['Tháng', 'Lịch biểu']) {
+    await views.getByRole('button', { name: v, exact: true }).click();
+    await expect(views.getByRole('button', { name: v, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Họp nhóm', { exact: true }).first()).toBeVisible();
+  }
+  await page.getByText('Họp nhóm', { exact: true }).first().click();
+  await expect(page.getByRole('button', { name: 'Nối ghi chú với sự kiện' })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // Ngày: kéo «Họp nhóm» từ 10:00 xuống 12:00, giữ thời lượng; Hoàn tác trả về 10:00
+  await views.getByRole('button', { name: 'Ngày', exact: true }).click();
+  const l12 = await lane('12:00:00');
+  await l12.scrollIntoViewIfNeeded();
+  const title = page.getByText('Họp nhóm', { exact: true });
+  await title.scrollIntoViewIfNeeded();
+  const from = (await title.boundingBox())!;
+  const to = (await l12.boundingBox())!;
+  await page.mouse.move(from.x + 8, from.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 8, from.y + 24, { steps: 4 });
+  await page.mouse.move(from.x + 8, to.y + 4, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.getByText('Đã dời «Họp nhóm»')).toBeVisible();
+  const meeting = async () => (await events()).find((e) => e.id === ev.id)!;
+  await expect.poll(async () => new Date((await meeting()).startAt).getHours()).toBe(12);
+  expect(new Date((await meeting()).endAt).getHours()).toBe(13);
+  await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
+  await expect.poll(async () => new Date((await meeting()).startAt).getHours()).toBe(10);
+
+  // Bấm ô 14:00 trống: hộp «Thêm vào lịch» điền sẵn 14:00–15:00, ghi rõ sự kiện chỉ ở lịch
+  const l14 = await lane('14:00:00');
+  await l14.scrollIntoViewIfNeeded();
+  const box = (await l14.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + 4);
+  const dlg = page.getByRole('dialog');
+  await expect(dlg.getByRole('tab', { name: 'Sự kiện', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(dlg.getByLabel('Từ', { exact: true })).toHaveValue('14:00');
+  await expect(dlg.getByLabel('Đến', { exact: true })).toHaveValue('15:00');
+  await expect(dlg).toContainText('chỉ hiện ở lịch');
+  await dlg.getByLabel('Tên sự kiện', { exact: true }).fill('Ôn thi');
+  await dlg.getByRole('button', { name: /^Thêm/ }).click();
+  await expect(dlg).toBeHidden();
+  await expect
+    .poll(async () => {
+      const e = (await events()).find((x) => x.title === 'Ôn thi');
+      return e ? new Date(e.startAt).getHours() : null;
+    })
+    .toBe(14);
+
+  // «Gợi ý xếp lịch» là nút trên thanh: mở hộp, gợi ý ngay
+  await page.getByRole('button', { name: 'Gợi ý xếp lịch' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Không có việc nào cần xếp');
+  await page.keyboard.press('Escape');
+
+  // Ở ngoài (mọi Không gian): xem được, không thêm bằng cách bấm ô trống, không có «Gợi ý xếp lịch»
+  await page.goto('/calendar', { waitUntil: 'networkidle' });
+  await views.getByRole('button', { name: 'Ngày', exact: true }).click();
+  const o16 = await lane('16:00:00');
+  await o16.scrollIntoViewIfNeeded();
+  const ob = (await o16.boundingBox())!;
+  await page.mouse.click(ob.x + ob.width / 2, ob.y + 4);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Gợi ý xếp lịch' })).toHaveCount(0);
+
+  // Điện thoại: chưa chọn cách xem thì mặc định Lịch biểu
+  await page.evaluate(() => localStorage.removeItem('orbit.calendar.view'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(views.getByRole('button', { name: 'Lịch biểu', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Họp nhóm', { exact: true }).first()).toBeVisible();
+});
+
 test('P41 nối ghi chú với việc (QD-56): trên ghi chú tạo việc mới và tick xong ngay; mở khung chi tiết việc tại chỗ; từ việc thêm ghi chú mới rồi mở trang viết', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);

@@ -344,4 +344,5 @@
 - Commit QD-62: bỏ đồng bộ lịch `.ics` (module `calendar`, tab «Kết nối» của Cài đặt), migration `20261123030000_bo_dong_bo_lich`. `tsc` sạch hai phía; jest unit 153/153.
 - Bạn hỏi (10:45): sự kiện nối với ghi chú thì có phải làm khu quản lý sự kiện như Công việc không. Mình trả lời: lịch là nơi quản lý sự kiện (không có trạng thái nên không cần Danh sách, Bảng; Lịch biểu đóng vai danh sách). Bạn «ok» cách 2 (10:51).
 - Commit QD-63: sự kiện nối với ghi chú (mục «Ghi chú» trong khung sự kiện, chip sự kiện trên trang ghi chú, nhóm «Sự kiện» khi thêm liên kết, hình thoi trên Bản đồ chỉ cho sự kiện đã nối). `tsc` sạch hai phía.
+- Commit QD-64: thiết kế lại lịch bằng FullCalendar (Ngày · Tuần · Tháng · Lịch biểu, lưới giờ có hàng «Cả ngày» và đường «bây giờ», việc có ô tick, bấm hoặc kéo chọn ô trống để thêm đúng giờ, kéo để dời hay đổi thời lượng có Hoàn tác, lọc Sự kiện · Việc · Khối giờ, «Gợi ý xếp lịch» thành nút mở hộp). Thêm gói `@fullcalendar/react`, `temporal-polyfill`. `tsc` sạch; chạy thử trong jsdom: bốn cách xem, tick, mở khung chi tiết, lọc, nhớ cách xem, cách tính giờ mới khi kéo, dựng được trên máy chủ. Playwright P48 mới (bạn chạy).
 

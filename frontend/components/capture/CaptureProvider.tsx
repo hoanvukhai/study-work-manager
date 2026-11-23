@@ -25,6 +25,11 @@ export interface CaptureOptions {
   status?: TaskStatus;
   /** Ngày 'YYYY-MM-DD' điền sẵn, ví dụ ngày vừa bấm trên Lịch. */
   date?: string;
+  /** Giờ 'HH:mm' điền sẵn: khoảng giờ vừa bấm hoặc kéo chọn trên lưới giờ của Lịch (QD-64). */
+  startTime?: string;
+  endTime?: string;
+  /** Bấm ở hàng «Cả ngày» của Lịch: sự kiện cả ngày. */
+  allDay?: boolean;
   /** Mở từ Lịch: hộp có hai lựa chọn «Sự kiện» và «Việc có hạn». */
   fromCalendar?: boolean;
 }
@@ -168,8 +173,8 @@ function AddDialog({ mode, initial, onClose }: { mode: 'quick' | 'single'; initi
               ? 'Ghi chú từ liên kết'
               : 'Việc mới';
   const common = { spaceId, initialText: draft, onTextChange: setDraft };
-  // Từ Lịch, «Việc có hạn» lấy ngày vừa bấm (không bấm ngày nào thì hôm nay) làm hạn, chỉ có ngày
-  const calendarDue = initial.fromCalendar ? (dayToIso(initial.date ?? localDateKey(new Date())) ?? undefined) : undefined;
+  // Từ Lịch, «Việc có hạn» lấy ngày vừa bấm (không bấm ngày nào thì hôm nay) làm hạn: chỉ có ngày, hoặc đúng giờ nếu bấm ô giờ
+  const calendarDue = initial.fromCalendar ? (dayToIso(initial.date ?? localDateKey(new Date()), initial.startTime) ?? undefined) : undefined;
 
   return (
     <Dialog open onClose={onClose} maxWidth={580} title={title} description={space ? `Vào ${space.icon} ${space.name}` : undefined}>
@@ -196,6 +201,14 @@ function AddDialog({ mode, initial, onClose }: { mode: 'quick' | 'single'; initi
           ))}
         </div>
       )}
+      {mode === 'single' && initial.fromCalendar && (
+        // Việc có hạn là một việc bình thường (hiện cả ở Công việc); sự kiện chỉ ở lịch (QD-64)
+        <p className={styles.hint} style={{ margin: '0 0 8px' }}>
+          {calTab === 'TASK'
+            ? 'Việc có hạn là một việc bình thường: hiện cả ở Công việc, tick xong ở đâu cũng được.'
+            : 'Sự kiện diễn ra trong một khoảng giờ (giờ học, buổi họp, lịch thi): chỉ hiện ở lịch, nối được với ghi chú.'}
+        </p>
+      )}
 
       {form === 'TASK' && (
         <TaskAdd
@@ -211,7 +224,9 @@ function AddDialog({ mode, initial, onClose }: { mode: 'quick' | 'single'; initi
       )}
       {form === 'MILESTONE' && <MilestoneAdd key="milestone" {...common} onAdded={added} onCancel={onClose} />}
       {form === 'NOTE' && <NoteQuickAdd key="note" {...common} onDone={onClose} />}
-      {form === 'EVENT' && <EventAdd key="event" {...common} date={initial.date} onAdded={added} onCancel={onClose} />}
+      {form === 'EVENT' && (
+        <EventAdd key="event" {...common} date={initial.date} startTime={initial.startTime} endTime={initial.endTime} allDay={initial.allDay} onAdded={added} onCancel={onClose} />
+      )}
       {form === 'REFERENCE' && <LinkNoteAdd key="link-note" {...common} onAdded={added} onCancel={onClose} />}
     </Dialog>
   );

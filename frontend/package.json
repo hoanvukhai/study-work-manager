@@ -14,6 +14,7 @@
     "stories:watch": "playwright test stories --headed"
   },
   "dependencies": {
+    "@fullcalendar/react": "^7.1.5",
     "@tanstack/react-query": "^5.104.2",
     "@tiptap/extension-task-item": "^3.35.0",
     "@tiptap/extension-task-list": "^3.35.0",
@@ -27,7 +28,8 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-markdown": "^9.1.0",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "temporal-polyfill": "^1.0.8"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.1",

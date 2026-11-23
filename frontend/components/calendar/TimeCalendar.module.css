@@ -1,0 +1,287 @@
+/*
+ * Lịch của khu Thời gian (QD-64). Giao diện FullCalendar «monarch» (gần Google Lịch); bảng màu ở calendar-theme.css.
+ */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+}
+
+/* ---------------- Thanh trên ---------------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.nav,
+.right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.todayBtn {
+  padding: 6px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.todayBtn:hover,
+.iconBtn:hover,
+.titleBtn:hover {
+  background: var(--surface-hover);
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.titleWrap {
+  position: relative;
+}
+
+.titleBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+/* Ô chọn ngày ẩn, nằm dưới tên khoảng thời gian để bảng chọn ngày mở đúng chỗ */
+.dateInput {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.filters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filterBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.filterBtn:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.filterOn {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  opacity: 0.35;
+}
+
+.filterOn .swatch {
+  opacity: 1;
+}
+
+.swatch_event {
+  background: var(--cal-event);
+}
+
+.swatch_task {
+  background: var(--cal-task);
+  border: 1.5px solid var(--cal-task-text);
+}
+
+.swatch_block {
+  background: var(--cal-block);
+  border: 1.5px dashed var(--cal-block-text);
+}
+
+.views {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.viewBtn {
+  padding: 6px 14px;
+  border: none;
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.viewBtn + .viewBtn {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.viewBtn:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.viewOn,
+.viewOn:hover {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 500;
+}
+
+/* ---------------- Khung lịch ---------------- */
+.cal {
+  height: clamp(520px, calc(100vh - 250px), 980px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+/* ---------------- Một mục trên lịch ---------------- */
+.row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 1px 4px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.stack {
+  /* Sự kiện đủ cao trên lưới giờ: tên ở trên, giờ ở dưới như Google Lịch */
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.stack .title {
+  font-weight: 500;
+  white-space: normal;
+}
+
+.time {
+  flex: none;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.space {
+  flex: none;
+  margin-left: auto;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.tick {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.tickOn {
+  border-color: var(--success);
+  background: var(--success);
+  color: #ffffff;
+}
+
+.evEvent {
+  border-radius: 6px;
+}
+
+.evBlock {
+  border: 1.5px dashed var(--cal-block-text) !important;
+  border-radius: 6px;
+}
+
+.evTask {
+  border: 1px solid color-mix(in srgb, var(--cal-task-text) 35%, transparent) !important;
+  border-radius: 6px;
+}
+
+.evTask:has(.inList) {
+  border: none !important;
+}
+
+.evTask > :not(:has([data-tick])) {
+  /* Chấm màu FullCalendar vẽ trước mục ở dạng danh sách (Tháng, Lịch biểu): với việc thì ô tick thay chấm */
+  display: none;
+}
+
+.evDone .title {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+@media (max-width: 768px) {
+  .titleBtn {
+    font-size: 17px;
+  }
+
+  .cal {
+    height: calc(100vh - 230px);
+    min-height: 460px;
+  }
+}

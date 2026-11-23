@@ -1,0 +1,50 @@
+/*
+ * Bảng màu của lịch khu Thời gian (QD-64): biến của giao diện FullCalendar «monarch» lấy từ biến của app nên tự theo
+ * giao diện sáng, tối. Đặt ở body (không đặt trong khung lịch) vì hộp «+n nữa» và mục đang kéo được FullCalendar gắn
+ * thẳng vào body. Chỉ khai báo biến, không đổi giao diện chỗ khác.
+ */
+body {
+  /* Màu của từng loại trên lịch: sự kiện khối xanh lá, khối giờ nhạt viền đứt, việc thẻ xanh dương nhạt có ô tick */
+  --cal-event: #188038;
+  --cal-event-text: #ffffff;
+  --cal-block: var(--tag-event-bg);
+  --cal-block-text: var(--tag-event-text);
+  --cal-task: var(--tag-task-bg);
+  --cal-task-text: var(--tag-task-text);
+
+  --fc-monarch-primary: var(--primary-blue);
+  --fc-monarch-primary-foreground: var(--surface);
+  --fc-monarch-primary-over: color-mix(in srgb, var(--primary-blue) 88%, #ffffff);
+  --fc-monarch-primary-down: color-mix(in srgb, var(--primary-blue) 76%, #ffffff);
+  --fc-monarch-secondary: var(--primary-blue-subtle);
+  --fc-monarch-secondary-foreground: var(--primary-blue);
+  --fc-monarch-secondary-over: color-mix(in srgb, var(--primary-blue-subtle) 85%, var(--primary-blue));
+  --fc-monarch-secondary-down: color-mix(in srgb, var(--primary-blue-subtle) 75%, var(--primary-blue));
+  /* tertiary: ô ngày hôm nay (vòng tròn xanh như Google Lịch) */
+  --fc-monarch-tertiary: var(--primary-blue);
+  --fc-monarch-tertiary-foreground: var(--surface);
+  --fc-monarch-tertiary-over: color-mix(in srgb, var(--primary-blue) 88%, #ffffff);
+  --fc-monarch-tertiary-down: color-mix(in srgb, var(--primary-blue) 76%, #ffffff);
+  --fc-monarch-event: var(--cal-event);
+  --fc-monarch-event-contrast: var(--cal-event-text);
+  --fc-monarch-highlight: color-mix(in srgb, var(--primary-blue) 12%, transparent);
+  --fc-monarch-now: var(--danger);
+  --fc-monarch-selected: var(--text-secondary);
+  --fc-monarch-selected-foreground: var(--surface);
+  --fc-monarch-selected-over: var(--text-primary);
+  --fc-monarch-selected-down: var(--text-primary);
+  --fc-monarch-outline: var(--primary-blue);
+  --fc-monarch-popover: var(--surface);
+  --fc-monarch-popover-foreground: var(--text-primary);
+  --fc-monarch-background: var(--surface);
+  --fc-monarch-faint: color-mix(in srgb, var(--text-muted) 10%, transparent);
+  --fc-monarch-muted: color-mix(in srgb, var(--text-muted) 15%, transparent);
+  --fc-monarch-strong: color-mix(in srgb, var(--text-muted) 30%, transparent);
+  --fc-monarch-stronger: color-mix(in srgb, var(--text-muted) 35%, transparent);
+  --fc-monarch-strongest: color-mix(in srgb, var(--text-muted) 40%, transparent);
+  --fc-monarch-foreground: var(--text-primary);
+  --fc-monarch-faint-foreground: var(--text-muted);
+  --fc-monarch-muted-foreground: var(--text-secondary);
+  --fc-monarch-border: var(--border-subtle);
+  --fc-monarch-strong-border: var(--border-strong);
+}

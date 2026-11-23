@@ -1,83 +1,104 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useUpdateObject } from '@/hooks/useObjects';
+import { useQueryClient } from '@tanstack/react-query';
+import { CalendarClock } from 'lucide-react';
+import { useSetStatusWithUndo, useUpdateObject } from '@/hooks/useObjects';
 import { useScope } from '@/lib/scope-context';
 import { useCalendar } from '@/hooks/useViews';
-import { AppObject } from '@/lib/objects-api';
-import WeeklyCalendar from '@/components/views/WeeklyCalendar';
+import { updateObject, type AppObject, type TaskStatus } from '@/lib/objects-api';
+import TimeCalendar, { type TimePatch } from '@/components/calendar/TimeCalendar';
 import ScheduleSuggestions from '@/components/planning/ScheduleSuggestions';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { useCapture } from '@/components/capture/CaptureProvider';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { shortTitle, useUndo } from '@/components/undo/UndoProvider';
+import { Dialog, useToast } from '@/components/ui';
 import styles from './CalendarPage.module.css';
 
 /**
- * Tab «Lịch» của khu Thời gian (trong) và trang Lịch mọi Không gian (ngoài).
- * Dấu ＋ ở một ngày mở hộp «Thêm vào lịch» (Sự kiện, hoặc Việc có hạn) điền sẵn ngày đó; ở ngoài không thêm được (plan/12 7.3).
- * Gợi ý xếp lịch chỉ có bên trong và chỉ xếp việc của Không gian đó.
+ * Tab «Lịch» của khu Thời gian (trong) và trang Lịch mọi Không gian (ngoài). Lịch là nơi quản lý sự kiện (QD-63), hiện cả
+ * việc có hạn (một mục, hiện ở cả Công việc). Thiết kế lại theo Google Lịch (QD-64): Ngày · Tuần · Tháng · Lịch biểu.
+ * Bấm hoặc kéo chọn ô trống mở hộp «Thêm vào lịch» điền sẵn ngày giờ; ở ngoài không thêm được (plan/12 7.3).
+ * Kéo dời, đổi thời lượng có Hoàn tác. «Gợi ý xếp lịch» chỉ có bên trong, là một nút trên thanh.
  */
 export default function CalendarScreen() {
   const { spaceId: selectedSpaceId, space } = useScope();
   const capture = useCapture();
   const canAdd = !!selectedSpaceId && !!space;
-  const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [suggest, setSuggest] = useState(false);
+  const update = useUpdateObject();
+  const setStatus = useSetStatusWithUndo();
+  const history = useUndo();
+  const toast = useToast();
+  const qc = useQueryClient();
 
-  // Lấy theo khoảng ngày (±1 năm) thay vì mọi mục: danh sách mục bị cắt ở 500, lấy hết thì có thể mất sự kiện
+  // Lấy theo khoảng ngày (−6 tháng, +1 năm) thay vì mọi mục: danh sách mục bị cắt ở 500, lấy hết thì có thể mất sự kiện
   const range = React.useMemo(() => {
     const day = 24 * 3600 * 1000;
     const base = new Date();
     base.setHours(0, 0, 0, 0);
     return { from: new Date(base.getTime() - 180 * day).toISOString(), to: new Date(base.getTime() + 365 * day).toISOString() };
   }, []);
-  const { data: objects = [], isLoading } = useCalendar({ ...range, spaceId: selectedSpaceId });
+  const { data: objects = [] } = useCalendar({ ...range, spaceId: selectedSpaceId });
 
-  const updateObjectMutation = useUpdateObject();
-
-  const calendarItems = objects.filter((o) => o.dueDate || o.startAt);
-
-  const handleTaskUpdated = (updated: AppObject) => {
-    updateObjectMutation.mutate({
-      id: updated.id,
-      payload: {
-        status: updated.status,
-        title: updated.title,
-        dueDate: updated.dueDate,
-        startAt: updated.startAt,
-        endAt: updated.endAt,
-      },
-    });
+  const toggleTask = (t: AppObject) => {
+    const next: TaskStatus = t.status === 'DONE' ? 'TODO' : 'DONE';
+    void setStatus({ id: t.id, title: t.title, status: t.status as TaskStatus | null, columnId: t.columnId ?? null }, next);
   };
 
-  const handleAddTaskOnDate = (dateStr: string) => capture.open({ type: 'EVENT', spaceId: selectedSpaceId, date: dateStr, fromCalendar: true });
+  /** Kéo dời, đổi thời lượng: lưu, ghi vào chồng hoàn tác (↶, Ctrl+Z, nút «Hoàn tác» trên thông báo). */
+  const move = async (obj: AppObject, patch: TimePatch, what: 'move' | 'resize') => {
+    const before: TimePatch = obj.type === 'TASK' ? { dueDate: obj.dueDate } : { startAt: obj.startAt, endAt: obj.endAt };
+    try {
+      await update.mutateAsync({ id: obj.id, payload: patch });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Không đổi được giờ');
+      return false;
+    }
+    const name = shortTitle(obj.title);
+    const entryId = history?.push({
+      label: `${what === 'resize' ? 'Đổi giờ' : 'Dời'} «${name}»`,
+      undo: () => updateObject(obj.id, before),
+      redo: () => updateObject(obj.id, patch),
+    });
+    toast.success(`${what === 'resize' ? 'Đã đổi giờ' : 'Đã dời'} «${name}»`, {
+      undoText: 'Hoàn tác',
+      onUndo: () =>
+        void (history && entryId !== undefined
+          ? history.undoEntry(entryId)
+          : updateObject(obj.id, before).then(() => qc.invalidateQueries({ queryKey: ['calendar'] }))),
+      duration: 6000,
+    });
+    return true;
+  };
 
   return (
     <div className={styles.container}>
-      {canAdd && <ScheduleSuggestions spaceId={selectedSpaceId} />}
+      <TimeCalendar
+        items={objects}
+        showSpace={!selectedSpaceId}
+        onAdd={canAdd ? (at) => capture.open({ type: 'EVENT', spaceId: selectedSpaceId, fromCalendar: true, ...at }) : undefined}
+        onOpen={setOpenId}
+        onToggleTask={toggleTask}
+        onMove={move}
+        tools={
+          canAdd ? (
+            <button type="button" className={styles.suggestBtn} onClick={() => setSuggest(true)}>
+              <CalendarClock size={14} aria-hidden="true" />
+              Gợi ý xếp lịch
+            </button>
+          ) : null
+        }
+      />
 
-      {isLoading ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '12px' }}>
-          {Array.from({ length: 7 }).map((_, i) => (
-            <Skeleton key={i} height="360px" />
-          ))}
-        </div>
-      ) : (
-        <WeeklyCalendar
-          showSpace={!selectedSpaceId}
-          tasks={calendarItems}
-          onTaskUpdated={handleTaskUpdated}
-          onAddTaskOnDate={canAdd ? handleAddTaskOnDate : undefined}
-          onSelectTask={(task) => setSelectedDrawerId(task.id)}
-        />
+      {suggest && (
+        <Dialog open onClose={() => setSuggest(false)} title="Gợi ý xếp lịch" maxWidth={640}>
+          <ScheduleSuggestions spaceId={selectedSpaceId} inDialog onDone={() => setSuggest(false)} />
+        </Dialog>
       )}
 
-      {selectedDrawerId && (
-        <ObjectDetailDrawer
-          objectId={selectedDrawerId}
-          onClose={() => setSelectedDrawerId(null)}
-          onSelectObject={(id) => setSelectedDrawerId(id)}
-        />
-      )}
+      {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={(id) => setOpenId(id)} />}
     </div>
   );
 }
