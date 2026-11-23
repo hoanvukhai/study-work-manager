@@ -333,3 +333,8 @@
 - Bạn hỏi 00:33 (K15): phóng to, kéo xa được tối đa bao nhiêu, số nào hợp lý. Mình phân tích và đề xuất; bạn «ok tạm trước» 00:43.
 - Commit QD-60: tối đa 300%, tối thiểu 30% (thấp hơn khi chưa vừa khung), dưới 60% ẩn nhãn, cuộn theo độ dài, kéo nền giữ giữa khung trong vùng bản đồ, kéo chấm trong khung, nút − / % / ＋. Thử trong jsdom (một nấc ×1,149; chạm 300%, 30%; bàn di chuột ×1,0056; kéo nền dừng ở 3/4 khung; chấm dừng cách mép 20). `tsc` sạch.
 
+## 23/11/2026 (sáng) — Gộp Thư viện vào Ghi chú
+
+- Bạn hỏi 09:59 (K16): Thư viện (tài liệu, video) có nên gộp vào Ghi chú. Mình phân tích ba cách (giữ hai khu, thành tab, gộp hẳn), chọn gộp hẳn: liên kết, video là ghi chú có nguồn. Bạn «trước mắt gộp, sau xử lý riêng» 10:02.
+- Commit QD-61: migration `20261123020000_gop_thu_vien_vao_ghi_chu` (tài liệu thành ghi chú có nguồn, đánh dấu `tuThuVien`; `REFERENCES` thành liên kết thường), bỏ khu Thư viện, dòng «Nguồn» trên trang ghi chú, tab «Tất cả | Liên kết | Video», «＋ Từ liên kết», Thêm nhanh «Liên kết», `/library` về Ghi chú. `tsc` sạch hai phía; jest unit 160/160.
+

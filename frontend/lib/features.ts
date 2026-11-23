@@ -2,8 +2,9 @@ import type { Space } from './spaces-api';
 
 /**
  * Khu và tính năng của Không gian (plan/12 Phần 9, 9.D).
- * - Khu (tính năng lớn): mỗi khu một mục trên thanh biểu tượng và một trang riêng. Công việc, Ghi chú, Thư viện, Thời gian,
- *   Bản đồ luôn có (Bản đồ đi cùng liên kết: ghi chú và việc nối với nhau, QD-58); Học tập bật tắt cả khu.
+ * - Khu (tính năng lớn): mỗi khu một mục trên thanh biểu tượng và một trang riêng. Công việc, Ghi chú, Thời gian, Bản đồ
+ *   luôn có (Bản đồ đi cùng liên kết: ghi chú và việc nối với nhau, QD-58); Học tập bật tắt cả khu.
+ *   Thư viện đã gộp vào Ghi chú (QD-61): liên kết, video là ghi chú có nguồn.
  * - Tính năng nhỏ: thuộc đúng một khu, hiện thành tab, trường hoặc nút trong trang của khu, không bao giờ có mục riêng trên thanh.
  *   Hiện có: Mốc (tab của Công việc), Tập trung (tab của Thời gian, kèm nút đồng hồ ở thanh trên), Thanh tiến độ (khối ở Tổng quan).
  * Công tắc nằm ở một chỗ duy nhất: Cài đặt Không gian → Tính năng, xếp theo khu (`KHU_GROUPS`).
@@ -27,7 +28,7 @@ export function featureOn(settings: Record<string, unknown> | undefined | null, 
 /** Tên cũ, giữ cho chỗ đã dùng. */
 export const toolOn = featureOn;
 
-export type KhuId = 'tasks' | 'notes' | 'library' | 'time' | 'map' | 'learn';
+export type KhuId = 'tasks' | 'notes' | 'time' | 'map' | 'learn';
 
 export interface FeatureInfo {
   key: FeatureKey;
@@ -77,8 +78,7 @@ export const KHU_GROUPS: KhuGroup[] = [
       { key: 'enableProgress', label: 'Thanh tiến độ', hint: 'Hiện thanh tiến độ của Không gian ở Tổng quan.' },
     ],
   },
-  { id: 'notes', label: 'Ghi chú', always: true, intro: 'Thứ bạn tự viết.', rows: [] },
-  { id: 'library', label: 'Thư viện', always: true, intro: 'Thứ lấy từ ngoài vào: liên kết, video.', rows: [] },
+  { id: 'notes', label: 'Ghi chú', always: true, intro: 'Thứ bạn tự viết, kèm liên kết và video bạn lưu về để ghi chép.', rows: [] },
   {
     id: 'time',
     label: 'Thời gian',
@@ -117,7 +117,6 @@ export const CORE_NAV: NavItem[] = [
   { id: 'overview', label: 'Tổng quan', href: '/' },
   { id: 'tasks', label: 'Công việc', href: '/tasks' },
   { id: 'notes', label: 'Ghi chú', href: '/notes' },
-  { id: 'library', label: 'Thư viện', href: '/library' },
   { id: 'time', label: 'Thời gian', href: '/calendar' },
   { id: 'map', label: 'Bản đồ', href: '/map' },
 ];

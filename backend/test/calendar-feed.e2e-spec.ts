@@ -62,7 +62,7 @@ describe('Xuất lịch .ics (e2e)', () => {
     await http.patch(`/api/v1/objects/${trashed.id}/lifecycle`).set(auth(tokenA)).send({ action: 'TRASH' }).expect(200);
     await create(tokenA, { type: 'EVENT', title: 'Họp, nhóm; quan trọng', startAt: due, endAt: new Date(Date.now() + 2 * D + 3600000).toISOString() });
     await create(tokenA, { type: 'NOTE', title: 'Ghi chú không vào lịch' });
-    await create(tokenA, { type: 'REFERENCE', title: 'Tài liệu không vào lịch', url: 'https://example.com' });
+    await create(tokenA, { type: 'NOTE', title: 'Tài liệu không vào lịch', url: 'https://example.com' });
 
     const ics = await getFeed(tokenA);
     expect(ics).toContain('SUMMARY:Hạn: Việc mở');

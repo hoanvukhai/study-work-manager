@@ -259,7 +259,7 @@ export function MilestoneAdd({ spaceId, initialText, onTextChange, onAdded, onCa
   );
 }
 
-/* ---------------- Tài liệu (khu Thư viện) ---------------- */
+/* ---------------- Ghi chú từ liên kết (trước là Tài liệu của khu Thư viện, gộp vào Ghi chú ở QD-61) ---------------- */
 
 /** Tên gợi ý từ liên kết: dịch vụ quen thuộc (YouTube, Google Docs, Drive…) thì theo dịch vụ, không thì đoạn cuối đường dẫn kèm tên miền. */
 export function titleFromUrl(raw: string): string {
@@ -293,10 +293,10 @@ export function normalizeUrl(raw: string): string | null {
 }
 
 /**
- * Tài liệu: dán liên kết (web, YouTube, Google Drive/Docs, OneDrive…); tên tự điền, sửa được.
- * App không nhận tải tệp lên (QD-45): tệp để ở dịch vụ lưu trữ rồi dán liên kết.
+ * Ghi chú từ liên kết (QD-61): dán liên kết (web, YouTube, Google Drive/Docs, OneDrive…) là có một ghi chú có nguồn;
+ * tên tự điền, sửa được. App không nhận tải tệp lên (QD-45): tệp để ở dịch vụ lưu trữ rồi dán liên kết.
  */
-export function ReferenceAdd({ spaceId, initialText, onTextChange, onAdded, onCancel }: FormProps) {
+export function LinkNoteAdd({ spaceId, initialText, onTextChange, onAdded, onCancel }: FormProps) {
   const toast = useToast();
   const create = useCreateObject({ undoable: true });
   const [url, setUrl] = useState('');
@@ -315,7 +315,7 @@ export function ReferenceAdd({ spaceId, initialText, onTextChange, onAdded, onCa
     if (!hasSource || busy) return;
     const title = (shownName.trim() || auto).slice(0, 255);
     if (!title) {
-      setErr('Đặt tên cho tài liệu.');
+      setErr('Đặt tên cho ghi chú.');
       return;
     }
     const link = normalizeUrl(url);
@@ -326,10 +326,10 @@ export function ReferenceAdd({ spaceId, initialText, onTextChange, onAdded, onCa
     setErr('');
     setBusy(true);
     try {
-      const created = await create.mutateAsync({ type: 'REFERENCE', title, spaceId, url: link });
+      const created = await create.mutateAsync({ type: 'NOTE', title, spaceId, url: link });
       onAdded(created);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Không thêm được tài liệu');
+      toast.error(e instanceof Error ? e.message : 'Không thêm được ghi chú');
     } finally {
       setBusy(false);
     }
@@ -350,12 +350,12 @@ export function ReferenceAdd({ spaceId, initialText, onTextChange, onAdded, onCa
       <p className={styles.hint}>{source ? `Nhận ra: ${source.label}.` : 'Tệp (PDF, Word, ảnh…) thì để ở Google Drive hoặc OneDrive, rồi dán liên kết chia sẻ vào đây.'}</p>
 
       <label className={styles.field}>
-        <span>Tên tài liệu</span>
+        <span>Tên ghi chú</span>
         <input
           value={shownName}
           maxLength={255}
           placeholder="Tự điền theo liên kết"
-          aria-label="Tên tài liệu"
+          aria-label="Tên ghi chú"
           onChange={(e) => {
             setNamed(true);
             setName(e.target.value);

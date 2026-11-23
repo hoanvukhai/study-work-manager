@@ -9,7 +9,7 @@ import { dayToIso, localDateKey } from '@/lib/datetime';
 import { useItemOpener } from '@/components/objects/ItemOpener';
 import type { AppObject, ObjectKind, ObjectType, TaskStatus } from '@/lib/objects-api';
 import TaskAdd from './TaskAdd';
-import { EventAdd, MilestoneAdd, NoteQuickAdd, ReferenceAdd } from './AddForms';
+import { EventAdd, MilestoneAdd, NoteQuickAdd, LinkNoteAdd } from './AddForms';
 import styles from './Capture.module.css';
 
 export interface CaptureOptions {
@@ -33,7 +33,7 @@ interface CaptureApi {
   /** «Thêm nhanh» (thanh trên, nút ＋ giữa thanh dưới điện thoại): chọn được loại, mặc định loại của khu đang đứng. */
   quick: (opts?: CaptureOptions) => void;
   /**
-   * Cách thêm riêng của một loại: Việc, Mốc, Sự kiện, Tài liệu mở hộp riêng (không chọn loại);
+   * Cách thêm riêng của một loại: Việc, Mốc, Sự kiện, Ghi chú từ liên kết mở hộp riêng (không chọn loại);
    * Ghi chú mở thẳng trang viết mới. Không truyền loại thì như «Thêm nhanh».
    */
   open: (opts?: CaptureOptions) => void;
@@ -50,7 +50,8 @@ const TYPES: { value: ObjectType; label: string }[] = [
   { value: 'TASK', label: 'Việc' },
   { value: 'NOTE', label: 'Ghi chú' },
   { value: 'EVENT', label: 'Sự kiện' },
-  { value: 'REFERENCE', label: 'Tài liệu' },
+  // «Liên kết»: ghi chú có nguồn (QD-61, Thư viện gộp vào Ghi chú); giữ mã REFERENCE của hộp thêm
+  { value: 'REFERENCE', label: 'Liên kết' },
 ];
 
 /** Khu chứa từng loại: để báo «Đã thêm vào …» khi mục nằm ở khu khác chỗ đang đứng. */
@@ -58,14 +59,13 @@ const KHU_OF: Record<ObjectType, { label: string; path: string }> = {
   TASK: { label: 'Công việc', path: '/tasks' },
   NOTE: { label: 'Ghi chú', path: '/notes' },
   EVENT: { label: 'Thời gian', path: '/calendar' },
-  REFERENCE: { label: 'Thư viện', path: '/library' },
+  REFERENCE: { label: 'Ghi chú', path: '/notes' },
 };
 
 /** Loại mặc định của Thêm nhanh theo khu đang đứng (trang một ghi chú thì là Việc: đang đọc mà nhớ ra việc cần làm). */
 export function typeForPath(pathname: string): ObjectType {
   if (pathname === '/notes') return 'NOTE';
   if (pathname === '/calendar' || pathname.startsWith('/calendar/')) return 'EVENT';
-  if (pathname === '/library' || pathname.startsWith('/library/')) return 'REFERENCE';
   return 'TASK';
 }
 
@@ -165,7 +165,7 @@ function AddDialog({ mode, initial, onClose }: { mode: 'quick' | 'single'; initi
           : form === 'EVENT'
             ? 'Sự kiện mới'
             : form === 'REFERENCE'
-              ? 'Tài liệu mới'
+              ? 'Ghi chú từ liên kết'
               : 'Việc mới';
   const common = { spaceId, initialText: draft, onTextChange: setDraft };
   // Từ Lịch, «Việc có hạn» lấy ngày vừa bấm (không bấm ngày nào thì hôm nay) làm hạn, chỉ có ngày
@@ -212,7 +212,7 @@ function AddDialog({ mode, initial, onClose }: { mode: 'quick' | 'single'; initi
       {form === 'MILESTONE' && <MilestoneAdd key="milestone" {...common} onAdded={added} onCancel={onClose} />}
       {form === 'NOTE' && <NoteQuickAdd key="note" {...common} onDone={onClose} />}
       {form === 'EVENT' && <EventAdd key="event" {...common} date={initial.date} onAdded={added} onCancel={onClose} />}
-      {form === 'REFERENCE' && <ReferenceAdd key="reference" {...common} onAdded={added} onCancel={onClose} />}
+      {form === 'REFERENCE' && <LinkNoteAdd key="link-note" {...common} onAdded={added} onCancel={onClose} />}
     </Dialog>
   );
 }

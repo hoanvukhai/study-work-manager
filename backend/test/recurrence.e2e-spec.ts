@@ -137,10 +137,10 @@ describe('Việc / sự kiện lặp lại (e2e)', () => {
   });
 
   describe('Kiểm tra dữ liệu', () => {
-    it('Note / Reference không lặp được; Task cần hạn chót; Event cần giờ bắt đầu', async () => {
+    it('Ghi chú (kể cả ghi chú có nguồn) không lặp được; Task cần hạn chót; Event cần giờ bắt đầu', async () => {
       const rule = { freq: 'DAILY', interval: 1 };
       await http.post('/api/v1/objects').set(auth()).send({ type: 'NOTE', title: 'N', recurrence: rule }).expect(400);
-      await http.post('/api/v1/objects').set(auth()).send({ type: 'REFERENCE', title: 'R', url: 'https://a.com', recurrence: rule }).expect(400);
+      await http.post('/api/v1/objects').set(auth()).send({ type: 'NOTE', title: 'R', url: 'https://a.com', recurrence: rule }).expect(400);
       await http.post('/api/v1/objects').set(auth()).send({ type: 'TASK', title: 'T', recurrence: rule }).expect(400);
     });
 

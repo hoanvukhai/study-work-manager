@@ -18,7 +18,7 @@ import styles from '@/components/knowledge/Knowledge.module.css';
 
 /** Liên kết người dùng tự đặt (dòng «Liên kết» trên trang ghi chú, mục «Ghi chú» của việc, hoặc nối trên bản đồ). */
 const LINK_TYPES = new Set(['RELATES_TO', 'REFERENCES']);
-/** Loại mục lên bản đồ (QD-58). Tài liệu, sự kiện thêm vào khi làm khu Thư viện, Thời gian. */
+/** Loại mục lên bản đồ (QD-58). Liên kết, video là ghi chú có nguồn nên đã có (QD-61); sự kiện thêm khi làm khu Thời gian. */
 const MAP_TYPES: ObjectType[] = ['NOTE', 'TASK'];
 type Shown = 'NOTE' | 'TASK';
 const ALL_SHOWN: Record<Shown, boolean> = { NOTE: true, TASK: true };

@@ -79,7 +79,7 @@ describe('ObjectsService (Unit Tests)', () => {
       await expect(service.create(userId, invalidEventDto)).rejects.toThrow(BadRequestException);
     });
 
-    it('2. Nên ném lỗi BadRequestException nếu tạo REFERENCE có URL sai định dạng (SEC-06, QD-07)', async () => {
+    it('2. Nên ném lỗi BadRequestException nếu tạo ghi chú có nguồn (hoặc REFERENCE cũ, QD-61) có URL sai định dạng (SEC-06, QD-07)', async () => {
       const invalidRefDto = {
         type: ObjectType.REFERENCE,
         title: 'Tài liệu không có link hợp lệ',

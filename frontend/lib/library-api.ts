@@ -9,18 +9,18 @@ export interface LibraryItem {
   updatedAt: string;
   spaces: { id: string; name: string; icon: string }[];
   cards: { total: number; due: number };
-  /** Chỉ Tài liệu: đường dẫn và loại (video, liên kết, khác = chưa có link). Ghi chú: null. */
+  /** Nguồn của ghi chú (QD-61): đường dẫn và loại (video, liên kết). Ghi chú không có nguồn: null. */
   url?: string | null;
   kind?: LibraryKind | null;
 }
 
-/** Không còn loại «tệp» vì app không nhận tải tệp lên (QD-45). */
-export type LibraryKind = 'video' | 'link' | 'other';
+/** Loại nguồn của ghi chú (QD-61). Không có loại «tệp» vì app không nhận tải tệp lên (QD-45). */
+export type LibraryKind = 'video' | 'link';
 
 export interface LibraryParams {
   spaceId?: string;
-  type?: 'NOTE' | 'REFERENCE';
-  /** Loại tài liệu (Thư viện): video, liên kết, khác. */
+  type?: 'NOTE';
+  /** Chỉ ghi chú có nguồn loại này (tab Liên kết, Video của khu Ghi chú). */
   kind?: LibraryKind;
   /** `cards`: chỉ mục có thẻ đến hạn ôn. */
   has?: 'cards';
@@ -30,7 +30,7 @@ export interface LibraryParams {
   offset?: number;
 }
 
-/** Ghi chú (`type=NOTE`) hoặc Thư viện (`type=REFERENCE`), kèm số thẻ ôn. */
+/** Ghi chú kèm số thẻ ôn; lọc theo nguồn bằng `kind` (QD-61). */
 export const getLibrary = (p: LibraryParams = {}) => {
   const q = new URLSearchParams();
   Object.entries(p).forEach(([k, v]) => v !== undefined && v !== '' && q.set(k, String(v)));

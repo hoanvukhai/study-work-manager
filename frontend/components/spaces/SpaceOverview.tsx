@@ -19,8 +19,8 @@ import styles from './SpaceOverview.module.css';
 
 /**
  * Tổng quan của một Không gian (spec/10 §7.2): mỗi khu một khối tóm tắt (khu và tính năng nhỏ đang bật), mỗi khối có
- * «Xem tất cả». Ghi chú và Thư viện tách riêng như hai khu (plan/12 9.B). Nút ＋ ở mỗi khối mở đúng cách thêm của loại đó
- * (plan/12 «Thêm theo khu»): Việc, Mốc, Sự kiện, Tài liệu mở hộp riêng; Ghi chú mở trang viết mới.
+ * «Xem tất cả». Thư viện đã gộp vào Ghi chú (QD-61): khối Ghi chú có cả ghi chú có nguồn (liên kết, video), kèm nhãn nguồn.
+ * Nút ＋ ở mỗi khối mở đúng cách thêm của loại đó (plan/12 «Thêm theo khu»): Việc, Mốc, Sự kiện mở hộp riêng; Ghi chú mở trang viết mới.
  */
 export default function SpaceOverview() {
   const { spaceId, href } = useScope();
@@ -30,7 +30,6 @@ export default function SpaceOverview() {
   const { data: tasks = [] } = useObjects({ type: 'TASK', plain: true, spaceId });
   const { data: milestones = [] } = useObjects({ type: 'TASK', kind: 'MILESTONE', spaceId });
   const { data: notes } = useLibrary({ spaceId, type: 'NOTE', sort: 'updated', limit: 3 });
-  const { data: docs } = useLibrary({ spaceId, type: 'REFERENCE', sort: 'updated', limit: 3 });
   const { data: stats } = useStudyStats({ spaceId });
   const range = React.useMemo(() => ({ from: new Date().toISOString(), to: new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString() }), []);
   const { data: events = [] } = useCalendar({ ...range, spaceId });
@@ -151,7 +150,7 @@ export default function SpaceOverview() {
               notes.items.map((n) => (
                 <Link key={n.id} href={href(`/notes/${n.id}`)} className={styles.row}>
                   <span>{n.title}</span>
-                  {n.cards.total > 0 && <span className={styles.muted}>{n.cards.total} thẻ</span>}
+                  {n.kind ? <span className={styles.muted}>{resourceLabel(n.url)}</span> : n.cards.total > 0 && <span className={styles.muted}>{n.cards.total} thẻ</span>}
                 </Link>
               ))
             )}
@@ -165,28 +164,6 @@ export default function SpaceOverview() {
             </div>
           </section>
         )}
-
-        <section className={styles.card} aria-label="Thư viện">
-          <h2>Thư viện</h2>
-          {!docs || docs.items.length === 0 ? (
-            <p className={styles.muted}>Chưa có tài liệu.</p>
-          ) : (
-            docs.items.map((d) => (
-              <button key={d.id} type="button" className={styles.row} onClick={() => setOpenId(d.id)}>
-                <span>{d.title}</span>
-                {d.kind && <span className={styles.muted}>{resourceLabel(d.url)}</span>}
-              </button>
-            ))
-          )}
-          <div className={styles.cardFoot}>
-            <button type="button" className={styles.textBtn} onClick={() => capture.open({ type: 'REFERENCE', spaceId })}>
-              ＋ Thêm tài liệu
-            </button>
-            <Link href={href('/library')} className={styles.link}>
-              Xem tất cả →
-            </Link>
-          </div>
-        </section>
 
         {on('enableFocus') && (
           <section className={styles.card} aria-label="Tập trung">

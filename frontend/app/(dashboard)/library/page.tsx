@@ -1,50 +1,29 @@
 'use client';
 
-import React, { Suspense } from 'react';
-import PageHead from '@/components/layout/PageHead';
-import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
-import { useCapture } from '@/components/capture/CaptureProvider';
+import React, { Suspense, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useScope } from '@/lib/scope-context';
-import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
-import LibraryScreen from '@/components/screens/LibraryScreen';
-import type { LibraryKind } from '@/lib/library-api';
-
-const VIEWS = [
-  { value: 'all', label: 'Tất cả' },
-  { value: 'link', label: 'Liên kết' },
-  { value: 'video', label: 'Video' },
-];
 
 /**
- * Khu Thư viện (plan/12 9.B): thứ lấy từ ngoài vào, gồm liên kết web và video (YouTube). Luôn có.
- * Không nhận tải tệp lên (QD-45): tệp để ở Google Drive, OneDrive… rồi dán liên kết.
+ * Thư viện đã gộp vào Ghi chú (QD-61): liên kết, video là ghi chú có nguồn. Đường dẫn cũ /library chuyển sang khu Ghi chú,
+ * giữ tab (Liên kết, Video).
  */
-function LibraryInner() {
-  const [view, setView] = useViewParam(VIEWS);
-  const capture = useCapture();
-  const { spaceId, space } = useScope();
-  const canAdd = !!space;
-
-  return (
-    <>
-      <PageHead title="Thư viện" sub="Thứ bạn lấy từ ngoài vào: liên kết và video. Tệp thì để ở Google Drive, OneDrive… rồi dán liên kết vào đây.">
-        <ViewTabs options={VIEWS} value={view} onChange={setView} label="Loại tài liệu" />
-        {canAdd && (
-          <Button variant="primary" onClick={() => capture.open({ type: 'REFERENCE', spaceId })}>
-            ＋ Tài liệu
-          </Button>
-        )}
-      </PageHead>
-      <LibraryScreen embedded only="REFERENCE" kind={view === 'all' ? undefined : (view as LibraryKind)} />
-    </>
-  );
+function LibraryRedirect() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const { href } = useScope();
+  const view = params.get('view');
+  useEffect(() => {
+    router.replace(href(view === 'link' || view === 'video' ? `/notes?view=${view}` : '/notes'));
+  }, [router, href, view]);
+  return <Skeleton height={300} />;
 }
 
 export default function LibraryPage() {
   return (
     <Suspense fallback={<Skeleton height={300} />}>
-      <LibraryInner />
+      <LibraryRedirect />
     </Suspense>
   );
 }

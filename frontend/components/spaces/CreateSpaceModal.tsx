@@ -279,7 +279,7 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
           {/* Tính năng */}
           <div style={{ marginBottom: '16px' }}>
             <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>Tính năng</div>
-            <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>Công việc, Ghi chú, Thư viện, Thời gian luôn có. Bật tắt lại được sau trong Cài đặt Không gian.</div>
+            <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>Công việc, Ghi chú, Thời gian, Bản đồ luôn có. Bật tắt lại được sau trong Cài đặt Không gian.</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
               {TOOLS.map((t) => (
                 <label

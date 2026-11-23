@@ -17,7 +17,7 @@ import { spaceUrl } from '@/lib/space-url';
 /**
  * Thanh trên (chỉ điện thoại; máy tính dùng thanh trái ở ngoài, thanh biểu tượng + thanh trên ở trong).
  * Ngoài: ☰ · Trang chủ · Thông báo. Trong: ← · «Đồ án ▾» · ↶ ↷ · đồng hồ Tập trung (khi bật) · Thông báo · ⚙ (plan/14 §3.13).
- * Không có ô tìm kiếm, giống máy tính (plan/12 7.9): tìm trong từng khu (ô «Tìm việc», «Tìm trong Thư viện»…).
+ * Không có ô tìm kiếm, giống máy tính (plan/12 7.9): tìm trong từng khu (ô «Tìm việc», «Tìm trong kho ghi chú»…).
  */
 export default function Header() {
   const { toggleSidebar } = useLayout();

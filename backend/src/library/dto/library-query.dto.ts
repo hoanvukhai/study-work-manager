@@ -6,14 +6,15 @@ export class LibraryQueryDto {
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
 
+  /** Chỉ còn ghi chú (Thư viện đã gộp vào Ghi chú, QD-61); giữ tham số cho chỗ gọi cũ. */
   @IsOptional()
-  @IsIn(['NOTE', 'REFERENCE'], { message: 'Loại phải là NOTE hoặc REFERENCE' })
-  type?: 'NOTE' | 'REFERENCE';
+  @IsIn(['NOTE'], { message: 'Loại phải là NOTE' })
+  type?: 'NOTE';
 
-  /** Loại tài liệu (chỉ có nghĩa với Tài liệu): tệp, video (YouTube), liên kết web. */
+  /** Nguồn của ghi chú (QD-61): video (YouTube) hoặc liên kết web. */
   @IsOptional()
-  @IsIn(['video', 'link', 'other'], { message: 'Loại tài liệu phải là video, link hoặc other' })
-  kind?: 'video' | 'link' | 'other';
+  @IsIn(['video', 'link'], { message: 'Nguồn phải là video hoặc link' })
+  kind?: 'video' | 'link';
 
   /** `cards`: chỉ các mục đang có thẻ đến hạn ôn. */
   @IsOptional()

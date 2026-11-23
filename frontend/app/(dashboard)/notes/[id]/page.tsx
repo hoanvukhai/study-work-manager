@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
 import NoteEditor from '@/components/knowledge/NoteEditor';
 import NoteLinks from '@/components/knowledge/NoteLinks';
+import NoteSource from '@/components/knowledge/NoteSource';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { RELATIONS_QUERY_KEY } from '@/hooks/useRelations';
 import styles from './NotePage.module.css';
@@ -21,7 +22,7 @@ import { spaceUrl } from '@/lib/space-url';
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 /** Trang của khu chứa từng loại mục (mở bằng `?open=`). */
-const KHU_PAGE: Record<string, string> = { TASK: '/tasks', EVENT: '/calendar', REFERENCE: '/library' };
+const KHU_PAGE: Record<string, string> = { TASK: '/tasks', EVENT: '/calendar', REFERENCE: '/notes' };
 
 /** Tên lưu cho ghi chú chưa đặt tiêu đề; ô tiêu đề vẫn để trống. */
 const UNTITLED = 'Ghi chú chưa đặt tên';
@@ -160,6 +161,31 @@ export default function NotePage() {
   }
   if (note && note.type !== 'NOTE') return null;
 
+  /** Lưu nguồn (QD-61); bỏ nguồn thì cho hoàn tác. */
+  const saveSource = (next: string | null) =>
+    new Promise<boolean>((resolve) => {
+      if (!note) return resolve(false);
+      const prev = note.url ?? null;
+      update.mutate(
+        { id: note.id, payload: { url: next } },
+        {
+          onSuccess: () => {
+            resolve(true);
+            if (!next && prev) {
+              toast.success('Đã bỏ nguồn của ghi chú', {
+                undoText: 'Hoàn tác',
+                onUndo: () => update.mutate({ id: note.id, payload: { url: prev } }),
+              });
+            }
+          },
+          onError: (e) => {
+            toast.error(e instanceof Error ? e.message : 'Không lưu được nguồn');
+            resolve(false);
+          },
+        },
+      );
+    });
+
   const firstSpace = note?.spaceObjects?.[0]?.space ?? (isNew && scopeSpace ? { id: scopeSpace.id, name: scopeSpace.name, icon: scopeSpace.icon } : undefined);
   // ⋯: chuyển sang / tạo bản sao ở Không gian khác (giống Công việc, QD-46, QD-47)
   const currentSpaceId = note?.spaceObjects?.[0]?.space?.id;
@@ -229,6 +255,9 @@ export default function NotePage() {
         autoFocus={isNew && !search.get('title')}
         onChange={(e) => setTitle(e.target.value)}
       />
+
+      {/* Nguồn: liên kết hoặc video mà ghi chú ghi chép về (QD-61, Thư viện gộp vào Ghi chú) */}
+      {note && <NoteSource url={note.url ?? null} onSave={saveSource} />}
 
       {/* Liên kết tự đặt với ghi chú khác và với việc (QD-54, QD-56) */}
       {note && (

@@ -36,14 +36,13 @@ const hostOf = (url?: string | null) => {
 };
 
 /**
- * Danh sách dạng thẻ. `only="NOTE"`: các Ghi chú (khu Ghi chú, tab Tất cả). `only="REFERENCE"`: các Tài liệu (khu Thư viện),
- * lọc thêm theo `kind` (video, liên kết, khác).
+ * Danh sách ghi chú dạng thẻ (khu Ghi chú). Thư viện đã gộp vào Ghi chú (QD-61): ghi chú có nguồn hiện nhãn nguồn
+ * (YouTube, Google Docs…); `kind` lọc theo nguồn (tab Liên kết, Video).
  */
-export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }: { embedded?: boolean; only?: 'NOTE' | 'REFERENCE'; kind?: LibraryKind }) {
+export default function LibraryScreen({ embedded = false, kind }: { embedded?: boolean; kind?: LibraryKind }) {
   const [search, setSearch] = useState('');
   const { spaceId, href } = useScope();
-  const type = only;
-  const isLib = only === 'REFERENCE';
+  const type = 'NOTE' as const;
   const [sort, setSort] = useState<NonNullable<LibraryParams['sort']>>('updated');
   const [page, setPage] = useState(0);
   const router = useRouter();
@@ -54,7 +53,7 @@ export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }:
     search: q || undefined,
     spaceId,
     type,
-    kind: isLib ? kind : undefined,
+    kind,
     sort,
     limit: PAGE,
     offset: page * PAGE,
@@ -69,10 +68,10 @@ export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }:
       <div>
         <h1 style={{ margin: 0, fontSize: 24 }}>
           <LibraryIcon size={22} style={{ verticalAlign: '-3px', marginRight: 8 }} color="var(--tone-learn)" />
-          {isLib ? 'Thư viện' : 'Kho ghi chú'}
+          Kho ghi chú
         </h1>
         <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 14 }}>
-          {isLib ? 'Liên kết và video bạn đã lấy về.' : 'Mọi ghi chú của bạn.'}
+          Mọi ghi chú của bạn, kèm liên kết và video bạn lưu về.
         </p>
       </div>
 )}
@@ -80,7 +79,7 @@ export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }:
       <div className={styles.libraryBar}>
         <label className={styles.librarySearch}>
           <Search size={14} color="var(--text-secondary)" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm trong tiêu đề và nội dung…" aria-label={isLib ? 'Tìm trong Thư viện' : 'Tìm trong kho ghi chú'} />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm trong tiêu đề và nội dung…" aria-label="Tìm trong kho ghi chú" />
         </label>
         <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sắp xếp">
           <option value="updated">Mới sửa</option>
@@ -90,7 +89,7 @@ export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }:
 
       {isLoading && <Skeleton height={220} />}
       {data && data.items.length === 0 && (
-        <EmptyState icon={<LibraryIcon size={32} />} title="Chưa có gì phù hợp" description={isLib ? 'Thử bỏ bớt bộ lọc, hoặc thêm tài liệu đầu tiên bằng nút ＋ Tài liệu.' : 'Thử bỏ bớt bộ lọc, hoặc tạo ghi chú đầu tiên của bạn.'} />
+        <EmptyState icon={<LibraryIcon size={32} />} title="Chưa có gì phù hợp" description={kind ? 'Chưa có ghi chú nào có nguồn này. Thêm bằng nút ＋ Từ liên kết.' : 'Thử bỏ bớt bộ lọc, hoặc tạo ghi chú đầu tiên của bạn.'} />
       )}
 
       {data && data.items.length > 0 && (
@@ -101,9 +100,9 @@ export default function LibraryScreen({ embedded = false, only = 'NOTE', kind }:
                 <div className={styles.libraryTitle}>
                   {it.type === 'NOTE' ? '' : ''} {it.title}
                 </div>
-                <p className={styles.libraryExcerpt}>{it.excerpt || (isLib && it.url ? hostOf(it.url) : <em>(chưa có nội dung)</em>)}</p>
+                <p className={styles.libraryExcerpt}>{it.excerpt || (it.url ? hostOf(it.url) : <em>(chưa có nội dung)</em>)}</p>
                 <div className={styles.libraryChips}>
-                  {isLib && it.kind && (
+                  {it.kind && (
                     <span className={`${styles.chip} ${styles.chipSkipped}`}>
                       {resourceLabel(it.url)}
                     </span>

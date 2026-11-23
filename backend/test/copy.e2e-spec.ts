@@ -62,9 +62,10 @@ describe('Tạo bản sao (e2e, QD-47)', () => {
     expect(rels.outgoing).toHaveLength(0);
     expect(rels.incoming).toHaveLength(0);
 
-    const ref = await api.create(u.token, { type: 'REFERENCE', title: 'Giáo trình', url: 'https://drive.google.com/file/d/abc/view', spaceId: a.id });
+    // Ghi chú có nguồn (QD-61): bản sao giữ nguồn
+    const ref = await api.create(u.token, { type: 'NOTE', title: 'Giáo trình', url: 'https://drive.google.com/file/d/abc/view', spaceId: a.id });
     const rc = (await api.post(u.token, `/objects/${ref.id}/copy`, { spaceId: b.id }).expect(201)).body;
-    expect(rc).toMatchObject({ type: 'REFERENCE', title: 'Giáo trình', url: 'https://drive.google.com/file/d/abc/view' });
+    expect(rc).toMatchObject({ type: 'NOTE', title: 'Giáo trình', url: 'https://drive.google.com/file/d/abc/view' });
   });
 
   it('E-CP-03 không chép được mục trong Thùng rác (400), mục hoặc Không gian của người khác (404)', async () => {

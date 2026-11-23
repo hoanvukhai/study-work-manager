@@ -1,9 +1,9 @@
 /**
- * Nhận ra liên kết từ dịch vụ quen thuộc (QD-45): tệp để ở Google Drive, OneDrive… rồi dán liên kết vào Thư viện,
+ * Nhận ra liên kết từ dịch vụ quen thuộc (QD-45): tệp để ở Google Drive, OneDrive… rồi dán liên kết làm nguồn của ghi chú (QD-61),
  * app chỉ cần biết liên kết đó là gì để đặt tên gợi ý và hiện nhãn cho dễ nhìn.
  */
 export interface LinkSource {
-  /** Tên dịch vụ, hiện trên thẻ ở Thư viện. */
+  /** Tên dịch vụ, hiện trên thẻ ghi chú và dòng «Nguồn». */
   label: string;
   /** Tên gợi ý khi đường dẫn không có tên dễ đọc (vd …/document/d/<mã>/edit). */
   title: string;

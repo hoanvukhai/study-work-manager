@@ -88,7 +88,7 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  await step(page, S, 'Phong tắt tính năng «Mốc» của Không gian (Cài đặt Không gian → Tính năng): tab Mốc biến khỏi Công việc; bật lại thì quay lại; Công việc, Ghi chú, Thư viện, Thời gian luôn có', async () => {
+  await step(page, S, 'Phong tắt tính năng «Mốc» của Không gian (Cài đặt Không gian → Tính năng): tab Mốc biến khỏi Công việc; bật lại thì quay lại; Công việc, Ghi chú, Thời gian, Bản đồ luôn có', async () => {
     await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
     await page.getByRole('tab', { name: 'Tính năng' }).click();
     const sw = page.getByRole('switch', { name: 'Mốc', exact: true });
@@ -100,7 +100,7 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
     await sw.click();
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
     await expect(page.getByRole('tab', { name: 'Mốc', exact: true })).toHaveCount(0);
-    for (const t of ['Công việc', 'Ghi chú', 'Thư viện', 'Thời gian']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
+    for (const t of ['Công việc', 'Ghi chú', 'Thời gian', 'Bản đồ']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
   });
 
   await step(page, S, 'Phong thêm một việc nhầm rồi xoá: không hỏi lại, thông báo «Đã xoá …» có nút Hoàn tác', async () => {

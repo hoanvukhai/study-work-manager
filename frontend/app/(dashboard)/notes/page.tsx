@@ -2,20 +2,36 @@
 
 import React, { Suspense } from 'react';
 import PageHead from '@/components/layout/PageHead';
+import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import { useScope } from '@/lib/scope-context';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import LibraryScreen from '@/components/screens/LibraryScreen';
+import type { LibraryKind } from '@/lib/library-api';
 
-/** Khu Ghi chú: một danh sách. Bản đồ đã thành khu riêng trên thanh trái (QD-58). */
+/** Lọc theo nguồn (QD-61): Thư viện đã gộp vào Ghi chú, liên kết và video là ghi chú có nguồn. */
+const VIEWS = [
+  { value: 'all', label: 'Tất cả' },
+  { value: 'link', label: 'Liên kết' },
+  { value: 'video', label: 'Video' },
+];
+
+/** Khu Ghi chú: thứ bạn tự viết, kèm liên kết và video bạn lưu về để ghi chép. Bản đồ là khu riêng (QD-58). */
 function NotesInner() {
+  const [view, setView] = useViewParam(VIEWS);
   const capture = useCapture();
   const { spaceId, space } = useScope();
   const canAdd = !!space;
   return (
     <div>
-      <PageHead title="Ghi chú" sub="Thứ bạn tự viết. Liên kết và video lấy từ ngoài vào nằm ở khu Thư viện.">
+      <PageHead title="Ghi chú" sub="Thứ bạn tự viết, kèm liên kết và video bạn lưu về. Tệp thì để ở Google Drive, OneDrive… rồi dán liên kết.">
+        <ViewTabs options={VIEWS} value={view} onChange={setView} label="Lọc theo nguồn" />
+        {canAdd && (
+          <Button variant="secondary" onClick={() => capture.open({ type: 'REFERENCE', spaceId })}>
+            ＋ Từ liên kết
+          </Button>
+        )}
         {/* Ghi chú mới mở thẳng trang viết, không hỏi tên trước (plan/12 «Thêm theo khu») */}
         {canAdd && (
           <Button variant="primary" onClick={() => capture.open({ type: 'NOTE', spaceId })}>
@@ -23,7 +39,7 @@ function NotesInner() {
           </Button>
         )}
       </PageHead>
-      <LibraryScreen embedded only="NOTE" />
+      <LibraryScreen embedded kind={view === 'all' ? undefined : (view as LibraryKind)} />
     </div>
   );
 }

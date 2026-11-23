@@ -57,7 +57,7 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
     await http
       .post('/api/v1/objects')
       .set(auth(userToken))
-      .send({ type: 'REFERENCE', title: 'Tài liệu', url: 'https://bi-mat.example.com/12345' })
+      .send({ type: 'NOTE', title: 'Ghi chú có nguồn', url: 'https://bi-mat.example.com/12345' })
       .expect(201);
   });
 
@@ -169,7 +169,8 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
       expect(s.totalUsers).toBeGreaterThanOrEqual(4);
       expect(typeof s.activeUsers7d).toBe('number');
       expect(s.objectsByType.NOTE).toBeGreaterThanOrEqual(1);
-      expect(s.objectsByType.REFERENCE).toBeGreaterThanOrEqual(1);
+      // Thư viện đã gộp vào Ghi chú (QD-61): không còn mục loại Tài liệu
+      expect(s.objectsByType.REFERENCE ?? 0).toBe(0);
       expect(s.last14Days).toHaveLength(14);
       const today = s.last14Days[13];
       expect(today.newUsers).toBeGreaterThanOrEqual(4);

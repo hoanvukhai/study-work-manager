@@ -33,9 +33,10 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
 
   await step(page, S, 'Lan tạo Không gian «Học Docker» (để trống, không dùng mẫu)', async () => {
     await createSpace(page, 'Học Docker');
-    // vào trong: có Tổng quan, Công việc, Ghi chú, Thư viện, Thời gian; chưa có Học tập; Mốc chỉ là tab nên không có mục riêng
-    for (const t of ['Tổng quan', 'Công việc', 'Ghi chú', 'Thư viện', 'Thời gian']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
-    for (const t of ['Mốc', 'Học tập']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toHaveCount(0);
+    // vào trong: có Tổng quan, Công việc, Ghi chú, Thời gian, Bản đồ; chưa có Học tập; Mốc chỉ là tab nên không có mục riêng;
+    // Thư viện đã gộp vào Ghi chú (QD-61)
+    for (const t of ['Tổng quan', 'Công việc', 'Ghi chú', 'Thời gian', 'Bản đồ']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
+    for (const t of ['Mốc', 'Học tập', 'Thư viện']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toHaveCount(0);
   });
 
   await step(page, S, 'Lan vào ⚙ Cài đặt Không gian → Tính năng và bật Mốc, Học tập: «Học tập» thành mục trên thanh, «Mốc» thành tab trong Công việc', async () => {

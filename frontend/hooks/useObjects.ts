@@ -53,7 +53,7 @@ export function useCreateObject(opts?: { undoable?: boolean }) {
     onSuccess: (created) => {
       if (undoable) history?.push(createdEntry(created));
       queryClient.invalidateQueries({ queryKey: OBJECTS_QUERY_KEY });
-      // Thư viện và danh sách Ghi chú đọc theo khoá riêng: thêm xong phải hiện ngay
+      // Danh sách Ghi chú đọc theo khoá riêng: thêm xong phải hiện ngay
       queryClient.invalidateQueries({ queryKey: ['library'] });
       queryClient.invalidateQueries({ queryKey: ['spaces'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -73,6 +73,8 @@ export function useUpdateObject() {
     onSuccess: (_data, { id }) => {
       queryClient.invalidateQueries({ queryKey: OBJECTS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...OBJECTS_QUERY_KEY, id] });
+      // Danh sách Ghi chú (tên, đoạn trích, nguồn QD-61)
+      queryClient.invalidateQueries({ queryKey: ['library'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['planning'] });
       queryClient.invalidateQueries({ queryKey: ['knowledge'] });

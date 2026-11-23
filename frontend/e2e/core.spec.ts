@@ -439,11 +439,12 @@ test('P10 ngoài là thanh trái (dưới logo: tài khoản, Thông báo); vào
   const s = await api.post('/spaces', { name: 'Đồ án' });
   await page.goto(`/?space=${s.id}`, { waitUntil: 'networkidle' });
   await expect(picker).toContainText('Đồ án');
-  // Các khu (plan/12 Phần 9): Công việc, Ghi chú, Thư viện, Thời gian luôn có; Mốc, Tập trung là tính năng nhỏ nên không có mục riêng
-  for (const name of ['Trang chủ', 'Tổng quan', 'Công việc', 'Ghi chú', 'Thư viện', 'Thời gian']) {
+  // Các khu (plan/12 Phần 9): Công việc, Ghi chú, Thời gian, Bản đồ luôn có; Mốc, Tập trung là tính năng nhỏ nên không có mục riêng;
+  // Thư viện đã gộp vào Ghi chú (QD-61)
+  for (const name of ['Trang chủ', 'Tổng quan', 'Công việc', 'Ghi chú', 'Thời gian', 'Bản đồ']) {
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   }
-  for (const name of ['Việc', 'Lịch', 'Mốc', 'Tập trung', 'Học tập']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
+  for (const name of ['Việc', 'Lịch', 'Mốc', 'Tập trung', 'Học tập', 'Thư viện']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
   for (const name of ['Không gian', 'Báo cáo tuần', 'Tất cả việc', 'Lưu trữ', 'Thùng rác']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
   // Khung riêng (plan/12 phần 8): thanh trên mang tên Không gian, nút Thêm nhanh, Thông báo, tài khoản; thanh biểu tượng có Cài đặt Không gian
   const bar = page.getByRole('banner', { name: 'Thanh Không gian' });
@@ -568,31 +569,66 @@ test('P12c Thời gian: ＋ Sự kiện mở hộp «Thêm vào lịch» (Sự k
   expect([due.getDate(), due.getHours(), due.getMinutes()]).toEqual([new Date().getDate(), 23, 59]);
 });
 
-test('P12d Thư viện: ＋ Tài liệu dán liên kết, tên tự điền theo liên kết, nhận ra Google Docs; không còn tải tệp (QD-45)', async ({ page, request }) => {
+test('P12d QD-61 Ghi chú «＋ Từ liên kết»: dán liên kết, tên tự điền, nhận ra Google Docs; tab Tất cả · Liên kết · Video; /library về Ghi chú', async ({ page, request }) => {
   const u = await newUser(request);
   const sp = await client(request, u).post('/spaces', { name: 'Tài liệu môn học' });
   await signIn(page, u);
-  await page.goto(`/library?space=${sp.id}`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: '＋ Tài liệu' }).click();
+  // Đường dẫn cũ của Thư viện chuyển về khu Ghi chú, giữ tab
+  await page.goto(`/library?space=${sp.id}&view=link`, { waitUntil: 'networkidle' });
+  await expect(page).toHaveURL(/\/notes\?.*view=link/);
+  await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: '＋ Từ liên kết' }).click();
   const dlg = page.getByRole('dialog');
   await dlg.getByLabel('Liên kết', { exact: true }).fill('example.com/bai-viet-hay');
-  await expect(dlg.getByLabel('Tên tài liệu', { exact: true })).toHaveValue('bai viet hay (example.com)');
+  await expect(dlg.getByLabel('Tên ghi chú', { exact: true })).toHaveValue('bai viet hay (example.com)');
   await dlg.getByRole('button', { name: /^Thêm/ }).click();
   await expect(dlg).toBeHidden();
   await expect(page.getByText('bai viet hay (example.com)').first()).toBeVisible();
 
-  // Liên kết Google Docs: nhận ra dịch vụ, tên gợi ý theo dịch vụ, thẻ trong Thư viện ghi «Google Docs»
-  await page.getByRole('button', { name: '＋ Tài liệu' }).click();
+  // Liên kết Google Docs: nhận ra dịch vụ, tên gợi ý theo dịch vụ, thẻ ghi chú ghi «Google Docs»
+  await page.getByRole('button', { name: '＋ Từ liên kết' }).click();
   await expect(dlg.getByRole('button', { name: /Tải tệp/ })).toHaveCount(0);
   await dlg.getByLabel('Liên kết', { exact: true }).fill('https://docs.google.com/document/d/abc123/edit');
   await expect(dlg.getByText('Nhận ra: Google Docs.')).toBeVisible();
-  await expect(dlg.getByLabel('Tên tài liệu', { exact: true })).toHaveValue('Tài liệu Google Docs');
+  await expect(dlg.getByLabel('Tên ghi chú', { exact: true })).toHaveValue('Tài liệu Google Docs');
   await dlg.getByRole('button', { name: /^Thêm/ }).click();
   await expect(dlg).toBeHidden();
   await expect(page.getByRole('button', { name: /Tài liệu Google Docs/ }).getByText('Google Docs', { exact: true })).toBeVisible();
-  // Thư viện chỉ còn Tất cả · Liên kết · Video
-  const tabs = page.getByRole('tablist', { name: 'Loại tài liệu' }).getByRole('tab');
+  // Lọc theo nguồn: Tất cả · Liên kết · Video
+  const tabs = page.getByRole('tablist', { name: 'Lọc theo nguồn' }).getByRole('tab');
   await expect(tabs).toHaveText(['Tất cả', 'Liên kết', 'Video']);
+  await page.getByRole('tab', { name: 'Video', exact: true }).click();
+  await expect(page.getByText('Chưa có gì phù hợp')).toBeVisible();
+  await page.getByRole('tab', { name: 'Liên kết', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Tài liệu Google Docs/ })).toBeVisible();
+});
+
+test('P46 QD-61 dòng «Nguồn» trên trang ghi chú: thêm liên kết YouTube, sửa, bỏ (có Hoàn tác); liên kết sai thì báo', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Học Docker' });
+  const n = await api.post('/objects', { type: 'NOTE', title: 'Bài giảng Docker', spaceId: sp.id });
+  await signIn(page, u);
+  await page.goto(`/notes/${n.id}`);
+  const source = page.getByRole('group', { name: 'Nguồn' });
+  await source.getByRole('button', { name: 'Thêm nguồn' }).click();
+  await source.getByLabel('Liên kết nguồn').fill('khong phai lien ket');
+  await source.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(source.getByRole('alert')).toContainText('Liên kết chưa đúng');
+  await source.getByLabel('Liên kết nguồn').fill('youtube.com/watch?v=abc');
+  await source.getByLabel('Liên kết nguồn').press('Enter');
+  await expect(source.getByRole('link', { name: /YouTube · youtube\.com/ })).toHaveAttribute('href', 'https://youtube.com/watch?v=abc');
+  await expect.poll(async () => (await api.get(`/objects/${n.id}`)).url).toBe('https://youtube.com/watch?v=abc');
+
+  // Bỏ nguồn rồi Hoàn tác
+  await source.getByRole('button', { name: 'Bỏ nguồn' }).click();
+  await expect(source.getByRole('button', { name: 'Thêm nguồn' })).toBeVisible();
+  await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
+  await expect(source.getByRole('link', { name: /YouTube/ })).toBeVisible();
+
+  // Danh sách Ghi chú, tab Video có ghi chú này
+  await page.goto(`/notes?space=${sp.id}&view=video`);
+  await expect(page.getByRole('button', { name: /Bài giảng Docker/ }).getByText('YouTube', { exact: true })).toBeVisible();
 });
 
 test('P13 trang ghi chú: tự lưu nội dung', async ({ page, request }) => {

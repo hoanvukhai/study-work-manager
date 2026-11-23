@@ -1,6 +1,6 @@
 /**
- * Loại tài liệu trong Thư viện (plan/12 9.B): video (YouTube), liên kết web, hoặc khác (chưa có link, vd ghi tên một cuốn sách giấy).
- * Không còn loại «tệp» vì app không nhận tải tệp lên (QD-45): tệp để ở Google Drive, OneDrive… rồi dán liên kết.
+ * Loại nguồn của một ghi chú (QD-61, trước là loại tài liệu của Thư viện): video (YouTube), liên kết web, hoặc khác (chưa có link).
+ * Không có loại «tệp» vì app không nhận tải tệp lên (QD-45): tệp để ở Google Drive, OneDrive… rồi dán liên kết.
  */
 export type LibraryKind = 'video' | 'link' | 'other';
 

@@ -66,7 +66,7 @@ Test tự động (bạn chạy, có lỗi thì gửi Claude): backend `npm test
 
 ### Test theo từng khu (21/11 tối)
 
-Thứ tự: Công việc → Ghi chú → Thời gian → Học tập → Thư viện → Tổng quan → tầng ngoài (Trang chủ, Tất cả việc, Báo cáo tuần) và Cài đặt. Mỗi khu: bạn test và nhận xét → Claude ghi vào đây, đề xuất chỗ sửa và nâng cấp → bạn «ok» → Claude làm, một commit.
+Thứ tự: Công việc → Ghi chú → Thời gian → Học tập → Tổng quan → tầng ngoài (Trang chủ, Tất cả việc, Báo cáo tuần) và Cài đặt (Thư viện đã gộp vào Ghi chú, QD-61). Mỗi khu: bạn test và nhận xét → Claude ghi vào đây, đề xuất chỗ sửa và nâng cấp → bạn «ok» → Claude làm, một commit.
 
 Nhận xét:
 
@@ -86,6 +86,7 @@ Nhận xét:
 | K13 | Bản đồ · chuột lệch (ảnh 00:12) | Đường nét đứt khi nối bị lệch so với chuột | Khung vẽ khớp đúng cỡ khung, sửa cả kéo chấm, kéo nền, phóng to; «ok» 00:17; N14 |
 | K14 | Bản đồ · vị trí (00:27) | Sắp xếp lại các chấm rồi tải lại thì mất hết | Lưu vị trí trên máy chủ (QD-59), «ok» 00:33; N15 |
 | K15 | Bản đồ · phóng và kéo (00:33) | Hiện phóng xa, kéo xa được tối đa bao nhiêu? Số nào hợp lý? | Đề xuất QD-60, «ok tạm trước» 00:43; N16 |
+| K16 | Thư viện (09:59) | Thư viện gồm tài liệu và video có nên gộp vào Ghi chú không? | Gộp hẳn: liên kết, video là ghi chú có nguồn (QD-61), «trước mắt gộp, sau xử lý riêng» 10:02; N17, N18 |
 | K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc», QD-46, QD-47: xong 22/11 (D1–D9, C1–C3) |
 
 Xem lại phần thêm sau khi sửa:
@@ -201,7 +202,7 @@ Xem cột tự đặt và Bảng (22/11, QD-49, QD-51, QD-52). Trước khi test
 
 H0 → H13 đã làm hết, chưa có lần xem nào. Khi test, ghi nhận xét vào hai mục 👁 phía trên (đánh dấu theo mã HT-xx hoặc tên màn hình). Danh sách nên xem kỹ bằng mắt: menu ngoài và menu trong, Trang chủ (thẻ Ôn tập theo Không gian, chip trên sự kiện), Lịch toàn cục, Báo cáo tuần có bộ lọc, khung chi tiết (đổi Không gian), Thùng rác (khối Không gian đã xoá), thông báo (tên Không gian), giao diện điện thoại.
 
-Xem khu Ghi chú (22–23/11, QD-53 → QD-60). Trước khi test: tắt máy chủ, `npx prisma migrate deploy` (migration `20261122070000_lien_ket_tu_dat`, `20261123010000_vi_tri_ban_do`), `npx prisma generate`; ở frontend chạy `npm install` (thư viện Tiptap).
+Xem khu Ghi chú (22–23/11, QD-53 → QD-61). Trước khi test: tắt máy chủ, `npx prisma migrate deploy` (migration `20261122070000_lien_ket_tu_dat`, `20261123010000_vi_tri_ban_do`, `20261123020000_gop_thu_vien_vao_ghi_chu`), `npx prisma generate`; ở frontend chạy `npm install` (thư viện Tiptap).
 
 | # | Xem gì | Kỳ vọng | Nhận xét |
 |---|---|---|---|
@@ -221,4 +222,6 @@ Xem khu Ghi chú (22–23/11, QD-53 → QD-60). Trước khi test: tắt máy ch
 | N14 | Bản đồ → «Nối»: chọn điểm đầu rồi rê chuột khắp khung (cả hai mép trái, phải); kéo một chấm; kéo nền; cuộn để phóng to; thu phóng cửa sổ | Đầu đường nét đứt luôn ở đúng mũi chuột; chấm, nền đi theo chuột; phóng to quanh chỗ con trỏ; kéo nền được ở cả hai mép; bản đồ dùng hết bề ngang | |
 | N15 | Bản đồ: kéo vài chấm rồi tải lại; mở trên máy hoặc trình duyệt khác; thêm một ghi chú mới (nối và không nối); bật tắt «Việc»; «Xếp lại» rồi Hoàn tác | Tải lại, máy khác vẫn đúng chỗ đã kéo; mục mới hiện cạnh mục nó nối (không nối thì ở mép), các chấm cũ không nhảy; bật tắt lọc không làm chấm nhảy; «Xếp lại» xếp cả bản đồ, Hoàn tác về đúng chỗ cũ | |
 | N16 | Bản đồ: cuộn chuột, bàn di chuột laptop, nút − / ＋ (cả trên điện thoại); thu nhỏ hết cỡ rồi rê chuột vào một chấm; kéo nền thật xa; kéo một chấm ra ngoài khung | Phóng tối đa 300%, tối thiểu 30% (bản đồ rộng hơn khung thì tới mức vừa khung), nút tắt khi chạm giới hạn; bàn di chuột phóng mượt; dưới 60% không có nhãn, rê chuột thì hiện đúng cỡ; kéo nền không làm mất bản đồ; chấm dừng ở mép khung | |
+| N17 | Thanh trái; khu Ghi chú: «＋ Từ liên kết» (dán link YouTube, Google Docs, bài viết), tab Tất cả · Liên kết · Video; Tổng quan; mở đường dẫn cũ `/library`; tài liệu cũ | Không còn mục Thư viện; dán link là có ghi chú, tên gợi ý theo link; thẻ có nhãn nguồn, lọc đúng theo tab; Tổng quan không còn khối Thư viện; `/library` về Ghi chú; tài liệu cũ thành ghi chú có nguồn, còn đủ tên, link, mô tả, liên kết | |
+| N18 | Trang một ghi chú → dòng «Nguồn»: thêm link sai, link đúng; sửa; bỏ rồi Hoàn tác; Bản đồ | Link sai thì báo; link đúng hiện nhãn (YouTube, Google Docs…) và tên miền, bấm mở tab mới; bỏ có Hoàn tác; ghi chú có nguồn lên Bản đồ, nối được như ghi chú khác | |
 

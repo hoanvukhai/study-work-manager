@@ -39,6 +39,8 @@ export class ObjectsService {
   ) {}
 
   async create(userId: string, dto: CreateObjectDto) {
+    // Thư viện đã gộp vào Ghi chú (QD-61): «Tài liệu» là ghi chú có nguồn. Nhận REFERENCE (cũ) như NOTE.
+    if (dto.type === ObjectType.REFERENCE) dto.type = ObjectType.NOTE;
     const spaceIds = dto.spaceId ? [dto.spaceId] : [];
     assertKindFits(dto.type, dto.kind);
     if (spaceIds.length > 0) {
@@ -59,8 +61,8 @@ export class ObjectsService {
           throw new BadRequestException('Thời gian kết thúc phải sau thời gian bắt đầu');
         }
       }
-    } else if (dto.type === ObjectType.REFERENCE) {
-      // Tài liệu có thể chỉ là tệp đính kèm hoặc một cái tên (plan/12 9.B): đường dẫn không bắt buộc, có thì phải hợp lệ
+    } else if (dto.type === ObjectType.NOTE) {
+      // Ghi chú có thể có nguồn (liên kết, video; QD-61): không bắt buộc, có thì phải hợp lệ
       if (dto.url?.trim()) {
         try {
           new URL(dto.url);
@@ -231,7 +233,7 @@ export class ObjectsService {
       }
     }
 
-    if (existing.type === ObjectType.REFERENCE && dto.url !== undefined && dto.url) {
+    if ((existing.type === ObjectType.NOTE || existing.type === ObjectType.REFERENCE) && dto.url !== undefined && dto.url) {
       try {
         new URL(dto.url);
       } catch {

@@ -173,11 +173,16 @@ describe('API (e2e) — cách ly dữ liệu, vòng đời, ràng buộc', () =>
         .expect(400);
     });
 
-    it('Reference sai URL → 400; không có URL thì được (tài liệu là tệp hoặc chỉ có tên)', async () => {
+    it('QD-61 ghi chú có nguồn: URL sai → 400 (tạo và sửa); không có nguồn thì được; tạo «REFERENCE» (cũ) thành ghi chú có nguồn', async () => {
+      await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'NOTE', title: 'N', url: 'khong-phai-url' }).expect(400);
       await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'REFERENCE', title: 'R', url: 'khong-phai-url' }).expect(400);
-      const res = await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'REFERENCE', title: 'Sách giáo trình' }).expect(201);
-      expect(res.body.type).toBe('REFERENCE');
-      expect(res.body.url).toBeNull();
+      const plain = (await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'NOTE', title: 'Sách giáo trình' }).expect(201)).body;
+      expect(plain.url).toBeNull();
+      await http.patch(`/api/v1/objects/${plain.id}`).set(auth(tokenA)).send({ url: 'khong-phai-url' }).expect(400);
+      const withSource = (await http.patch(`/api/v1/objects/${plain.id}`).set(auth(tokenA)).send({ url: 'https://example.com/giao-trinh' }).expect(200)).body;
+      expect(withSource.url).toBe('https://example.com/giao-trinh');
+      const old = (await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'REFERENCE', title: 'Bài giảng', url: 'https://youtu.be/abc' }).expect(201)).body;
+      expect(old).toMatchObject({ type: 'NOTE', url: 'https://youtu.be/abc' });
     });
 
     it('Note không có status/priority; Task mặc định TODO + MEDIUM', async () => {

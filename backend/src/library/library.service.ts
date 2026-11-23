@@ -6,8 +6,8 @@ import { LibraryQueryDto } from './dto/library-query.dto';
 import { libraryKind } from './kind';
 
 /**
- * Kho ghi chú và Thư viện: Ghi chú hoặc Tài liệu đang hoạt động kèm số thẻ ôn của từng mục (loại chọn bằng `type`).
- * Tài liệu kèm link và loại (video, liên kết, khác) để Thư viện chia tab.
+ * Kho ghi chú: các ghi chú đang hoạt động kèm số thẻ ôn. Thư viện đã gộp vào Ghi chú (QD-61): ghi chú có nguồn kèm link
+ * và loại nguồn (video, liên kết) để khu Ghi chú chia tab Tất cả | Liên kết | Video.
  * Nạp theo lô, lọc/sắp xếp/phân trang trong bộ nhớ (tối đa 1.000 mục).
  */
 @Injectable()
@@ -23,7 +23,7 @@ export class LibraryService {
       userId,
       lifecycle: ObjectLifecycle.ACTIVE,
       deletedAt: null,
-      type: q.type ?? { in: [ObjectType.NOTE, ObjectType.REFERENCE] },
+      type: ObjectType.NOTE,
       ...(sid && { spaceObjects: { some: { spaceId: sid } } }),
       ...(search && {
         OR: [
@@ -65,7 +65,7 @@ export class LibraryService {
       title: o.title,
       excerpt: plainExcerpt(o.description, 200),
       url: o.url,
-      kind: o.type === ObjectType.REFERENCE ? libraryKind(o.url) : null,
+      kind: o.url ? libraryKind(o.url) : null,
       updatedAt: o.updatedAt,
       spaces: o.spaceObjects.map((s) => s.space),
       cards: { total: totals.get(o.id) ?? 0, due: dues.get(o.id) ?? 0 },
