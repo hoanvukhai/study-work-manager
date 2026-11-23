@@ -18,18 +18,22 @@ import styles from '@/components/knowledge/Knowledge.module.css';
 
 /** Liên kết người dùng tự đặt (dòng «Liên kết» trên trang ghi chú, mục «Ghi chú» của việc, hoặc nối trên bản đồ). */
 const LINK_TYPES = new Set(['RELATES_TO', 'REFERENCES']);
-/** Loại mục lên bản đồ (QD-58). Liên kết, video là ghi chú có nguồn nên đã có (QD-61); sự kiện thêm khi làm khu Thời gian. */
-const MAP_TYPES: ObjectType[] = ['NOTE', 'TASK'];
-type Shown = 'NOTE' | 'TASK';
-const ALL_SHOWN: Record<Shown, boolean> = { NOTE: true, TASK: true };
-const SHOWN_LABEL: Record<Shown, string> = { NOTE: 'Ghi chú', TASK: 'Việc' };
+/**
+ * Loại mục lên bản đồ: ghi chú, việc (QD-58), sự kiện đã nối với ghi chú (QD-63). Liên kết, video là ghi chú có nguồn (QD-61).
+ */
+const MAP_TYPES: ObjectType[] = ['NOTE', 'TASK', 'EVENT'];
+type Shown = 'NOTE' | 'TASK' | 'EVENT';
+const SHOWN_TYPES: Shown[] = ['NOTE', 'TASK', 'EVENT'];
+const ALL_SHOWN: Record<Shown, boolean> = { NOTE: true, TASK: true, EVENT: true };
+const SHOWN_LABEL: Record<Shown, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện' };
 
 /**
  * Khu Bản đồ (QD-58; nối như QD-57), như Obsidian: mỗi chấm tròn là một ghi chú, mỗi ô vuông là một việc của Không gian
- * (kể cả chưa nối; không có Mốc và việc đã huỷ), mỗi đường là một liên kết bạn tự đặt. Hai chế độ:
- * - Xem: bấm ghi chú mở trang ghi chú, bấm việc mở khung chi tiết ngay trên bản đồ; kéo để xếp; cuộn để phóng to.
+ * (kể cả chưa nối; không có Mốc và việc đã huỷ), mỗi hình thoi là một sự kiện đã nối với ghi chú (QD-63), mỗi đường là
+ * một liên kết bạn tự đặt. Hai chế độ:
+ * - Xem: bấm ghi chú mở trang ghi chú, bấm việc hay sự kiện mở khung chi tiết ngay trên bản đồ; kéo để xếp; cuộn để phóng to.
  * - Nối: bấm một mục làm điểm đầu, rồi bấm các mục cần nối với nó; bấm lại điểm đầu hoặc chỗ trống thì thôi. Nối được ghi chú
- *   với ghi chú, ghi chú với việc; hai việc không nối thẳng với nhau (việc chỉ nối với ghi chú, như QD-56).
+ *   với ghi chú, ghi chú với việc hay sự kiện; việc, sự kiện không nối thẳng với nhau (chỉ nối với ghi chú, QD-56, QD-63).
  *   Bấm một đường để bỏ liên kết (có Hoàn tác). Chỉ cần bấm nên dùng được trên điện thoại.
  * `?from=<id>` («Nối trên bản đồ» ở trang ghi chú và khung chi tiết việc): mở sẵn chế độ Nối với mục đó làm điểm đầu.
  * Vị trí lưu trên máy chủ (QD-59): kéo chấm xong là lưu; mục mới tự đặt cạnh mục nó nối rồi lưu; lọc chỉ ẩn hiện,
@@ -63,7 +67,7 @@ function GraphPageInner() {
   const { data, isLoading, isError } = useKnowledgeGraph(spaceId, MAP_TYPES);
 
   // Mọi mục của bản đồ (kể cả đang ẩn vì lọc) và liên kết giữa chúng: mục nào cũng có chỗ, lọc chỉ ẩn hiện (QD-59)
-  const allNodes = useMemo(() => (data?.nodes ?? []).filter((n) => n.type === 'NOTE' || n.type === 'TASK'), [data]);
+  const allNodes = useMemo(() => (data?.nodes ?? []).filter((n) => n.type === 'NOTE' || n.type === 'TASK' || n.type === 'EVENT'), [data]);
   const allEdges = useMemo(() => {
     const ids = new Set(allNodes.map((n) => n.id));
     return (data?.edges ?? []).filter((e) => LINK_TYPES.has(e.relationType) && ids.has(e.from) && ids.has(e.to));
@@ -130,19 +134,26 @@ function GraphPageInner() {
   const titleOf = (id: string) => nodeOf(id)?.title ?? '';
   const linkedTogether = (a: string, b: string) => allEdges.some((e) => (e.from === a && e.to === b) || (e.from === b && e.to === a));
   const noteCount = nodes.filter((n) => n.type === 'NOTE').length;
-  const fromIsTask = !!from && nodeOf(from)?.type === 'TASK';
+  const taskCount = nodes.filter((n) => n.type === 'TASK').length;
+  const eventCount = nodes.length - noteCount - taskCount;
+  // Việc, sự kiện chỉ nối với ghi chú (QD-56, QD-63)
+  const fromIsTask = !!from && nodeOf(from)?.type !== 'NOTE';
 
   const pickNode = (id: string) => {
     const node = nodeOf(id);
     if (mode === 'view') {
-      if (node?.type === 'TASK') setOpenTaskId(id);
+      if (node?.type === 'TASK' || node?.type === 'EVENT') setOpenTaskId(id);
       else router.push(href(`/notes/${id}`));
       return;
     }
     if (!from) return setFrom(id);
     if (from === id) return setFrom(null);
-    if (fromIsTask && node?.type === 'TASK') {
-      toast.error('Hai việc không nối thẳng với nhau. Hãy nối cả hai vào một ghi chú.');
+    if (fromIsTask && node?.type !== 'NOTE') {
+      toast.error(
+        nodeOf(from)?.type === 'TASK' && node?.type === 'TASK'
+          ? 'Hai việc không nối thẳng với nhau. Hãy nối cả hai vào một ghi chú.'
+          : 'Việc, sự kiện chỉ nối với ghi chú. Hãy nối cả hai vào một ghi chú.',
+      );
       return;
     }
     if (linkedTogether(from, id)) {
@@ -177,9 +188,10 @@ function GraphPageInner() {
   };
 
   const emptyText = () => {
-    if (!shown.NOTE && !shown.TASK) return 'Chọn «Ghi chú» hoặc «Việc» để hiện lên bản đồ.';
+    if (!shown.NOTE && !shown.TASK && !shown.EVENT) return 'Chọn «Ghi chú», «Việc» hoặc «Sự kiện» để hiện lên bản đồ.';
     if (hideIsolated && mode === 'view') return 'Chưa có mục nào được liên kết.';
-    return `Không gian này chưa có ${shown.NOTE && shown.TASK ? 'ghi chú hay việc' : shown.NOTE ? 'ghi chú' : 'việc'} nào.`;
+    const names = SHOWN_TYPES.filter((t) => shown[t]).map((t) => SHOWN_LABEL[t].toLowerCase());
+    return `Không gian này chưa có ${names.join(' hay ')} nào${shown.EVENT ? ' (sự kiện chỉ hiện khi đã nối với ghi chú)' : ''}.`;
   };
 
   return (
@@ -196,7 +208,7 @@ function GraphPageInner() {
           </button>
         </div>
         <div className={styles.types} role="group" aria-label="Hiện trên bản đồ">
-          {(['NOTE', 'TASK'] as const).map((t) => (
+          {SHOWN_TYPES.map((t) => (
             <button
               key={t}
               type="button"
@@ -205,7 +217,13 @@ function GraphPageInner() {
               onClick={() => setShown((v) => ({ ...v, [t]: !v[t] }))}
             >
               <svg width="10" height="10" viewBox="-5 -5 10 10" aria-hidden="true">
-                {t === 'TASK' ? <rect x={-4.2} y={-4.2} width={8.4} height={8.4} rx={2.4} fill={TYPE_COLOR.TASK} /> : <circle r={4.6} fill={TYPE_COLOR.NOTE} />}
+                {t === 'TASK' ? (
+                  <rect x={-4.2} y={-4.2} width={8.4} height={8.4} rx={2.4} fill={TYPE_COLOR.TASK} />
+                ) : t === 'EVENT' ? (
+                  <path d="M0 -5 L5 0 L0 5 L-5 0 Z" fill={TYPE_COLOR.EVENT} />
+                ) : (
+                  <circle r={4.6} fill={TYPE_COLOR.NOTE} />
+                )}
               </svg>
               {SHOWN_LABEL[t]}
             </button>
@@ -220,7 +238,7 @@ function GraphPageInner() {
         )}
         {data && (
           <span className={styles.count}>
-            {noteCount} ghi chú · {nodes.length - noteCount} việc · {edges.length} liên kết
+            {noteCount} ghi chú · {taskCount} việc{eventCount > 0 ? ` · ${eventCount} sự kiện` : ''} · {edges.length} liên kết
           </span>
         )}
       </div>
@@ -229,10 +247,10 @@ function GraphPageInner() {
         <p className={styles.connectHint} aria-live="polite">
           {from ? (
             <>
-              Đang nối từ <strong>«{titleOf(from)}»</strong>: bấm {fromIsTask ? 'các ghi chú' : 'các ghi chú hoặc việc'} cần nối với nó. Bấm lại mục này hoặc chỗ trống để thôi. Bấm một đường để bỏ liên kết.
+              Đang nối từ <strong>«{titleOf(from)}»</strong>: bấm {fromIsTask ? 'các ghi chú' : 'các ghi chú, việc hoặc sự kiện'} cần nối với nó. Bấm lại mục này hoặc chỗ trống để thôi. Bấm một đường để bỏ liên kết.
             </>
           ) : (
-            'Bấm một ghi chú hoặc việc để bắt đầu nối, rồi bấm mục thứ hai. Bấm một đường để bỏ liên kết.'
+            'Bấm một mục để bắt đầu nối, rồi bấm mục thứ hai. Bấm một đường để bỏ liên kết.'
           )}
         </p>
       )}
@@ -243,7 +261,7 @@ function GraphPageInner() {
         {data && nodes.length === 0 && (
           <div className={styles.empty}>
             {emptyText()}
-            {(shown.NOTE || shown.TASK) && (
+            {(shown.NOTE || shown.TASK || shown.EVENT) && (
               <>
                 <br />
                 Nối các mục ở chế độ «Nối», ở dòng «Liên kết» trên trang ghi chú, hoặc ở mục «Ghi chú» của việc.

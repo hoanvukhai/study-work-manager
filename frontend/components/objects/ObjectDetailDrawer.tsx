@@ -535,9 +535,11 @@ export default function ObjectDetailDrawer({
       .map((r) => ({ rel: r, otherId: r.fromObjectId, title: r.fromObject?.title, type: r.fromObject?.type, kind: relKind(r, 'in') })),
   ];
   const relatedIds = new Set(related.map((r) => r.otherId));
-  // Việc: ghi chú nối ở mục «Ghi chú» (QD-56); liên kết cũ tới mục khác (tài liệu, sự kiện…) vẫn hiện ở «Liên kết khác»
+  // Việc (QD-56) và sự kiện (QD-63): ghi chú nối ở mục «Ghi chú»; liên kết khác (vd khối giờ ↔ việc) hiện ở «Liên kết khác»
   const isTask = object?.type === 'TASK';
-  const relatedShown = isTask ? related.filter((r) => r.type !== 'NOTE') : related;
+  const isEvent = object?.type === 'EVENT';
+  const withNotes = isTask || isEvent;
+  const relatedShown = withNotes ? related.filter((r) => r.type !== 'NOTE') : related;
 
   const currentSpaceId = object?.spaceObjects?.[0]?.spaceId;
   const availableSpaces = spaces.filter((s) => s.id !== currentSpaceId && !s.archivedAt);
@@ -976,29 +978,37 @@ export default function ObjectDetailDrawer({
               </div>
             )}
 
-            {/* Việc: mục «Ghi chú» (nối với ghi chú, QD-56) */}
-            {isTask && (
+            {/* Việc, sự kiện: mục «Ghi chú» (nối với ghi chú, QD-56, QD-63) */}
+            {withNotes && (
               <div className={styles.section}>
                 <div className={styles.sectionHeader}>
                   <span className={styles.sectionTitle}>Ghi chú</span>
                 </div>
-                <TaskNotes taskId={object.id} taskTitle={title || object.title} spaceId={currentSpaceId} readOnly={readOnly} onOpenNote={openNote} onOpenMap={currentSpaceId ? openMap : undefined} />
+                <TaskNotes
+                  taskId={object.id}
+                  taskTitle={title || object.title}
+                  itemType={isEvent ? 'EVENT' : 'TASK'}
+                  spaceId={currentSpaceId}
+                  readOnly={readOnly}
+                  onOpenNote={openNote}
+                  onOpenMap={isTask && currentSpaceId ? openMap : undefined}
+                />
               </div>
             )}
 
             {/* Mục liên quan: lối đi sang mục khác (tài liệu, sự kiện…). Việc chỉ còn xem / gỡ liên kết cũ («Liên kết khác»); chọn thêm làm ở khu đó. */}
-            {(!isTask || relatedShown.length > 0) && (
+            {(!withNotes || relatedShown.length > 0) && (
             <div className={styles.section}>
               <div className={styles.sectionHeader}>
-                <span className={styles.sectionTitle}>{isTask ? 'Liên kết khác' : 'Mục liên quan'}</span>
-                {!isTask && !showAddRelation && !readOnly && (
+                <span className={styles.sectionTitle}>{withNotes ? 'Liên kết khác' : 'Mục liên quan'}</span>
+                {!withNotes && !showAddRelation && !readOnly && (
                   <button className={styles.addSpaceBtn} onClick={() => setShowAddRelation(true)} aria-label="Thêm mục liên quan">
                     <Plus size={14} /> Thêm
                   </button>
                 )}
               </div>
 
-              {showAddRelation && !isTask && (
+              {showAddRelation && !withNotes && (
                 <ObjectPicker candidates={relCandidates} label="Chọn mục liên quan" onPick={(id) => void handleCreateRelation(id)} onCancel={() => setShowAddRelation(false)} />
               )}
 

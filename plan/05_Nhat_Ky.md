@@ -342,4 +342,6 @@
 
 - Bạn mở khu Thời gian (10:36, kèm ảnh Google Lịch: Tuần, Ngày, Tháng, Năm, Lịch biểu): thiết kế lại cho đẹp; có nên giữ tích hợp lịch ngoài; việc có hạn và sự kiện khác nhau thế nào. Mình phân tích (lưới giờ, bốn chế độ, FullCalendar; ba hướng đồng bộ; việc có hạn là một mục hiện hai chỗ, sự kiện chỉ ở Thời gian). Bạn nói rõ (10:42): muốn bỏ kết nối Google Calendar; hỏi sự kiện có liên kết không. «ok» bỏ (10:45).
 - Commit QD-62: bỏ đồng bộ lịch `.ics` (module `calendar`, tab «Kết nối» của Cài đặt), migration `20261123030000_bo_dong_bo_lich`. `tsc` sạch hai phía; jest unit 153/153.
+- Bạn hỏi (10:45): sự kiện nối với ghi chú thì có phải làm khu quản lý sự kiện như Công việc không. Mình trả lời: lịch là nơi quản lý sự kiện (không có trạng thái nên không cần Danh sách, Bảng; Lịch biểu đóng vai danh sách). Bạn «ok» cách 2 (10:51).
+- Commit QD-63: sự kiện nối với ghi chú (mục «Ghi chú» trong khung sự kiện, chip sự kiện trên trang ghi chú, nhóm «Sự kiện» khi thêm liên kết, hình thoi trên Bản đồ chỉ cho sự kiện đã nối). `tsc` sạch hai phía.
 

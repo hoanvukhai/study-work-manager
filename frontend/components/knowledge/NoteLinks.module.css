@@ -158,3 +158,19 @@
   color: var(--primary-blue);
   text-decoration: underline;
 }
+
+/* Sự kiện đã nối (QD-63): chip xanh lá kèm ngày giờ */
+.event {
+  background: var(--tag-event-bg);
+  color: var(--tag-event-text);
+  padding-left: 8px;
+}
+
+.eventIcon {
+  flex: none;
+}
+
+.event .chipOpen {
+  padding-left: 6px;
+}
+

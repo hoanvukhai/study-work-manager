@@ -138,6 +138,28 @@ describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đ
     });
   });
 
+  describe('Sự kiện trên Bản đồ (QD-63)', () => {
+    it('types=NOTE,TASK,EVENT: chỉ sự kiện đã nối với ghi chú; sự kiện chỉ nối với việc (khối giờ) hay chưa nối thì không có', async () => {
+      const space = (await http.post('/api/v1/spaces').set(auth(token)).send({ name: 'Bản đồ có sự kiện' }).expect(201)).body.id;
+      const start = new Date(Date.now() + 86400000).toISOString();
+      const n = await create({ type: 'NOTE', title: 'Biên bản họp', spaceId: space });
+      const t = await create({ type: 'TASK', title: 'Chuẩn bị slide', spaceId: space });
+      const meeting = await create({ type: 'EVENT', title: 'Họp nhóm', startAt: start, spaceId: space });
+      const lone = await create({ type: 'EVENT', title: 'Lớp học', startAt: start, spaceId: space });
+      const block = await create({ type: 'EVENT', title: '⏱ Chuẩn bị slide', startAt: start, spaceId: space });
+      await http.post('/api/v1/relations').set(auth(token)).send({ fromObjectId: meeting.id, toObjectId: n.id, relationType: 'RELATES_TO' }).expect(201);
+      await http.post('/api/v1/relations').set(auth(token)).send({ fromObjectId: block.id, toObjectId: t.id, relationType: 'RELATES_TO' }).expect(201);
+
+      const g = (await http.get(`/api/v1/knowledge/graph?spaceId=${space}&types=NOTE,TASK,EVENT`).set(auth(token)).expect(200)).body;
+      const ids = g.nodes.map((x: { id: string }) => x.id);
+      expect(ids.sort()).toEqual([n.id, t.id, meeting.id].sort());
+      expect(ids).not.toContain(lone.id);
+      expect(ids).not.toContain(block.id);
+      expect(g.edges).toHaveLength(1);
+      expect(g.edges[0]).toMatchObject({ from: meeting.id, to: n.id });
+    });
+  });
+
   describe('Vị trí trên Bản đồ PUT /knowledge/positions (QD-59)', () => {
     const save = (positions: { id: string; x: unknown; y: unknown }[], t = token) =>
       http.put('/api/v1/knowledge/positions').set(auth(t)).send({ positions });

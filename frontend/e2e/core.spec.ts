@@ -305,6 +305,43 @@ test('P45 giới hạn phóng và kéo trên Bản đồ (QD-60): nút ＋ / −
   expect((await inside('Docker')) || (await inside('Kubernetes'))).toBe(true);
 });
 
+test('P47 sự kiện nối với ghi chú (QD-63): khung sự kiện có mục «Ghi chú»; trang ghi chú thấy chip sự kiện, nối thêm sự kiện từ ghi chú; Bản đồ có sự kiện đã nối', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án' });
+  const start = new Date(Date.now() + 86400000);
+  start.setHours(14, 0, 0, 0);
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Biên bản họp', spaceId: sp.id });
+  const ev = await api.post('/objects', { type: 'EVENT', title: 'Họp nhóm', startAt: start.toISOString(), spaceId: sp.id });
+  await api.post('/objects', { type: 'EVENT', title: 'Thi giữa kỳ', startAt: new Date(start.getTime() + 3 * 86400000).toISOString(), spaceId: sp.id });
+  await signIn(page, u);
+
+  // Khung chi tiết sự kiện: mục «Ghi chú» (không còn «Mục liên quan» kiểu gõ để tìm), chọn từ danh sách
+  await page.goto(`/calendar?space=${sp.id}&open=${ev.id}`);
+  await page.getByRole('button', { name: 'Nối ghi chú với sự kiện' }).click();
+  await page.getByRole('option', { name: 'Biên bản họp' }).click();
+  await expect(page.getByRole('button', { name: 'Bỏ liên kết với «Biên bản họp»' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Thêm mục liên quan' })).toHaveCount(0);
+
+  // Trang ghi chú: chip sự kiện kèm ngày giờ; nối thêm một sự kiện ngay từ ghi chú
+  await page.goto(`/notes/${note.id}`);
+  const links = page.getByRole('group', { name: 'Liên kết' });
+  await expect(links.getByRole('button', { name: 'Họp nhóm', exact: true })).toBeVisible();
+  await expect(links).toContainText('14:00');
+  await links.getByRole('button', { name: 'Thêm liên kết' }).click();
+  await page.getByRole('listbox', { name: 'Sự kiện' }).getByRole('option', { name: /Thi giữa kỳ/ }).click();
+  await expect(links.getByRole('button', { name: 'Thi giữa kỳ', exact: true })).toBeVisible();
+  // Bấm chip sự kiện: khung chi tiết mở ngay trên trang ghi chú
+  await links.getByRole('button', { name: 'Họp nhóm', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Nối ghi chú với sự kiện' })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // Bản đồ: sự kiện đã nối với ghi chú là hình thoi
+  await page.goto(`/map?space=${sp.id}`);
+  await expect(page.getByText('1 ghi chú · 0 việc · 2 sự kiện · 2 liên kết')).toBeVisible();
+  await expect(page.locator('svg [data-node-type="EVENT"]')).toHaveCount(2);
+});
+
 test('P41 nối ghi chú với việc (QD-56): trên ghi chú tạo việc mới và tick xong ngay; mở khung chi tiết việc tại chỗ; từ việc thêm ghi chú mới rồi mở trang viết', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);

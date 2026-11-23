@@ -65,13 +65,17 @@ function clientToBox(svg: SVGSVGElement, box: Box, clientX: number, clientY: num
 const TYPE_LABEL: Record<string, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện', REFERENCE: 'Tài liệu' };
 
 /**
- * Hình của một mục (QD-58): việc là ô vuông bo góc, mục khác là chấm tròn. Khác cả hình lẫn màu, không chỉ dựa vào màu.
- * `r`: bán kính chấm; ô vuông nhỏ hơn chút cho cùng độ đậm.
+ * Hình của một mục: ghi chú chấm tròn, việc ô vuông bo góc (QD-58), sự kiện hình thoi (QD-63). Khác cả hình lẫn màu,
+ * không chỉ dựa vào màu. `r`: bán kính chấm; ô vuông, hình thoi chỉnh cỡ cho cùng độ đậm.
  */
 function NodeShape({ type, r, ...rest }: { type: string; r: number } & React.SVGAttributes<SVGElement>) {
   if (type === 'TASK') {
     const s = r * 0.9;
     return <rect x={-s} y={-s} width={s * 2} height={s * 2} rx={s * 0.3} {...rest} />;
+  }
+  if (type === 'EVENT') {
+    const d = r * 1.2;
+    return <path d={`M0 ${-d} L${d} 0 L0 ${d} L${-d} 0 Z`} strokeLinejoin="round" {...rest} />;
   }
   return <circle r={r} {...rest} />;
 }

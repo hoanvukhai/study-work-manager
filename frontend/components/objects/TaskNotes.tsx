@@ -13,13 +13,14 @@ const LINK_TYPES = new Set(['RELATES_TO', 'REFERENCES']);
 const time = (iso?: string | null) => (iso ? new Date(iso).getTime() : 0);
 
 /**
- * Mục «Ghi chú» trong khung chi tiết việc (QD-56): các ghi chú đã nối (bấm để mở trang ghi chú, × để bỏ nối).
+ * Mục «Ghi chú» trong khung chi tiết việc (QD-56) và sự kiện (QD-63): các ghi chú đã nối (bấm để mở trang ghi chú, × để bỏ nối).
  * «＋ Ghi chú» mở ngay danh sách ghi chú của Không gian (gần đây trước, gõ để lọc nếu cần), hoặc «＋ Ghi chú mới»
- * (tên mặc định là tên việc) rồi mở trang viết. Liên kết hai chiều: trang ghi chú cũng thấy việc này, kèm ô tick.
+ * (tên mặc định là tên việc / sự kiện, vd «Họp nhóm» → biên bản) rồi mở trang viết. Liên kết hai chiều: trang ghi chú cũng thấy.
  */
 export default function TaskNotes({
   taskId,
   taskTitle,
+  itemType = 'TASK',
   spaceId,
   readOnly = false,
   onOpenNote,
@@ -27,6 +28,8 @@ export default function TaskNotes({
 }: {
   taskId: string;
   taskTitle: string;
+  /** Mục đang mở: việc hay sự kiện (đổi chữ trên nút, danh sách chọn). */
+  itemType?: 'TASK' | 'EVENT';
   spaceId?: string;
   readOnly?: boolean;
   onOpenNote: (id: string) => void | Promise<void>;
@@ -40,6 +43,7 @@ export default function TaskNotes({
   const createObject = useCreateObject();
   const toast = useToast();
   const [open, setOpen] = useState(false);
+  const noun = itemType === 'EVENT' ? 'sự kiện' : 'việc';
 
   const links = useMemo(() => {
     const out: { relId: string; item: RelatedObjectSummary }[] = [];
@@ -101,7 +105,7 @@ export default function TaskNotes({
         ))}
         {links.length === 0 && readOnly && <span className={styles.empty}>Chưa có ghi chú</span>}
         {!readOnly && (
-          <button type="button" className={styles.add} aria-label="Nối ghi chú với việc" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <button type="button" className={styles.add} aria-label={`Nối ghi chú với ${noun}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             <Plus size={14} aria-hidden="true" />
             Ghi chú
           </button>
@@ -116,7 +120,7 @@ export default function TaskNotes({
       {open && (
         <LinkPicker
           className={styles.picker}
-          label="Chọn ghi chú để nối với việc"
+          label={`Chọn ghi chú để nối với ${noun}`}
           groups={groups}
           onClose={() => setOpen(false)}
           onPick={(it) => {

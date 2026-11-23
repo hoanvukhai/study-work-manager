@@ -46,8 +46,9 @@ export class KnowledgeService {
   }
 
   /**
-   * Dữ liệu cho khu Bản đồ (QD-58): các mục đang hoạt động thuộc các loại đã chọn (Bản đồ: ghi chú và việc) và liên kết giữa chúng.
-   * Không có Mốc (thuộc tab Mốc của Công việc) và việc đã huỷ.
+   * Dữ liệu cho khu Bản đồ (QD-58): các mục đang hoạt động thuộc các loại đã chọn (Bản đồ: ghi chú, việc, sự kiện) và
+   * liên kết giữa chúng. Không có Mốc (thuộc tab Mốc của Công việc) và việc đã huỷ. Sự kiện chỉ có khi đã nối với ít nhất
+   * một ghi chú (QD-63): lớp học lặp hằng tuần, khối giờ tự xếp không làm rối bản đồ.
    */
   async getGraph(userId: string, spaceId?: string, types?: ObjectType[]) {
     const raw = await this.prisma.object.findMany({
@@ -61,6 +62,13 @@ export class KnowledgeService {
         AND: [
           { OR: [{ kind: null }, { kind: { not: ObjectKind.MILESTONE } }] },
           { OR: [{ status: null }, { status: { not: TaskStatus.CANCELLED } }] },
+          {
+            OR: [
+              { type: { not: ObjectType.EVENT } },
+              { outgoingRel: { some: { toObject: { type: ObjectType.NOTE } } } },
+              { incomingRel: { some: { fromObject: { type: ObjectType.NOTE } } } },
+            ],
+          },
         ],
       },
       orderBy: { updatedAt: 'desc' },
