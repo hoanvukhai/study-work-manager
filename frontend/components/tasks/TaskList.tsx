@@ -2,10 +2,13 @@
 
 import Link from 'next/link';
 import React, { useMemo, useState } from 'react';
+import { Repeat } from 'lucide-react';
 import { useObjects, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
 import { dueGroup, formatDue, formatMinutes, relativeDue, type DueGroup } from '@/lib/datetime';
 import type { AppObject } from '@/lib/objects-api';
+import { fold } from '@/lib/text';
+import { recurrenceText } from '@/lib/recurrence-text';
 import StepsChip from './StepsChip';
 import { useColumns } from '@/hooks/useColumns';
 import { columnOf, firstOfGroup } from '@/lib/columns-api';
@@ -25,8 +28,15 @@ const PRIORITY: Record<string, { label: string; cls: string }> = {
   HIGH: { label: 'Cao', cls: styles.chipWarn },
 };
 const STATUS_TEXT: Record<string, string> = { IN_PROGRESS: 'Đang làm' };
+/** Cùng hạn thì việc ưu tiên cao lên trước. */
+const PRIORITY_RANK: Record<string, number> = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+const DONE_PAGE = 20;
 
-/** Danh sách việc nhóm theo hạn (cách xem mặc định của trang Việc). */
+/**
+ * Danh sách việc nhóm theo hạn (cách xem mặc định của trang Việc). Trong nhóm: hạn sớm trước, cùng hạn thì ưu tiên cao
+ * trước, rồi việc mới thêm. Ô tìm không phân biệt dấu (gõ «chuong» ra «Chương»), tìm cả tên lẫn mô tả.
+ * Cuối danh sách: «Xong gần đây» (20 việc một lượt, «Xem thêm») và «Đã huỷ», gập sẵn.
+ */
 export default function TaskList({
   spaceId,
   onOpen,
@@ -44,7 +54,7 @@ export default function TaskList({
     plain: true, // Mốc có trang riêng
     ...(spaceId && { spaceId }),
   });
-  const q = query.trim().toLowerCase();
+  const q = fold(query.trim());
   // Cột tự đặt của Không gian (QD-49): việc ở cột riêng thì ghi tên cột thay cho «Đang làm»
   const { data: columns = [] } = useColumns(spaceId);
   const columnLabel = (t: AppObject): string | undefined => {
@@ -55,28 +65,32 @@ export default function TaskList({
     if (c.group === 'TODO' && c.id !== firstOfGroup(columns, 'TODO')?.id) return c.name;
     return undefined;
   };
-  const tasks = q ? raw.filter((t) => t.title.toLowerCase().includes(q)) : raw;
+  const tasks = q ? raw.filter((t) => fold(t.title).includes(q) || fold(t.description ?? '').includes(q)) : raw;
   const { data: spaces = [] } = useSpaces();
   const setStatus = useSetStatusWithUndo();
   const [showDone, setShowDone] = useState(false);
+  const [doneLimit, setDoneLimit] = useState(DONE_PAGE);
+  const [showCancelled, setShowCancelled] = useState(false);
 
   const spaceIcon = useMemo(() => new Map(spaces.map((s) => [s.id, s.icon])), [spaces]);
 
-  const { open, done } = useMemo(() => {
+  const { open, done, cancelled } = useMemo(() => {
     const open: AppObject[] = [];
     const done: AppObject[] = [];
-    for (const t of tasks) {
-      if (t.status === 'CANCELLED') continue;
-      (t.status === 'DONE' ? done : open).push(t);
-    }
-    const byDue = (a: AppObject, b: AppObject) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9');
+    const cancelled: AppObject[] = [];
+    for (const t of tasks) (t.status === 'CANCELLED' ? cancelled : t.status === 'DONE' ? done : open).push(t);
+    const rank = (t: AppObject) => (t.priority ? (PRIORITY_RANK[t.priority] ?? 4) : 4);
+    const byDue = (a: AppObject, b: AppObject) =>
+      (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9') || rank(a) - rank(b) || (b.createdAt ?? '').localeCompare(a.createdAt ?? '');
     open.sort(byDue);
-    done.sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
-    return { open, done };
+    const recent = (a: AppObject, b: AppObject) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '');
+    done.sort(recent);
+    cancelled.sort(recent);
+    return { open, done, cancelled };
   }, [tasks]);
 
-  // Tick xong / mở lại, hoàn tác được bằng ↶ hoặc Ctrl+Z
-  const toggle = (t: AppObject) => void setStatus(t, t.status === 'DONE' ? 'TODO' : 'DONE');
+  // Tick xong / mở lại (cả việc đã huỷ), hoàn tác được bằng ↶ hoặc Ctrl+Z
+  const toggle = (t: AppObject) => void setStatus(t, t.status === 'DONE' || t.status === 'CANCELLED' ? 'TODO' : 'DONE');
 
   // Dòng thêm việc nằm ngay đầu danh sách (plan/12 «Thêm theo khu»): gõ, Enter, gõ tiếp
   const adder = canAdd && spaceId ? <TaskAdd variant="row" spaceId={spaceId} /> : null;
@@ -111,9 +125,10 @@ export default function TaskList({
     const pr = t.priority ? PRIORITY[t.priority] : null;
     const firstSpace = t.spaceObjects?.[0]?.spaceId;
     const label = columnLabel(t);
+    const closed = t.status === 'DONE' || t.status === 'CANCELLED';
     return (
-      <li key={t.id} className={`${styles.row} ${t.status === 'DONE' ? styles.rowDone : ''}`}>
-        <button type="button" className={`${styles.check} ${t.status === 'DONE' ? styles.checked : ''}`} aria-label={t.status === 'DONE' ? 'Mở lại việc' : 'Đánh dấu xong'} onClick={() => toggle(t)} />
+      <li key={t.id} className={`${styles.row} ${closed ? styles.rowDone : ''}`}>
+        <button type="button" className={`${styles.check} ${t.status === 'DONE' ? styles.checked : ''}`} aria-label={closed ? 'Mở lại việc' : 'Đánh dấu xong'} onClick={() => toggle(t)} />
         <button type="button" className={styles.main} onClick={() => onOpen(t.id)}>
           <span className={styles.title}>{t.title}</span>
           <span className={styles.meta}>
@@ -121,6 +136,11 @@ export default function TaskList({
             {pr && <span className={`${styles.chip} ${pr.cls}`}>{pr.label}</span>}
             {t.estimatedMinutes ? <span className={styles.muted}>{formatMinutes(t.estimatedMinutes)}</span> : null}
             <StepsChip description={t.description} />
+            {t.recurrence && (
+              <span className={styles.recur} title={recurrenceText(t.recurrence)} aria-label={`Lặp lại: ${recurrenceText(t.recurrence)}`}>
+                <Repeat size={12} aria-hidden="true" />
+              </span>
+            )}
           </span>
         </button>
         <span className={styles.side}>
@@ -156,7 +176,20 @@ export default function TaskList({
           <button type="button" className={styles.foldBtn} onClick={() => setShowDone((v) => !v)} aria-expanded={showDone}>
             {showDone ? '▾' : '▸'} Xong gần đây <span className={styles.count}>{done.length}</span>
           </button>
-          {showDone && <ul className={styles.list}>{done.slice(0, 20).map(row)}</ul>}
+          {showDone && <ul className={styles.list}>{done.slice(0, doneLimit).map(row)}</ul>}
+          {showDone && done.length > doneLimit && (
+            <button type="button" className={styles.moreBtn} onClick={() => setDoneLimit((n) => n + DONE_PAGE)}>
+              Xem thêm ({done.length - doneLimit} việc nữa)
+            </button>
+          )}
+        </section>
+      )}
+      {cancelled.length > 0 && (
+        <section className={styles.group}>
+          <button type="button" className={styles.foldBtn} onClick={() => setShowCancelled((v) => !v)} aria-expanded={showCancelled}>
+            {showCancelled ? '▾' : '▸'} Đã huỷ <span className={styles.count}>{cancelled.length}</span>
+          </button>
+          {showCancelled && <ul className={styles.list}>{cancelled.map(row)}</ul>}
         </section>
       )}
     </div>

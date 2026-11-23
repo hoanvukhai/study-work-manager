@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import { Flag, Plus, Repeat } from 'lucide-react';
 import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
 import type { AppObject, TaskStatus } from '@/lib/objects-api';
+import { recurrenceText } from '@/lib/recurrence-text';
 import TaskAdd from '@/components/capture/TaskAdd';
 import StepsChip from '@/components/tasks/StepsChip';
 import { useToast } from '@/components/ui/Toast';
@@ -397,7 +398,7 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
             )}
             <StepsChip description={task.description} />
             {task.recurrence && (
-              <span className={styles.chip} title="Việc lặp lại" aria-label="Việc lặp lại">
+              <span className={styles.chip} title={recurrenceText(task.recurrence)} aria-label={`Lặp lại: ${recurrenceText(task.recurrence)}`}>
                 <Repeat size={11} aria-hidden="true" />
               </span>
             )}

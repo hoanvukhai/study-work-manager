@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { isoToLocalInput, localInputToIso } from '@/lib/datetime';
+import { formatMinutes, isoToLocalInput, localInputToIso, parseMinutes, shortMinutes } from '@/lib/datetime';
 import {
   X,
   CheckSquare,
@@ -261,7 +261,7 @@ export default function ObjectDetailDrawer({
       setStartAt(isoToLocalInput(object.startAt));
       setEndAt(isoToLocalInput(object.endAt));
       setUrl(object.url || '');
-      setEstimated(object.estimatedMinutes ? String(object.estimatedMinutes) : '');
+      setEstimated(shortMinutes(object.estimatedMinutes));
       setRecurrence(object.recurrence ?? null);
       setIsDirty(false);
     }
@@ -324,6 +324,10 @@ export default function ObjectDetailDrawer({
 
   const handleSave = async (silent = false) => {
     if (!object || !title.trim() || saving) return;
+    // Ước lượng gõ tay («45p», «2h», «1h30»): không hiểu thì giữ giá trị cũ, báo một dòng
+    const est = estimated.trim() ? parseMinutes(estimated) : null;
+    const estOk = !estimated.trim() || (est !== null && est >= 1 && est <= 10080);
+    if (!estOk) toast.error(`Chưa hiểu ước lượng «${estimated.trim()}», giữ như cũ. Gõ như 45p, 2h, 1h30`);
     setSaving(true);
     try {
       const payload: UpdateObjectPayload = {
@@ -334,7 +338,7 @@ export default function ObjectDetailDrawer({
           ...(columnTouched && { columnId }),
           priority,
           dueDate: localInputToIso(dueDate),
-          estimatedMinutes: estimated ? Math.max(1, Math.round(Number(estimated))) : null,
+          ...(estOk && { estimatedMinutes: est }),
         }),
         ...((object.type === 'TASK' || object.type === 'EVENT') && { recurrence }),
         ...(object.type === 'EVENT' && {
@@ -776,20 +780,29 @@ export default function ObjectDetailDrawer({
                     />
                   </div>
                   <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
-                    <label className={styles.propLabel}>Ước lượng thời gian (phút)</label>
+                    <label className={styles.propLabel} htmlFor="drawer-estimate">
+                      Ước lượng thời gian
+                    </label>
                     <input
-                      type="number"
-                      min={1}
-                      max={10080}
-                      step={5}
+                      id="drawer-estimate"
+                      type="text"
                       className={styles.propInput}
-                      placeholder="VD: 90"
+                      placeholder="VD: 45p, 2h, 1h30"
                       value={estimated}
                       onChange={(e) => {
                         setEstimated(e.target.value);
                         setIsDirty(true);
                       }}
+                      onBlur={() => {
+                        const m = parseMinutes(estimated);
+                        if (m) setEstimated(shortMinutes(m));
+                      }}
                     />
+                    {estimated.trim() && (
+                      <span className={styles.propHint} aria-live="polite">
+                        {parseMinutes(estimated) ? `= ${formatMinutes(parseMinutes(estimated))}` : 'Chưa hiểu: gõ như 45p, 2h, 1h30'}
+                      </span>
+                    )}
                   </div>
                 </>
               )}

@@ -207,3 +207,25 @@
     display: none;
   }
 }
+
+/* Việc lặp lại: dấu ↻, rê chuột thấy luật lặp */
+.recur {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted);
+}
+
+.moreBtn {
+  margin: 6px 0 0 34px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--primary-blue);
+  cursor: pointer;
+}
+
+.moreBtn:hover {
+  text-decoration: underline;
+}

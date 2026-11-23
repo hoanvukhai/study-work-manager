@@ -16,7 +16,9 @@ export interface PickGroup {
 }
 
 /** Bỏ dấu, chữ thường: lọc «chuong 2» vẫn ra «Chương 2». Ô tìm của Bản đồ dùng chung (QD-65). */
-export const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+import { fold } from '@/lib/text';
+
+export { fold };
 
 /**
  * Danh sách chọn để nối (QD-54, QD-56): hiện ngay các mục theo nhóm (vd Việc · Ghi chú), sửa gần đây trước, không phải

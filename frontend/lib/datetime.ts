@@ -99,6 +99,32 @@ export function parseTime(text: string): string | null {
 }
 
 /** 90 → "1 giờ 30 phút". */
+/**
+ * Thời lượng gõ tay → số phút. Hiểu: «90», «90p», «45 phút», «2h», «2 giờ», «1,5h», «1h30», «1g30», «1h 30p», «2 tiếng».
+ * Không hiểu thì trả null.
+ */
+export function parseMinutes(text: string): number | null {
+  const s = text.trim().toLowerCase().replace(',', '.').replace(/\s+/g, '');
+  if (!s) return null;
+  const H = '(?:h|g|gio|giờ|tieng|tiếng)';
+  const M = '(?:p|ph|phut|phút|m|min)';
+  let m = new RegExp(`^(\\d+)${M}?$`).exec(s);
+  if (m) return Number(m[1]);
+  m = new RegExp(`^(\\d+(?:\\.\\d+)?)${H}$`).exec(s);
+  if (m) return Math.round(Number(m[1]) * 60);
+  m = new RegExp(`^(\\d+)${H}(\\d+)${M}?$`).exec(s);
+  if (m) return Number(m[1]) * 60 + Number(m[2]);
+  return null;
+}
+
+/** Số phút → chữ gọn để sửa lại trong ô: «45p», «2h», «1h30», «2h05». */
+export function shortMinutes(m?: number | null): string {
+  if (!m) return '';
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return h ? (r ? `${h}h${String(r).padStart(2, '0')}` : `${h}h`) : `${r}p`;
+}
+
 export function formatMinutes(m?: number | null): string {
   if (!m) return '';
   const h = Math.floor(m / 60);

@@ -92,6 +92,7 @@ Nhận xét:
 | K19 | Thời gian (12:31, 12:33) | Có nên thêm timeline không, hay thế này là đủ? | Thời gian giữ bốn cách xem (Google Lịch cũng không có timeline). Timeline là cách xem việc nên ghi vào Công việc, làm sau, bàn sau (plan/04 Y-53). Bạn coi như test xong khu Thời gian (12:33), chuyển sang sửa Bản đồ (K18, QD-65) |
 | K20 | Học tập (ảnh 15:54, 15:59, 16:06, 16:11) | Trang Học tập còn logic cũ, chưa tạo được thẻ; là học tập hay ôn thẻ, quiz? Nên theo kiểu nào (Quizlet, Wayground, Anki…). Sao thẻ lại gắn chặt với ghi chú, tưởng tách riêng và nối bằng liên kết như các phần khác? Tách phần cần trước, phần thêm làm sau nhưng ghi lại; có nên có thư mục chứa nhiều bộ thẻ? | Bộ thẻ là loại mục riêng, nối với ghi chú như việc, sự kiện; bỏ thư mục (Không gian đã là chỗ gom); bộ thẻ lên Bản đồ luôn; «bắt đầu» 16:11: QD-66 xong (L1–L13). Tiếp: QD-67 «Tạo thẻ» trong trang ghi chú và gợi ý thẻ bằng AI (Y-54), QD-68 tab «Kiểm tra» (Y-55); phần làm sau ở plan/04 Y-56 → Y-63 |
 | K21 | Chung (23:26) | Tạm coi như xong hết; tầng ngoài, Cài đặt, Tổng quan để sau khi xong hết, ổn hết thì quay lại. «Tính năng» bỏ khỏi menu vì thuộc Cài đặt. Tiếp theo: phân tích toàn bộ phần đã ghi để làm sau (làm được nên làm, không nên làm, chi tiết từng tính năng, thêm, bớt), trao đổi rồi chốt | Bỏ «＋ Tính năng» trên thanh biểu tượng và «+ Thêm tính năng» ở thanh trái; bật tắt chỉ ở ⚙ Cài đặt → Tính năng. Test Tổng quan, tầng ngoài, Cài đặt dời tới sau đợt làm tiếp. Phân tích kho ý tưởng: plan/15 |
+| K22 | Công việc · lượt 2 (24/11 00:04, 00:10) | Bắt đầu từ Công việc: liệt kê tính năng, vấn đề để làm luôn; thêm cả các mục «hướng phát triển», làm một thể. Hỏi AI dùng loại nào, có phải tự cấp khoá API không | 14 mục: sửa nhỏ (tìm không dấu, thứ tự trong nhóm, dấu ↻, ước lượng gõ «2h», nhóm Đã huỷ, «Xem thêm»: CV1–CV5); dời việc quá hạn; gõ lặp lại; Mốc rõ hơn; ✨ gợi ý các bước; thời gian tập trung của việc; dòng thời gian Gantt; bảng dữ liệu; hoàn tác khi sửa; chọn nhiều việc. Mỗi bước một commit |
 | K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc», QD-46, QD-47: xong 22/11 (D1–D9, C1–C3) |
 
 Xem lại phần thêm sau khi sửa:
@@ -263,3 +264,13 @@ Xem khu Học tập (23/11, QD-66). Trước khi test: tắt máy chủ, `npx pr
 | L11 | Bản đồ có bộ thẻ (đã nối và chưa nối ghi chú): bấm một bộ; «＋ Nối với…»; «Mở» | Bộ thẻ là hình lục giác tím, có nút «Bộ thẻ» (chỉ khi Không gian có bộ thẻ); dòng đếm thêm «· N bộ thẻ»; danh sách nối của bộ thẻ chỉ có ghi chú, của ghi chú có thêm nhóm «Bộ thẻ»; «Mở» sang trang bộ | |
 | L12 | Trang ghi chú → dòng «Liên kết»; rồi tắt Học tập ở Cài đặt Không gian | Chip bộ thẻ màu tím, bấm là sang trang bộ; «＋» có nhóm «Bộ thẻ»; Học tập tắt thì bộ thẻ không hiện ở trang ghi chú, Bản đồ; mở trang bộ thì báo tính năng đang tắt | |
 | L13 | Nhập .md có dòng «Hỏi :: Đáp»; Trang chủ (thẻ «Học tập theo Không gian»); thông báo «thẻ cần ôn» | Nhập xong có một bộ cùng tên ghi chú, nối với ghi chú; số thẻ cần ôn ở Trang chủ và trong thông báo tính cả thẻ mới trong giới hạn 20 | |
+
+Xem khu Công việc lượt 2 (24/11, K22). Không có migration ở bước sửa nhỏ.
+
+| # | Xem gì | Kỳ vọng | Nhận xét |
+|---|---|---|---|
+| CV1 | Danh sách → ô «Tìm việc»: gõ «chuong», «erd»; gõ một chữ chỉ có trong mô tả | Gõ không dấu vẫn ra «Chương…»; không phân biệt hoa thường; tìm cả trong mô tả | |
+| CV2 | Vài việc cùng hạn (hoặc chưa có hạn) khác ưu tiên | Cùng hạn thì Khẩn cấp, Cao lên trước; cùng ưu tiên thì việc mới thêm lên trước | |
+| CV3 | Việc lặp lại ở Danh sách và Bảng | Có dấu ↻; rê chuột thấy «Hằng tuần», «2 ngày một lần», «…, đến 31/12/2026» | |
+| CV4 | Khung chi tiết việc → «Ước lượng thời gian»: gõ «2h», «1h30», «45 phút», «1,5h», «abc» | Dưới ô ghi «= 2 giờ», «= 1 giờ 30 phút»…; ra khỏi ô thì thành «2h», «1h30», «45p»; «abc» báo chưa hiểu, đóng khung thì giữ giá trị cũ và báo một dòng | |
+| CV5 | Huỷ một việc (Trạng thái → Đã huỷ); có hơn 20 việc xong | Cuối Danh sách có «▸ Đã huỷ (n)», mở ra thấy việc, bấm vòng tròn là mở lại; «Xong gần đây» hiện 20 việc, «Xem thêm (n việc nữa)» hiện tiếp | |
