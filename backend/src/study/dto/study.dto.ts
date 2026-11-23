@@ -1,5 +1,6 @@
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
+import { ApiProperty } from '@nestjs/swagger';
 
 export class ReviewCardDto {
   @IsIn(['AGAIN', 'HARD', 'GOOD', 'EASY'], { message: 'Mức chấm phải là AGAIN, HARD, GOOD hoặc EASY' })
@@ -56,6 +57,8 @@ export class AddCardsDto {
   @ArrayMaxSize(500, { message: 'Mỗi lần thêm tối đa 500 thẻ' })
   @ValidateNested({ each: true })
   @Type(() => CardInputDto)
+  // Khai báo rõ kiểu: plugin Swagger sinh đường dẫn tuyệt đối sai cho lớp lồng nhau khi build (như AcceptBlocksDto)
+  @ApiProperty({ type: () => [CardInputDto] })
   cards: CardInputDto[];
 }
 
