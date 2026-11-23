@@ -338,3 +338,8 @@
 - Bạn hỏi 09:59 (K16): Thư viện (tài liệu, video) có nên gộp vào Ghi chú. Mình phân tích ba cách (giữ hai khu, thành tab, gộp hẳn), chọn gộp hẳn: liên kết, video là ghi chú có nguồn. Bạn «trước mắt gộp, sau xử lý riêng» 10:02.
 - Commit QD-61: migration `20261123020000_gop_thu_vien_vao_ghi_chu` (tài liệu thành ghi chú có nguồn, đánh dấu `tuThuVien`; `REFERENCES` thành liên kết thường), bỏ khu Thư viện, dòng «Nguồn» trên trang ghi chú, tab «Tất cả | Liên kết | Video», «＋ Từ liên kết», Thêm nhanh «Liên kết», `/library` về Ghi chú. `tsc` sạch hai phía; jest unit 160/160.
 
+## 23/11/2026 (sáng) — Bắt đầu khu Thời gian
+
+- Bạn mở khu Thời gian (10:36, kèm ảnh Google Lịch: Tuần, Ngày, Tháng, Năm, Lịch biểu): thiết kế lại cho đẹp; có nên giữ tích hợp lịch ngoài; việc có hạn và sự kiện khác nhau thế nào. Mình phân tích (lưới giờ, bốn chế độ, FullCalendar; ba hướng đồng bộ; việc có hạn là một mục hiện hai chỗ, sự kiện chỉ ở Thời gian). Bạn nói rõ (10:42): muốn bỏ kết nối Google Calendar; hỏi sự kiện có liên kết không. «ok» bỏ (10:45).
+- Commit QD-62: bỏ đồng bộ lịch `.ics` (module `calendar`, tab «Kết nối» của Cài đặt), migration `20261123030000_bo_dong_bo_lich`. `tsc` sạch hai phía; jest unit 153/153.
+

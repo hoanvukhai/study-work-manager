@@ -87,6 +87,7 @@ Nhận xét:
 | K14 | Bản đồ · vị trí (00:27) | Sắp xếp lại các chấm rồi tải lại thì mất hết | Lưu vị trí trên máy chủ (QD-59), «ok» 00:33; N15 |
 | K15 | Bản đồ · phóng và kéo (00:33) | Hiện phóng xa, kéo xa được tối đa bao nhiêu? Số nào hợp lý? | Đề xuất QD-60, «ok tạm trước» 00:43; N16 |
 | K16 | Thư viện (09:59) | Thư viện gồm tài liệu và video có nên gộp vào Ghi chú không? | Gộp hẳn: liên kết, video là ghi chú có nguồn (QD-61), «trước mắt gộp, sau xử lý riêng» 10:02; N17, N18 |
+| K17 | Thời gian (10:36, 10:42) | Bắt đầu khu Thời gian: thiết kế lại cho đẹp (tham khảo Google Lịch); bỏ kết nối Google Calendar; việc có hạn, sự kiện khác nhau thế nào, sự kiện có liên kết không | Bỏ Google Calendar: QD-62, «ok» 10:45, T1. Thiết kế lại và liên kết của sự kiện: đang bàn |
 | K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc», QD-46, QD-47: xong 22/11 (D1–D9, C1–C3) |
 
 Xem lại phần thêm sau khi sửa:
@@ -224,4 +225,10 @@ Xem khu Ghi chú (22–23/11, QD-53 → QD-61). Trước khi test: tắt máy ch
 | N16 | Bản đồ: cuộn chuột, bàn di chuột laptop, nút − / ＋ (cả trên điện thoại); thu nhỏ hết cỡ rồi rê chuột vào một chấm; kéo nền thật xa; kéo một chấm ra ngoài khung | Phóng tối đa 300%, tối thiểu 30% (bản đồ rộng hơn khung thì tới mức vừa khung), nút tắt khi chạm giới hạn; bàn di chuột phóng mượt; dưới 60% không có nhãn, rê chuột thì hiện đúng cỡ; kéo nền không làm mất bản đồ; chấm dừng ở mép khung | |
 | N17 | Thanh trái; khu Ghi chú: «＋ Từ liên kết» (dán link YouTube, Google Docs, bài viết), tab Tất cả · Liên kết · Video; Tổng quan; mở đường dẫn cũ `/library`; tài liệu cũ | Không còn mục Thư viện; dán link là có ghi chú, tên gợi ý theo link; thẻ có nhãn nguồn, lọc đúng theo tab; Tổng quan không còn khối Thư viện; `/library` về Ghi chú; tài liệu cũ thành ghi chú có nguồn, còn đủ tên, link, mô tả, liên kết | |
 | N18 | Trang một ghi chú → dòng «Nguồn»: thêm link sai, link đúng; sửa; bỏ rồi Hoàn tác; Bản đồ | Link sai thì báo; link đúng hiện nhãn (YouTube, Google Docs…) và tên miền, bấm mở tab mới; bỏ có Hoàn tác; ghi chú có nguồn lên Bản đồ, nối được như ghi chú khác | |
+
+Xem khu Thời gian (23/11, QD-62). Trước khi test: tắt máy chủ, `npx prisma migrate deploy` (migration `20261123030000_bo_dong_bo_lich`), `npx prisma generate`.
+
+| # | Xem gì | Kỳ vọng | Nhận xét |
+|---|---|---|---|
+| T1 | Cài đặt; địa chỉ `.ics` cũ đã thêm ở Google Calendar (nếu có) | Không còn tab «Kết nối», thẻ «Đồng bộ lịch»; địa chỉ cũ trả lỗi, Google Calendar không cập nhật nữa (gỡ lịch đó bên Google) | |
 

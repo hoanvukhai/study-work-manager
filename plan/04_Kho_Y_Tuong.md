@@ -89,7 +89,7 @@
 | TB-K1 | Trong app | Chuông 🔔 có số đỏ | ⭐ | | 3 |
 | TB-K2 | Trình duyệt / điện thoại | Hiện thông báo kể cả khi không mở app (cần PWA) | ⭐⭐ | | 7 |
 | TB-K3 | Email | Hợp với bản tin buổi sáng | ⭐⭐ | | 7 |
-| TB-K4 | Google Calendar (.ics) | Google Calendar tự nhắc trên điện thoại | ⭐ | | 7 |
+| TB-K4 | Google Calendar (.ics) — đã làm rồi bỏ 23/11 (QD-62) | Google Calendar tự nhắc trên điện thoại | ⭐ | | 7 |
 | TB-K5 | Telegram bot | Bot nhắn tin nhắc trên Telegram | ⭐⭐ | | 7 |
 
 ## G. Khác (KC)

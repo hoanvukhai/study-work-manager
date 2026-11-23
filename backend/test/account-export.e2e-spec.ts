@@ -37,7 +37,6 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     await http.post('/api/v1/relations').set(auth(tokenA)).send({ fromObjectId: task.id, toObjectId: note.id, relationType: 'REFERENCES' }).expect(201);
     await http.post(`/api/v1/study/notes/${note.id}/sync-cards`).set(auth(tokenA)).expect(200);
     await http.post('/api/v1/study/sessions').set(auth(tokenA)).send({ minutes: 25 }).expect(201);
-    await http.get('/api/v1/calendar/feed-token').set(auth(tokenA)).expect(200); // tạo calendarToken
     await http.post('/api/v1/auth/forgot-password').send({ email: 'exp1@test.local' }).expect(200); // tạo bản ghi đặt lại mật khẩu
 
     await create(tokenB, { type: 'NOTE', title: 'Bí mật của B' });
@@ -78,17 +77,15 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     expect(JSON.stringify(b)).not.toContain('Ghi chú A');
   });
 
-  it('không bao giờ chứa mật khẩu, token lịch hay token đặt lại mật khẩu', async () => {
+  it('không bao giờ chứa mật khẩu hay token đặt lại mật khẩu', async () => {
     const text = JSON.stringify((await http.get('/api/v1/account/export').set(auth(tokenA)).expect(200)).body);
     const user = await prisma.user.findUnique({ where: { email: 'exp1@test.local' } });
     const reset = await prisma.passwordReset.findFirst({ where: { userId: user!.id } });
-    expect(user!.calendarToken).toBeTruthy();
     expect(reset).toBeTruthy();
 
     expect(text).not.toContain(user!.passwordHash);
-    expect(text).not.toContain(user!.calendarToken!);
     expect(text).not.toContain(reset!.tokenHash);
-    for (const forbidden of ['passwordHash', 'calendarToken', 'tokenHash', 'lockoutUntil', 'failedLoginCount']) {
+    for (const forbidden of ['passwordHash', 'tokenHash', 'lockoutUntil', 'failedLoginCount']) {
       expect(text).not.toContain(forbidden);
     }
   });

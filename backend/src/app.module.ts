@@ -16,7 +16,6 @@ import { KnowledgeModule } from './knowledge/knowledge.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { AdminModule } from './admin/admin.module';
 import { MailModule } from './mail/mail.module';
-import { CalendarModule } from './calendar/calendar.module';
 import { ReportsModule } from './reports/reports.module';
 import { AccountModule } from './account/account.module';
 import { LibraryModule } from './library/library.module';
@@ -45,7 +44,6 @@ import { ShareModule } from './share/share.module';
     NotificationsModule,
     AdminModule,
     MailModule,
-    CalendarModule,
     ReportsModule,
     AccountModule,
     LibraryModule,

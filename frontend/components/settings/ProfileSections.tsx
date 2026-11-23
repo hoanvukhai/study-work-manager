@@ -7,12 +7,11 @@ import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import NotificationSettingsCard from '@/components/notifications/NotificationSettingsCard';
-import CalendarFeedCard from '@/components/notifications/CalendarFeedCard';
 import DataExportCard from '@/components/notifications/DataExportCard';
 import PushCard from '@/components/notifications/PushCard';
 import ImportCard from '@/components/notifications/ImportCard';
 
-export type SettingsTab = 'account' | 'notifications' | 'connect' | 'data' | 'security';
+export type SettingsTab = 'account' | 'notifications' | 'data' | 'security';
 
 /** `tab`: chỉ hiện một nhóm (trang Cài đặt); bỏ trống = hiện tất cả như trang Hồ sơ cũ. */
 export default function ProfileSections({ tab, embedded = false }: { tab?: SettingsTab; embedded?: boolean } = {}) {
@@ -202,8 +201,6 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
       )}
 
       {show('notifications') && <NotificationSettingsCard />}
-
-      {show('connect') && <CalendarFeedCard />}
 
       {show('data') && <DataExportCard />}
 
