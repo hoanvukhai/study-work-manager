@@ -546,6 +546,29 @@ test('P49 Bản đồ (QD-65): sự kiện chưa nối vẫn lên bản đồ (�
   await expect(page.locator('svg [data-node-title="Chuẩn bị slide"]')).toHaveCount(1);
 });
 
+test('P59 hoàn tác khi sửa (QD-72): đổi tên ở khung chi tiết, tự lưu xong thì ↶ ghi «Đổi tên …»; hoàn tác trả lại tên cũ, làm lại thì đổi lại', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án' });
+  const t = await api.post('/objects', { type: 'TASK', title: 'Viết chương 2', spaceId: sp.id });
+  await signIn(page, u);
+  await page.goto(`/tasks?space=${sp.id}&open=${t.id}`, { waitUntil: 'networkidle' });
+  const name = page.getByLabel('Tiêu đề');
+  await name.fill('Viết chương hai');
+  await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
+  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).title).toBe('Viết chương hai');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  const undoBtn = page.getByRole('button', { name: 'Hoàn tác thao tác trước' });
+  await expect(undoBtn).toHaveAttribute('title', 'Hoàn tác: Đổi tên «Viết chương 2» (Ctrl+Z)');
+  await undoBtn.click();
+  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).title).toBe('Viết chương 2');
+  await expect(page.getByRole('button', { name: /Viết chương 2/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Làm lại thao tác vừa hoàn tác' }).click();
+  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).title).toBe('Viết chương hai');
+});
+
 test('P58 thời gian tập trung của việc (QD-71): khung chi tiết ghi «Đã tập trung …» cộng các phiên Tập trung gắn với việc; chưa có phiên thì không ghi', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);

@@ -658,3 +658,9 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Chọn gì:** (plan/15 4.1, Y-05 phần việc) khung chi tiết của việc ghi «Đã tập trung 1 giờ 15 phút (2 phiên)» ngay dưới ô Ước lượng, cộng từ các phiên Tập trung đã chọn việc đó (đã lưu sẵn từ trước). Chưa có phiên thì không ghi gì. Xong một phiên Tập trung thì dòng này tự cập nhật.
 - **Vì sao:** đặt cạnh ước lượng để thấy mình ước đúng hay sai; trước đây phút tập trung chỉ có ở báo cáo, không biết dồn vào việc nào.
 - **Ảnh hưởng:** máy chủ: `GET /study/objects/:id/focus` → `{minutes, sessions, lastAt}` (chỉ mục của chính mình). Giao diện: `useFocusOf` trong `useStudy.ts`, khung chi tiết. Không đổi CSDL. Test: e2e E-BS-04; Playwright P58.
+
+## QD-72 — Hoàn tác khi sửa (24/11) ✅
+
+- **Chọn gì:** (Y-46, trước để Hướng phát triển; bạn chốt làm luôn 24/11 00:10) mỗi lần khung chi tiết tự lưu thì ghi vào ↶ ↷ đúng các trường vừa đổi, nhãn theo trường: «Đổi tên «…»», «Đổi hạn «…»», «Đổi ưu tiên «…»», «Sửa mô tả «…»»; đổi nhiều thứ một lúc thì «Sửa «…»». Hoàn tác trả lại giá trị cũ của đúng các trường đó (không đè trường khác); việc lặp vừa xong sinh lần sau thì Hoàn tác đưa lần đó vào Thùng rác như tick xong. Không hiện thông báo vì khung tự lưu sau mỗi lần ngừng gõ; Ctrl+Z (khi không gõ chữ) hoặc nút ↶ để hoàn tác.
+- **Vì sao:** trước chỉ hoàn tác được thêm, xoá, tick, kéo thẻ, chuyển; sửa nhầm hạn hay xoá nhầm mô tả thì mất.
+- **Ảnh hưởng:** chỉ giao diện: `useRecordEdit` (khung chi tiết), `useUpdateWithUndo` (sửa một mục kèm hoàn tác, dùng cho Bảng tính và Dòng thời gian) trong `hooks/useObjects.ts`; so giờ tới phút, ưu tiên chưa đặt coi như Trung bình để không ghi nhầm. Test: Playwright P59.

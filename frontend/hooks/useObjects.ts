@@ -425,3 +425,120 @@ export function useSkipWithUndo() {
     [qc, toast, history],
   );
 }
+
+/** Nhãn ↶ khi chỉ đổi một trường (Y-46). */
+const FIELD_LABEL: Record<string, string> = {
+  title: 'Đổi tên',
+  description: 'Sửa mô tả',
+  status: 'Đổi trạng thái',
+  columnId: 'Đổi cột',
+  priority: 'Đổi ưu tiên',
+  dueDate: 'Đổi hạn',
+  startAt: 'Đổi ngày bắt đầu',
+  endAt: 'Đổi giờ kết thúc',
+  estimatedMinutes: 'Đổi ước lượng',
+  recurrence: 'Đổi lặp lại',
+  url: 'Đổi liên kết',
+};
+const TIME_FIELDS = new Set(['dueDate', 'startAt', 'endAt']);
+
+/** Hai giá trị của một trường có như nhau không (giờ so tới phút; lặp lại so luật; ưu tiên chưa đặt coi như Trung bình). */
+function sameField(key: string, a: unknown, b: unknown): boolean {
+  if (key === 'priority') return (a ?? 'MEDIUM') === (b ?? 'MEDIUM');
+  if (a === null || a === undefined || b === null || b === undefined) return (a ?? null) === (b ?? null);
+  if (TIME_FIELDS.has(key)) return Math.floor(new Date(a as string).getTime() / 60000) === Math.floor(new Date(b as string).getTime() / 60000);
+  if (key === 'recurrence') {
+    const r = (x: unknown) => {
+      const v = x as { freq: string; interval: number; until?: string | null };
+      return `${v.freq}/${v.interval}/${v.until ? Math.floor(new Date(v.until).getTime() / 60000) : ''}`;
+    };
+    return r(a) === r(b);
+  }
+  if (typeof a === 'object' || typeof b === 'object') return JSON.stringify(a) === JSON.stringify(b);
+  return a === b;
+}
+
+/** Tách bản sửa thành «trước» và «sau» của đúng các trường đổi. */
+function diffEdit(before: AppObject, patch: UpdateObjectPayload) {
+  const prev: Record<string, unknown> = {};
+  const next: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === undefined) continue;
+    const old = (before as unknown as Record<string, unknown>)[k] ?? null;
+    if (sameField(k, old, v)) continue;
+    prev[k] = old;
+    next[k] = v;
+  }
+  const keys = Object.keys(next);
+  const name = shortTitle(before.title);
+  const label = keys.length === 1 && FIELD_LABEL[keys[0]] ? `${FIELD_LABEL[keys[0]]} «${name}»` : `Sửa «${name}»`;
+  return { prev: prev as UpdateObjectPayload, next: next as UpdateObjectPayload, keys, label };
+}
+
+/**
+ * Ghi một lần lưu ở khung chi tiết vào ↶ ↷ (Y-46, 24/11): so với bản trước khi lưu, chỉ giữ trường thật sự đổi.
+ * Việc lặp vừa xong sinh lần sau thì Hoàn tác đưa lần đó vào Thùng rác (như tick xong). Không hiện thông báo
+ * (khung tự lưu sau mỗi lần ngừng gõ); Ctrl+Z hoặc ↶ để hoàn tác.
+ */
+export function useRecordEdit() {
+  const history = useUndo();
+  return useCallback(
+    (before: AppObject, patch: UpdateObjectPayload, saved?: { nextOccurrenceId?: string }) => {
+      if (!history) return;
+      const { prev, next, keys, label } = diffEdit(before, patch);
+      if (keys.length === 0) return;
+      const spawned = saved?.nextOccurrenceId;
+      history.push({
+        label,
+        undo: async () => {
+          await updateObject(before.id, prev);
+          if (spawned) await updateObjectLifecycle(spawned, 'TRASH').catch(() => undefined);
+        },
+        redo: () => updateObject(before.id, next),
+      });
+    },
+    [history],
+  );
+}
+
+/**
+ * Sửa một mục kèm Hoàn tác (Y-46, 24/11): dùng cho ô sửa ở Bảng tính, kéo thanh ở Dòng thời gian.
+ * `toast`: hiện «… · Hoàn tác» (kéo thả, đổi nhiều thứ một lúc); sửa từng ô thì không, Ctrl+Z hoặc ↶ vẫn hoàn tác được.
+ * Trả về false khi máy chủ không nhận (đã báo lỗi).
+ */
+export function useUpdateWithUndo() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const history = useUndo();
+  return useCallback(
+    async (obj: AppObject, patch: UpdateObjectPayload, opts?: { label?: string; toast?: boolean }): Promise<boolean> => {
+      const { prev, next, keys, label: auto } = diffEdit(obj, patch);
+      if (keys.length === 0) return true;
+      let res: AppObject;
+      try {
+        res = await updateObject(obj.id, next);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'Không lưu được thay đổi');
+        invalidateTaskViews(qc);
+        return false;
+      }
+      invalidateTaskViews(qc);
+      const spawned = res.nextOccurrenceId;
+      const undo = async () => {
+        await updateObject(obj.id, prev);
+        if (spawned) await updateObjectLifecycle(spawned, 'TRASH').catch(() => undefined);
+      };
+      const label = opts?.label ?? auto;
+      const entryId = history?.push({ label, undo, redo: () => updateObject(obj.id, next) });
+      if (opts?.toast) {
+        toast.success(label, {
+          undoText: 'Hoàn tác',
+          onUndo: () => void (history && entryId !== undefined ? history.undoEntry(entryId) : undo().then(() => invalidateTaskViews(qc))),
+          duration: 8000,
+        });
+      }
+      return true;
+    },
+    [qc, toast, history],
+  );
+}

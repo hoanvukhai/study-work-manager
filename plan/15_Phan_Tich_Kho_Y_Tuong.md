@@ -92,7 +92,7 @@
 | Y-09 | Dời việc quá hạn một chạm | **Làm #6** | Dưới đây |
 | Y-19 | Gợi ý việc theo mức năng lượng | Bỏ | Thêm một trường phải điền, ít giá trị |
 | Y-33 | AI chia việc lớn thành các bước | Làm nếu kịp | Dưới đây |
-| Y-46 | Hoàn tác sửa tên, hạn, ưu tiên | Hướng phát triển | Đã có cho thêm, xoá, tick, kéo thẻ, chuyển |
+| Y-46 | Hoàn tác sửa tên, hạn, ưu tiên | ✅ Đã làm (QD-72, 24/11) | Trước để Hướng phát triển; bạn chốt làm luôn |
 | Y-48 | Nhiều bảng việc kiểu sheet | Bỏ | Trùng vai Không gian (phân tích 22/11) |
 | Y-49 | «Đang chờ» | Bỏ | QD-48 |
 | Y-51 | `[[ ]]` trong mô tả việc | Bỏ | Mô tả chỉ để soạn; nối ghi chú bằng mục «Ghi chú» |
@@ -398,7 +398,6 @@ KT-1 gồm: `REFERENCE` trong loại mục, `LEARNING` trong phân loại việc
 - **Công việc:**
   - Gantt (Y-53)
   - Bảng dữ liệu (Y-02)
-  - Hoàn tác mọi chỉnh sửa (Y-46)
   - Phụ thuộc giữa việc (đã thử, QD-48)
   - Thuộc tính tuỳ biến (KC-04)
 - **Ghi chú:**

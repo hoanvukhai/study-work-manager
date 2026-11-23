@@ -31,6 +31,7 @@ import {
   useMoveToSpaceWithUndo,
   useCopyWithUndo,
   useObjects,
+  useRecordEdit,
 } from '@/hooks/useObjects';
 import { useFocusOf } from '@/hooks/useStudy';
 import { useSpaces } from '@/hooks/useSpaces';
@@ -178,6 +179,7 @@ export default function ObjectDetailDrawer({
   onOpenNote,
 }: Props) {
   const { data: object, isLoading } = useObject(objectId || '');
+  const recordEdit = useRecordEdit();
   // Thời gian tập trung gắn với việc (Y-05): ghi dưới ô Ước lượng khi đã có phiên
   const { data: focus } = useFocusOf(object?.type === 'TASK' ? object.id : null);
   const { data: spaces = [] } = useSpaces();
@@ -358,6 +360,8 @@ export default function ObjectDetailDrawer({
 
       const saved = await updateObjectMutation.mutateAsync({ id: object.id, payload });
       setIsDirty(false);
+      // Hoàn tác khi sửa (Y-46): ghi đúng các trường vừa đổi vào ↶ ↷
+      recordEdit(object, payload, saved);
       if (!silent) toast.success('Đã lưu thay đổi');
       if (saved.nextOccurrenceId) toast.info('Đã tạo lần lặp kế tiếp của công việc này');
     } catch {
