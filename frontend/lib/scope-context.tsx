@@ -89,8 +89,8 @@ export function ScopeProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     if (!spaceId && isInsideOnly(pathname)) {
-      // /notes/[id] tự thêm Không gian của mục (xem trang đó)
-      if (pathname.startsWith('/notes/')) return;
+      // /notes/[id], /review/decks/[id] tự thêm Không gian của mục (xem hai trang đó)
+      if (pathname.startsWith('/notes/') || pathname.startsWith('/review/decks/')) return;
       router.replace('/spaces', { scroll: false });
       return;
     }

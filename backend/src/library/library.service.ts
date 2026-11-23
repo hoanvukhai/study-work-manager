@@ -52,12 +52,13 @@ export class LibraryService {
 
     const [cardTotals, cardDue] = ids.length
       ? await Promise.all([
-          this.prisma.flashcard.groupBy({ by: ['objectId'], where: { userId, objectId: { in: ids } }, _count: { _all: true } }),
-          this.prisma.flashcard.groupBy({ by: ['objectId'], where: { userId, objectId: { in: ids }, dueAt: { lte: now } }, _count: { _all: true } }),
+          // Thẻ tạo từ ghi chú (ghi chú nguồn, QD-66)
+          this.prisma.flashcard.groupBy({ by: ['noteId'], where: { userId, deletedAt: null, noteId: { in: ids } }, _count: { _all: true } }),
+          this.prisma.flashcard.groupBy({ by: ['noteId'], where: { userId, deletedAt: null, noteId: { in: ids }, dueAt: { lte: now } }, _count: { _all: true } }),
         ])
       : [[], []];
-    const totals = new Map(cardTotals.map((c) => [c.objectId, c._count._all]));
-    const dues = new Map(cardDue.map((c) => [c.objectId, c._count._all]));
+    const totals = new Map(cardTotals.map((c) => [c.noteId, c._count._all]));
+    const dues = new Map(cardDue.map((c) => [c.noteId, c._count._all]));
 
     let items = base.map((o) => ({
       id: o.id,

@@ -211,7 +211,18 @@ async function main() {
   });
   console.log('[Seed] Đã tạo liên kết REFERENCES và RELATES_TO');
 
-  // 6b. Demo Trụ Học tập: Note có thẻ hỏi–đáp, liên kết với việc sắp đến hạn → được ưu tiên ôn
+  // 6b. Demo Học tập: bộ thẻ nối với ghi chú, ghi chú liên kết với việc sắp đến hạn → được ưu tiên ôn
+  /** Bộ thẻ (QD-66) trong Không gian, nối với ghi chú; thẻ ghi ghi chú đó làm nguồn, giữ thứ tự. */
+  const deckFor = async (title: string, note: { id: string }, spaceId: string, position: number, cards: { front: string; back: string }[]) => {
+    const deck = await prisma.object.create({ data: { userId: demoUser.id, type: ObjectType.DECK, title, lifecycle: ObjectLifecycle.ACTIVE } });
+    await prisma.spaceObject.create({ data: { spaceId, objectId: deck.id, position } });
+    await prisma.objectRelation.create({ data: { fromObjectId: deck.id, toObjectId: note.id, relationType: RelationType.RELATES_TO } });
+    const base = Date.now();
+    await prisma.flashcard.createMany({
+      data: cards.map((c, n) => ({ ...c, userId: demoUser.id, deckId: deck.id, noteId: note.id, createdAt: new Date(base + n) })),
+    });
+  };
+
   const noteJwt = await prisma.object.create({
     data: {
       userId: demoUser.id,
@@ -230,13 +241,11 @@ async function main() {
   await prisma.objectRelation.create({
     data: { fromObjectId: taskSeed.id, toObjectId: noteJwt.id, relationType: RelationType.REFERENCES },
   });
-  await prisma.flashcard.createMany({
-    data: [
-      { front: 'JWT gồm mấy phần?', back: '3 phần: header, payload, signature' },
-      { front: 'Bcrypt dùng để làm gì?', back: 'Băm một chiều mật khẩu trước khi lưu' },
-      { front: 'Vì sao đăng nhập sai chỉ báo lỗi chung?', back: 'Tránh lộ tài khoản nào tồn tại' },
-    ].map((c) => ({ ...c, userId: demoUser.id, objectId: noteJwt.id })),
-  });
+  await deckFor('JWT và bảo mật', noteJwt, thesisSpace.id, 9, [
+    { front: 'JWT gồm mấy phần?', back: '3 phần: header, payload, signature' },
+    { front: 'Bcrypt dùng để làm gì?', back: 'Băm một chiều mật khẩu trước khi lưu' },
+    { front: 'Vì sao đăng nhập sai chỉ báo lỗi chung?', back: 'Tránh lộ tài khoản nào tồn tại' },
+  ]);
   // Liên kết tự động sinh từ [[ ]] trong nội dung (giống KnowledgeService.syncMentions)
   await prisma.objectRelation.createMany({
     data: [
@@ -315,12 +324,10 @@ async function main() {
   await prisma.objectRelation.createMany({
     data: [{ fromObjectId: tCompose.id, toObjectId: tDockerfile.id, relationType: RelationType.RELATES_TO }],
   });
-  await prisma.flashcard.createMany({
-    data: [
-      { front: 'Image khác container thế nào?', back: 'Image là khuôn chỉ đọc; container là bản đang chạy của image.' },
-      { front: 'Docker Desktop trên Windows cần bật gì trước?', back: 'WSL 2.' },
-    ].map((c) => ({ ...c, userId: demoUser.id, objectId: noteDocker.id })),
-  });
+  await deckFor('Docker cơ bản', noteDocker, dockerSpace.id, 4, [
+    { front: 'Image khác container thế nào?', back: 'Image là khuôn chỉ đọc; container là bản đang chạy của image.' },
+    { front: 'Docker Desktop trên Windows cần bật gì trước?', back: 'WSL 2.' },
+  ]);
 
   // Họp GVHD hôm qua → bài học ghi vào ghi chú mới → sinh việc "Vẽ lại ERD"
   const meetStart = vnMidnightToday - DAYMS + 14 * 3600000;

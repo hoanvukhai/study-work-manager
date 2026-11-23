@@ -3,11 +3,14 @@
 import React, { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { CalendarClock, Check, Link2, Plus, Waypoints, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { CalendarClock, Check, Layers, Link2, Plus, Waypoints, X } from 'lucide-react';
 import { useCreateObject, useObjects, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { RELATIONS_QUERY_KEY, useCreateRelation, useDeleteRelation, useObjectRelations } from '@/hooks/useRelations';
 import { useToast } from '@/components/ui/Toast';
 import { formatDue } from '@/lib/datetime';
+import { featureOn } from '@/lib/features';
+import { useScope } from '@/lib/scope-context';
 import type { RelatedObjectSummary } from '@/lib/relations-api';
 import type { TaskStatus } from '@/lib/objects-api';
 import LinkPicker, { type PickItem } from './LinkPicker';
@@ -20,8 +23,9 @@ const time = (iso?: string | null) => (iso ? new Date(iso).getTime() : 0);
 /**
  * Dòng «Liên kết» trên trang ghi chú (QD-54, QD-56, QD-63): ghi chú, việc, sự kiện đã nối, như Obsidian nhưng không gõ ký hiệu.
  * Ghi chú: chip bấm để mở. Việc: chip có ô tick (đổi trạng thái chính việc đó) và hạn, bấm tên mở khung chi tiết.
- * Sự kiện: chip kèm ngày giờ, bấm mở khung chi tiết. «＋» mở ngay danh sách các nhóm Việc · Sự kiện · Ghi chú của Không gian
- * (gần đây trước); gõ tên rồi «＋ Việc mới» là tạo việc và nối luôn. Liên kết hai chiều: bên kia cũng thấy.
+ * Sự kiện: chip kèm ngày giờ, bấm mở khung chi tiết. Bộ thẻ (QD-66, khi Không gian bật Học tập): chip bấm mở trang bộ thẻ.
+ * «＋» mở ngay danh sách các nhóm Việc · Sự kiện · Ghi chú · Bộ thẻ của Không gian (gần đây trước); gõ tên rồi «＋ Việc mới»
+ * là tạo việc và nối luôn. Liên kết hai chiều: bên kia cũng thấy.
  */
 export default function NoteLinks({
   noteId,
@@ -42,6 +46,11 @@ export default function NoteLinks({
   const { data: notes = [] } = useObjects({ type: 'NOTE', spaceId });
   const { data: tasks = [] } = useObjects({ type: 'TASK', spaceId, plain: true });
   const { data: events = [] } = useObjects({ type: 'EVENT', spaceId });
+  const { href, spaces } = useScope();
+  const router = useRouter();
+  // Bộ thẻ thuộc khu Học tập: Học tập tắt thì không hiện, không nối
+  const reviewOn = featureOn(spaces.find((sp) => sp.id === spaceId)?.settings, 'enableReview');
+  const { data: decks = [] } = useObjects({ type: 'DECK', spaceId }, { enabled: reviewOn });
   const createRel = useCreateRelation();
   const removeRel = useDeleteRelation();
   const createObject = useCreateObject();
@@ -50,16 +59,18 @@ export default function NoteLinks({
   const toast = useToast();
   const [open, setOpen] = useState(false);
 
-  const { noteLinks, taskLinks, eventLinks } = useMemo(() => {
+  const { noteLinks, taskLinks, eventLinks, deckLinks } = useMemo(() => {
     const notesOut: { relId: string; item: RelatedObjectSummary }[] = [];
     const tasksOut: { relId: string; item: RelatedObjectSummary }[] = [];
     const eventsOut: { relId: string; item: RelatedObjectSummary }[] = [];
+    const decksOut: { relId: string; item: RelatedObjectSummary }[] = [];
     const seen = new Set<string>();
     const add = (relId: string, item?: RelatedObjectSummary) => {
       if (!item || seen.has(item.id)) return;
       if (item.type === 'NOTE') notesOut.push({ relId, item });
       else if (item.type === 'TASK') tasksOut.push({ relId, item });
       else if (item.type === 'EVENT') eventsOut.push({ relId, item });
+      else if (item.type === 'DECK') decksOut.push({ relId, item });
       else return;
       seen.add(item.id);
     };
@@ -69,11 +80,12 @@ export default function NoteLinks({
     tasksOut.sort((a, b) => Number(a.item.status === 'DONE') - Number(b.item.status === 'DONE'));
     // Sự kiện theo thời gian
     eventsOut.sort((a, b) => time(a.item.startAt) - time(b.item.startAt));
-    return { noteLinks: notesOut, taskLinks: tasksOut, eventLinks: eventsOut };
-  }, [rel]);
+    decksOut.sort((a, b) => a.item.title.localeCompare(b.item.title, 'vi'));
+    return { noteLinks: notesOut, taskLinks: tasksOut, eventLinks: eventsOut, deckLinks: reviewOn ? decksOut : [] };
+  }, [rel, reviewOn]);
 
   const groups = useMemo(() => {
-    const linked = new Set([...noteLinks, ...taskLinks, ...eventLinks].map((l) => l.item.id));
+    const linked = new Set([...noteLinks, ...taskLinks, ...eventLinks, ...deckLinks].map((l) => l.item.id));
     const taskItems: PickItem[] = tasks
       .filter((t) => !linked.has(t.id) && t.status !== 'CANCELLED')
       .sort((a, b) => Number(a.status === 'DONE') - Number(b.status === 'DONE') || time(b.updatedAt) - time(a.updatedAt))
@@ -91,12 +103,18 @@ export default function NoteLinks({
       .sort((a, b) => Math.abs(time(a.startAt) - now) - Math.abs(time(b.startAt) - now))
       .slice(0, 60)
       .map((ev) => ({ id: ev.id, title: ev.title, hint: ev.startAt ? formatDue(ev.startAt) : undefined }));
+    const deckItems: PickItem[] = (reviewOn ? decks : [])
+      .filter((d) => !linked.has(d.id))
+      .sort((a, b) => time(b.updatedAt) - time(a.updatedAt))
+      .slice(0, 60)
+      .map((d) => ({ id: d.id, title: d.title }));
     return [
       { label: 'Việc', items: taskItems },
       ...(eventItems.length > 0 ? [{ label: 'Sự kiện', items: eventItems }] : []),
       { label: 'Ghi chú', items: noteItems },
+      ...(deckItems.length > 0 ? [{ label: 'Bộ thẻ', items: deckItems }] : []),
     ];
-  }, [tasks, notes, events, noteLinks, taskLinks, eventLinks, noteId]);
+  }, [tasks, notes, events, decks, reviewOn, noteLinks, taskLinks, eventLinks, deckLinks, noteId]);
 
   const fail = (e: unknown, msg: string) => toast.error(e instanceof Error ? e.message : msg);
   const link = (targetId: string) =>
@@ -172,15 +190,26 @@ export default function NoteLinks({
           </button>
         </span>
       ))}
+      {deckLinks.map(({ relId, item }) => (
+        <span key={relId} className={`${styles.chip} ${styles.deck}`}>
+          <Layers size={13} aria-hidden="true" className={styles.eventIcon} />
+          <button type="button" className={styles.chipOpen} onClick={() => router.push(href(`/review/decks/${item.id}`))} title="Mở bộ thẻ">
+            {item.title}
+          </button>
+          <button type="button" className={styles.chipRemove} aria-label={`Bỏ liên kết với «${item.title}»`} title="Bỏ liên kết" onClick={() => unlink(relId)}>
+            <X size={12} />
+          </button>
+        </span>
+      ))}
       <div className={styles.addWrap}>
         <button type="button" className={styles.add} aria-label="Thêm liên kết" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           <Plus size={14} aria-hidden="true" />
-          {noteLinks.length + taskLinks.length + eventLinks.length === 0 && 'Thêm liên kết'}
+          {noteLinks.length + taskLinks.length + eventLinks.length + deckLinks.length === 0 && 'Thêm liên kết'}
         </button>
         {open && (
           <LinkPicker
             className={styles.picker}
-            label="Chọn việc, sự kiện hoặc ghi chú để liên kết"
+            label={reviewOn ? 'Chọn việc, sự kiện, ghi chú hoặc bộ thẻ để liên kết' : 'Chọn việc, sự kiện hoặc ghi chú để liên kết'}
             groups={groups}
             onClose={() => setOpen(false)}
             onPick={(it) => {

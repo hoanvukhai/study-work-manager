@@ -42,6 +42,8 @@
   --tag-event-text: #137333;
   --tag-ref-bg: #f3e8fd;
   --tag-ref-text: #7b1fa2;
+  --tag-deck-bg: #f3e8fd;
+  --tag-deck-text: #8430ce;
   --tag-urgent-bg: #fce8e6;
   --tag-urgent-text: #c5221f;
 
@@ -102,6 +104,8 @@
   --tag-event-text: #81c995;
   --tag-ref-bg: #311b58;
   --tag-ref-text: #d7aefb;
+  --tag-deck-bg: #311b58;
+  --tag-deck-text: #d7aefb;
   --tag-urgent-bg: #441b19;
   --tag-urgent-text: #f28b82;
 

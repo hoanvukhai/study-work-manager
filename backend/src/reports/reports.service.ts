@@ -40,7 +40,7 @@ export class ReportsService {
         where: { ...active, status: { not: TaskStatus.CANCELLED }, dueDate: { gte: start, lt: end } },
         select: { status: true },
       }),
-      this.prisma.flashcardReview.findMany({ where: { userId, reviewedAt: { gte: start, lt: end }, ...(spaceId && { card: { object: inSpace } }) }, select: { reviewedAt: true, grade: true } }),
+      this.prisma.flashcardReview.findMany({ where: { userId, reviewedAt: { gte: start, lt: end }, ...(spaceId && { card: { deck: inSpace } }) }, select: { reviewedAt: true, grade: true } }),
       this.prisma.studySession.findMany({ where: { userId, createdAt: { gte: start, lt: end }, ...(spaceId && { object: inSpace }) }, select: { createdAt: true, minutes: true } }),
       this.core(userId, prevStart, start, spaceId),
     ]);
@@ -103,7 +103,7 @@ export class ReportsService {
       this.prisma.object.count({
         where: { userId, type: ObjectType.TASK, lifecycle: { not: ObjectLifecycle.TRASH }, deletedAt: null, status: TaskStatus.DONE, completedAt: { gte: from, lt: to }, ...inSpace },
       }),
-      this.prisma.flashcardReview.count({ where: { userId, reviewedAt: { gte: from, lt: to }, ...(spaceId && { card: { object: inSpace } }) } }),
+      this.prisma.flashcardReview.count({ where: { userId, reviewedAt: { gte: from, lt: to }, ...(spaceId && { card: { deck: inSpace } }) } }),
       this.prisma.studySession.aggregate({ where: { userId, createdAt: { gte: from, lt: to }, ...(spaceId && { object: inSpace }) }, _sum: { minutes: true } }),
     ]);
     return { tasksCompleted, reviews, minutes: sessions._sum.minutes ?? 0 };

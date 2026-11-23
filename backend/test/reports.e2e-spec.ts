@@ -102,8 +102,12 @@ describe('Báo cáo tuần (e2e)', () => {
 
   it('thống kê học tập: lượt ôn, tỉ lệ nhớ, phút tập trung, số ngày hoạt động', async () => {
     const u = await newUser();
-    const note = await create(u.token, { type: 'NOTE', title: 'Học', description: 'A :: 1\nB :: 2\nC :: 3\nD :: 4' });
-    await http.post(`/api/v1/study/notes/${note.id}/sync-cards`).set(auth(u.token)).expect(200);
+    const deck = await create(u.token, { type: 'DECK', title: 'Học' });
+    await http
+      .post(`/api/v1/study/decks/${deck.id}/cards`)
+      .set(auth(u.token))
+      .send({ cards: ['A', 'B', 'C', 'D'].map((front, i) => ({ front, back: String(i + 1) })) })
+      .expect(201);
     const cards = (await http.get('/api/v1/study/due?limit=10').set(auth(u.token)).expect(200)).body.cards;
     const grades = ['GOOD', 'EASY', 'AGAIN', 'GOOD'];
     for (let i = 0; i < 4; i++) {

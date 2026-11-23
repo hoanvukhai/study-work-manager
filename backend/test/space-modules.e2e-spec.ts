@@ -76,7 +76,7 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
       const b = await api.note(u.token, 'Alpha', 'Không có thẻ');
       const src = (await api.post(u.token, '/objects', { type: 'NOTE', title: 'Tài liệu', url: 'https://example.com' }).expect(201)).body;
       await api.create(u.token, { type: 'TASK', title: 'Việc không vào kho' });
-      await api.post(u.token, `/study/notes/${a.id}/sync-cards`).expect(200);
+      await api.deck(u.token, 'Thẻ của Beta', [['Hỏi 1', 'Đáp 1'], ['Hỏi 2', 'Đáp 2 xyz']], { spaceId: s.id, noteId: a.id });
 
       const all = (await api.get(u.token, '/library').expect(200)).body;
       expect(all.total).toBe(3);
@@ -185,8 +185,8 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
       const s2 = await api.space(u.token, 'S2');
       const note = await api.note(u.token, 'Docker', 'Câu hỏi 1 :: Trả lời 1\nCâu hỏi 2 :: Trả lời 2', s.id);
       const note2 = await api.note(u.token, 'Khác', 'Hỏi :: Đáp', s2.id);
-      await api.post(u.token, `/study/notes/${note.id}/sync-cards`).expect(200);
-      await api.post(u.token, `/study/notes/${note2.id}/sync-cards`).expect(200);
+      await api.deck(u.token, 'Docker', [['Câu hỏi 1', 'Trả lời 1'], ['Câu hỏi 2', 'Trả lời 2']], { spaceId: s.id, noteId: note.id });
+      await api.deck(u.token, 'Khác', [['Hỏi', 'Đáp']], { spaceId: s2.id, noteId: note2.id });
       await api.create(u.token, { type: 'TASK', title: 'Mốc', kind: 'MILESTONE', spaceId: s.id });
       await api.create(u.token, { type: 'TASK', title: 'Thường', spaceId: s.id });
 

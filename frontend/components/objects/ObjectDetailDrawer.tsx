@@ -8,6 +8,7 @@ import {
   FileText,
   Calendar,
   Link2,
+  Layers,
   Trash2,
   Plus,
   ExternalLink,
@@ -90,6 +91,12 @@ const TYPE_CONFIG: Record<
     icon: <Link2 size={16} />,
     color: 'var(--tag-ref-text)',
     bg: 'var(--tag-ref-bg)',
+  },
+  DECK: {
+    label: 'Bộ thẻ',
+    icon: <Layers size={16} />,
+    color: 'var(--tag-deck-text)',
+    bg: 'var(--tag-deck-bg)',
   },
 };
 
@@ -195,6 +202,14 @@ export default function ObjectDetailDrawer({
 
   const toast = useToast();
   const router = useRouter();
+
+  // Bộ thẻ có trang riêng ở khu Học tập (QD-66): mở bộ thẻ từ nơi khác (`?open=`, mục liên quan) là sang trang của bộ
+  useEffect(() => {
+    if (object?.type !== 'DECK') return;
+    onClose();
+    router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/review/decks/${object.id}`));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [object?.id, object?.type]);
 
   // Local form state
   const [title, setTitle] = useState('');

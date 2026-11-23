@@ -40,7 +40,7 @@ export default function ImportCard() {
     <section style={card}>
       <h3 style={{ margin: '0 0 6px', fontSize: 15 }}>Nhập ghi chú từ Markdown / Obsidian</h3>
       <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--text-secondary)' }}>
-        Chọn nhiều tệp <code>.md</code> hoặc một tệp <code>.zip</code> (tối đa 5 MB, 500 ghi chú). Tiêu đề lấy từ <code>#</code> đầu tiên hoặc tên tệp; <code>[[liên kết]]</code> và <code>Hỏi :: Đáp</code> được nối/tạo thẻ tự động.
+        Chọn nhiều tệp <code>.md</code> hoặc một tệp <code>.zip</code> (tối đa 5 MB, 500 ghi chú). Tiêu đề lấy từ <code>#</code> đầu tiên hoặc tên tệp; <code>[[liên kết]]</code> được nối tự động; các dòng <code>Hỏi :: Đáp</code> thành một bộ thẻ nối với ghi chú đó.
       </p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <select value={spaceId} onChange={(e) => setSpaceId(e.target.value)} aria-label="Không gian nhận ghi chú" style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-primary)' }}>

@@ -13,7 +13,6 @@ describe('Báo cáo và ôn tập theo Không gian (e2e, plan/14 §3.8, §3.12)'
     await app.close();
   });
 
-  const cards = (n: number, tag: string) => Array.from({ length: n }, (_, i) => `${tag} hỏi ${i} :: đáp ${i}`).join('\n');
 
   it('E-BS-01 báo cáo tuần lọc được theo Không gian: việc xong, phút tập trung, thẻ ôn', async () => {
     const u = await api.newUser();
@@ -43,8 +42,7 @@ describe('Báo cáo và ôn tập theo Không gian (e2e, plan/14 §3.8, §3.12)'
     const on2 = await api.space(u.token, 'Go', { enableReview: true });
     const off = await api.space(u.token, 'Không ôn');
     for (const [sp, n, tag] of [[on1, 3, 'D'], [on2, 1, 'G'], [off, 4, 'X']] as const) {
-      const note = await api.note(u.token, `Ghi chú ${tag}`, cards(n, tag), sp.id);
-      await api.post(u.token, `/study/notes/${note.id}/sync-cards`).expect(200);
+      await api.deck(u.token, `Bộ ${tag}`, api.pairs(n, tag), { spaceId: sp.id });
     }
     const res = (await api.get(u.token, '/study/due-by-space').expect(200)).body as { spaceId: string; name: string; dueNow: number }[];
     expect(res.map((r) => [r.name, r.dueNow])).toEqual([['Docker', 3], ['Go', 1]]);
@@ -54,9 +52,8 @@ describe('Báo cáo và ôn tập theo Không gian (e2e, plan/14 §3.8, §3.12)'
     const u = await api.newUser();
     const a = await api.space(u.token, 'A', { enableReview: true });
     const b = await api.space(u.token, 'B', { enableReview: true });
-    const nA = await api.note(u.token, 'NA', cards(2, 'a'), a.id);
-    const nB = await api.note(u.token, 'NB', cards(5, 'b'), b.id);
-    for (const n of [nA, nB]) await api.post(u.token, `/study/notes/${n.id}/sync-cards`).expect(200);
+    await api.deck(u.token, 'Bộ A', api.pairs(2, 'a'), { spaceId: a.id });
+    await api.deck(u.token, 'Bộ B', api.pairs(5, 'b'), { spaceId: b.id });
     expect((await api.get(u.token, `/study/stats?spaceId=${a.id}`).expect(200)).body.dueNow).toBe(2);
     expect((await api.get(u.token, `/study/stats?spaceId=${b.id}`).expect(200)).body.dueNow).toBe(5);
     expect((await api.get(u.token, '/study/stats').expect(200)).body.dueNow).toBe(7);

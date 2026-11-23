@@ -1,6 +1,7 @@
 import { apiRequest } from './api';
 
-export type ObjectType = 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE';
+/** DECK: bộ thẻ ôn của khu Học tập (QD-66). REFERENCE: cũ, đã gộp vào ghi chú (QD-61). */
+export type ObjectType = 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE' | 'DECK';
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 /** Lưu trữ từng mục đã bỏ 22/11 (chỉ còn Lưu trữ cả Không gian). */

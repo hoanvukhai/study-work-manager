@@ -35,7 +35,8 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     const trashed = await create(tokenA, { type: 'NOTE', title: 'Trong rác của A' });
     await http.patch(`/api/v1/objects/${trashed.id}/lifecycle`).set(auth(tokenA)).send({ action: 'TRASH' }).expect(200);
     await http.post('/api/v1/relations').set(auth(tokenA)).send({ fromObjectId: task.id, toObjectId: note.id, relationType: 'REFERENCES' }).expect(201);
-    await http.post(`/api/v1/study/notes/${note.id}/sync-cards`).set(auth(tokenA)).expect(200);
+    const deck = await create(tokenA, { type: 'DECK', title: 'Bộ thẻ A', spaceId: space });
+    await http.post(`/api/v1/study/decks/${deck.id}/cards`).set(auth(tokenA)).send({ cards: [{ front: 'Q', back: 'A', noteId: note.id }] }).expect(201);
     await http.post('/api/v1/study/sessions').set(auth(tokenA)).send({ minutes: 25 }).expect(201);
     await http.post('/api/v1/auth/forgot-password').send({ email: 'exp1@test.local' }).expect(200); // tạo bản ghi đặt lại mật khẩu
 
@@ -57,12 +58,12 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     const spaceIds = new Set(d.spaces.map((s: { id: string }) => s.id));
     expect(d.taskColumns.every((c: { spaceId: string }) => spaceIds.has(c.spaceId))).toBe(true);
     expect(d.user.email).toBe('exp1@test.local');
-    expect(d.counts).toEqual({ spaces: 2, objects: 3, relations: 1, flashcards: 1, reflections: 0 });
+    expect(d.counts).toEqual({ spaces: 2, objects: 4, relations: 1, flashcards: 1, reflections: 0 });
     expect(d.attachments).toBeUndefined(); // không còn tải tệp lên (QD-45)
     expect(d.comments).toBeUndefined();
     expect(d.memberships).toBeUndefined();
-    expect(d.objects.map((o: { title: string }) => o.title).sort()).toEqual(['Ghi chú A', 'Trong rác của A', 'Việc A']);
-    expect(d.placements).toHaveLength(3); // mỗi mục đúng một Không gian
+    expect(d.objects.map((o: { title: string }) => o.title).sort()).toEqual(['Bộ thẻ A', 'Ghi chú A', 'Trong rác của A', 'Việc A']);
+    expect(d.placements).toHaveLength(4); // mỗi mục đúng một Không gian
     expect(d.studySessions).toHaveLength(1);
     expect(d.notificationSettings === null || typeof d.notificationSettings === 'object').toBe(true);
   });

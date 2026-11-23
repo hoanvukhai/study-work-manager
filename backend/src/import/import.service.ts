@@ -93,7 +93,8 @@ export class ImportService {
     for (const c of created) {
       const row = await this.prisma.object.findUnique({ where: { id: c.id }, select: { description: true } });
       await this.knowledge.linkMentions(userId, c.id, row?.description);
-      await this.study.syncCards(userId, c.id);
+      // Dòng «Hỏi :: Đáp» (cách viết thẻ của Obsidian) thành thẻ trong bộ cùng tên, nối với ghi chú (QD-66)
+      await this.study.importCardsFromNote(userId, c.id);
     }
     return { created: created.length, notes: created, skipped };
   }

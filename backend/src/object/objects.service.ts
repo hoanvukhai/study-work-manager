@@ -405,6 +405,21 @@ export class ObjectsService {
     };
     const copy = await this.create(userId, dto);
 
+    // Bộ thẻ (QD-66): sao chép cả các thẻ, lịch ôn bắt đầu lại; sang Không gian khác thì bỏ ghi chú nguồn (ở Không gian cũ)
+    if (src.type === ObjectType.DECK) {
+      const cards = await this.prisma.flashcard.findMany({
+        where: { deckId: id, userId, deletedAt: null },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: { front: true, back: true, noteId: true },
+      });
+      const base = Date.now();
+      if (cards.length > 0) {
+        await this.prisma.flashcard.createMany({
+          data: cards.map((c, i) => ({ userId, deckId: copy.id, front: c.front, back: c.back, noteId: sameSpace ? c.noteId : null, createdAt: new Date(base + i) })),
+        });
+      }
+    }
+
     if (sameSpace && src.type === ObjectType.TASK && src.kind !== ObjectKind.MILESTONE) {
       const inMilestone = await this.prisma.objectRelation.findFirst({ where: { toObjectId: id, relationType: RelationType.PARENT_OF }, select: { fromObjectId: true } });
       if (inMilestone) {

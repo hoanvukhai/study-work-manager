@@ -22,12 +22,11 @@ describe('Tự động hoá giao diện mới: A1b tick checklist · thẻ ôn t
     expect((await api.get(u.token, `/objects/${n.id}`).expect(200)).body.description).toBe('- [ ] Bước 1\n- [ ] Bước 2');
   });
 
-  it('E-ST-20 (QD-53) lưu ghi chú có dòng Hỏi :: Đáp không còn tự tạo thẻ ôn; chỉ «sync-cards» mới tạo', async () => {
+  it('E-ST-20 (QD-53, QD-66) lưu ghi chú có dòng Hỏi :: Đáp không tạo thẻ ôn; đường «sync-cards» cũ đã bỏ', async () => {
     const u = await api.newUser();
     const n = await api.note(u.token, 'JWT', '');
     await api.patch(u.token, `/objects/${n.id}`, { description: 'JWT gồm mấy phần? :: 3 phần' }).expect(200);
-    expect((await api.get(u.token, `/study/notes/${n.id}/cards`).expect(200)).body).toHaveLength(0);
-    await api.post(u.token, `/study/notes/${n.id}/sync-cards`).expect(200);
-    expect((await api.get(u.token, `/study/notes/${n.id}/cards`).expect(200)).body).toHaveLength(1);
+    expect((await api.get(u.token, '/study/due').expect(200)).body.totalCards).toBe(0);
+    await api.post(u.token, `/study/notes/${n.id}/sync-cards`).expect(404);
   });
 });

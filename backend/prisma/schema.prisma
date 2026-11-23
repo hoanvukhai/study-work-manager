@@ -18,6 +18,8 @@ enum ObjectType {
   NOTE
   EVENT
   REFERENCE
+  // Bộ thẻ ôn của khu Học tập (QD-66): chứa thẻ (bảng flashcards), nối với ghi chú như việc, sự kiện
+  DECK
 }
 
 enum TaskStatus {
@@ -195,7 +197,9 @@ model Object {
   outgoingRel   ObjectRelation[] @relation("OutgoingRelations")
   incomingRel   ObjectRelation[] @relation("IncomingRelations")
   notifications Notification[]
-  flashcards    Flashcard[]
+  // Bộ thẻ: các thẻ của bộ; ghi chú: các thẻ tạo từ ghi chú này (QD-66)
+  deckCards     Flashcard[]      @relation("DeckCards")
+  noteCards     Flashcard[]      @relation("NoteCards")
   studySessions StudySession[]
   reflections   Reflection[]     @relation("ReflectionOfObject")
   lessonEntries Reflection[]     @relation("ReflectionIntoNote")
@@ -288,7 +292,10 @@ model Notification {
 model Flashcard {
   id             String    @id @default(uuid()) @db.Uuid
   userId         String    @map("user_id") @db.Uuid
-  objectId       String    @map("object_id") @db.Uuid
+  // Bộ thẻ chứa thẻ (mục loại DECK, QD-66). Trước QD-66 cột này là ghi chú có dòng «Hỏi :: Đáp»
+  deckId         String    @map("deck_id") @db.Uuid
+  // Ghi chú nguồn (không bắt buộc): thẻ tạo từ ghi chú này; xoá ghi chú thì thẻ vẫn còn
+  noteId         String?   @map("note_id") @db.Uuid
   front          String    @db.VarChar(500)
   back           String    @db.VarChar(2000)
   easeFactor     Float     @default(2.5) @map("ease_factor")
@@ -296,15 +303,19 @@ model Flashcard {
   repetitions    Int       @default(0)
   dueAt          DateTime  @default(now()) @map("due_at") @db.Timestamptz
   lastReviewedAt DateTime? @map("last_reviewed_at") @db.Timestamptz
+  // Xoá thẻ là đánh dấu (có Hoàn tác); xoá hẳn khi xoá hẳn bộ thẻ
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  object  Object            @relation(fields: [objectId], references: [id], onDelete: Cascade)
+  deck    Object            @relation("DeckCards", fields: [deckId], references: [id], onDelete: Cascade)
+  note    Object?           @relation("NoteCards", fields: [noteId], references: [id], onDelete: SetNull)
   reviews FlashcardReview[]
 
-  @@unique([objectId, front])
   @@index([userId, dueAt])
+  @@index([deckId])
+  @@index([noteId])
   @@map("flashcards")
 }
 

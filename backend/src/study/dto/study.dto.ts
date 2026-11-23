@@ -1,5 +1,5 @@
-import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
-import { Transform, Type } from 'class-transformer';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, Min, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class ReviewCardDto {
   @IsIn(['AGAIN', 'HARD', 'GOOD', 'EASY'], { message: 'Mức chấm phải là AGAIN, HARD, GOOD hoặc EASY' })
@@ -21,7 +21,6 @@ export class StudyScopeDto {
   @IsOptional()
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
-
 }
 
 export class DueQueryDto extends StudyScopeDto {
@@ -32,11 +31,40 @@ export class DueQueryDto extends StudyScopeDto {
   @Max(100)
   limit?: number;
 
-  /** Chỉ lấy thẻ của các ghi chú này (cách nhau bởi dấu phẩy, tối đa 20). */
+  /** Chỉ ôn một bộ thẻ (QD-66). */
   @IsOptional()
-  @Transform(({ value }) => (typeof value === 'string' ? value.split(',').map((v) => v.trim()).filter(Boolean) : value))
-  @IsArray()
-  @ArrayMaxSize(20, { message: 'Tối đa 20 ghi chú' })
-  @IsUUID('4', { each: true, message: 'Mã ghi chú không hợp lệ' })
-  noteIds?: string[];
+  @IsUUID('4', { message: 'Mã bộ thẻ không hợp lệ' })
+  deckId?: string;
+}
+
+/** Một thẻ khi thêm (QD-66): hai mặt bắt buộc (máy chủ cắt khoảng trắng, kiểm độ dài), ghi chú nguồn tuỳ chọn. */
+export class CardInputDto {
+  @IsString({ message: 'Mặt trước phải là chữ' })
+  front: string;
+
+  @IsString({ message: 'Mặt sau phải là chữ' })
+  back: string;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'Mã ghi chú nguồn không hợp lệ' })
+  noteId?: string;
+}
+
+export class AddCardsDto {
+  @IsArray({ message: 'Danh sách thẻ không hợp lệ' })
+  @ArrayMinSize(1, { message: 'Chưa có thẻ nào để thêm' })
+  @ArrayMaxSize(500, { message: 'Mỗi lần thêm tối đa 500 thẻ' })
+  @ValidateNested({ each: true })
+  @Type(() => CardInputDto)
+  cards: CardInputDto[];
+}
+
+export class UpdateCardDto {
+  @IsOptional()
+  @IsString({ message: 'Mặt trước phải là chữ' })
+  front?: string;
+
+  @IsOptional()
+  @IsString({ message: 'Mặt sau phải là chữ' })
+  back?: string;
 }

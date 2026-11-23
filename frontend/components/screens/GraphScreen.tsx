@@ -8,8 +8,9 @@ import { graphQueryKey, useKnowledgeGraph } from '@/hooks/useKnowledge';
 import { useCreateRelation, useDeleteRelation } from '@/hooks/useRelations';
 import { useCreateObject } from '@/hooks/useObjects';
 import { useScope } from '@/lib/scope-context';
+import { featureOn } from '@/lib/features';
 import { useToast } from '@/components/ui/Toast';
-import GraphView, { TYPE_COLOR, type PlaceReason } from '@/components/knowledge/GraphView';
+import GraphView, { type PlaceReason } from '@/components/knowledge/GraphView';
 import MapItemPanel, { TypeMark, nodeHint } from '@/components/knowledge/MapItemPanel';
 import { fold } from '@/components/knowledge/LinkPicker';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
@@ -21,12 +22,16 @@ import styles from '@/components/knowledge/Knowledge.module.css';
 
 /** Liên kết người dùng tự đặt (dòng «Liên kết» trên trang ghi chú, mục «Ghi chú» của việc, hoặc nối trên bản đồ). */
 const LINK_TYPES = new Set(['RELATES_TO', 'REFERENCES']);
-/** Loại mục lên bản đồ: ghi chú, việc (QD-58), sự kiện (QD-63, QD-65). Liên kết, video là ghi chú có nguồn (QD-61). */
-const MAP_TYPES: ObjectType[] = ['NOTE', 'TASK', 'EVENT'];
-type Shown = 'NOTE' | 'TASK' | 'EVENT';
-const SHOWN_TYPES: Shown[] = ['NOTE', 'TASK', 'EVENT'];
-const ALL_SHOWN: Record<Shown, boolean> = { NOTE: true, TASK: true, EVENT: true };
-const SHOWN_LABEL: Record<Shown, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện' };
+/**
+ * Loại mục lên bản đồ: ghi chú, việc (QD-58), sự kiện (QD-63, QD-65), bộ thẻ khi Không gian bật Học tập (QD-66).
+ * Liên kết, video là ghi chú có nguồn (QD-61).
+ */
+const BASE_TYPES: ObjectType[] = ['NOTE', 'TASK', 'EVENT'];
+const WITH_DECKS: ObjectType[] = ['NOTE', 'TASK', 'EVENT', 'DECK'];
+type Shown = 'NOTE' | 'TASK' | 'EVENT' | 'DECK';
+const SHOWN_TYPES: Shown[] = ['NOTE', 'TASK', 'EVENT', 'DECK'];
+const ALL_SHOWN: Record<Shown, boolean> = { NOTE: true, TASK: true, EVENT: true, DECK: true };
+const SHOWN_LABEL: Record<Shown, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện', DECK: 'Bộ thẻ' };
 /** «Đã nối»: chỉ mục có liên kết; «Tất cả»: cả mục chưa nối. Nhớ trong trình duyệt. */
 type MapScope = 'linked' | 'all';
 const SCOPE_KEY = 'orbit.map.scope';
@@ -34,7 +39,8 @@ const MAX_RESULTS = 8;
 
 /**
  * Khu Bản đồ (QD-58, thiết kế lại ở QD-65), như Obsidian: mỗi chấm tròn là một ghi chú, mỗi ô vuông là một việc (không
- * có Mốc và việc đã huỷ), mỗi hình thoi là một sự kiện, mỗi đường là một liên kết bạn tự đặt.
+ * có Mốc và việc đã huỷ), mỗi hình thoi là một sự kiện, mỗi lục giác là một bộ thẻ (QD-66), mỗi đường là một liên kết
+ * bạn tự đặt.
  * - Mặc định «Đã nối»: chỉ các mục có liên kết; «Tất cả» hiện cả mục chưa nối. Không gian chưa có liên kết nào thì mở
  *   ở «Tất cả». Bật tắt từng loại.
  * - Ô tìm: ra cả mục đang ẩn (không dấu cũng được); chọn là bản đồ đưa tới mục đó và chọn luôn.
@@ -48,7 +54,7 @@ function GraphPageInner() {
   const router = useRouter();
   const params = useSearchParams();
   const qc = useQueryClient();
-  const { spaceId, href } = useScope();
+  const { spaceId, space, href } = useScope();
   const toast = useToast();
   const createRel = useCreateRelation();
   const removeRel = useDeleteRelation();
@@ -65,10 +71,13 @@ function GraphPageInner() {
   const [fitSignal, setFitSignal] = useState(0);
   const fromParam = params.get('from');
 
+  // Học tập tắt thì bộ thẻ không lên bản đồ (khu đó đang ẩn)
+  const MAP_TYPES = featureOn(space?.settings, 'enableReview') ? WITH_DECKS : BASE_TYPES;
   const { data, isLoading, isError } = useKnowledgeGraph(spaceId, MAP_TYPES);
 
   // Mọi mục của bản đồ (kể cả đang ẩn vì lọc) và liên kết giữa chúng: mục nào cũng có chỗ, lọc chỉ ẩn hiện (QD-59)
-  const allNodes = useMemo(() => (data?.nodes ?? []).filter((n) => n.type === 'NOTE' || n.type === 'TASK' || n.type === 'EVENT'), [data]);
+  const allNodes = useMemo(() => (data?.nodes ?? []).filter((n) => MAP_TYPES.includes(n.type as ObjectType)), [data, MAP_TYPES]);
+  const hasDecks = allNodes.some((n) => n.type === 'DECK');
   const allEdges = useMemo(() => {
     const ids = new Set(allNodes.map((n) => n.id));
     return (data?.edges ?? []).filter((e) => LINK_TYPES.has(e.relationType) && ids.has(e.from) && ids.has(e.to));
@@ -122,7 +131,8 @@ function GraphPageInner() {
   const visibleEdgeCount = allEdges.filter((e) => visibleIds.has(e.from) && visibleIds.has(e.to)).length;
   const noteCount = visibleNodes.filter((n) => n.type === 'NOTE').length;
   const taskCount = visibleNodes.filter((n) => n.type === 'TASK').length;
-  const eventCount = visibleNodes.length - noteCount - taskCount;
+  const eventCount = visibleNodes.filter((n) => n.type === 'EVENT').length;
+  const deckCount = visibleNodes.filter((n) => n.type === 'DECK').length;
   const unlinkedCount = typeIds.size - linkedIds.size;
 
   /** Lưu vị trí (QD-59): sửa bộ nhớ đệm ngay để bản đồ vẽ theo, rồi gửi lên máy chủ. «Xếp lại» thì cho hoàn tác. */
@@ -237,10 +247,10 @@ function GraphPageInner() {
       onError: (err) => fail(err, 'Không bỏ được liên kết'),
     });
   };
-  /** «Mở»: ghi chú sang trang viết; việc, sự kiện mở khung chi tiết (khung bên phải đóng để không chồng hai khung). */
+  /** «Mở»: ghi chú sang trang viết, bộ thẻ sang trang của bộ; việc, sự kiện mở khung chi tiết (khung bên phải đóng để không chồng hai khung). */
   const openItem = (n: GraphNode) => {
-    if (n.type === 'NOTE') {
-      router.push(href(`/notes/${n.id}`));
+    if (n.type === 'NOTE' || n.type === 'DECK') {
+      router.push(href(n.type === 'NOTE' ? `/notes/${n.id}` : `/review/decks/${n.id}`));
       return;
     }
     setOpenId(n.id);
@@ -252,7 +262,7 @@ function GraphPageInner() {
 
   const emptyText = () => {
     if (allNodes.length === 0) return 'Không gian này chưa có ghi chú, việc hay sự kiện nào.';
-    if (!shown.NOTE && !shown.TASK && !shown.EVENT) return 'Chọn «Ghi chú», «Việc» hoặc «Sự kiện» để hiện lên bản đồ.';
+    if (SHOWN_TYPES.every((t) => !shown[t])) return 'Chọn «Ghi chú», «Việc» hoặc «Sự kiện» để hiện lên bản đồ.';
     if (scope === 'linked') return 'Chưa có mục nào nối với nhau.';
     return 'Không có mục nào thuộc các loại đang chọn.';
   };
@@ -351,7 +361,7 @@ function GraphPageInner() {
           ))}
         </div>
         <div className={styles.types} role="group" aria-label="Hiện trên bản đồ">
-          {SHOWN_TYPES.map((t) => (
+          {SHOWN_TYPES.filter((t) => t !== 'DECK' || hasDecks).map((t) => (
             <button
               key={t}
               type="button"
@@ -359,15 +369,7 @@ function GraphPageInner() {
               aria-pressed={shown[t]}
               onClick={() => setShown((v) => ({ ...v, [t]: !v[t] }))}
             >
-              <svg width="10" height="10" viewBox="-5 -5 10 10" aria-hidden="true">
-                {t === 'TASK' ? (
-                  <rect x={-4.2} y={-4.2} width={8.4} height={8.4} rx={2.4} fill={TYPE_COLOR.TASK} />
-                ) : t === 'EVENT' ? (
-                  <path d="M0 -5 L5 0 L0 5 L-5 0 Z" fill={TYPE_COLOR.EVENT} />
-                ) : (
-                  <circle r={4.6} fill={TYPE_COLOR.NOTE} />
-                )}
-              </svg>
+              <TypeMark type={t} />
               {SHOWN_LABEL[t]}
             </button>
           ))}
@@ -377,7 +379,8 @@ function GraphPageInner() {
       {data && (
         <p className={styles.countLine}>
           <span className={styles.count}>
-            {noteCount} ghi chú · {taskCount} việc{eventCount > 0 ? ` · ${eventCount} sự kiện` : ''} · {visibleEdgeCount} liên kết
+            {noteCount} ghi chú · {taskCount} việc{eventCount > 0 ? ` · ${eventCount} sự kiện` : ''}
+            {deckCount > 0 ? ` · ${deckCount} bộ thẻ` : ''} · {visibleEdgeCount} liên kết
           </span>
           {allEdges.length === 0 ? (
             <span>· chưa có liên kết nào: bấm một mục rồi «＋ Nối với…» để nối</span>

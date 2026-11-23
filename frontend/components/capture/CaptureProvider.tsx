@@ -12,8 +12,11 @@ import TaskAdd from './TaskAdd';
 import { EventAdd, MilestoneAdd, NoteQuickAdd, LinkNoteAdd } from './AddForms';
 import styles from './Capture.module.css';
 
+/** Loại thêm được ở hộp thêm. Bộ thẻ tạo ở tab «Bộ thẻ» của khu Học tập (QD-66). */
+export type CaptureType = Exclude<ObjectType, 'DECK'>;
+
 export interface CaptureOptions {
-  type?: ObjectType;
+  type?: CaptureType;
   spaceId?: string;
   /** Thêm một Mốc (với type TASK). */
   kind?: ObjectKind;
@@ -51,7 +54,7 @@ export function useCapture(): CaptureApi {
   return c;
 }
 
-const TYPES: { value: ObjectType; label: string }[] = [
+const TYPES: { value: CaptureType; label: string }[] = [
   { value: 'TASK', label: 'Việc' },
   { value: 'NOTE', label: 'Ghi chú' },
   { value: 'EVENT', label: 'Sự kiện' },
@@ -65,10 +68,11 @@ const KHU_OF: Record<ObjectType, { label: string; path: string }> = {
   NOTE: { label: 'Ghi chú', path: '/notes' },
   EVENT: { label: 'Thời gian', path: '/calendar' },
   REFERENCE: { label: 'Ghi chú', path: '/notes' },
+  DECK: { label: 'Học tập', path: '/review' },
 };
 
 /** Loại mặc định của Thêm nhanh theo khu đang đứng (trang một ghi chú thì là Việc: đang đọc mà nhớ ra việc cần làm). */
-export function typeForPath(pathname: string): ObjectType {
+export function typeForPath(pathname: string): CaptureType {
   if (pathname === '/notes') return 'NOTE';
   if (pathname === '/calendar' || pathname.startsWith('/calendar/')) return 'EVENT';
   return 'TASK';
@@ -143,7 +147,7 @@ function AddDialog({ mode, initial, onClose }: { mode: 'quick' | 'single'; initi
   const pathname = usePathname();
   const spaceId = initial.spaceId;
   const space = scope.spaces.find((s) => s.id === spaceId);
-  const [type, setType] = useState<ObjectType>(initial.type ?? 'TASK');
+  const [type, setType] = useState<CaptureType>(initial.type ?? 'TASK');
   const [calTab, setCalTab] = useState<'EVENT' | 'TASK'>(initial.type === 'TASK' ? 'TASK' : 'EVENT');
   const [draft, setDraft] = useState(initial.text ?? '');
   const milestone = mode === 'single' && initial.kind === 'MILESTONE';

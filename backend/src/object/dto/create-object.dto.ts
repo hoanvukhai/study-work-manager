@@ -5,7 +5,7 @@ import { RecurrenceDto } from './recurrence.dto';
 import { ObjectType, TaskStatus, Priority, ObjectKind } from '@prisma/client';
 
 export class CreateObjectDto {
-  @IsEnum(ObjectType, { message: 'Loại đối tượng phải là TASK, NOTE, EVENT hoặc REFERENCE' })
+  @IsEnum(ObjectType, { message: 'Loại đối tượng phải là TASK, NOTE, EVENT, DECK hoặc REFERENCE' })
   type: ObjectType;
 
   @IsString()

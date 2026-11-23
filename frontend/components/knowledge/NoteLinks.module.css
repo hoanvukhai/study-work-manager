@@ -174,3 +174,14 @@
   padding-left: 6px;
 }
 
+
+/* Bộ thẻ (QD-66) */
+.deck {
+  background: var(--tag-deck-bg);
+  color: var(--tag-deck-text);
+  padding-left: 8px;
+}
+
+.deck .chipOpen {
+  padding-left: 6px;
+}

@@ -223,13 +223,12 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
     it('nhắc ôn tập khi có từ 5 thẻ đến hạn trong Không gian bật Ôn tập, một lần mỗi ngày', async () => {
       const u = await newUser();
       const sp = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Học', settings: { enableReview: true } }).expect(201)).body;
-      const note = await createObj(u.token, {
-        type: 'NOTE',
-        title: 'Nhiều thẻ',
-        spaceId: sp.id,
-        description: Array.from({ length: 6 }, (_, i) => `Hỏi ${i} :: Đáp ${i}`).join('\n'),
-      });
-      await http.post(`/api/v1/study/notes/${note.id}/sync-cards`).set(auth(u.token)).expect(200);
+      const deck = await createObj(u.token, { type: 'DECK', title: 'Nhiều thẻ', spaceId: sp.id });
+      await http
+        .post(`/api/v1/study/decks/${deck.id}/cards`)
+        .set(auth(u.token))
+        .send({ cards: Array.from({ length: 6 }, (_, i) => ({ front: `Hỏi ${i}`, back: `Đáp ${i}` })) })
+        .expect(201);
 
       await service.scanAndCreate(new Date());
       await service.scanAndCreate(new Date());
@@ -240,12 +239,12 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
 
     it('E-NT-S1 thẻ ở Không gian chưa bật Ôn tập thì không nhắc ôn tập', async () => {
       const u = await newUser();
-      const note = await createObj(u.token, {
-        type: 'NOTE',
-        title: 'Thẻ ở Không gian mặc định',
-        description: Array.from({ length: 6 }, (_, i) => `Hỏi ${i} :: Đáp ${i}`).join('\n'),
-      });
-      await http.post(`/api/v1/study/notes/${note.id}/sync-cards`).set(auth(u.token)).expect(200);
+      const deck = await createObj(u.token, { type: 'DECK', title: 'Thẻ ở Không gian mặc định' });
+      await http
+        .post(`/api/v1/study/decks/${deck.id}/cards`)
+        .set(auth(u.token))
+        .send({ cards: Array.from({ length: 6 }, (_, i) => ({ front: `Hỏi ${i}`, back: `Đáp ${i}` })) })
+        .expect(201);
       await service.scanAndCreate(new Date());
       expect((await list(u.token)).items.filter((i) => i.type === 'STUDY_DUE')).toHaveLength(0);
     });

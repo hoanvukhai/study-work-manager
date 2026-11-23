@@ -8,10 +8,10 @@ import type { GraphEdge, GraphNode } from '@/lib/knowledge-api';
 import { formatDue } from '@/lib/datetime';
 import styles from './Knowledge.module.css';
 
-const TYPE_NAME: Record<string, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện' };
-const TYPE_ORDER: Record<string, number> = { NOTE: 0, TASK: 1, EVENT: 2 };
+const TYPE_NAME: Record<string, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện', DECK: 'Bộ thẻ' };
+const TYPE_ORDER: Record<string, number> = { NOTE: 0, TASK: 1, EVENT: 2, DECK: 3 };
 
-/** Hình nhỏ của một loại như trên bản đồ: ghi chú chấm tròn, việc ô vuông, sự kiện hình thoi. */
+/** Hình nhỏ của một loại như trên bản đồ: ghi chú chấm tròn, việc ô vuông, sự kiện hình thoi, bộ thẻ lục giác. */
 export function TypeMark({ type, size = 10 }: { type: string; size?: number }) {
   const fill = TYPE_COLOR[type] ?? '#888';
   return (
@@ -20,6 +20,8 @@ export function TypeMark({ type, size = 10 }: { type: string; size?: number }) {
         <rect x={-4.2} y={-4.2} width={8.4} height={8.4} rx={2.4} fill={fill} />
       ) : type === 'EVENT' ? (
         <path d="M0 -5 L5 0 L0 5 L-5 0 Z" fill={fill} />
+      ) : type === 'DECK' ? (
+        <path d="M4.9 0 L2.45 4.24 L-2.45 4.24 L-4.9 0 L-2.45 -4.24 L2.45 -4.24 Z" fill={fill} />
       ) : (
         <circle r={4.6} fill={fill} />
       )}
@@ -56,8 +58,8 @@ interface Props {
 /**
  * Khung bên phải khi bấm một mục trên Bản đồ (QD-65; điện thoại: khung dưới bản đồ): tên, loại, hạn hoặc ngày giờ;
  * «Mở»; các liên kết (bấm để chuyển sang mục đó, × để bỏ, có Hoàn tác); «＋ Nối với…»: chọn từ danh sách (lọc được,
- * không dấu cũng được), chỉ gồm mục được phép nối: ghi chú nối với mọi loại, việc và sự kiện chỉ nối với ghi chú
- * (QD-56, QD-63). Bấm là nối, danh sách vẫn mở để nối tiếp; không thấy thì «＋ Ghi chú mới «…»».
+ * không dấu cũng được), chỉ gồm mục được phép nối: ghi chú nối với mọi loại, việc, sự kiện và bộ thẻ chỉ nối với ghi chú
+ * (QD-56, QD-63, QD-66). Bấm là nối, danh sách vẫn mở để nối tiếp; không thấy thì «＋ Ghi chú mới «…»».
  */
 export default function MapItemPanel({ node, nodes, edges, connectOpen, onConnectOpen, onClose, onOpen, onGo, onLink, onCreateNote, onUnlink }: Props) {
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
@@ -77,7 +79,7 @@ export default function MapItemPanel({ node, nodes, edges, connectOpen, onConnec
     const free = nodes.filter((n) => n.id !== node.id && !linked.has(n.id));
     const notes = free.filter((n) => n.type === 'NOTE').slice(0, 60);
     const out: PickGroup[] = [{ label: 'Ghi chú', items: notes.map((n) => ({ id: n.id, title: n.title })) }];
-    // Việc, sự kiện chỉ nối với ghi chú: chỉ ghi chú mới có hai nhóm này
+    // Việc, sự kiện, bộ thẻ chỉ nối với ghi chú: chỉ ghi chú mới có các nhóm này
     if (node.type === 'NOTE') {
       const tasks = free
         .filter((n) => n.type === 'TASK')
@@ -91,6 +93,8 @@ export default function MapItemPanel({ node, nodes, edges, connectOpen, onConnec
         .slice(0, 60);
       out.push({ label: 'Việc', items: tasks.map((n) => ({ id: n.id, title: n.title, hint: nodeHint(n) })) });
       if (events.length > 0) out.push({ label: 'Sự kiện', items: events.map((n) => ({ id: n.id, title: n.title, hint: nodeHint(n) })) });
+      const decks = free.filter((n) => n.type === 'DECK').slice(0, 60);
+      if (decks.length > 0) out.push({ label: 'Bộ thẻ', items: decks.map((n) => ({ id: n.id, title: n.title })) });
     }
     return out;
   }, [nodes, node.id, node.type, links]);
@@ -114,7 +118,7 @@ export default function MapItemPanel({ node, nodes, edges, connectOpen, onConnec
         type="button"
         className={styles.itemOpen}
         onClick={onOpen}
-        title={node.type === 'NOTE' ? 'Mở trang ghi chú' : 'Mở khung chi tiết'}
+        title={node.type === 'NOTE' ? 'Mở trang ghi chú' : node.type === 'DECK' ? 'Mở trang bộ thẻ' : 'Mở khung chi tiết'}
       >
         <ExternalLink size={14} aria-hidden="true" />
         Mở

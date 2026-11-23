@@ -17,8 +17,8 @@ test('P2 Trang chủ: thẻ Học tập theo Không gian đang bật Học tập
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Học Docker', settings: { enableReview: true } });
-  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker', description: 'Image là gì? :: Khuôn chỉ đọc', spaceId: sp.id });
-  await api.post(`/study/notes/${note.id}/sync-cards`);
+  const deck = await api.post('/objects', { type: 'DECK', title: 'Docker', spaceId: sp.id });
+  await api.post(`/study/decks/${deck.id}/cards`, { cards: [{ front: 'Image là gì?', back: 'Khuôn chỉ đọc' }] });
   await signIn(page, u);
   await page.goto('/');
   const card = page.getByRole('region', { name: 'Học tập theo Không gian' });
@@ -53,7 +53,7 @@ test('P3 trang ghi chú chỉ để viết (QD-53): không còn dòng mẹo, c�
   await page.keyboard.type('Image là gì? :: Khuôn chỉ đọc');
   await expect.poll(async () => (await api.get(`/objects/${note.id}`)).description, { timeout: 8000 }).toContain('Image là gì? :: Khuôn chỉ đọc');
   await expect(page.getByRole('listbox')).toHaveCount(0); // không còn gợi ý [[
-  expect(await api.get(`/study/notes/${note.id}/cards`)).toHaveLength(0);
+  expect(await api.get(`/study/decks?spaceId=${sp.id}`)).toHaveLength(0);
   expect((await api.get(`/relations/object/${note.id}`)).outgoing).toHaveLength(0);
 
   // ⋯: không còn «Xem trên bản đồ», «Mở khung chi tiết»; tạo bản sao ngay trong Không gian này
@@ -544,6 +544,109 @@ test('P49 Bản đồ (QD-65): sự kiện chưa nối vẫn lên bản đồ (�
   await page.reload();
   await expect(page.getByRole('group', { name: 'Phạm vi bản đồ' }).getByRole('button', { name: 'Tất cả', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('svg [data-node-title="Chuẩn bị slide"]')).toHaveCount(1);
+});
+
+test('P50 Học tập (QD-66): tab «Bộ thẻ» tạo bộ; thêm thẻ bằng Enter, dán nhiều dòng, đảo mặt, sửa, xoá có Hoàn tác; nối bộ với ghi chú; «Ôn bộ này» ôn thẻ mới; bộ thẻ lên Bản đồ và trang ghi chú; xoá bộ có Hoàn tác', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Học Docker', settings: { enableReview: true } });
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker cơ bản', spaceId: sp.id });
+  await signIn(page, u);
+  await page.goto(`/review?space=${sp.id}`);
+
+  // Chưa có thẻ: «Ôn hôm nay» chỉ sang tab «Bộ thẻ»
+  await expect(page.getByText(/Chưa có thẻ nào/)).toBeVisible();
+  await page.getByRole('button', { name: 'Đến «Bộ thẻ»' }).click();
+  await expect(page).toHaveURL(/view=decks/);
+  await expect(page.getByRole('tab', { name: 'Bộ thẻ' })).toHaveAttribute('aria-selected', 'true');
+
+  // «＋ Bộ thẻ»: đặt tên, Enter là tạo rồi mở trang bộ
+  await page.getByRole('button', { name: '＋ Bộ thẻ' }).click();
+  await page.getByRole('textbox', { name: 'Tên bộ thẻ mới' }).fill('Docker');
+  await page.getByRole('textbox', { name: 'Tên bộ thẻ mới' }).press('Enter');
+  await expect(page).toHaveURL(/\/review\/decks\/[0-9a-f-]{36}/);
+  const deckId = /\/review\/decks\/([0-9a-f-]{36})/.exec(page.url())![1];
+  await expect(page.getByRole('heading', { name: 'Docker', exact: true })).toBeVisible();
+
+  // Thêm thẻ bằng bàn phím: Enter ở mặt trước sang mặt sau, Enter ở mặt sau là thêm, con trỏ về mặt trước để gõ tiếp
+  const front = page.getByRole('textbox', { name: 'Mặt trước của thẻ mới' });
+  await front.fill('Image là gì?');
+  await front.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Mặt sau của thẻ mới' })).toBeFocused();
+  await page.keyboard.type('Khuôn chỉ đọc');
+  await page.keyboard.press('Enter');
+  const list = page.getByRole('list', { name: 'Các thẻ' });
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await expect(front).toBeFocused();
+  await expect(front).toHaveValue('');
+
+  // «Dán nhiều thẻ»: Tab hoặc « - » giữa hai mặt; dòng không có thì bỏ qua (báo trước khi thêm)
+  await page.getByRole('button', { name: 'Dán nhiều thẻ' }).click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByRole('textbox', { name: 'Các thẻ, mỗi dòng một thẻ' }).fill('Container là gì?\tBản đang chạy của image\nVolume - Nơi lưu dữ liệu ngoài container\ndòng không có dấu cách');
+  await expect(dlg).toContainText('Sẽ thêm 2 thẻ · bỏ qua 1 dòng');
+  await dlg.getByRole('button', { name: 'Thêm 2 thẻ' }).click();
+  await expect(dlg).toHaveCount(0);
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+  await expect(page.getByText('3 thẻ · 0 đến hạn · 3 mới · 0% đã thuộc')).toBeVisible();
+
+  // Đảo mặt: hai mặt đổi chỗ
+  await list.getByRole('button', { name: 'Đảo mặt thẻ «Volume»' }).click();
+  await expect(list.getByRole('button', { name: 'Sửa thẻ «Nơi lưu dữ liệu ngoài container»' })).toBeVisible();
+
+  // Sửa: bút chì, đổi mặt sau, Enter là lưu
+  await list.getByRole('button', { name: 'Sửa thẻ «Image là gì?»' }).click();
+  await list.getByRole('textbox', { name: 'Sửa mặt sau' }).fill('Khuôn chỉ đọc để tạo container');
+  await list.getByRole('textbox', { name: 'Sửa mặt sau' }).press('Enter');
+  await expect(list).toContainText('Khuôn chỉ đọc để tạo container');
+
+  // Xoá một thẻ rồi Hoàn tác: thẻ trở lại
+  await list.getByRole('button', { name: 'Xoá thẻ «Container là gì?»' }).click();
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+  const toasts = page.getByRole('region', { name: 'Thông báo hệ thống' });
+  await toasts.locator('div', { hasText: 'Đã xoá thẻ «Container là gì?»' }).getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+
+  // Nối bộ với ghi chú, như việc và sự kiện
+  await page.getByRole('button', { name: 'Nối ghi chú với bộ thẻ' }).click();
+  await page.getByRole('dialog', { name: 'Chọn ghi chú để nối với bộ thẻ' }).getByRole('option', { name: 'Docker cơ bản' }).click();
+  await expect(page.getByRole('group', { name: 'Ghi chú của bộ thẻ' }).getByRole('button', { name: 'Docker cơ bản' })).toBeVisible();
+
+  // «Ôn bộ này»: thẻ mới của riêng bộ, theo thứ tự thêm; chấm «Nhớ» thì sang thẻ sau
+  await page.getByRole('link', { name: 'Ôn bộ này' }).click();
+  await expect(page).toHaveURL(new RegExp(`/review\\?.*deck=${deckId}`));
+  await expect(page.getByText('Ôn bộ «Docker»')).toBeVisible();
+  await expect(page.getByText('1/3')).toBeVisible();
+  await expect(page.getByText('Thẻ mới', { exact: true })).toBeVisible();
+  await expect(page.getByText('Image là gì?')).toBeVisible();
+  await page.getByRole('button', { name: 'Hiện đáp án' }).click();
+  await expect(page.getByText('Khuôn chỉ đọc để tạo container')).toBeVisible();
+  await page.getByRole('button', { name: /^Nhớ/ }).click();
+  await expect(page.getByText('2/3')).toBeVisible();
+  await expect.poll(async () => (await api.get(`/study/decks/${deckId}`)).newCount).toBe(2);
+
+  // Bản đồ: bộ thẻ là hình lục giác, đã nối với ghi chú nên hiện ngay ở «Đã nối»; «Mở» sang trang bộ thẻ
+  await page.goto(`/map?space=${sp.id}`);
+  await expect(page.getByRole('group', { name: 'Hiện trên bản đồ' }).getByRole('button', { name: 'Bộ thẻ' })).toBeVisible();
+  await expect(page.getByText('1 ghi chú · 0 việc · 1 bộ thẻ · 1 liên kết')).toBeVisible();
+  await page.locator('svg [data-node-type="DECK"] [data-node-shape]').click();
+  const panel = page.getByRole('complementary', { name: 'Mục đang chọn' });
+  await expect(panel.getByRole('heading', { name: 'Docker' })).toBeVisible();
+  await expect(panel).toContainText('Bộ thẻ');
+  await panel.getByRole('button', { name: 'Mở', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/review/decks/${deckId}`));
+
+  // Trang ghi chú: dòng «Liên kết» có chip bộ thẻ, bấm là sang trang bộ
+  await page.goto(`/notes/${note.id}`);
+  await page.getByRole('group', { name: 'Liên kết', exact: true }).getByRole('button', { name: 'Docker', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/review/decks/${deckId}`));
+
+  // Xoá bộ thẻ: vào Thùng rác, về danh sách bộ; Hoàn tác thì bộ trở lại đủ thẻ
+  await page.getByRole('button', { name: 'Xoá bộ thẻ' }).click();
+  await expect(page).toHaveURL(/\/review\?.*view=decks/);
+  await expect(page.getByText(/Chưa có bộ thẻ nào/)).toBeVisible();
+  await toasts.locator('div', { hasText: 'Đã xoá «Docker»' }).getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(page.getByRole('link', { name: /^Docker/ })).toContainText('3 thẻ');
 });
 
 test('P41 nối ghi chú với việc (QD-56): trên ghi chú tạo việc mới và tick xong ngay; mở khung chi tiết việc tại chỗ; từ việc thêm ghi chú mới rồi mở trang viết', async ({ page, request }) => {

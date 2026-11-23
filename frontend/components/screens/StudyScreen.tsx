@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Flame } from 'lucide-react';
-import { useStudyStats } from '@/hooks/useStudy';
+import { useDeck, useStudyStats } from '@/hooks/useStudy';
 import { useScope } from '@/lib/scope-context';
 import ReviewSession from '@/components/study/ReviewSession';
 import styles from '@/components/study/Study.module.css';
@@ -14,8 +14,9 @@ function weekdayOf(dateKey: string): string {
   return WEEKDAY[new Date(`${dateKey}T12:00:00.000Z`).getUTCDay()];
 }
 
-export default function StudyScreen({ embedded = false }: { embedded?: boolean }) {
+export default function StudyScreen({ embedded = false, deckId, onPickDecks }: { embedded?: boolean; deckId?: string; onPickDecks?: () => void }) {
   const { spaceId } = useScope();
+  const { data: deck } = useDeck(deckId);
   const { data: stats } = useStudyStats({ spaceId });
   // Học tập chỉ đếm lượt ôn; phút tập trung thuộc tab Tập trung của khu Thời gian (plan/12 Phần 9)
   const maxActivity = Math.max(1, ...(stats?.last7Days ?? []).map((d) => d.reviews));
@@ -47,7 +48,7 @@ export default function StudyScreen({ embedded = false }: { embedded?: boolean }
       </div>
 
       <div className={styles.mainGrid}>
-        <ReviewSession spaceId={spaceId} />
+        <ReviewSession spaceId={spaceId} deckId={deckId} deckTitle={deck?.title} onPickDecks={onPickDecks} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <section className={styles.panel} aria-label="Hoạt động 7 ngày">
             <div className={styles.panelTitle}>7 ngày gần nhất</div>

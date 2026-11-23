@@ -15,7 +15,7 @@ export const RELATION_LABELS: Record<RelationType, string> = {
 
 export interface RelatedObjectSummary {
   id: string;
-  type: 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE';
+  type: 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE' | 'DECK';
   title: string;
   status: string;
   priority: string;

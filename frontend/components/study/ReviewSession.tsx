@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import { BookOpenCheck } from 'lucide-react';
+import Link from 'next/link';
+import { BookOpenCheck, FileText, Layers } from 'lucide-react';
 import { useDueCards, useReviewCard } from '@/hooks/useStudy';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
+import { useScope } from '@/lib/scope-context';
 import type { Grade } from '@/lib/study-api';
 import styles from './Study.module.css';
 
@@ -24,8 +26,14 @@ export function formatInterval(minutes: number): string {
   return `${Math.round(days / 30)} tháng`;
 }
 
-export default function ReviewSession({ noteIds, spaceId }: { noteIds?: string[]; spaceId?: string } = {}) {
-  const { data, isLoading, isError, refetch } = useDueCards(20, noteIds, { spaceId });
+/**
+ * «Ôn hôm nay» của khu Học tập (QD-66): thẻ đã học đến hạn trước, rồi thẻ mới (tối đa 20 thẻ mới mỗi ngày mỗi Không
+ * gian). Ôn mọi bộ của Không gian, hoặc một bộ (`deckId`). Lật thẻ, chấm 4 mức; mỗi nút ghi kèm lần ôn tới. Thẻ có ghi
+ * chú nguồn thì mở được ghi chú đó.
+ */
+export default function ReviewSession({ spaceId, deckId, deckTitle, onPickDecks }: { spaceId?: string; deckId?: string; deckTitle?: string; onPickDecks?: () => void }) {
+  const { href } = useScope();
+  const { data, isLoading, isError, refetch } = useDueCards(20, { spaceId, deckId });
   const reviewMutation = useReviewCard();
   const toast = useToast();
 
@@ -62,7 +70,12 @@ export default function ReviewSession({ noteIds, spaceId }: { noteIds?: string[]
     <section className={styles.panel} aria-label="Ôn tập thẻ">
       <div className={styles.panelTitle}>
         <BookOpenCheck size={18} color="var(--primary-blue)" />
-        Ôn tập
+        {deckId ? `Ôn bộ «${deckTitle ?? '…'}»` : 'Ôn hôm nay'}
+        {deckId && (
+          <Link href={href('/review')} className={styles.panelLink}>
+            Ôn mọi bộ
+          </Link>
+        )}
       </div>
 
       {isLoading && <Skeleton height={180} />}
@@ -70,14 +83,19 @@ export default function ReviewSession({ noteIds, spaceId }: { noteIds?: string[]
 
       {data && data.totalCards === 0 && (
         <div className={styles.done}>
-          <div className={styles.doneEmoji}></div>
-          Chưa có thẻ nào. Mở một Ghi chú, viết các dòng dạng <b>Câu hỏi :: Trả lời</b> rồi bấm “Tạo thẻ ôn tập”.
+          {deckId ? 'Bộ này chưa có thẻ nào.' : 'Chưa có thẻ nào. Tạo một bộ thẻ rồi thêm thẻ để bắt đầu ôn.'}
+          {onPickDecks && (
+            <div style={{ marginTop: 12 }}>
+              <Button variant="outline" size="sm" onClick={onPickDecks}>
+                Đến «Bộ thẻ»
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
       {data && data.totalCards > 0 && !card && (
         <div className={styles.done}>
-          <div className={styles.doneEmoji}></div>
           {reviewed > 0 ? `Xong! Bạn đã ôn ${reviewed} thẻ.` : 'Hôm nay không còn thẻ nào cần ôn.'}
           <div style={{ marginTop: 12 }}>
             <Button variant="outline" size="sm" onClick={startAgain}>
@@ -98,28 +116,41 @@ export default function ReviewSession({ noteIds, spaceId }: { noteIds?: string[]
               <div className={styles.progressFill} style={{ width: `${(index / cards.length) * 100}%` }} />
             </div>
           </div>
+          {data && data.newToday > 0 && index === 0 && (
+            <div className={styles.hint}>
+              Hôm nay có {data.newToday} thẻ mới (tối đa {data.newLimit} thẻ mới mỗi ngày).
+            </div>
+          )}
 
           <div className={styles.cardFace}>
             <div className={styles.cardMeta}>
-              <span className={styles.chip}>{card.noteTitle}</span>
+              {!deckId && (
+                <span className={styles.chip}>
+                  <Layers size={12} aria-hidden="true" /> {card.deckTitle}
+                </span>
+              )}
               {card.isNew && <span className={styles.chip}>Thẻ mới</span>}
               {card.contextReason && <span className={`${styles.chip} ${styles.chipContext}`}>{card.contextReason}</span>}
             </div>
-            <div className={styles.cardLabel}>Câu hỏi</div>
+            <div className={styles.cardLabel}>Mặt trước</div>
             <div className={styles.cardText}>{card.front}</div>
             {revealed && <div className={styles.cardAnswer}>{card.back}</div>}
+            {revealed && card.noteId && (
+              <Link href={href(`/notes/${card.noteId}`)} className={styles.sourceLink}>
+                <FileText size={13} aria-hidden="true" />
+                Mở ghi chú «{card.noteTitle}»
+              </Link>
+            )}
           </div>
 
           {!revealed ? (
-            <>
-              <Button variant="primary" onClick={() => setRevealed(true)}>
-                Hiện đáp án
-              </Button>
-            </>
+            <Button variant="primary" onClick={() => setRevealed(true)}>
+              Hiện đáp án
+            </Button>
           ) : (
             <>
               <div className={styles.gradeRow}>
-                {GRADES.map((g, i) => (
+                {GRADES.map((g) => (
                   <button
                     key={g.grade}
                     type="button"
@@ -129,11 +160,10 @@ export default function ReviewSession({ noteIds, spaceId }: { noteIds?: string[]
                   >
                     {g.label}
                     <small>{formatInterval(card.previewMinutes[g.grade])}</small>
-                    <small>({i + 1})</small>
                   </button>
                 ))}
               </div>
-              <div className={styles.hint}>Số dưới tên nút là lần ôn kế tiếp</div>
+              <div className={styles.hint}>Dưới tên mỗi nút là lúc thẻ quay lại để ôn</div>
             </>
           )}
         </>

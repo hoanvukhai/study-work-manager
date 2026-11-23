@@ -80,14 +80,23 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
     await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
   });
 
-  await step(page, S, '(Tạm) tạo thẻ ôn từ ghi chú bằng API: cách tạo thẻ sẽ làm lại ở khu Học tập (CT-01)', async () => {
-    const id = /\/notes\/([0-9a-f-]{36})/.exec(page.url())![1];
-    const t = await page.evaluate(() => localStorage.getItem('accessToken'));
-    const res = await page.request.post(`${API}/study/notes/${id}/sync-cards`, { headers: { Authorization: `Bearer ${t}` } });
-    expect(res.ok()).toBeTruthy();
+  await step(page, S, 'Sang «Học tập», tab «Bộ thẻ»: Lan tạo bộ «Docker», thêm một thẻ, nối bộ với ghi chú vừa viết (QD-66)', async () => {
+    await nav(page).getByRole('link', { name: 'Học tập', exact: true }).click();
+    await page.getByRole('tab', { name: 'Bộ thẻ' }).click();
+    await page.getByRole('button', { name: '＋ Bộ thẻ' }).click();
+    await page.getByRole('textbox', { name: 'Tên bộ thẻ mới' }).fill('Docker');
+    await page.getByRole('button', { name: 'Tạo', exact: true }).click();
+    await expect(page).toHaveURL(/\/review\/decks\/[0-9a-f-]{36}/);
+    await page.getByRole('textbox', { name: 'Mặt trước của thẻ mới' }).fill('Container khác image ở đâu?');
+    await page.getByRole('textbox', { name: 'Mặt sau của thẻ mới' }).fill('Container là bản đang chạy của image.');
+    await page.getByRole('button', { name: 'Thêm thẻ' }).click();
+    await expect(page.getByRole('list', { name: 'Các thẻ' }).getByRole('listitem')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Nối ghi chú với bộ thẻ' }).click();
+    await page.getByRole('dialog', { name: 'Chọn ghi chú để nối với bộ thẻ' }).getByRole('option', { name: 'Image và container' }).click();
+    await expect(page.getByRole('group', { name: 'Ghi chú của bộ thẻ' }).getByRole('button', { name: 'Image và container' })).toBeVisible();
   });
 
-  await step(page, S, 'Sang «Học tập»: thẻ vừa viết đã nằm trong lượt ôn; Lan chấm «Nhớ»', async () => {
+  await step(page, S, '«Ôn hôm nay»: thẻ mới vừa thêm đã nằm trong lượt ôn; Lan chấm «Nhớ»', async () => {
     await nav(page).getByRole('link', { name: 'Học tập', exact: true }).click();
     await expect(page.getByText('Container khác image ở đâu?')).toBeVisible();
     await page.getByRole('button', { name: /Hiện đáp án/ }).click();

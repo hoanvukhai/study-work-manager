@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Calendar as CalendarIcon, CheckSquare, FileText, Link2 } from 'lucide-react';
+import { AlertTriangle, Calendar as CalendarIcon, CheckSquare, FileText, Layers, Link2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useScope } from '@/lib/scope-context';
 import { useCalendar, useDashboardSummary } from '@/hooks/useViews';
@@ -28,6 +28,7 @@ const TYPE_ICON: Record<ObjectType, React.ReactNode> = {
   NOTE: <FileText size={15} />,
   EVENT: <CalendarIcon size={15} />,
   REFERENCE: <Link2 size={15} />,
+  DECK: <Layers size={15} />,
 };
 
 /** Thời gian kể từ lần sửa, nói gọn: «5 phút», «2 giờ», «Hôm qua», «18/11». */
@@ -218,6 +219,10 @@ export default function TodayScreen() {
               );
               return it.type === 'NOTE' ? (
                 <Link key={it.id} href={`/notes/${it.id}`} className={styles.recent}>
+                  {body}
+                </Link>
+              ) : it.type === 'DECK' ? (
+                <Link key={it.id} href={spaceUrl(it.space?.id, `/review/decks/${it.id}`)} className={styles.recent}>
                   {body}
                 </Link>
               ) : (

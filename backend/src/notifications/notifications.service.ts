@@ -4,6 +4,7 @@ import { NotificationSettings, ObjectLifecycle, ObjectType, Prisma, TaskStatus }
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_NAME } from '../common/brand';
 import { startOfLocalDay, toLocalDateKey } from '../common/timezone';
+import { NEW_CARDS_PER_DAY } from '../study/limits';
 import { classifyDue, describeDistance, eventEndedAt, formatVn, isInQuietHours } from './rules';
 import { MailService } from '../mail/mail.service';
 import { PushService, urlForNotification } from '../push/push.service';
@@ -38,10 +39,23 @@ const DEFAULT_SETTINGS = {
 /** Từ ngần này thẻ đến hạn trở lên mới nhắc "đến lúc ôn" (tránh làm phiền vì 1–2 thẻ). */
 const STUDY_NOTIFY_MIN_CARDS = 5;
 
-/** Chỉ thẻ của ghi chú nằm trong Không gian đang bật Ôn tập mới được nhắc (plan/14 §3.8). */
+/** Chỉ thẻ của bộ thẻ nằm trong Không gian đang bật Học tập mới được nhắc (plan/14 §3.8, QD-66). */
 const IN_REVIEW_SPACE = {
   spaceObjects: { some: { space: { deletedAt: null, archivedAt: null, settings: { path: ['enableReview'], equals: true } } } },
 };
+
+/**
+ * Số thẻ cần ôn để nhắc (QD-66): thẻ đã học đến hạn + thẻ mới, thẻ mới tính tối đa bằng số thẻ mới mỗi ngày (không như
+ * trang Học tập trừ số thẻ mới đã học hôm nay: nhắc chỉ cần xấp xỉ).
+ */
+async function dueCardCount(prisma: PrismaService, userId: string, now: Date) {
+  const base = { userId, deletedAt: null, deck: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, ...IN_REVIEW_SPACE } };
+  const [seen, fresh] = await Promise.all([
+    prisma.flashcard.count({ where: { ...base, dueAt: { lte: now }, OR: [{ repetitions: { gt: 0 } }, { lastReviewedAt: { not: null } }] } }),
+    prisma.flashcard.count({ where: { ...base, repetitions: 0, lastReviewedAt: null } }),
+  ]);
+  return seen + Math.min(fresh, NEW_CARDS_PER_DAY);
+}
 const DAY = 24 * 3600 * 1000;
 const OPEN_STATUSES = { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] };
 
@@ -294,9 +308,7 @@ export class NotificationsService {
     }
 
     if (s.enableStudy) {
-      const dueCards = await this.prisma.flashcard.count({
-        where: { userId, dueAt: { lte: now }, object: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, ...IN_REVIEW_SPACE } },
-      });
+      const dueCards = await dueCardCount(this.prisma, userId, now);
       if (dueCards >= STUDY_NOTIFY_MIN_CARDS) {
         created += Number(
           await this.createOnce({
@@ -341,9 +353,7 @@ export class NotificationsService {
         this.prisma.object.count({
           where: { ...active, type: ObjectType.EVENT, startAt: { gte: dayStart, lt: dayEnd } },
         }),
-        this.prisma.flashcard.count({
-          where: { userId: u.id, dueAt: { lte: now }, object: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, ...IN_REVIEW_SPACE } },
-        }),
+        dueCardCount(this.prisma, u.id, now),
       ]);
 
       if (dueToday + overdue + events + cards === 0) continue;

@@ -46,7 +46,7 @@ export interface FeatureInfo {
 export const FEATURES: FeatureInfo[] = [
   { key: 'enableMilestones', id: 'milestones', label: 'Mốc', tag: 'Công việc', khu: 'tasks', level: 'small', hint: 'Các mốc lớn kèm tiến độ, gắn việc vào mốc (tab Mốc trong Công việc)', href: '/tasks?view=milestones' },
   { key: 'enableFocus', id: 'focus', label: 'Tập trung', tag: 'Thời gian', khu: 'time', level: 'small', hint: 'Đồng hồ Pomodoro trên thanh trên và phút tập trung (tab Tập trung trong Thời gian)', href: '/calendar?view=focus' },
-  { key: 'enableReview', id: 'review', label: 'Học tập', tag: 'Học tập', khu: 'learn', level: 'khu', hint: 'Thẻ ôn đúng lúc sắp quên, tạo từ dòng «Hỏi :: Đáp» trong ghi chú', href: '/review' },
+  { key: 'enableReview', id: 'review', label: 'Học tập', tag: 'Học tập', khu: 'learn', level: 'khu', hint: 'Bộ thẻ ôn đúng lúc sắp quên, nối được với ghi chú', href: '/review' },
 ];
 
 export const TOOLS = FEATURES;

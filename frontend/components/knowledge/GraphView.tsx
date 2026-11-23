@@ -10,6 +10,8 @@ export const TYPE_COLOR: Record<string, string> = {
   NOTE: '#e37400',
   EVENT: '#188038',
   REFERENCE: '#9334e6',
+  // Bộ thẻ của khu Học tập (QD-66)
+  DECK: '#8430ce',
 };
 
 /** Vì sao vị trí đổi (QD-59): mục mới tự đặt, chấm vừa kéo, hoặc bấm «Xếp lại». */
@@ -63,10 +65,10 @@ function clientToBox(svg: SVGSVGElement, box: Box, clientX: number, clientY: num
 }
 
 /** Tên loại mục trong chú giải. */
-const TYPE_LABEL: Record<string, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện', REFERENCE: 'Tài liệu' };
+const TYPE_LABEL: Record<string, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện', DECK: 'Bộ thẻ', REFERENCE: 'Tài liệu' };
 
 /**
- * Hình của một mục: ghi chú chấm tròn, việc ô vuông bo góc (QD-58), sự kiện hình thoi (QD-63). Khác cả hình lẫn màu,
+ * Hình của một mục: ghi chú chấm tròn, việc ô vuông bo góc (QD-58), sự kiện hình thoi (QD-63), bộ thẻ lục giác (QD-66). Khác cả hình lẫn màu,
  * không chỉ dựa vào màu. `r`: bán kính chấm; ô vuông, hình thoi chỉnh cỡ cho cùng độ đậm.
  */
 function NodeShape({ type, r, ...rest }: { type: string; r: number } & React.SVGAttributes<SVGElement>) {
@@ -77,6 +79,11 @@ function NodeShape({ type, r, ...rest }: { type: string; r: number } & React.SVG
   if (type === 'EVENT') {
     const d = r * 1.2;
     return <path d={`M0 ${-d} L${d} 0 L0 ${d} L${-d} 0 Z`} strokeLinejoin="round" {...rest} />;
+  }
+  if (type === 'DECK') {
+    const h = r * 1.1;
+    const v = h * 0.866;
+    return <path d={`M${h} 0 L${h / 2} ${v} L${-h / 2} ${v} L${-h} 0 L${-h / 2} ${-v} L${h / 2} ${-v} Z`} strokeLinejoin="round" {...rest} />;
   }
   return <circle r={r} {...rest} />;
 }
@@ -388,7 +395,7 @@ export default function GraphView({
     return { x: x2 - (dx / len) * cut, y: y2 - (dy / len) * cut };
   };
 
-  const typesShown = useMemo(() => ['NOTE', 'TASK', 'EVENT', 'REFERENCE'].filter((t) => shown.some((n) => n.type === t)), [shown]);
+  const typesShown = useMemo(() => ['NOTE', 'TASK', 'EVENT', 'DECK', 'REFERENCE'].filter((t) => shown.some((n) => n.type === t)), [shown]);
   const hasHighlight = !!highlightIds && highlightIds.size > 0;
   const showAllLabels = view.k >= LABEL_ZOOM && (view.k >= 0.9 || shown.length <= 40);
   /** Nhãn hiện khi rê chuột lúc thu nhỏ dưới 60%: phóng chữ lên để trên màn hình vẫn cỡ 12. */

@@ -120,8 +120,11 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       expect(docker!.description).not.toContain('tags');
       const k = await prisma.object.findFirst({ where: { userId: u.id, title: 'Kubernetes' } });
       expect(await prisma.objectRelation.count({ where: { fromObjectId: docker!.id, toObjectId: k!.id, auto: false } })).toBe(1);
-      expect(await prisma.flashcard.count({ where: { objectId: docker!.id } })).toBe(1);
-      expect(await prisma.spaceObject.count({ where: { spaceId: s.id } })).toBe(2);
+      // Dòng «Hỏi :: Đáp» thành thẻ trong bộ cùng tên, cùng Không gian, nối với ghi chú (QD-66)
+      expect(await prisma.flashcard.count({ where: { noteId: docker!.id } })).toBe(1);
+      const deck = await prisma.object.findFirst({ where: { userId: u.id, type: 'DECK', title: 'Docker' } });
+      expect(await prisma.objectRelation.count({ where: { fromObjectId: deck!.id, toObjectId: docker!.id } })).toBe(1);
+      expect(await prisma.spaceObject.count({ where: { spaceId: s.id } })).toBe(3);
     });
 
     it('E-IM-02 tệp zip: lấy .md, bỏ đường dẫn không an toàn và tệp ẩn; zip hỏng / không chọn tệp → báo lỗi', async () => {

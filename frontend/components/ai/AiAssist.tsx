@@ -1,12 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, useToast } from '@/components/ui';
-import { aiCards, aiWeeklySummary, getAiStatus } from '@/lib/extras-api';
-import { getObject, updateObject } from '@/lib/objects-api';
-import { syncNoteCards } from '@/lib/study-api';
-import { appendCardLines } from '@/lib/cards-text';
+import { aiWeeklySummary, getAiStatus } from '@/lib/extras-api';
 import styles from '@/components/shared/Shared.module.css';
 
 const AI_NOTICE_KEY = 'ai:notice-seen';
@@ -26,84 +23,6 @@ function confirmFirstUse(provider: string | null): boolean {
   } catch {
     return true;
   }
-}
-
-/** ✨ Đề xuất thẻ ôn từ nội dung ghi chú; người dùng chọn thẻ rồi mới thêm vào ghi chú. */
-export function AiCardsSuggest({ noteId, dirty }: { noteId: string; dirty: boolean }) {
-  const toast = useToast();
-  const qc = useQueryClient();
-  const { data: st } = useAiStatus();
-  const [cards, setCards] = useState<{ front: string; back: string }[] | null>(null);
-  const [picked, setPicked] = useState<Set<number>>(new Set());
-
-  const ask = useMutation({
-    mutationFn: () => aiCards(noteId),
-    onSuccess: (r) => {
-      setCards(r.cards);
-      setPicked(new Set(r.cards.map((_, i) => i)));
-    },
-    onError: (e) => toast.error(e instanceof Error ? e.message : 'Không lấy được đề xuất'),
-  });
-  const add = useMutation({
-    mutationFn: async () => {
-      const note = await getObject(noteId);
-      const lines = cards!.filter((_, i) => picked.has(i)).map((c) => `${c.front} :: ${c.back}`).join('\n');
-      await updateObject(noteId, { description: appendCardLines(note.description, lines.split('\n')) });
-      return syncNoteCards(noteId);
-    },
-    onSuccess: (r) => {
-      toast.success(`Đã thêm vào ghi chú (${r.total} thẻ ôn)`);
-      setCards(null);
-      for (const k of [['objects'], ['study'], ['library']]) qc.invalidateQueries({ queryKey: k });
-    },
-    onError: (e) => toast.error(e instanceof Error ? e.message : 'Không thêm được'),
-  });
-
-  if (!st?.enabled) return null;
-  return (
-    <div style={{ marginTop: 8 }}>
-      <Button size="sm" variant="outline" loading={ask.isPending} disabled={dirty || st.remainingToday <= 0} onClick={() => confirmFirstUse(st.provider) && ask.mutate()}>
-        Đề xuất thẻ ôn
-      </Button>
-      {dirty && <span className={styles.muted}> Hãy lưu thay đổi trước.</span>}
-      {cards && (
-        <div className={styles.section} style={{ marginTop: 8 }}>
-          <p className={styles.emptyHint}>Bản nháp do AI soạn — bỏ chọn thẻ nào bạn không muốn.</p>
-          <ul className={styles.spawnList}>
-            {cards.map((c, i) => (
-              <li key={i}>
-                <label className={styles.check}>
-                  <input
-                    type="checkbox"
-                    checked={picked.has(i)}
-                    onChange={() =>
-                      setPicked((cur) => {
-                        const n = new Set(cur);
-                        if (n.has(i)) n.delete(i);
-                        else n.add(i);
-                        return n;
-                      })
-                    }
-                  />
-                  <span>
-                    <strong>{c.front}</strong> → {c.back}
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          <div className={styles.footerLeft}>
-            <Button size="sm" onClick={() => add.mutate()} disabled={picked.size === 0} loading={add.isPending}>
-              Thêm {picked.size} thẻ vào ghi chú
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setCards(null)}>
-              Bỏ
-            </Button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
 }
 
 /** ✨ Tóm tắt tuần (Báo cáo tuần). */

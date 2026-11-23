@@ -46,5 +46,17 @@ export function makeApi(app: INestApplication) {
   const doneTask = (t: string, title: string, extra: Record<string, unknown> = {}) =>
     create(t, { type: 'TASK', title, status: 'DONE', ...extra });
 
-  return { http, auth, newUser, post, up, patch, get, create, note, space, doneTask };
+  /** Bộ thẻ có thẻ (QD-66); noteId: ghi chú nguồn của các thẻ, bộ cũng nối với ghi chú đó. */
+  const deck = async (t: string, title: string, cards: [string, string][], opts: { spaceId?: string; noteId?: string } = {}) => {
+    const d = await create(t, { type: 'DECK', title, ...(opts.spaceId && { spaceId: opts.spaceId }) });
+    if (cards.length > 0) {
+      await post(t, `/study/decks/${d.id}/cards`, { cards: cards.map(([front, back]) => ({ front, back, ...(opts.noteId && { noteId: opts.noteId }) })) }).expect(201);
+    }
+    if (opts.noteId) await post(t, '/relations', { fromObjectId: d.id, toObjectId: opts.noteId, relationType: 'RELATES_TO' }).expect(201);
+    return d as { id: string; title: string };
+  };
+  /** n thẻ «tag hỏi i / đáp i». */
+  const pairs = (n: number, tag: string) => Array.from({ length: n }, (_, i) => [`${tag} hỏi ${i}`, `đáp ${i}`] as [string, string]);
+
+  return { http, auth, newUser, post, up, patch, get, create, note, space, doneTask, deck, pairs };
 }

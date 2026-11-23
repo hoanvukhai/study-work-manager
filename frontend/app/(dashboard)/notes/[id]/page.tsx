@@ -134,11 +134,12 @@ export default function NotePage() {
 
   // Mở một ghi chú từ ngoài (hoặc từ Không gian khác) thì vào trong Không gian của chính nó (plan/14 §3.1)
   const ownSpaceId = note?.spaceObjects?.[0]?.space?.id;
-  // Chỉ ghi chú có trang riêng. Việc, sự kiện, tài liệu mở khung chi tiết ở trang của khu chứa nó
-  const elsewhere = note && note.type !== 'NOTE' ? (KHU_PAGE[note.type] ?? '/') : null;
+  // Ghi chú, bộ thẻ có trang riêng (bộ thẻ ở khu Học tập, QD-66). Việc, sự kiện mở khung chi tiết ở trang của khu chứa nó
+  const elsewhere =
+    note && note.type !== 'NOTE' ? (note.type === 'DECK' ? `/review/decks/${note.id}` : `${KHU_PAGE[note.type] ?? '/'}?open=${note.id}`) : null;
   useEffect(() => {
     if (!note) return;
-    if (elsewhere) router.replace(spaceUrl(ownSpaceId, `${elsewhere}?open=${note.id}`));
+    if (elsewhere) router.replace(spaceUrl(ownSpaceId, elsewhere));
     else if (ownSpaceId && scopeId !== ownSpaceId) router.replace(spaceUrl(ownSpaceId, `/notes/${id}`));
   }, [note, elsewhere, ownSpaceId, scopeId, id, router]);
   if (isNew && scopeId && !scopeSpace) return <Skeleton height={360} />;
