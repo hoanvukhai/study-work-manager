@@ -46,11 +46,11 @@
 
 | # | Tính năng | Khu | Mã cũ | Cỡ | Vì sao |
 |---|---|---|---|---|---|
-| 1 | «Tạo thẻ» ngay trong trang ghi chú, kèm ✨ gợi ý thẻ bằng AI | Học tập ↔ Ghi chú | Y-54 (QD-67), HT-02, AI-02, Y-10, Y-27 | vừa | Nối ghi chú với học, đúng điểm nối đã chốt ở plan/12 Phần 9; máy chủ đã có sẵn phần lớn |
+| 1 | «Tạo thẻ» ngay trong trang ghi chú, kèm ✨ gợi ý thẻ bằng AI | Học tập ↔ Ghi chú | Y-54, HT-02, AI-02, Y-10, Y-27 | vừa | Nối ghi chú với học, đúng điểm nối đã chốt ở plan/12 Phần 9; máy chủ đã có sẵn phần lớn |
 | 2 | Lịch hiện đủ các lần lặp của sự kiện (thời khoá biểu) | Thời gian | KH-05 | vừa | Hiện chỉ thấy lần kế tiếp: lớp học hằng tuần không có ở tuần sau, trông như lỗi |
 | 3 | Xem video YouTube ngay trên trang ghi chú, chèn mốc thời gian; dán link thì tự lấy tên, kênh, ảnh bìa | Ghi chú | Y-23, Y-24, Y-13 | vừa | Học từ video là ý chính của tài liệu bạn gửi (plan/04 H2); ghi chú có nguồn video đã có (QD-61) |
 | — | *Vạch cắt: chỉ còn 2–3 ngày cho tính năng thì dừng ở đây* | | | | |
-| 4 | Tab «Kiểm tra» của Học tập | Học tập | Y-55 (QD-68) | vừa | Trắc nghiệm, đúng sai, gõ đáp án từ bộ thẻ, như Quizlet; chỉ sửa giao diện |
+| 4 | Tab «Kiểm tra» của Học tập | Học tập | Y-55 | vừa | Trắc nghiệm, đúng sai, gõ đáp án từ bộ thẻ, như Quizlet; chỉ sửa giao diện |
 | 5 | «Có nhắc tới»: gợi ý nối khi nội dung ghi chú có tên một mục khác | Ghi chú, Bản đồ | mới (thay TT-02, AI-03, Y-32) | nhỏ | Bản đồ có thêm đường nối mà không phải gõ `[[ ]]`, không cần AI; vẫn do mình bấm nối |
 | 6 | Dời việc quá hạn sang hôm nay hoặc mai bằng một chạm | Công việc, Trang chủ | Y-09 | nhỏ | Việc trễ dồn lại là chuyện hằng ngày; có Hoàn tác |
 
@@ -240,7 +240,7 @@
 | Y-62 | Giới hạn thẻ mới riêng từng bộ | Hướng phát triển | |
 | Y-63 | Chuyển, sao bộ thẻ | Làm nếu kịp (nhỏ) | Máy chủ đã sao được bộ kèm thẻ; chỉ thiếu ⋯ trên trang bộ |
 
-**Làm #1 — «Tạo thẻ» trong trang ghi chú, ✨ gợi ý thẻ (vừa, Y-54, QD-67).**
+**Làm #1 — «Tạo thẻ» trong trang ghi chú, ✨ gợi ý thẻ (vừa, Y-54).**
 - **Nút.** Trên trang ghi chú (khi Không gian bật Học tập), thanh công cụ có nút «Tạo thẻ». Bôi đen một câu rồi bấm thì câu đó vào mặt trước.
 - **Hộp «Tạo thẻ từ «tên ghi chú»».**
   - Hai ô Mặt trước, Mặt sau. Phím như trang bộ: Enter ở mặt trước sang mặt sau, Enter ở mặt sau là thêm rồi gõ tiếp.
@@ -255,7 +255,7 @@
 - **Máy chủ.** Đã có `POST /study/decks/:id/cards` (nhận `noteId`) và `POST /ai/cards`. Thêm `POST /study/decks`: tạo bộ và nối với ghi chú trong một giao dịch, để không sót nửa chừng.
 - **Test.** e2e study (tạo bộ kèm ghi chú); Playwright P51.
 
-**Làm #4 — Tab «Kiểm tra» (vừa, Y-55, QD-68).**
+**Làm #4 — Tab «Kiểm tra» (vừa, Y-55).**
 - **Vị trí.** Học tập có thêm tab thứ ba «Kiểm tra».
 - **Tuỳ chọn bài:**
   - Chọn một bộ hoặc mọi bộ của Không gian.

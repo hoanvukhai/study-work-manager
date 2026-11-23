@@ -15,6 +15,7 @@ import {
   copyObject,
   removeObjectFromSpace,
   emptyTrash,
+  skipOccurrence,
   QueryObjectsParams,
   type AppObject,
   CreateObjectPayload,
@@ -23,6 +24,7 @@ import {
   TaskStatus,
 } from '@/lib/objects-api';
 import { createRelation } from '@/lib/relations-api';
+import { formatDue, moveDue } from '@/lib/datetime';
 
 export const OBJECTS_QUERY_KEY = ['objects'];
 
@@ -349,4 +351,77 @@ export function useRemoveObjectFromSpace() {
       queryClient.invalidateQueries({ queryKey: ['study'] });
     },
   });
+}
+
+/** Các danh sách bị ảnh hưởng khi đổi hạn, trạng thái của việc (dùng cho thao tác nhiều việc một lúc). */
+function invalidateTaskViews(qc: ReturnType<typeof useQueryClient>) {
+  for (const key of [OBJECTS_QUERY_KEY, ['dashboard'], ['planning'], ['knowledge'], ['kanban'], ['calendar']]) void qc.invalidateQueries({ queryKey: key });
+}
+
+/**
+ * Dời việc quá hạn sang hôm nay hoặc mai (24/11, plan/13 K22), giữ giờ của hạn. Một hay nhiều việc đều là một thao tác:
+ * một thông báo «Đã dời …» kèm Hoàn tác, một lần ↶. Việc lặp không dời ở đây (dùng «Bỏ qua lần này» để không lệch lịch lặp).
+ */
+export function useRescheduleWithUndo() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const history = useUndo();
+  return useCallback(
+    async (tasks: { id: string; title: string; dueDate: string | null }[], target: 'today' | 'tomorrow') => {
+      if (tasks.length === 0) return;
+      const now = new Date();
+      const moves = tasks.map((t) => ({ id: t.id, from: t.dueDate, to: moveDue(t.dueDate, target, now) }));
+      const apply = (which: 'to' | 'from') => Promise.all(moves.map((m) => updateObject(m.id, { dueDate: m[which] })));
+      try {
+        await apply('to');
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'Không dời được việc');
+        invalidateTaskViews(qc);
+        return;
+      }
+      invalidateTaskViews(qc);
+      const where = target === 'today' ? 'hôm nay' : 'mai';
+      const label = tasks.length === 1 ? `Dời «${shortTitle(tasks[0].title)}» sang ${where}` : `Dời ${tasks.length} việc sang ${where}`;
+      const entryId = history?.push({ label, undo: () => apply('from'), redo: () => apply('to') });
+      toast.success(tasks.length === 1 ? `Đã dời «${shortTitle(tasks[0].title)}» sang ${where}` : `Đã dời ${tasks.length} việc sang ${where}`, {
+        undoText: 'Hoàn tác',
+        onUndo: () => void (history && entryId !== undefined ? history.undoEntry(entryId) : apply('from').then(() => invalidateTaskViews(qc))),
+        duration: 8000,
+      });
+    },
+    [qc, toast, history],
+  );
+}
+
+/** «Bỏ qua lần này» của việc lặp: lần này thành Đã huỷ, có lần sau theo lịch cũ; Hoàn tác thì mở lại, bỏ lần sau. */
+export function useSkipWithUndo() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const history = useUndo();
+  return useCallback(
+    async (task: { id: string; title: string }) => {
+      let res: Awaited<ReturnType<typeof skipOccurrence>>;
+      try {
+        res = await skipOccurrence(task.id);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'Không bỏ qua được');
+        return;
+      }
+      invalidateTaskViews(qc);
+      const name = shortTitle(task.title);
+      const spawned = res.nextOccurrenceId;
+      const undo = async () => {
+        await updateObject(task.id, { status: 'TODO' });
+        if (spawned) await updateObjectLifecycle(spawned, 'TRASH').catch(() => undefined);
+      };
+      const entryId = history?.push({ label: `Bỏ qua «${name}» lần này`, undo, redo: () => skipOccurrence(task.id) });
+      const next = res.nextDueDate ? ` · lần sau ${formatDue(res.nextDueDate)}` : '';
+      toast.success(`Đã bỏ qua «${name}» lần này${next}`, {
+        undoText: 'Hoàn tác',
+        onUndo: () => void (history && entryId !== undefined ? history.undoEntry(entryId) : undo().then(() => invalidateTaskViews(qc))),
+        duration: 8000,
+      });
+    },
+    [qc, toast, history],
+  );
 }

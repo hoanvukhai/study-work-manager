@@ -1,7 +1,7 @@
 import {
   Controller, Get, Post, Patch, Delete,
   Body, Param, Query, UseGuards, Res,
-  ParseUUIDPipe,
+  ParseUUIDPipe, HttpCode,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { ObjectsService } from './objects.service';
@@ -54,6 +54,13 @@ export class ObjectsController {
     @Body() dto: UpdateObjectDto,
   ) {
     return this.objectsService.update(userId, id, dto);
+  }
+
+  /** Việc lặp: bỏ qua lần này (thành Đã huỷ), sinh lần sau theo lịch. */
+  @Post(':id/skip')
+  @HttpCode(200)
+  skip(@CurrentUser('id') userId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.objectsService.skipOccurrence(userId, id);
   }
 
   @Patch(':id/lifecycle')

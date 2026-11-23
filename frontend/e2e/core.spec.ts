@@ -546,6 +546,63 @@ test('P49 Bản đồ (QD-65): sự kiện chưa nối vẫn lên bản đồ (�
   await expect(page.locator('svg [data-node-title="Chuẩn bị slide"]')).toHaveCount(1);
 });
 
+test('P54 dời việc quá hạn (QD-67): đầu nhóm «Quá hạn» dời hết sang hôm nay, giữ giờ, có Hoàn tác; 📅 «Sang mai»; việc lặp chỉ có «Bỏ qua lần này», lần sau đúng giờ; Trang chủ cũng có 📅', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án' });
+  const ago = (days: number, h: number, m = 0) => {
+    const d = new Date();
+    d.setDate(d.getDate() - days);
+    d.setHours(h, m, 0, 0);
+    return d.toISOString();
+  };
+  const a = await api.post('/objects', { type: 'TASK', title: 'Nộp chương 2', dueDate: ago(2, 17), spaceId: sp.id });
+  const b = await api.post('/objects', { type: 'TASK', title: 'Gửi mail thầy', dueDate: ago(1, 9, 30), spaceId: sp.id });
+  const r = await api.post('/objects', { type: 'TASK', title: 'Ôn từ vựng', dueDate: ago(1, 20), spaceId: sp.id, recurrence: { freq: 'DAILY', interval: 1 } });
+  const dueOf = async (id: string) => new Date((await api.get(`/objects/${id}`)).dueDate);
+  await signIn(page, u);
+  await page.goto(`/tasks?space=${sp.id}`);
+  const late = page.getByRole('region', { name: 'Quá hạn' });
+  await expect(late.getByRole('listitem')).toHaveCount(3);
+
+  // Đầu nhóm: dời hai việc thường sang hôm nay (việc lặp không dời), giữ giờ; giờ đã qua thì 23:59
+  await late.getByRole('button', { name: 'Dời 2 việc sang hôm nay' }).click();
+  await expect(page.getByText('Đã dời 2 việc sang hôm nay')).toBeVisible();
+  await expect(late.getByRole('listitem')).toHaveCount(1);
+  const moved = await dueOf(a.id);
+  expect(moved.toDateString()).toBe(new Date().toDateString());
+  expect(moved.getHours()).toBe(new Date().getHours() < 17 ? 17 : 23);
+
+  // Hoàn tác: cả hai về hạn cũ
+  await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
+  await expect(late.getByRole('listitem')).toHaveCount(3);
+  expect((await dueOf(a.id)).toISOString()).toBe(new Date(a.dueDate).toISOString());
+
+  // 📅 của một việc: «Sang mai», giữ 09:30
+  await page.getByRole('button', { name: 'Dời «Gửi mail thầy»' }).click();
+  await page.getByRole('menuitem', { name: 'Sang mai' }).click();
+  await expect(page.getByText('Đã dời «Gửi mail thầy» sang mai')).toBeVisible();
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const bDue = await dueOf(b.id);
+  expect(bDue.toDateString()).toBe(tomorrow.toDateString());
+  expect([bDue.getHours(), bDue.getMinutes()]).toEqual([9, 30]);
+
+  // Việc lặp: menu chỉ có «Bỏ qua lần này»; lần này thành Đã huỷ, lần sau đúng 20:00 và ở sau bây giờ
+  await page.getByRole('button', { name: 'Dời «Ôn từ vựng»' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Sang mai' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: /Bỏ qua lần này/ }).click();
+  await expect(page.getByText(/Đã bỏ qua «Ôn từ vựng» lần này · lần sau/)).toBeVisible();
+  expect((await api.get(`/objects/${r.id}`)).status).toBe('CANCELLED');
+  const next = (await api.get(`/objects?type=TASK&spaceId=${sp.id}`)).find((t: { title: string; status: string }) => t.title === 'Ôn từ vựng' && t.status === 'TODO');
+  expect(new Date(next.dueDate).getHours()).toBe(20);
+  expect(new Date(next.dueDate).getTime()).toBeGreaterThan(Date.now());
+
+  // Trang chủ: việc quá hạn ở khối Hôm nay cũng có 📅
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Dời «Nộp chương 2»' })).toBeVisible();
+});
+
 test('P50 Học tập (QD-66): tab «Bộ thẻ» tạo bộ; thêm thẻ bằng Enter, dán nhiều dòng, đảo mặt, sửa, xoá có Hoàn tác; nối bộ với ghi chú; «Ôn bộ này» ôn thẻ mới; bộ thẻ lên Bản đồ và trang ghi chú; xoá bộ có Hoàn tác', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);

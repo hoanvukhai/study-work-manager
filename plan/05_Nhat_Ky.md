@@ -369,3 +369,4 @@
 
 - Bạn (00:04): tạm theo bản tổng kết plan/15; làm thì đọc thêm các ghi chú; bắt đầu từ Công việc, liệt kê tính năng, vấn đề để làm luôn. Mình liệt kê 10 mục (5 tính năng, 5 chỗ sửa). Bạn (00:10): thêm cả các mục «hướng phát triển» của Công việc (Gantt, bảng dữ liệu, hoàn tác khi sửa, chọn nhiều việc), làm một thể; hỏi về AI (plan/13 K22).
 - Commit sửa nhỏ Danh sách (CV1–CV5): tìm không dấu (cả mô tả), xếp trong nhóm theo hạn rồi ưu tiên rồi việc mới, dấu ↻ kèm luật lặp, ô ước lượng nhận «2h», «1h30», «45p», nhóm «Đã huỷ», «Xem thêm» ở «Xong gần đây». `tsc` sạch; chạy thử trong jsdom.
+- Commit QD-67: dời việc quá hạn một chạm (đầu nhóm «Quá hạn», nút 📅 từng việc, khối Hôm nay ở Trang chủ), «Bỏ qua lần này» cho việc lặp (`POST /objects/:id/skip`). Đổi tên tham chiếu QD-67, QD-68 cũ của Học tập thành Y-54, Y-55. `tsc` sạch hai phía; jest unit 153/153; chạy thử trong jsdom.

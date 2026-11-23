@@ -11,6 +11,8 @@ export interface PlanSuggestion {
   score: number;
   reasons: string[];
   space?: { id: string; name: string; icon: string } | null;
+  /** Việc lặp lại: quá hạn thì «Bỏ qua lần này» thay cho «Dời». */
+  recurring?: boolean;
 }
 
 export interface PlanOverview {

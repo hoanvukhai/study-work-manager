@@ -150,6 +150,11 @@ export async function updateObject(id: string, payload: UpdateObjectPayload): Pr
   });
 }
 
+/** Việc lặp: bỏ qua lần này (thành Đã huỷ), máy chủ sinh lần sau theo lịch cũ. */
+export function skipOccurrence(id: string) {
+  return apiRequest<{ id: string; nextOccurrenceId: string | null; nextDueDate: string | null }>(`/objects/${id}/skip`, { method: 'POST' });
+}
+
 export async function updateObjectLifecycle(
   id: string,
   action: 'TRASH' | 'RESTORE',

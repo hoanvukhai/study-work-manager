@@ -38,6 +38,32 @@ describe('Việc / sự kiện lặp lại (e2e)', () => {
     await app.close();
   });
 
+  describe('Bỏ qua lần này (24/11)', () => {
+    it('việc lặp quá hạn: lần này thành Đã huỷ, lần sau theo lịch cũ và ở sau bây giờ; bỏ qua lần nữa, việc thường: 400; người khác: 404', async () => {
+      const space = (await http.post('/api/v1/spaces').set(auth()).send({ name: 'Bỏ qua' }).expect(201)).body.id;
+      const due = new Date(Date.now() - 2 * D - 3 * H);
+      const t = await create({ type: 'TASK', title: 'Ôn từ hằng ngày', dueDate: due.toISOString(), spaceId: space, recurrence: { freq: 'DAILY', interval: 1 } });
+
+      const res = (await http.post(`/api/v1/objects/${t.id}/skip`).set(auth()).expect(200)).body;
+      expect(res.nextOccurrenceId).toBeTruthy();
+      const all = await titles('Ôn từ hằng ngày');
+      expect(all).toHaveLength(2);
+      expect(all.find((o) => o.id === t.id)!.status).toBe('CANCELLED');
+      const next = all.find((o) => o.id === res.nextOccurrenceId)!;
+      expect(next.status).toBe('TODO');
+      // Giữ lịch cũ: cùng giờ (cách hạn cũ một số ngày tròn), rơi sau bây giờ
+      expect((next.dueDate!.getTime() - due.getTime()) % D).toBe(0);
+      expect(next.dueDate!.getTime()).toBeGreaterThan(Date.now());
+      expect(new Date(res.nextDueDate).getTime()).toBe(next.dueDate!.getTime());
+
+      await http.post(`/api/v1/objects/${t.id}/skip`).set(auth()).expect(400);
+      const plain = await create({ type: 'TASK', title: 'Việc thường quá hạn', dueDate: due.toISOString(), spaceId: space });
+      await http.post(`/api/v1/objects/${plain.id}/skip`).set(auth()).expect(400);
+      const other = (await http.post('/api/v1/auth/register').send({ email: 'rec-skip@test.local', password: 'Password123!', fullName: 'Người Khác' }).expect(201)).body.accessToken;
+      await http.post(`/api/v1/objects/${res.nextOccurrenceId}/skip`).set({ Authorization: `Bearer ${other}` }).expect(404);
+    });
+  });
+
   describe('Task lặp lại', () => {
     it('xong Task hằng tuần thì sinh Task mới: hạn +7 ngày, trạng thái TODO, giữ Không gian và thông tin', async () => {
       const space = (await http.post('/api/v1/spaces').set(auth()).send({ name: 'Lớp học' }).expect(201)).body.id;

@@ -100,6 +100,28 @@ export function parseTime(text: string): string | null {
 
 /** 90 → "1 giờ 30 phút". */
 /**
+ * Dời hạn sang hôm nay hoặc mai, giữ giờ cũ (17:00 vẫn là 17:00; hạn chỉ có ngày vẫn là 23:59).
+ * Sang hôm nay mà giờ cũ đã qua thì đặt cuối ngày (23:59) để việc không còn quá hạn ngay.
+ */
+export function moveDue(iso: string | null | undefined, target: 'today' | 'tomorrow', now: Date = new Date()): string {
+  const old = iso ? new Date(iso) : null;
+  const d = new Date(now);
+  if (target === 'tomorrow') d.setDate(d.getDate() + 1);
+  d.setHours(old ? old.getHours() : 23, old ? old.getMinutes() : 59, 0, 0);
+  if (target === 'today' && d.getTime() <= now.getTime()) d.setHours(23, 59, 0, 0);
+  return d.toISOString();
+}
+
+/** Hạn rơi vào ngày trước hôm nay (không tính giờ). */
+export function beforeToday(iso: string | null | undefined, now: Date = new Date()): boolean {
+  if (!iso) return false;
+  const d = new Date(iso);
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  return d.getTime() < start.getTime();
+}
+
+/**
  * Thời lượng gõ tay → số phút. Hiểu: «90», «90p», «45 phút», «2h», «2 giờ», «1,5h», «1h30», «1g30», «1h 30p», «2 tiếng».
  * Không hiểu thì trả null.
  */

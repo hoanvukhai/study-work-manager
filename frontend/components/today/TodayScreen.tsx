@@ -14,6 +14,7 @@ import PageHead from '@/components/layout/PageHead';
 import { localDateKey } from '@/lib/datetime';
 import type { AppObject, ObjectType } from '@/lib/objects-api';
 import WeekSummary from './WeekSummary';
+import RescheduleMenu from '@/components/tasks/RescheduleMenu';
 import styles from './Today.module.css';
 import { spaceUrl } from '@/lib/space-url';
 
@@ -134,6 +135,7 @@ export default function TodayScreen() {
                     </span>
                   )}
                 </button>
+                {due.late && <RescheduleMenu task={{ id: s.id, title: s.title, dueDate: s.dueDate, recurring: !!s.recurring }} className={styles.moveBtn} />}
                 {due.text && <span className={`${styles.meta} ${due.late ? styles.late : ''}`}>{due.text}</span>}
               </div>
             );

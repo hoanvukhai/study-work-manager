@@ -338,3 +338,23 @@
 .dueRow:hover {
   background: var(--surface-hover);
 }
+
+/* Dời việc quá hạn ngay ở khối Hôm nay (24/11) */
+.moveBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.moveBtn:hover,
+.moveBtn[aria-expanded='true'] {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}

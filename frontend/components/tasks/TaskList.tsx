@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import React, { useMemo, useState } from 'react';
 import { Repeat } from 'lucide-react';
-import { useObjects, useSetStatusWithUndo } from '@/hooks/useObjects';
+import { useObjects, useRescheduleWithUndo, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
 import { dueGroup, formatDue, formatMinutes, relativeDue, type DueGroup } from '@/lib/datetime';
 import type { AppObject } from '@/lib/objects-api';
 import { fold } from '@/lib/text';
 import { recurrenceText } from '@/lib/recurrence-text';
 import StepsChip from './StepsChip';
+import RescheduleMenu from './RescheduleMenu';
 import { useColumns } from '@/hooks/useColumns';
 import { columnOf, firstOfGroup } from '@/lib/columns-api';
 import TaskAdd from '@/components/capture/TaskAdd';
@@ -68,6 +69,7 @@ export default function TaskList({
   const tasks = q ? raw.filter((t) => fold(t.title).includes(q) || fold(t.description ?? '').includes(q)) : raw;
   const { data: spaces = [] } = useSpaces();
   const setStatus = useSetStatusWithUndo();
+  const reschedule = useRescheduleWithUndo();
   const [showDone, setShowDone] = useState(false);
   const [doneLimit, setDoneLimit] = useState(DONE_PAGE);
   const [showCancelled, setShowCancelled] = useState(false);
@@ -144,6 +146,9 @@ export default function TaskList({
           </span>
         </button>
         <span className={styles.side}>
+          {!closed && dueGroup(t.dueDate) === 'late' && (
+            <RescheduleMenu task={{ id: t.id, title: t.title, dueDate: t.dueDate, recurring: !!t.recurrence }} className={styles.moveBtn} />
+          )}
           {t.dueDate && (
             <span className={rel?.tone === 'late' ? styles.late : rel?.tone === 'soon' ? styles.soon : ''} title={rel?.text}>
               {formatDue(t.dueDate)}
@@ -161,10 +166,17 @@ export default function TaskList({
       {GROUPS.map((g) => {
         const items = open.filter((t) => dueGroup(t.dueDate) === g.key);
         if (items.length === 0) return null;
+        // Dời cả nhóm quá hạn sang hôm nay (việc lặp thì từng việc «Bỏ qua lần này», không dời)
+        const movable = g.key === 'late' ? items.filter((t) => !t.recurrence) : [];
         return (
           <section key={g.key} className={styles.group} aria-label={g.label}>
             <h2 className={`${styles.groupTitle} ${g.key === 'late' ? styles.late : ''}`}>
               {g.label} <span className={styles.count}>{items.length}</span>
+              {movable.length > 0 && (
+                <button type="button" className={styles.groupAction} onClick={() => void reschedule(movable, 'today')}>
+                  Dời {movable.length === items.length && movable.length > 1 ? 'hết' : `${movable.length} việc`} sang hôm nay
+                </button>
+              )}
             </h2>
             <ul className={styles.list}>{items.map(row)}</ul>
           </section>

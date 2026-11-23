@@ -55,8 +55,10 @@ export class PlanningService {
         priority: true,
         dueDate: true,
         estimatedMinutes: true,
+        recurrence: true,
       },
     });
+    const recurring = new Set(tasks.filter((t) => t.recurrence).map((t) => t.id));
 
     const planTasks: PlanTask[] = tasks.map((t) => ({
       id: t.id,
@@ -76,7 +78,7 @@ export class PlanningService {
         })
       : [];
     const spaceOf = new Map(placed.map((p) => [p.objectId, p.space]));
-    return { ...overview, suggestions: overview.suggestions.map((x) => ({ ...x, space: spaceOf.get(x.id) ?? null })) };
+    return { ...overview, suggestions: overview.suggestions.map((x) => ({ ...x, space: spaceOf.get(x.id) ?? null, recurring: recurring.has(x.id) })) };
   }
 
   /**

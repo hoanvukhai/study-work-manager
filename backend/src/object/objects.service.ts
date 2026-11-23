@@ -197,6 +197,20 @@ export class ObjectsService {
     return object;
   }
 
+  /**
+   * «Bỏ qua lần này» của việc lặp (24/11, plan/13 K22): lần này thành Đã huỷ, sinh lần sau theo lịch cũ như khi xong
+   * (xong muộn hay bỏ qua đều không làm lệch lịch lặp). Chỉ cho việc lặp chưa xong, chưa huỷ.
+   */
+  async skipOccurrence(userId: string, id: string) {
+    const existing = await this.findOne(userId, id);
+    if (existing.type !== ObjectType.TASK || !existing.recurrence) throw new BadRequestException('Chỉ việc lặp lại mới bỏ qua được một lần');
+    if (existing.status === TaskStatus.DONE || existing.status === TaskStatus.CANCELLED) throw new BadRequestException('Việc này đã xong hoặc đã huỷ');
+    await this.update(userId, id, { status: TaskStatus.CANCELLED } as UpdateObjectDto);
+    const nextId = await this.recurrence.spawnNext(id);
+    const next = nextId ? await this.prisma.object.findUnique({ where: { id: nextId }, select: { dueDate: true } }) : null;
+    return { id, nextOccurrenceId: nextId, nextDueDate: next?.dueDate ?? null };
+  }
+
   async update(userId: string, id: string, dto: UpdateObjectDto) {
     // Chỉ chủ mục sửa được (không tìm thấy hoặc của người khác đều trả 404)
     const ownerId = userId;
