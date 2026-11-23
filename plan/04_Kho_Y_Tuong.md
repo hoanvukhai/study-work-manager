@@ -1,5 +1,7 @@
 # 04 — Kho ý tưởng mở rộng
 
+> **Cập nhật 23/11/2026:** toàn bộ kho (A–G, Y-01 → Y-63) và các phần «làm sau» khác đã được phân tích lại ở [`15_Phan_Tich_Kho_Y_Tuong.md`](15_Phan_Tich_Kho_Y_Tuong.md): Làm · Làm nếu kịp · Hướng phát triển · Bỏ · Đã có. Đang chờ bạn chốt; chốt xong thì ghi kết quả vào từng mục ở đây.
+
 > **Cập nhật 20/11/2026:** thêm mục **H** gom ý tưởng mới (hai tài liệu bạn gửi + phân tích của Claude ở `12_Ra_Soat_Thiet_Ke.md` Phần 9). **Ưu tiên hiện tại là hoàn thành phần chức năng cơ bản**; ý tưởng trong kho chỉ được làm sau khi phân tích theo luật ở Phần 9 và bạn chốt, làm dần từng đợt.
 
 > Nơi gom mọi ý tưởng, giải thích đơn giản để dễ chọn. Cột **Bạn đánh giá** để tự điền: 💖 rất thích · 👍 được · ❌ không cần.

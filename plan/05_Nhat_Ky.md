@@ -363,3 +363,4 @@
 
 - Bạn (23:26): tạm coi như xong hết; tầng ngoài, Cài đặt, Tổng quan để sau khi xong hết, ổn hết; bỏ «Tính năng» khỏi menu vì thuộc Cài đặt; tiếp theo phân tích toàn bộ phần đã ghi để làm sau, thêm bớt, trao đổi rồi chốt (plan/13 K21).
 - Bỏ lối tắt «＋ Tính năng» (thanh biểu tượng) và «+ Thêm tính năng» (thanh trái); bật tắt chỉ ở ⚙ Cài đặt → Tính năng. `tsc` sạch.
+- Phân tích lại toàn bộ kho ý tưởng và các phần «làm sau» (plan/15). Theo lịch spec/08 (đóng băng 30/11), đề xuất đợt tính năng cuối 6 mục: «Tạo thẻ» trong ghi chú kèm gợi ý AI, lịch hiện đủ lần lặp, video YouTube trên trang ghi chú; nếu còn thời gian thì thêm tab Kiểm tra, «Có nhắc tới», dời việc quá hạn. Các mục còn lại xếp vào «Làm nếu kịp», «Hướng phát triển» (gom cho Chương 5), «Bỏ» hoặc «Đã có». Chờ bạn chốt (4 câu ở plan/15 mục 8).
