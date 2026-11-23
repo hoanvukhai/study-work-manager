@@ -166,11 +166,6 @@ export default function Sidebar() {
               ? tools.map((t) => link(t.href, t.label, toolIcon(t.id), t.id === 'review' && dueCards > 0 ? <span className={styles.countMuted}>{dueCards}</span> : undefined))
               : OUTSIDE_NAV.map((n) => link(n.href, n.label, ICONS[n.id] ?? <CalendarIcon size={18} />, undefined, true))}
           </div>
-          {inside && (
-            <div className={styles.navSection}>
-              {link('/space-settings?tab=features', '+ Thêm tính năng', <Plus size={18} />)}
-            </div>
-          )}
 
           {!inside && pinned.length > 0 && (
             <div className={styles.navSection} aria-label="Đã ghim">

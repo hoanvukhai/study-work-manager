@@ -128,7 +128,7 @@ export function insideFeatures(space: Space | undefined): FeatureInfo[] {
 
 /**
  * Danh mục khu của một Không gian (plan/12 8.6): một nguồn duy nhất cho thanh biểu tượng (máy tính),
- * menu điện thoại và trang «＋ Tính năng». Chỉ có khu, không có tính năng nhỏ.
+ * menu điện thoại và tab Tính năng của Cài đặt Không gian. Chỉ có khu, không có tính năng nhỏ.
  */
 export interface SpaceTool {
   id: string;

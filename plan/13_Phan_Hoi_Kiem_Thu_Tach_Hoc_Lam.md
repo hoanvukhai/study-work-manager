@@ -66,7 +66,7 @@ Test tự động (bạn chạy, có lỗi thì gửi Claude): backend `npm test
 
 ### Test theo từng khu (21/11 tối)
 
-Thứ tự: Công việc → Ghi chú → Thời gian → Học tập → Tổng quan → tầng ngoài (Trang chủ, Tất cả việc, Báo cáo tuần) và Cài đặt (Thư viện đã gộp vào Ghi chú, QD-61). Mỗi khu: bạn test và nhận xét → Claude ghi vào đây, đề xuất chỗ sửa và nâng cấp → bạn «ok» → Claude làm, một commit.
+Thứ tự: Công việc → Ghi chú → Thời gian → Học tập → Tổng quan → tầng ngoài (Trang chủ, Tất cả việc, Báo cáo tuần) và Cài đặt (Thư viện đã gộp vào Ghi chú, QD-61). Từ 23/11 23:26: Tổng quan, tầng ngoài, Cài đặt để sau khi làm xong, ổn hết các phần còn lại (K21). Mỗi khu: bạn test và nhận xét → Claude ghi vào đây, đề xuất chỗ sửa và nâng cấp → bạn «ok» → Claude làm, một commit.
 
 Nhận xét:
 
@@ -91,6 +91,7 @@ Nhận xét:
 | K18 | Bản đồ (12:08, 12:18, 12:24) | Thêm sự kiện rồi mà bản đồ chưa có; sao không cho hiện luôn? Thiết kế lại bản đồ cho hợp lý: mặc định hiện các mục đã nối với nhau, có «hiện hết»; có ô tìm; nối dễ: bấm một mục, «thêm liên kết», tìm rồi bấm là nối; có thể để sau, khi hoàn thiện giao diện | Sự kiện chưa nối không lên bản đồ là cố ý (QD-63), bản đồ chỉ ghi khi Không gian trống nên dễ tưởng là lỗi. Chốt thiết kế lại Bản đồ (Y-52), «ok» 12:26; phác thảo, «ok» 15:28: QD-65 xong (N6, N12–N14 đổi theo, N19, N20); phần làm đẹp để đợt làm đẹp chung |
 | K19 | Thời gian (12:31, 12:33) | Có nên thêm timeline không, hay thế này là đủ? | Thời gian giữ bốn cách xem (Google Lịch cũng không có timeline). Timeline là cách xem việc nên ghi vào Công việc, làm sau, bàn sau (plan/04 Y-53). Bạn coi như test xong khu Thời gian (12:33), chuyển sang sửa Bản đồ (K18, QD-65) |
 | K20 | Học tập (ảnh 15:54, 15:59, 16:06, 16:11) | Trang Học tập còn logic cũ, chưa tạo được thẻ; là học tập hay ôn thẻ, quiz? Nên theo kiểu nào (Quizlet, Wayground, Anki…). Sao thẻ lại gắn chặt với ghi chú, tưởng tách riêng và nối bằng liên kết như các phần khác? Tách phần cần trước, phần thêm làm sau nhưng ghi lại; có nên có thư mục chứa nhiều bộ thẻ? | Bộ thẻ là loại mục riêng, nối với ghi chú như việc, sự kiện; bỏ thư mục (Không gian đã là chỗ gom); bộ thẻ lên Bản đồ luôn; «bắt đầu» 16:11: QD-66 xong (L1–L13). Tiếp: QD-67 «Tạo thẻ» trong trang ghi chú và gợi ý thẻ bằng AI (Y-54), QD-68 tab «Kiểm tra» (Y-55); phần làm sau ở plan/04 Y-56 → Y-63 |
+| K21 | Chung (23:26) | Tạm coi như xong hết; tầng ngoài, Cài đặt, Tổng quan để sau khi xong hết, ổn hết thì quay lại. «Tính năng» bỏ khỏi menu vì thuộc Cài đặt. Tiếp theo: phân tích toàn bộ phần đã ghi để làm sau (làm được nên làm, không nên làm, chi tiết từng tính năng, thêm, bớt), trao đổi rồi chốt | Bỏ «＋ Tính năng» trên thanh biểu tượng và «+ Thêm tính năng» ở thanh trái; bật tắt chỉ ở ⚙ Cài đặt → Tính năng. Test Tổng quan, tầng ngoài, Cài đặt dời tới sau đợt làm tiếp. Phân tích kho ý tưởng: plan/15 |
 | K5 | Công việc · Khung chi tiết việc (ảnh 07:12) | Cái nào giữ, cái nào bỏ: «Chuyển sang» Không gian (thêm sao chép được không), Soạn / Xem (bấm vào là soạn, không bấm là xem), liên kết, «Xem trên bản đồ»; Công việc nên tập trung vào xử lý việc | plan/12 «Tệp và khung chi tiết việc», QD-46, QD-47: xong 22/11 (D1–D9, C1–C3) |
 
 Xem lại phần thêm sau khi sửa:

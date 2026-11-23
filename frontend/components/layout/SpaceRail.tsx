@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Plus, Settings as SettingsIcon } from 'lucide-react';
+import { Settings as SettingsIcon } from 'lucide-react';
 import OrbitMark from '@/components/brand/OrbitMark';
 import { useStudyStats } from '@/hooks/useStudy';
 import { spaceTools } from '@/lib/features';
@@ -14,6 +14,7 @@ import styles from './SpaceRail.module.css';
 /**
  * Thanh biểu tượng bên trong Không gian trên máy tính (plan/12 8.1). Trên cùng là lối về Trang chủ, có chữ hẳn hoi
  * (không giấu sau logo như Figma); rồi các khu của Không gian lấy từ danh mục chung (8.6); dưới cùng Cài đặt Không gian.
+ * Bật tắt khu, tính năng chỉ ở ⚙ Cài đặt → Tính năng (bỏ lối tắt «＋ Tính năng» trên thanh, 23/11).
  * Đồng hồ Tập trung không còn ở đây: nằm ở thanh trên (plan/12 9.A).
  */
 export default function SpaceRail() {
@@ -56,14 +57,6 @@ export default function SpaceRail() {
             </Link>
           );
         })}
-        {space && (
-          <Link href={href('/space-settings?tab=features')} className={`${styles.item} ${styles.muted}`} title="Bật thêm tính năng cho Không gian này">
-            <span className={styles.iconWrap}>
-              <Plus size={20} />
-            </span>
-            <span className={styles.label}>Tính năng</span>
-          </Link>
-        )}
       </nav>
       <div className={styles.bottom}>
         <Link
