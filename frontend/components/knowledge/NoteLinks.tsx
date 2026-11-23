@@ -35,7 +35,7 @@ export default function NoteLinks({
   onOpenNote: (id: string) => void;
   /** Mở khung chi tiết một việc hoặc sự kiện. */
   onOpenTask: (id: string) => void;
-  /** «Nối trên bản đồ»: mở khu Bản đồ ở chế độ Nối, ghi chú này làm điểm đầu (QD-57, QD-58). */
+  /** «Nối trên bản đồ»: mở khu Bản đồ với ghi chú này đang chọn, mở sẵn «＋ Nối với…» (QD-58, QD-65). */
   mapHref?: string;
 }) {
   const { data: rel } = useObjectRelations(noteId);

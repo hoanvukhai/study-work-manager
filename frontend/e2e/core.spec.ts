@@ -92,7 +92,7 @@ test('P4 Tổng quan Không gian; Việc và Ghi chú theo phạm vi ?space=', a
   await expect(page).toHaveURL(new RegExp(`space=${space.id}`));
 });
 
-test('P5 khu Bản đồ (QD-58): mục riêng trên thanh trái; mọi ghi chú (chấm tròn) và việc (ô vuông), không có Mốc, việc huỷ; lọc theo loại; Ghi chú hết tab Bản đồ', async ({ page, request }) => {
+test('P5 khu Bản đồ (QD-58, QD-65): mục riêng trên thanh trái; mặc định «Đã nối», «Hiện tất cả» ra cả mục chưa nối; chấm tròn, ô vuông; không có Mốc, việc huỷ; lọc theo loại; tìm ra cả mục đang ẩn; Ghi chú hết tab Bản đồ', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Bản đồ' });
@@ -109,19 +109,38 @@ test('P5 khu Bản đồ (QD-58): mục riêng trên thanh trái; mọi ghi chú
   await page.getByRole('navigation', { name: 'Công cụ', exact: true }).getByRole('link', { name: 'Bản đồ', exact: true }).click();
   await expect(page).toHaveURL(/\/map\?/);
   await expect(page.getByRole('heading', { name: 'Bản đồ', exact: true })).toBeVisible();
+  // Mặc định «Đã nối»: chỉ các mục có liên kết; dòng đếm báo còn mục chưa nối
+  const scope = page.getByRole('group', { name: 'Phạm vi bản đồ' });
+  await expect(scope.getByRole('button', { name: 'Đã nối', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('2 ghi chú · 1 việc · 2 liên kết')).toBeVisible();
+  await expect(page.getByText('còn 1 mục chưa nối')).toBeVisible();
+  await expect(page.locator('svg [data-node-title="Ghi chú lẻ"]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Hiện tất cả', exact: true }).click();
+  await expect(scope.getByRole('button', { name: 'Tất cả', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('3 ghi chú · 1 việc · 2 liên kết')).toBeVisible();
   await expect(page.locator('svg circle[data-node-shape]')).toHaveCount(3);
   await expect(page.locator('svg rect[data-node-shape]')).toHaveCount(1);
   await expect(page.locator('svg [data-node-title="Mốc giữa kỳ"]')).toHaveCount(0);
   await expect(page.locator('svg [data-node-title="Việc đã huỷ"]')).toHaveCount(0);
 
-  // Lọc theo loại; ẩn mục chưa có liên kết
+  // Lọc theo loại
   const types = page.getByRole('group', { name: 'Hiện trên bản đồ' });
   await types.getByRole('button', { name: 'Việc', exact: true }).click();
   await expect(page.getByText('3 ghi chú · 0 việc · 1 liên kết')).toBeVisible();
   await types.getByRole('button', { name: 'Việc', exact: true }).click();
-  await page.getByLabel('Ẩn mục chưa có liên kết').check();
+  await scope.getByRole('button', { name: 'Đã nối', exact: true }).click();
   await expect(page.getByText('2 ghi chú · 1 việc · 2 liên kết')).toBeVisible();
+
+  // Ô tìm ra cả mục đang ẩn (không dấu cũng được): chọn là hiện và chọn luôn; Esc bỏ chọn thì ẩn lại
+  await page.getByRole('combobox', { name: 'Tìm trên bản đồ' }).fill('ghi chu le');
+  const hit = page.getByRole('listbox', { name: 'Kết quả tìm' }).getByRole('option', { name: /Ghi chú lẻ/ });
+  await expect(hit).toContainText('chưa nối');
+  await hit.click();
+  await expect(page.locator('svg [data-node-title="Ghi chú lẻ"][data-selected]')).toHaveCount(1);
+  await expect(page.getByRole('complementary', { name: 'Mục đang chọn' }).getByRole('heading', { name: 'Ghi chú lẻ' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('complementary', { name: 'Mục đang chọn' })).toHaveCount(0);
+  await expect(page.locator('svg [data-node-title="Ghi chú lẻ"]')).toHaveCount(0);
 
   // Khu Ghi chú chỉ còn danh sách
   await page.goto(`/notes?space=${sp.id}`);
@@ -151,7 +170,7 @@ test('P39 liên kết ghi chú tự đặt (QD-54): ＋ mở ngay danh sách ghi
   await expect.poll(async () => (await api.get(`/relations/object/${a.id}`)).outgoing.length).toBe(0);
 });
 
-test('P42 nối trên bản đồ (QD-57, QD-58): chế độ Nối, bấm hai ghi chú là nối, bấm đường là bỏ (có Hoàn tác); «Nối trên bản đồ» từ trang ghi chú chọn sẵn điểm đầu', async ({ page, request }) => {
+test('P42 nối trên bản đồ (QD-65): bấm một mục mở khung bên phải, «＋ Nối với…» chọn từ danh sách, nối tiếp nhiều mục; × bỏ liên kết (có Hoàn tác); «Nối trên bản đồ» từ trang ghi chú chọn sẵn mục đó', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Bản đồ' });
@@ -161,29 +180,41 @@ test('P42 nối trên bản đồ (QD-57, QD-58): chế độ Nối, bấm hai g
   await signIn(page, u);
   await page.goto(`/map?space=${sp.id}`);
   const node = (t: string) => page.locator(`svg [data-node-title="${t}"] [data-node-shape]`);
+  const panel = page.getByRole('complementary', { name: 'Mục đang chọn' });
 
-  await page.getByRole('button', { name: 'Nối', exact: true }).click();
+  // Chưa có liên kết nào: mở ở «Tất cả», không còn chế độ «Xem | Nối»
+  await expect(page.getByText('3 ghi chú · 0 việc · 0 liên kết')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nối', exact: true })).toHaveCount(0);
   await node('Docker').click();
-  await expect(page.locator('p', { hasText: 'Đang nối từ' })).toContainText('Docker');
-  await node('Kubernetes').click();
-  await node('Image').click();
+  await expect(panel.getByRole('heading', { name: 'Docker' })).toBeVisible();
+  await expect(panel).toContainText('Chưa nối với mục nào');
+  await panel.getByRole('button', { name: 'Nối với…' }).click();
+  const picker = page.getByRole('dialog', { name: 'Chọn mục để nối với «Docker»' });
+  await picker.getByRole('option', { name: 'Kubernetes' }).click();
+  await picker.getByRole('option', { name: 'Image' }).click();
   await expect(page.getByText('3 ghi chú · 0 việc · 2 liên kết')).toBeVisible();
   await expect.poll(async () => (await api.get(`/relations/object/${a.id}`)).outgoing.length).toBe(2);
+  await expect(panel.getByText('Liên kết (2)')).toBeVisible();
 
-  // Bấm một đường: bỏ liên kết; Hoàn tác thì nối lại
-  await page.locator('line[data-edge-id]').first().click();
+  // × bỏ liên kết; Hoàn tác thì nối lại
+  await panel.getByRole('button', { name: 'Bỏ liên kết với «Kubernetes»' }).click();
   await expect(page.getByText('3 ghi chú · 0 việc · 1 liên kết')).toBeVisible();
   await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
   await expect(page.getByText('3 ghi chú · 0 việc · 2 liên kết')).toBeVisible();
 
-  // Từ trang ghi chú: «Nối trên bản đồ» mở sẵn chế độ Nối với ghi chú đó làm điểm đầu
+  // Bấm một dòng liên kết: chuyển sang mục đó
+  await panel.getByRole('button', { name: /Image/ }).first().click();
+  await expect(panel.getByRole('heading', { name: 'Image' })).toBeVisible();
+
+  // Từ trang ghi chú: «Nối trên bản đồ» chọn sẵn ghi chú đó, mở sẵn danh sách để nối
   await page.goto(`/notes/${b.id}`);
   await page.getByRole('link', { name: 'Nối trên bản đồ' }).click();
   await expect(page).toHaveURL(new RegExp(`/map\\?.*from=${b.id}`));
-  await expect(page.locator('p', { hasText: 'Đang nối từ' })).toContainText('Kubernetes');
+  await expect(panel.getByRole('heading', { name: 'Kubernetes' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Chọn mục để nối với «Kubernetes»' })).toBeVisible();
 });
 
-test('P43 khu Bản đồ có việc (QD-58): bấm việc mở khung chi tiết tại chỗ; «Nối trên bản đồ» từ khung việc; việc nối với ghi chú, hai việc không nối thẳng', async ({ page, request }) => {
+test('P43 khu Bản đồ có việc (QD-58, QD-65): bấm việc mở khung bên phải, «Mở» là khung chi tiết; «Nối trên bản đồ» từ khung việc chọn sẵn việc; việc chỉ nối với ghi chú', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Đồ án' });
@@ -194,27 +225,27 @@ test('P43 khu Bản đồ có việc (QD-58): bấm việc mở khung chi tiết
   await page.goto(`/map?space=${sp.id}`);
   await expect(page.getByText('1 ghi chú · 2 việc · 0 liên kết')).toBeVisible();
   const node = (t: string) => page.locator(`svg [data-node-title="${t}"] [data-node-shape]`);
+  const panel = page.getByRole('complementary', { name: 'Mục đang chọn' });
 
-  // Xem: bấm việc (ô vuông) mở khung chi tiết ngay trên bản đồ
+  // Bấm việc (ô vuông): khung bên phải; «Mở» là khung chi tiết ngay trên bản đồ
   await node('Viết chương 2').click();
+  await expect(panel.getByRole('heading', { name: 'Viết chương 2' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Mở', exact: true }).click();
   await expect(page).toHaveURL(/\/map\?/);
   await expect(page.getByRole('button', { name: 'Nối ghi chú với việc' })).toBeVisible();
 
-  // «Nối trên bản đồ» trong khung việc: đóng khung, chọn sẵn việc làm điểm đầu
+  // «Nối trên bản đồ» trong khung việc: đóng khung chi tiết, chọn sẵn việc, mở sẵn danh sách (chỉ có ghi chú)
   await page.getByRole('button', { name: 'Nối trên bản đồ' }).click();
-  await expect(page.locator('p', { hasText: 'Đang nối từ' })).toContainText('Viết chương 2');
+  const picker = page.getByRole('dialog', { name: 'Chọn mục để nối với «Viết chương 2»' });
+  await expect(picker).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nối ghi chú với việc' })).toHaveCount(0);
-
-  // Hai việc không nối thẳng với nhau; việc với ghi chú thì nối
-  await node('Vẽ sơ đồ').click();
-  await expect(page.getByText(/Hai việc không nối thẳng với nhau/)).toBeVisible();
-  await node('Dàn ý chương 2').click();
+  await expect(picker.getByRole('option', { name: 'Vẽ sơ đồ' })).toHaveCount(0);
+  await picker.getByRole('option', { name: 'Dàn ý chương 2' }).click();
   await expect(page.getByText('1 ghi chú · 2 việc · 1 liên kết')).toBeVisible();
   await expect.poll(async () => (await api.get(`/relations/object/${n.id}`)).incoming.length).toBe(1);
 
   // Khung chi tiết việc thấy ghi chú vừa nối
-  await page.getByRole('button', { name: 'Xem', exact: true }).click();
-  await node('Viết chương 2').click();
+  await panel.getByRole('button', { name: 'Mở', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Bỏ liên kết với «Dàn ý chương 2»' })).toBeVisible();
 });
 
@@ -457,6 +488,62 @@ test('P48 lịch khu Thời gian (QD-64): Ngày · Tuần · Tháng · Lịch bi
   await page.reload({ waitUntil: 'networkidle' });
   await expect(views.getByRole('button', { name: 'Lịch biểu', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Họp nhóm', { exact: true }).first()).toBeVisible();
+});
+
+test('P49 Bản đồ (QD-65): sự kiện chưa nối vẫn lên bản đồ (ở «Tất cả» hoặc tìm là thấy); tìm không dấu, Enter chọn; «＋ Nối với…» của sự kiện chỉ có ghi chú, tạo ghi chú mới rồi nối; nhớ «Tất cả» khi tải lại', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án' });
+  const start = new Date(Date.now() + 86400000);
+  start.setHours(14, 0, 0, 0);
+  const a = await api.post('/objects', { type: 'NOTE', title: 'Docker', spaceId: sp.id });
+  const b = await api.post('/objects', { type: 'NOTE', title: 'Kubernetes', spaceId: sp.id });
+  await api.post('/relations', { fromObjectId: a.id, toObjectId: b.id, relationType: 'RELATES_TO' });
+  const ev = await api.post('/objects', { type: 'EVENT', title: 'Họp nhóm', startAt: start.toISOString(), spaceId: sp.id });
+  await api.post('/objects', { type: 'TASK', title: 'Chuẩn bị slide', spaceId: sp.id });
+  await signIn(page, u);
+  await page.goto(`/map?space=${sp.id}`);
+  const panel = page.getByRole('complementary', { name: 'Mục đang chọn' });
+
+  // «Đã nối»: chưa thấy sự kiện, dòng đếm báo còn 2 mục chưa nối
+  await expect(page.getByText('2 ghi chú · 0 việc · 1 liên kết')).toBeVisible();
+  await expect(page.getByText('còn 2 mục chưa nối')).toBeVisible();
+  await expect(page.locator('svg [data-node-type="EVENT"]')).toHaveCount(0);
+
+  // Tìm không dấu, Enter chọn kết quả đầu: sự kiện hiện lên (hình thoi), khung ghi ngày giờ
+  const search = page.getByRole('combobox', { name: 'Tìm trên bản đồ' });
+  await search.fill('hop nhom');
+  await expect(page.getByRole('option', { name: /Họp nhóm/ })).toContainText('chưa nối');
+  await search.press('Enter');
+  await expect(page.locator('svg [data-node-type="EVENT"][data-selected]')).toHaveCount(1);
+  await expect(panel.getByRole('heading', { name: 'Họp nhóm' })).toBeVisible();
+  await expect(panel).toContainText('Sự kiện');
+  await expect(panel).toContainText('14:00');
+
+  // «＋ Nối với…» của sự kiện: chỉ có ghi chú; gõ tên mới rồi «＋ Ghi chú mới» là tạo và nối luôn
+  await panel.getByRole('button', { name: 'Nối với…' }).click();
+  const picker = page.getByRole('dialog', { name: 'Chọn mục để nối với «Họp nhóm»' });
+  await expect(picker.getByRole('option', { name: 'Docker' })).toBeVisible();
+  await expect(picker.getByRole('option', { name: 'Chuẩn bị slide' })).toHaveCount(0);
+  await picker.getByLabel('Lọc').fill('Biên bản họp');
+  await picker.getByRole('button', { name: '＋ Ghi chú mới «Biên bản họp»' }).click();
+  await expect(page.getByText('3 ghi chú · 0 việc · 1 sự kiện · 2 liên kết')).toBeVisible();
+  await expect.poll(async () => {
+    const r = await api.get(`/relations/object/${ev.id}`);
+    return [...r.outgoing.map((x: { toObject: { title: string } }) => x.toObject.title), ...r.incoming.map((x: { fromObject: { title: string } }) => x.fromObject.title)];
+  }).toContain('Biên bản họp');
+
+  // Esc bỏ chọn (đang gõ trong danh sách thì Esc đầu chỉ đóng danh sách): sự kiện đã nối nên vẫn còn trên bản đồ
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(page.locator('svg [data-node-type="EVENT"]')).toHaveCount(1);
+
+  // «Tất cả» được nhớ khi tải lại; việc chưa nối hiện ra
+  await page.getByRole('group', { name: 'Phạm vi bản đồ' }).getByRole('button', { name: 'Tất cả', exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole('group', { name: 'Phạm vi bản đồ' }).getByRole('button', { name: 'Tất cả', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('svg [data-node-title="Chuẩn bị slide"]')).toHaveCount(1);
 });
 
 test('P41 nối ghi chú với việc (QD-56): trên ghi chú tạo việc mới và tick xong ngay; mở khung chi tiết việc tại chỗ; từ việc thêm ghi chú mới rồi mở trang viết', async ({ page, request }) => {
@@ -844,7 +931,7 @@ test('P14 trang Việc đổi cách xem bằng tab: Danh sách / Bảng; Lịch 
   await page.goto('/calendar');
   await expect(page.getByRole('heading', { name: /Lịch/ }).first()).toBeVisible();
   await page.goto(`/map?space=${s.id}`);
-  await expect(page.getByText(/Ẩn mục chưa có liên kết/)).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Tìm trên bản đồ' })).toBeVisible();
   await page.goto('/reflect');
   await expect(page).toHaveURL(/\/reports/);
   await expect(page.getByRole('heading', { name: 'Báo cáo tuần' }).first()).toBeVisible();

@@ -378,3 +378,262 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ---------------- Bản đồ: ô tìm, phạm vi, khung bên phải (QD-65) ---------------- */
+.searchWrap {
+  position: relative;
+  flex: 1 1 220px;
+  max-width: 360px;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  padding-left: 30px;
+}
+
+.resultList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.resultTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resultNote {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.countLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.countLine .count {
+  margin-left: 0;
+}
+
+.linkBtn {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--primary-blue);
+  cursor: pointer;
+}
+
+.linkBtn:hover {
+  text-decoration: underline;
+}
+
+.body {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.body > .canvas {
+  flex: 1;
+  min-width: 0;
+}
+
+.itemPanel {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 300px;
+  height: min(70vh, 640px);
+  min-height: 360px;
+  overflow-y: auto;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.itemHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.itemTitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.itemClose,
+.itemUnlink {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.itemClose:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.itemUnlink:hover {
+  color: var(--danger);
+  background: var(--surface-hover);
+}
+
+.itemMeta {
+  margin: -4px 0 0 20px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.itemOpen {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.itemOpen:hover {
+  background: var(--surface-hover);
+}
+
+.itemSection {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.itemNone {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.itemLinks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.itemLinkRow {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.itemLink {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 4px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.itemLink:hover {
+  background: var(--surface-hover);
+}
+
+.itemLinkTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.itemHint {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.itemConnect {
+  margin-top: 4px;
+}
+
+.itemConnectBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary-blue);
+  cursor: pointer;
+}
+
+/* Danh sách chọn nằm ngay trong khung (không nổi như ở trang ghi chú) */
+.itemPanel .itemPicker {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+
+@media (max-width: 768px) {
+  .body {
+    flex-direction: column;
+  }
+
+  .itemPanel {
+    width: auto;
+    height: auto;
+    min-height: 0;
+    max-height: 55vh;
+  }
+}
+

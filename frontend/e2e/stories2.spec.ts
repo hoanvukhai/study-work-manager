@@ -227,7 +227,7 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await page.getByRole('button', { name: 'Mở Không gian Học Docker' }).click();
     await expect(page).toHaveURL(/\?.*space=/);
     await nav(page).getByRole('link', { name: 'Bản đồ', exact: true }).click();
-    await expect(page.getByText(/Ẩn mục chưa có liên kết/)).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Tìm trên bản đồ' })).toBeVisible();
   });
 });
 

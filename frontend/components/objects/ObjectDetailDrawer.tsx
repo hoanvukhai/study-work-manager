@@ -458,7 +458,7 @@ export default function ObjectDetailDrawer({
     else router.push(spaceUrl(object?.spaceObjects?.[0]?.spaceId, `/notes/${noteId}`));
   };
 
-  /** «Nối trên bản đồ» (QD-58): lưu nốt chỗ đang sửa, rồi mở khu Bản đồ ở chế độ Nối với việc này làm điểm đầu. */
+  /** «Nối trên bản đồ» (QD-58, QD-65): lưu nốt chỗ đang sửa, rồi mở khu Bản đồ với việc này đang chọn, mở sẵn «＋ Nối với…». */
   const openMap = async () => {
     if (!object) return;
     if (isDirty && title.trim()) await handleSave(true);

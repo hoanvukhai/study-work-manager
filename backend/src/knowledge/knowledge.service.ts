@@ -6,6 +6,11 @@ import { parseMentions } from './mentions';
 /** Số nút tối đa trả về cho bản đồ (giữ giao diện mượt). */
 export const MAX_GRAPH_NODES = 400;
 
+/** Khối giờ do «Gợi ý xếp lịch» tạo: sự kiện có `metadata.blockFor` là mã việc. */
+function isTimeBlock(metadata: Prisma.JsonValue | null): boolean {
+  return !!metadata && typeof metadata === 'object' && !Array.isArray(metadata) && !!(metadata as Prisma.JsonObject).blockFor;
+}
+
 @Injectable()
 export class KnowledgeService {
   constructor(private readonly prisma: PrismaService) {}
@@ -47,28 +52,28 @@ export class KnowledgeService {
 
   /**
    * Dữ liệu cho khu Bản đồ (QD-58): các mục đang hoạt động thuộc các loại đã chọn (Bản đồ: ghi chú, việc, sự kiện) và
-   * liên kết giữa chúng. Không có Mốc (thuộc tab Mốc của Công việc) và việc đã huỷ. Sự kiện chỉ có khi đã nối với ít nhất
-   * một ghi chú (QD-63): lớp học lặp hằng tuần, khối giờ tự xếp không làm rối bản đồ.
+   * liên kết giữa chúng. Không có Mốc (thuộc tab Mốc của Công việc) và việc đã huỷ. Sự kiện có đủ như việc (QD-65), trừ
+   * khi chưa nối với ghi chú mà là khối giờ do «Gợi ý xếp lịch» tạo, hoặc là một lần đã qua của sự kiện lặp: mỗi chuỗi
+   * lặp (lớp học hằng tuần) chỉ còn lần mới nhất, bản đồ không thành hàng chục hình thoi trùng tên.
    */
   async getGraph(userId: string, spaceId?: string, types?: ObjectType[]) {
+    const scope: Prisma.ObjectWhereInput = {
+      userId,
+      lifecycle: ObjectLifecycle.ACTIVE,
+      deletedAt: null,
+      ...(spaceId && { spaceObjects: { some: { spaceId } } }),
+    };
+    const withEvents = !types || types.length === 0 || types.includes(ObjectType.EVENT);
+    const hidden = withEvents ? await this.hiddenEvents(scope) : [];
     const raw = await this.prisma.object.findMany({
       where: {
-        userId,
-        lifecycle: ObjectLifecycle.ACTIVE,
-        deletedAt: null,
-        ...(spaceId && { spaceObjects: { some: { spaceId } } }),
+        ...scope,
         ...(types && types.length > 0 && { type: { in: types } }),
+        ...(hidden.length > 0 && { id: { notIn: hidden } }),
         // `kind`, `status` có thể rỗng: ghi rõ «rỗng hoặc khác» để không lỡ loại mất ghi chú
         AND: [
           { OR: [{ kind: null }, { kind: { not: ObjectKind.MILESTONE } }] },
           { OR: [{ status: null }, { status: { not: TaskStatus.CANCELLED } }] },
-          {
-            OR: [
-              { type: { not: ObjectType.EVENT } },
-              { outgoingRel: { some: { toObject: { type: ObjectType.NOTE } } } },
-              { incomingRel: { some: { fromObject: { type: ObjectType.NOTE } } } },
-            ],
-          },
         ],
       },
       orderBy: { updatedAt: 'desc' },
@@ -79,6 +84,8 @@ export class KnowledgeService {
         type: true,
         title: true,
         status: true,
+        dueDate: true,
+        startAt: true,
         spaceObjects: { select: { spaceId: true } },
         mapPosition: { select: { x: true, y: true } },
       },
@@ -103,6 +110,9 @@ export class KnowledgeService {
         type: n.type,
         title: n.title,
         status: n.status,
+        // Hạn của việc, giờ bắt đầu của sự kiện: khung bên phải khi bấm một mục (QD-65)
+        dueDate: n.dueDate,
+        startAt: n.startAt,
         spaceIds: n.spaceObjects.map((s) => s.spaceId),
         // Vị trí đã lưu trên Bản đồ (QD-59); null: chưa có, giao diện tự đặt rồi lưu
         x: n.mapPosition?.x ?? null,
@@ -116,6 +126,24 @@ export class KnowledgeService {
         auto: r.auto,
       })),
     };
+  }
+
+  /**
+   * Mã các sự kiện không lên Bản đồ (QD-65): chưa nối với ghi chú nào và là khối giờ (`metadata.blockFor`) hoặc một lần
+   * đã qua của sự kiện lặp (`recurrenceSpawned`: đã sinh lần sau). Lọc ở đây (không lọc theo JSON trong câu truy vấn)
+   * cho chắc với mục không có `metadata`.
+   */
+  private async hiddenEvents(scope: Prisma.ObjectWhereInput): Promise<string[]> {
+    const rows = await this.prisma.object.findMany({
+      where: {
+        ...scope,
+        type: ObjectType.EVENT,
+        outgoingRel: { none: { toObject: { type: ObjectType.NOTE } } },
+        incomingRel: { none: { fromObject: { type: ObjectType.NOTE } } },
+      },
+      select: { id: true, metadata: true, recurrenceSpawned: true },
+    });
+    return rows.filter((r) => r.recurrenceSpawned || isTimeBlock(r.metadata)).map((r) => r.id);
   }
 
   /**

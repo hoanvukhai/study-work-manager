@@ -28,13 +28,14 @@ interface Props {
   onPlace: (changes: Map<string, Point>, reason: PlaceReason, previous?: Map<string, Point>) => void;
   /** Đổi số này thì căn lại cho vừa khung (vd sau khi hoàn tác «Xếp lại»). */
   fitSignal?: number;
+  /** Mục đang chọn (QD-65): vòng xanh; nó và các mục nối với nó rõ, phần còn lại mờ. */
   selectedId?: string | null;
+  /** Mục khớp ô tìm: rõ, phần còn lại mờ. */
   highlightIds?: Set<string>;
   onSelect: (id: string) => void;
-  /** Chế độ Nối (QD-57): điểm đầu đang chọn (vòng xanh, đường nét đứt theo con trỏ). */
-  connectFrom?: string | null;
-  /** Có thì bấm được vào đường (chế độ Nối: bỏ liên kết). */
-  onEdgeClick?: (edge: GraphEdge) => void;
+  /** Đổi `focusSignal` thì đưa `focusId` vào giữa khung (chọn từ ô tìm, từ danh sách liên kết). */
+  focusId?: string | null;
+  focusSignal?: number;
   /** Bấm vào chỗ trống (không kéo). */
   onBackgroundClick?: () => void;
 }
@@ -154,8 +155,8 @@ export default function GraphView({
   selectedId,
   highlightIds,
   onSelect,
-  connectFrom,
-  onEdgeClick,
+  focusId,
+  focusSignal,
   onBackgroundClick,
 }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -186,10 +187,6 @@ export default function GraphView({
     return () => ro.disconnect();
   }, []);
   const [hoverId, setHoverId] = useState<string | null>(null);
-  const [hoverEdge, setHoverEdge] = useState<string | null>(null);
-  /** Con trỏ (toạ độ bản đồ) để vẽ đường nét đứt từ điểm đầu khi đang nối. */
-  const [pointer, setPointer] = useState<Point | null>(null);
-  useEffect(() => setPointer(null), [connectFrom]);
   /** Chấm đang kéo: vị trí tạm, thả tay mới lưu (QD-59). */
   const [dragPos, setDragPos] = useState<{ id: string; p: Point } | null>(null);
   const posOf = (id: string) => (dragPos && dragPos.id === id ? dragPos.p : positions.get(id));
@@ -240,6 +237,44 @@ export default function GraphView({
     setView(fitView(shownPoints(), boxRef.current));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitSignal]);
+
+  // Đưa một mục vào giữa khung (chọn từ ô tìm, từ danh sách liên kết): phóng ít nhất 100% cho đọc được nhãn
+  useEffect(() => {
+    if (!focusSignal || !focusId) return;
+    const p = positions.get(focusId);
+    if (!p) return;
+    const bx = boxRef.current;
+    setView((v) => {
+      const k = Math.min(MAX_ZOOM, Math.max(v.k, 1));
+      return clampView({ k, x: bx.w / 2 - p.x * k, y: bx.h / 2 - p.y * k }, pointsRef.current, bx);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusSignal]);
+
+  // Mục đang chọn luôn nằm trong khung (vd khung bên phải vừa mở làm bản đồ hẹp lại): dịch vừa đủ, không phóng
+  useEffect(() => {
+    if (!selectedId || !measured) return;
+    const p = positions.get(selectedId);
+    if (!p) return;
+    const m = 60;
+    const sx = view.x + p.x * view.k;
+    const sy = view.y + p.y * view.k;
+    const dx = sx < m ? m - sx : sx > measured.w - m ? measured.w - m - sx : 0;
+    const dy = sy < m ? m - sy : sy > measured.h - m ? measured.h - m - sy : 0;
+    if (dx || dy) setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, measured]);
+
+  /** Mục đang chọn và các mục nối với nó (rõ); còn lại mờ. */
+  const focusSet = useMemo(() => {
+    if (!selectedId) return null;
+    const set = new Set([selectedId]);
+    for (const e of shownEdges) {
+      if (e.from === selectedId) set.add(e.to);
+      if (e.to === selectedId) set.add(e.from);
+    }
+    return set;
+  }, [selectedId, shownEdges]);
 
   const degree = useMemo(() => {
     const d = new Map<string, number>();
@@ -298,7 +333,6 @@ export default function GraphView({
   };
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
-    if (connectFrom && !d) setPointer(toWorld(e.clientX, e.clientY));
     if (!d) return;
     const dxs = e.clientX - d.sx;
     const dys = e.clientY - d.sy;
@@ -360,7 +394,6 @@ export default function GraphView({
   /** Nhãn hiện khi rê chuột lúc thu nhỏ dưới 60%: phóng chữ lên để trên màn hình vẫn cỡ 12. */
   const labelBoost = view.k < LABEL_ZOOM ? 1 / view.k : 1;
   const lo = minZoomFor(pointsRef.current, box);
-  const fromPos = connectFrom ? posOf(connectFrom) : undefined;
 
   return (
     <div ref={wrapRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
@@ -393,72 +426,43 @@ export default function GraphView({
           const a = posOf(e.from);
           const b = posOf(e.to);
           if (!a || !b) return null;
-          const dim = hasHighlight && !(highlightIds!.has(e.from) && highlightIds!.has(e.to));
+          const dim =
+            (hasHighlight && !(highlightIds!.has(e.from) && highlightIds!.has(e.to))) || (!!selectedId && e.from !== selectedId && e.to !== selectedId);
+          const hot = !!selectedId && (e.from === selectedId || e.to === selectedId);
           // Mũi tên chỉ còn cho Mốc → việc (PARENT_OF); «Đang chờ» đã bỏ (QD-48)
           const hasArrow = e.relationType === 'PARENT_OF';
           const end = hasArrow ? endAt(a.x, a.y, b.x, b.y, e.to) : b;
-          const hot = !!onEdgeClick && hoverEdge === e.id;
           return (
-            <g key={e.id}>
-              <line
-                x1={a.x}
-                y1={a.y}
-                x2={end.x}
-                y2={end.y}
-                stroke={hot ? 'var(--danger)' : 'var(--text-secondary)'}
-                strokeWidth={hot ? 2.4 : e.relationType === 'PARENT_OF' ? 2.4 : 1.2}
-                strokeDasharray={e.auto ? '2 3' : undefined}
-                markerEnd={hasArrow ? 'url(#arrow)' : undefined}
-                opacity={hot ? 1 : dim ? 0.08 : 0.55}
-                style={{ pointerEvents: 'none' }}
-              />
-              {onEdgeClick && (
-                // Vùng bấm rộng, trong suốt: bấm để bỏ liên kết
-                <line
-                  data-edge-id={e.id}
-                  x1={a.x}
-                  y1={a.y}
-                  x2={b.x}
-                  y2={b.y}
-                  stroke="transparent"
-                  strokeWidth={14 / view.k}
-                  style={{ cursor: 'pointer' }}
-                  onPointerEnter={() => setHoverEdge(e.id)}
-                  onPointerLeave={() => setHoverEdge((h) => (h === e.id ? null : h))}
-                  onPointerDown={(ev) => ev.stopPropagation()}
-                  onClick={() => onEdgeClick(e)}
-                >
-                  <title>Bấm để bỏ liên kết</title>
-                </line>
-              )}
-            </g>
+            <line
+              key={e.id}
+              x1={a.x}
+              y1={a.y}
+              x2={end.x}
+              y2={end.y}
+              stroke={hot ? 'var(--primary-blue)' : 'var(--text-secondary)'}
+              strokeWidth={hot || e.relationType === 'PARENT_OF' ? 2.4 : 1.2}
+              strokeDasharray={e.auto ? '2 3' : undefined}
+              markerEnd={hasArrow ? 'url(#arrow)' : undefined}
+              opacity={hot ? 0.9 : dim ? 0.08 : 0.55}
+              style={{ pointerEvents: 'none' }}
+            />
           );
         })}
-        {connectFrom && pointer && fromPos && (
-          <line
-            x1={fromPos.x}
-            y1={fromPos.y}
-            x2={pointer.x}
-            y2={pointer.y}
-            stroke="var(--primary-blue)"
-            strokeWidth={2 / view.k}
-            strokeDasharray="6 5"
-            style={{ pointerEvents: 'none' }}
-          />
-        )}
         {shown.map((n) => {
           const p = posOf(n.id);
           if (!p) return null;
           const deg = degree.get(n.id) ?? 0;
           const r = 7 + Math.min(8, deg * 1.5);
           const selected = n.id === selectedId;
-          const dim = hasHighlight && !highlightIds!.has(n.id);
-          const showLabel = showAllLabels || selected || hoverId === n.id || (hasHighlight && highlightIds!.has(n.id));
+          const dim = (hasHighlight && !highlightIds!.has(n.id)) || (!!focusSet && !focusSet.has(n.id));
+          const showLabel =
+            showAllLabels || selected || hoverId === n.id || (hasHighlight && highlightIds!.has(n.id)) || (!!focusSet && focusSet.has(n.id));
           return (
             <g
               key={n.id}
               data-node-title={n.title}
               data-node-type={n.type}
+              data-selected={selected || undefined}
               transform={`translate(${p.x} ${p.y})`}
               opacity={dim ? 0.15 : 1}
               style={{ cursor: 'pointer' }}
@@ -467,14 +471,14 @@ export default function GraphView({
               onPointerLeave={() => setHoverId((h) => (h === n.id ? null : h))}
             >
               <title>{n.title}</title>
-              {connectFrom === n.id && <NodeShape type={n.type} r={r + 5} fill="none" stroke="var(--primary-blue)" strokeWidth={3} data-connect-from="true" />}
+              {selected && <NodeShape type={n.type} r={r + 5} fill="none" stroke="var(--primary-blue)" strokeWidth={3} />}
               <NodeShape
                 type={n.type}
                 r={r}
                 data-node-shape="true"
                 fill={TYPE_COLOR[n.type] ?? '#888'}
-                stroke={selected ? 'var(--text-primary)' : 'var(--surface)'}
-                strokeWidth={selected ? 3 : 2}
+                stroke="var(--surface)"
+                strokeWidth={2}
                 opacity={n.status === 'DONE' || n.status === 'CANCELLED' ? 0.45 : 1}
               />
               {showLabel && (

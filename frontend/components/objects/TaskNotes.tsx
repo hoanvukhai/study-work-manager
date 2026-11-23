@@ -33,7 +33,7 @@ export default function TaskNotes({
   spaceId?: string;
   readOnly?: boolean;
   onOpenNote: (id: string) => void | Promise<void>;
-  /** «Nối trên bản đồ»: mở khu Bản đồ ở chế độ Nối, việc này làm điểm đầu (QD-58). */
+  /** «Nối trên bản đồ»: mở khu Bản đồ với việc này đang chọn, mở sẵn «＋ Nối với…» (QD-58, QD-65). */
   onOpenMap?: () => void | Promise<void>;
 }) {
   const { data: rel } = useObjectRelations(taskId);

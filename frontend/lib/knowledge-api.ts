@@ -7,6 +7,9 @@ export interface GraphNode {
   type: ObjectType;
   title: string;
   status: TaskStatus | null;
+  /** Hạn của việc, giờ bắt đầu của sự kiện (khung bên phải của Bản đồ, QD-65). */
+  dueDate?: string | null;
+  startAt?: string | null;
   spaceIds: string[];
   /** Vị trí đã lưu trên Bản đồ (QD-59); null: chưa có, bản đồ tự đặt rồi lưu. */
   x: number | null;

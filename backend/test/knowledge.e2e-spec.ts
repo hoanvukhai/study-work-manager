@@ -138,25 +138,35 @@ describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đ
     });
   });
 
-  describe('Sự kiện trên Bản đồ (QD-63)', () => {
-    it('types=NOTE,TASK,EVENT: chỉ sự kiện đã nối với ghi chú; sự kiện chỉ nối với việc (khối giờ) hay chưa nối thì không có', async () => {
+  describe('Sự kiện trên Bản đồ (QD-63, QD-65)', () => {
+    it('types=NOTE,TASK,EVENT: sự kiện có đủ như việc, trừ khối giờ và lần đã qua của sự kiện lặp chưa nối ghi chú', async () => {
       const space = (await http.post('/api/v1/spaces').set(auth(token)).send({ name: 'Bản đồ có sự kiện' }).expect(201)).body.id;
       const start = new Date(Date.now() + 86400000).toISOString();
+      const weekly = { freq: 'WEEKLY', interval: 1 };
       const n = await create({ type: 'NOTE', title: 'Biên bản họp', spaceId: space });
       const t = await create({ type: 'TASK', title: 'Chuẩn bị slide', spaceId: space });
       const meeting = await create({ type: 'EVENT', title: 'Họp nhóm', startAt: start, spaceId: space });
-      const lone = await create({ type: 'EVENT', title: 'Lớp học', startAt: start, spaceId: space });
-      const block = await create({ type: 'EVENT', title: '⏱ Chuẩn bị slide', startAt: start, spaceId: space });
+      const lone = await create({ type: 'EVENT', title: 'Hội thảo', startAt: start, spaceId: space });
+      const block = await create({ type: 'EVENT', title: '⏱ Chuẩn bị slide', startAt: start, spaceId: space, metadata: { blockFor: t.id } });
+      // Lớp học lặp hằng tuần: hai lần đã qua (đã sinh lần sau), một lần đã qua có ghi chú, lần mới nhất
+      const pastA = await create({ type: 'EVENT', title: 'Lớp học', startAt: start, spaceId: space, recurrence: weekly });
+      const pastB = await create({ type: 'EVENT', title: 'Lớp học', startAt: start, spaceId: space, recurrence: weekly });
+      const pastNoted = await create({ type: 'EVENT', title: 'Lớp học', startAt: start, spaceId: space, recurrence: weekly });
+      const latest = await create({ type: 'EVENT', title: 'Lớp học', startAt: start, spaceId: space, recurrence: weekly });
+      await prisma.object.updateMany({ where: { id: { in: [pastA.id, pastB.id, pastNoted.id] } }, data: { recurrenceSpawned: true } });
       await http.post('/api/v1/relations').set(auth(token)).send({ fromObjectId: meeting.id, toObjectId: n.id, relationType: 'RELATES_TO' }).expect(201);
+      await http.post('/api/v1/relations').set(auth(token)).send({ fromObjectId: n.id, toObjectId: pastNoted.id, relationType: 'RELATES_TO' }).expect(201);
       await http.post('/api/v1/relations').set(auth(token)).send({ fromObjectId: block.id, toObjectId: t.id, relationType: 'RELATES_TO' }).expect(201);
 
       const g = (await http.get(`/api/v1/knowledge/graph?spaceId=${space}&types=NOTE,TASK,EVENT`).set(auth(token)).expect(200)).body;
       const ids = g.nodes.map((x: { id: string }) => x.id);
-      expect(ids.sort()).toEqual([n.id, t.id, meeting.id].sort());
-      expect(ids).not.toContain(lone.id);
-      expect(ids).not.toContain(block.id);
-      expect(g.edges).toHaveLength(1);
-      expect(g.edges[0]).toMatchObject({ from: meeting.id, to: n.id });
+      expect(ids.sort()).toEqual([n.id, t.id, meeting.id, lone.id, pastNoted.id, latest.id].sort());
+      for (const hidden of [block.id, pastA.id, pastB.id]) expect(ids).not.toContain(hidden);
+      expect(g.edges).toHaveLength(2);
+
+      // Chỉ xin ghi chú, việc: không có sự kiện nào
+      const g2 = (await http.get(`/api/v1/knowledge/graph?spaceId=${space}&types=NOTE,TASK`).set(auth(token)).expect(200)).body;
+      expect(g2.nodes.map((x: { id: string }) => x.id).sort()).toEqual([n.id, t.id].sort());
     });
   });
 

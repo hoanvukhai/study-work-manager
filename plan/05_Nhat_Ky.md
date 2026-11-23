@@ -348,3 +348,7 @@
 - Bạn hỏi (12:08, 12:18) sao thêm sự kiện mà bản đồ chưa có: do QD-63 chỉ hiện sự kiện đã nối với ghi chú. Bạn đề xuất (12:24) thiết kế lại Bản đồ: mặc định chỉ mục đã nối, «Tất cả», ô tìm, bấm mục rồi «＋ Nối với…» tìm và nối. Mình đồng ý, thêm chi tiết (sự kiện hiện đủ trừ khối giờ và các lần đã qua của sự kiện lặp chưa nối; dòng «Còn N mục chưa nối»; bỏ chế độ «Xem | Nối»). «ok» 12:26: làm thành QD-65 ngay sau khi test xong khu Thời gian (plan/13 K18, plan/04 Y-52).
 - Bạn hỏi (12:31) có nên thêm timeline: giữ khu Thời gian bốn cách xem; timeline là cách xem việc, ghi vào Công việc, làm sau, bàn sau (plan/04 Y-53). Bạn coi như test xong khu Thời gian (12:33), chuyển sang sửa Bản đồ.
 
+## 23/11/2026 (chiều) — Thiết kế lại Bản đồ
+
+- Bạn coi như test xong khu Thời gian (12:33), chuyển sang sửa Bản đồ. Mình phác thảo (ô tìm, «Đã nối | Tất cả», khung bên phải với «＋ Nối với…»), bạn «ok» 15:28.
+- Commit QD-65: máy chủ trả sự kiện như việc (trừ khối giờ, lần đã qua của sự kiện lặp chưa nối ghi chú), kèm hạn, giờ bắt đầu; bỏ chế độ «Xem | Nối»; ô tìm ra cả mục đang ẩn; mặc định «Đã nối», nhớ lựa chọn; khung bên phải (Mở, Liên kết, ＋ Nối với…). `tsc` sạch hai phía; jest unit 153/153; chạy thử trong jsdom: chọn mục làm mờ mục khác, đưa tới mục, khung hẹp lại vẫn thấy mục đang chọn, danh sách nối đúng luật (việc, sự kiện chỉ nối với ghi chú), tạo ghi chú mới. Playwright P5, P42, P43 viết lại, P49 mới (bạn chạy).
