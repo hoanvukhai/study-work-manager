@@ -64,6 +64,8 @@ export interface AppObject {
   createdAt: string;
   updatedAt: string;
   spaceObjects?: SpaceObjectRelation[];
+  /** Mốc chứa việc này (chỉ có ở danh sách GET /objects, 24/11). */
+  milestone?: { id: string; title: string } | null;
 }
 
 export interface CreateObjectPayload {

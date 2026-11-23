@@ -29,6 +29,8 @@ export default function MilestoneField({ object, readOnly, onSelectObject }: { o
       if (parentRel) await deleteRelation(parentRel.id);
       if (milestoneId) await createRelation({ fromObjectId: milestoneId, toObjectId: object.id, relationType: 'PARENT_OF' });
       qc.invalidateQueries({ queryKey: ['relations'] });
+      // Danh sách việc ghi tên mốc, tab Mốc tính tiến độ từ đó
+      qc.invalidateQueries({ queryKey: ['objects'] });
       toast.success(milestoneId ? 'Đã gắn vào mốc' : 'Đã gỡ khỏi mốc');
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Không gắn được vào mốc');

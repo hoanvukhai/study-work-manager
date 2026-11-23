@@ -371,3 +371,4 @@
 - Commit sửa nhỏ Danh sách (CV1–CV5): tìm không dấu (cả mô tả), xếp trong nhóm theo hạn rồi ưu tiên rồi việc mới, dấu ↻ kèm luật lặp, ô ước lượng nhận «2h», «1h30», «45p», nhóm «Đã huỷ», «Xem thêm» ở «Xong gần đây». `tsc` sạch; chạy thử trong jsdom.
 - Commit QD-67: dời việc quá hạn một chạm (đầu nhóm «Quá hạn», nút 📅 từng việc, khối Hôm nay ở Trang chủ), «Bỏ qua lần này» cho việc lặp (`POST /objects/:id/skip`). Đổi tên tham chiếu QD-67, QD-68 cũ của Học tập thành Y-54, Y-55. `tsc` sạch hai phía; jest unit 153/153; chạy thử trong jsdom.
 - Bạn (00:37): «ok» làm hết các mục của khu Công việc (cả 4 mục phát triển), đã thêm khoá AI, test sau. Commit QD-68: gõ lặp lại ở ô thêm việc (unit U-QA-30 → 34, P55).
+- 24/11 00:40–01:01: máy mất kết nối với phiên làm việc; bạn thêm lại thư mục thì nối được. Commit QD-69: tab Mốc rõ hơn (dòng thời gian, mở mốc xem việc, thêm việc vào mốc; tên mốc ở Danh sách). e2e E-SC-05, P56.

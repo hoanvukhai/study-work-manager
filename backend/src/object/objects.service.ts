@@ -154,7 +154,7 @@ export class ObjectsService {
   }
 
   async findAll(userId: string, query: QueryObjectsDto) {
-    return this.prisma.object.findMany({
+    const rows = await this.prisma.object.findMany({
       where: this.buildWhere(userId, query),
       orderBy: [{ createdAt: 'desc' }],
       take: Math.min(query.limit ?? MAX_PAGE_SIZE, MAX_PAGE_SIZE),
@@ -167,8 +167,18 @@ export class ObjectsService {
             },
           },
         },
+        // Mốc chứa việc (PARENT_OF từ Mốc): Danh sách ghi tên mốc, tab Mốc tính tiến độ trong một lần gọi (24/11)
+        incomingRel: {
+          where: {
+            relationType: RelationType.PARENT_OF,
+            fromObject: { kind: ObjectKind.MILESTONE, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
+          },
+          select: { fromObject: { select: { id: true, title: true } } },
+          take: 1,
+        },
       },
     });
+    return rows.map(({ incomingRel, ...o }) => ({ ...o, milestone: o.type === ObjectType.TASK ? (incomingRel?.[0]?.fromObject ?? null) : null }));
   }
 
   /** Chi tiết một mục (chỉ chủ mục). */

@@ -243,6 +243,24 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
       expect(custom.settings).toMatchObject({ enableFocus: false, enableReview: false, enableProgress: true });
       await api.post(u.token, '/spaces/from-template', { templateId: 'course', name: 'x' }).expect(404);
     });
+
+    it('E-SC-05 danh sách việc kèm mốc chứa việc; mốc vào thùng rác thì thôi kèm (24/11)', async () => {
+      const u = await api.newUser();
+      const s = await api.space(u.token, 'S', { enableMilestones: true });
+      const m = await api.create(u.token, { type: 'TASK', title: 'Mốc giữa kỳ', kind: 'MILESTONE', spaceId: s.id });
+      const a = await api.create(u.token, { type: 'TASK', title: 'Việc A', spaceId: s.id });
+      await api.create(u.token, { type: 'TASK', title: 'Việc B', spaceId: s.id });
+      await api.post(u.token, '/relations', { fromObjectId: m.id, toObjectId: a.id, relationType: 'PARENT_OF' }).expect(201);
+      type Row = { title: string; milestone: { id: string; title: string } | null };
+      const list = async () => (await api.get(u.token, `/objects?type=TASK&plain=true&spaceId=${s.id}`).expect(200)).body as Row[];
+      expect((await list()).find((x) => x.title === 'Việc A')?.milestone).toEqual({ id: m.id, title: 'Mốc giữa kỳ' });
+      expect((await list()).find((x) => x.title === 'Việc B')?.milestone).toBeNull();
+      // Mốc không mang mốc của chính nó
+      const ms = (await api.get(u.token, `/objects?kind=MILESTONE&spaceId=${s.id}`).expect(200)).body as Row[];
+      expect(ms[0].milestone).toBeNull();
+      await api.patch(u.token, `/objects/${m.id}/lifecycle`, { action: 'TRASH' }).expect(200);
+      expect((await list()).find((x) => x.title === 'Việc A')?.milestone).toBeNull();
+    });
   });
 
   describe('dữ liệu đi kèm', () => {

@@ -546,6 +546,43 @@ test('P49 Bản đồ (QD-65): sự kiện chưa nối vẫn lên bản đồ (�
   await expect(page.locator('svg [data-node-title="Chuẩn bị slide"]')).toHaveCount(1);
 });
 
+test('P56 tab Mốc (QD-69): dòng thời gian các mốc kèm x/y việc, mốc quá hạn; bấm chấm mở việc của mốc, tick xong, thêm việc vào mốc; Danh sách ghi tên mốc', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án', settings: { enableMilestones: true } });
+  const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+  const m1 = await api.post('/objects', { type: 'TASK', kind: 'MILESTONE', title: 'Nộp đề cương', spaceId: sp.id, dueDate: inDays(5) });
+  await api.post('/objects', { type: 'TASK', kind: 'MILESTONE', title: 'Chốt đề tài', spaceId: sp.id, dueDate: inDays(-2) });
+  const a = await api.post('/objects', { type: 'TASK', title: 'Viết chương 1', spaceId: sp.id });
+  const b = await api.post('/objects', { type: 'TASK', title: 'Vẽ sơ đồ', spaceId: sp.id, status: 'DONE' });
+  for (const t of [a, b]) await api.post('/relations', { fromObjectId: m1.id, toObjectId: t.id, relationType: 'PARENT_OF' });
+  await signIn(page, u);
+  await page.goto(`/tasks?space=${sp.id}&view=milestones`);
+
+  const line = page.getByRole('group', { name: 'Dòng thời gian các mốc' });
+  await expect(line.getByRole('button', { name: /Mốc Nộp đề cương: .*1\/2 việc xong/ })).toBeVisible();
+  await expect(line.getByRole('button', { name: /Mốc Chốt đề tài: .*quá hạn/ })).toBeVisible();
+
+  // Bấm chấm: mốc mở ra, thấy việc của mốc; tick xong ngay tại đó
+  await line.getByRole('button', { name: /Mốc Nộp đề cương/ }).click();
+  const body = page.locator(`#ms-body-${m1.id}`);
+  await expect(body.getByRole('button', { name: 'Viết chương 1' })).toBeVisible();
+  await body.getByRole('listitem').filter({ hasText: 'Viết chương 1' }).getByRole('button', { name: 'Đánh dấu xong' }).click();
+  await expect(page.getByText('2/2 việc', { exact: true })).toBeVisible();
+
+  // Thêm việc vào mốc
+  await body.getByRole('button', { name: '＋ Thêm việc vào mốc' }).click();
+  const box = body.getByRole('textbox', { name: 'Việc mới' });
+  await box.fill('Sửa lỗi chính tả');
+  await box.press('Enter');
+  await expect(body.getByRole('button', { name: 'Sửa lỗi chính tả' })).toBeVisible();
+  await expect(page.getByText('2/3 việc', { exact: true })).toBeVisible();
+
+  // Danh sách: việc ghi tên mốc
+  await page.getByRole('tab', { name: 'Danh sách' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Sửa lỗi chính tả' }).getByText('Nộp đề cương')).toBeVisible();
+});
+
 test('P55 gõ lặp lại ở ô thêm việc (QD-68): «mỗi thứ 2 9h» thành việc lặp hằng tuần, hạn thứ Hai 9:00; × bỏ lặp; «hằng ngày» không ghi ngày thì hạn hôm nay', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);

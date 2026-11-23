@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import React, { useMemo, useState } from 'react';
-import { Repeat } from 'lucide-react';
+import { Repeat, Target } from 'lucide-react';
 import { useObjects, useRescheduleWithUndo, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
 import { dueGroup, formatDue, formatMinutes, relativeDue, type DueGroup } from '@/lib/datetime';
 import type { AppObject } from '@/lib/objects-api';
 import { fold } from '@/lib/text';
 import { recurrenceText } from '@/lib/recurrence-text';
+import { featureOn } from '@/lib/features';
 import StepsChip from './StepsChip';
 import RescheduleMenu from './RescheduleMenu';
 import { useColumns } from '@/hooks/useColumns';
@@ -75,6 +76,8 @@ export default function TaskList({
   const [showCancelled, setShowCancelled] = useState(false);
 
   const spaceIcon = useMemo(() => new Map(spaces.map((s) => [s.id, s.icon])), [spaces]);
+  // Tên mốc cạnh việc chỉ khi Không gian của việc đang bật Mốc (24/11)
+  const milestonesOn = useMemo(() => new Map(spaces.map((s) => [s.id, featureOn(s.settings, 'enableMilestones')])), [spaces]);
 
   const { open, done, cancelled } = useMemo(() => {
     const open: AppObject[] = [];
@@ -128,6 +131,7 @@ export default function TaskList({
     const firstSpace = t.spaceObjects?.[0]?.spaceId;
     const label = columnLabel(t);
     const closed = t.status === 'DONE' || t.status === 'CANCELLED';
+    const ms = t.milestone && firstSpace && milestonesOn.get(firstSpace) ? t.milestone : null;
     return (
       <li key={t.id} className={`${styles.row} ${closed ? styles.rowDone : ''}`}>
         <button type="button" className={`${styles.check} ${t.status === 'DONE' ? styles.checked : ''}`} aria-label={closed ? 'Mở lại việc' : 'Đánh dấu xong'} onClick={() => toggle(t)} />
@@ -135,6 +139,12 @@ export default function TaskList({
           <span className={styles.title}>{t.title}</span>
           <span className={styles.meta}>
             {label && <span className={`${styles.chip} ${styles.chipBlue}`}>{label}</span>}
+            {ms && (
+              <span className={`${styles.chip} ${styles.msChip}`} title={`Mốc: ${ms.title}`}>
+                <Target size={11} aria-hidden="true" />
+                <span>{ms.title}</span>
+              </span>
+            )}
             {pr && <span className={`${styles.chip} ${pr.cls}`}>{pr.label}</span>}
             {t.estimatedMinutes ? <span className={styles.muted}>{formatMinutes(t.estimatedMinutes)}</span> : null}
             <StepsChip description={t.description} />

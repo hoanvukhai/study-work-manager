@@ -272,3 +272,17 @@
   color: var(--text-primary);
   background: var(--surface-hover);
 }
+
+/* Mốc của việc (24/11) */
+.msChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 180px;
+}
+
+.msChip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
