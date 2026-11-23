@@ -375,3 +375,4 @@
 - Commit QD-70: ✨ Gợi ý các bước cho việc (POST /ai/steps; U-AI-05, U-AI-06, E-AI-05, P57).
 - Commit QD-71: thời gian tập trung của từng việc (GET /study/objects/:id/focus; E-BS-04, P58).
 - Commit QD-72: hoàn tác khi sửa ở khung chi tiết (useRecordEdit, useUpdateWithUndo; P59).
+- Commit QD-73: chọn nhiều việc ở Danh sách, thanh thao tác (PUT /objects/:id/milestone; E-SC-06, P60).

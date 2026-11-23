@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import PageHead from '@/components/layout/PageHead';
 import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import TaskList from '@/components/tasks/TaskList';
@@ -28,6 +28,9 @@ function TasksInner() {
   const capture = useCapture();
   const [q, setQ] = useState('');
   const [filterSpace, setFilterSpace] = useState('');
+  // Chọn nhiều việc (24/11): chỉ ở Danh sách; đổi cách xem thì thôi chọn
+  const [selecting, setSelecting] = useState(false);
+  useEffect(() => setSelecting(false), [view]);
   // Thêm việc chỉ ở trong một Không gian (plan/12 7.3)
   const canAdd = inside && !!space;
 
@@ -56,8 +59,11 @@ function TasksInner() {
                 ))}
               </select>
             )}
+            <button type="button" className="filter-btn" aria-pressed={selecting} onClick={() => setSelecting((v) => !v)}>
+              {selecting ? 'Thôi chọn' : 'Chọn nhiều'}
+            </button>
           </div>
-          <TaskList onOpen={setOpenId} spaceId={inside ? spaceId : filterSpace || undefined} query={q} canAdd={canAdd} />
+          <TaskList onOpen={setOpenId} spaceId={inside ? spaceId : filterSpace || undefined} query={q} canAdd={canAdd} selecting={selecting} />
         </>
       )}
       {view === 'board' && <KanbanScreen />}

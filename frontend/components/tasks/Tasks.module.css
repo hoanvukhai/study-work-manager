@@ -286,3 +286,24 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Chọn nhiều việc (24/11) */
+.selBox {
+  width: 18px;
+  height: 18px;
+  margin: 1px;
+  flex-shrink: 0;
+  cursor: pointer;
+  accent-color: var(--primary-blue);
+}
+
+.rowSel,
+.rowSel:hover {
+  background: var(--primary-blue-subtle);
+}
+
+.selHint {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}

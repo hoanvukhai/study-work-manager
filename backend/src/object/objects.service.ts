@@ -211,6 +211,34 @@ export class ObjectsService {
    * «Bỏ qua lần này» của việc lặp (24/11, plan/13 K22): lần này thành Đã huỷ, sinh lần sau theo lịch cũ như khi xong
    * (xong muộn hay bỏ qua đều không làm lệch lịch lặp). Chỉ cho việc lặp chưa xong, chưa huỷ.
    */
+  /**
+   * Đặt mốc cho một việc (24/11): gỡ khỏi mốc cũ rồi gắn mốc mới trong một giao dịch; `milestoneId` null là gỡ khỏi mốc.
+   * Cùng luật với gắn bằng liên kết (relations.service): mốc của chính mình, còn hoạt động, cùng Không gian; việc thường.
+   */
+  async setMilestone(userId: string, id: string, milestoneId: string | null) {
+    const task = await this.findOne(userId, id);
+    if (task.type !== ObjectType.TASK || task.kind === ObjectKind.MILESTONE) {
+      throw new BadRequestException('Chỉ gắn được một việc vào Mốc');
+    }
+    let milestone: { id: string; title: string } | null = null;
+    if (milestoneId) {
+      const m = await this.prisma.object.findFirst({
+        where: { id: milestoneId, userId, type: ObjectType.TASK, kind: ObjectKind.MILESTONE, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
+        select: { id: true, title: true, spaceObjects: { select: { spaceId: true } } },
+      });
+      if (!m) throw new NotFoundException('Không tìm thấy mốc');
+      if (m.spaceObjects[0]?.spaceId !== task.spaceObjects?.[0]?.spaceId) {
+        throw new BadRequestException('Mốc và việc phải cùng một Không gian');
+      }
+      milestone = { id: m.id, title: m.title };
+    }
+    await this.prisma.$transaction([
+      this.prisma.objectRelation.deleteMany({ where: { toObjectId: id, relationType: RelationType.PARENT_OF } }),
+      ...(milestone ? [this.prisma.objectRelation.create({ data: { fromObjectId: milestone.id, toObjectId: id, relationType: RelationType.PARENT_OF } })] : []),
+    ]);
+    return { id, milestone };
+  }
+
   async skipOccurrence(userId: string, id: string) {
     const existing = await this.findOne(userId, id);
     if (existing.type !== ObjectType.TASK || !existing.recurrence) throw new BadRequestException('Chỉ việc lặp lại mới bỏ qua được một lần');

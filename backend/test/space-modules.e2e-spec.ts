@@ -261,6 +261,32 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
       await api.patch(u.token, `/objects/${m.id}/lifecycle`, { action: 'TRASH' }).expect(200);
       expect((await list()).find((x) => x.title === 'Việc A')?.milestone).toBeNull();
     });
+
+    it('E-SC-06 đặt mốc cho việc bằng một lần gọi (24/11): gắn, đổi mốc, gỡ; mốc ở Không gian khác → 400; mốc lạ, người khác → 404; mốc không gắn vào mốc', async () => {
+      const u = await api.newUser();
+      const s = await api.space(u.token, 'S', { enableMilestones: true });
+      const s2 = await api.space(u.token, 'S2', { enableMilestones: true });
+      const m1 = await api.create(u.token, { type: 'TASK', title: 'Mốc 1', kind: 'MILESTONE', spaceId: s.id });
+      const m2 = await api.create(u.token, { type: 'TASK', title: 'Mốc 2', kind: 'MILESTONE', spaceId: s.id });
+      const far = await api.create(u.token, { type: 'TASK', title: 'Mốc xa', kind: 'MILESTONE', spaceId: s2.id });
+      const t = await api.create(u.token, { type: 'TASK', title: 'Việc', spaceId: s.id });
+      const put = (id: string, body: object, token = u.token) => api.http.put(`/api/v1/objects/${id}/milestone`).set(api.auth(token)).send(body);
+      const msOf = async () =>
+        ((await api.get(u.token, `/objects?type=TASK&plain=true&spaceId=${s.id}`).expect(200)).body as { id: string; milestone: { id: string } | null }[]).find((x) => x.id === t.id)?.milestone?.id ?? null;
+
+      expect((await put(t.id, { milestoneId: m1.id }).expect(200)).body.milestone).toEqual({ id: m1.id, title: 'Mốc 1' });
+      expect(await msOf()).toBe(m1.id);
+      await put(t.id, { milestoneId: m2.id }).expect(200);
+      expect(await msOf()).toBe(m2.id);
+      expect((await api.get(u.token, `/relations/object/${m1.id}`).expect(200)).body.outgoing ?? []).toHaveLength(0);
+      await put(t.id, { milestoneId: null }).expect(200);
+      expect(await msOf()).toBeNull();
+      await put(t.id, { milestoneId: far.id }).expect(400);
+      await put(t.id, { milestoneId: '11111111-1111-4111-8111-111111111111' }).expect(404);
+      await put(m1.id, { milestoneId: m2.id }).expect(400);
+      const o = await api.newUser();
+      await put(t.id, { milestoneId: m1.id }, o.token).expect(404);
+    });
   });
 
   describe('dữ liệu đi kèm', () => {

@@ -546,6 +546,47 @@ test('P49 Bản đồ (QD-65): sự kiện chưa nối vẫn lên bản đồ (�
   await expect(page.locator('svg [data-node-title="Chuẩn bị slide"]')).toHaveCount(1);
 });
 
+test('P60 chọn nhiều việc (QD-73): «Chọn nhiều», bấm và Shift chọn một đoạn; Ưu tiên, Mốc, Xong cho cả nhóm, mỗi thao tác một lần Hoàn tác; «Thôi chọn»', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án', settings: { enableMilestones: true } });
+  const m = await api.post('/objects', { type: 'TASK', kind: 'MILESTONE', title: 'Nộp đề cương', spaceId: sp.id });
+  const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+  for (const [title, d] of [['Việc 1', 3], ['Việc 2', 4], ['Việc 3', 5], ['Việc 4', 6]] as const) {
+    await api.post('/objects', { type: 'TASK', title, spaceId: sp.id, dueDate: inDays(d) });
+  }
+  type Row = { title: string; priority: string | null; status: string; milestone: { id: string } | null };
+  const rows = async () => (await api.get(`/objects?type=TASK&plain=true&spaceId=${sp.id}`)) as Row[];
+  await signIn(page, u);
+  await page.goto(`/tasks?space=${sp.id}`);
+
+  await page.getByRole('button', { name: 'Chọn nhiều' }).click();
+  await page.getByRole('checkbox', { name: 'Chọn «Việc 1»' }).click();
+  await page.getByRole('checkbox', { name: 'Chọn «Việc 3»' }).click({ modifiers: ['Shift'] });
+  const bar = page.getByRole('toolbar', { name: 'Thao tác với việc đã chọn' });
+  await expect(bar.getByText('Đã chọn 3 việc')).toBeVisible();
+
+  // Ưu tiên cho cả ba, một lần Hoàn tác trả lại cả ba
+  await bar.getByLabel('Đặt ưu tiên cho việc đã chọn').selectOption('HIGH');
+  await expect(page.getByText('Đã đặt ưu tiên Cao cho 3 việc')).toBeVisible();
+  await expect.poll(async () => (await rows()).filter((t) => t.priority === 'HIGH').length).toBe(3);
+  await page.getByRole('button', { name: 'Hoàn tác thao tác trước' }).click();
+  await expect.poll(async () => (await rows()).filter((t) => t.priority === 'HIGH').length).toBe(0);
+
+  // Gắn cả ba vào mốc
+  await bar.getByLabel('Gắn việc đã chọn vào mốc').selectOption({ label: 'Nộp đề cương' });
+  await expect.poll(async () => (await rows()).filter((t) => t.milestone?.id === m.id).length).toBe(3);
+
+  // Xong cả ba: hết chọn, thanh thao tác ẩn
+  await bar.getByRole('button', { name: 'Xong' }).click();
+  await expect(page.getByText('Đã xong 3 việc')).toBeVisible();
+  await expect(bar).toHaveCount(0);
+  await expect.poll(async () => (await rows()).filter((t) => t.status === 'DONE').map((t) => t.title).sort()).toEqual(['Việc 1', 'Việc 2', 'Việc 3']);
+
+  await page.getByRole('button', { name: 'Thôi chọn' }).click();
+  await expect(page.getByRole('button', { name: 'Đánh dấu xong' })).toHaveCount(1);
+});
+
 test('P59 hoàn tác khi sửa (QD-72): đổi tên ở khung chi tiết, tự lưu xong thì ↶ ghi «Đổi tên …»; hoàn tác trả lại tên cũ, làm lại thì đổi lại', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);

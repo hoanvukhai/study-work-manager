@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Repeat, Target } from 'lucide-react';
 import { useObjects, useRescheduleWithUndo, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
@@ -12,6 +12,7 @@ import { recurrenceText } from '@/lib/recurrence-text';
 import { featureOn } from '@/lib/features';
 import StepsChip from './StepsChip';
 import RescheduleMenu from './RescheduleMenu';
+import BulkBar from './BulkBar';
 import { useColumns } from '@/hooks/useColumns';
 import { columnOf, firstOfGroup } from '@/lib/columns-api';
 import TaskAdd from '@/components/capture/TaskAdd';
@@ -38,18 +39,23 @@ const DONE_PAGE = 20;
  * Danh sách việc nhóm theo hạn (cách xem mặc định của trang Việc). Trong nhóm: hạn sớm trước, cùng hạn thì ưu tiên cao
  * trước, rồi việc mới thêm. Ô tìm không phân biệt dấu (gõ «chuong» ra «Chương»), tìm cả tên lẫn mô tả.
  * Cuối danh sách: «Xong gần đây» (20 việc một lượt, «Xem thêm») và «Đã huỷ», gập sẵn.
+ * Chế độ chọn nhiều (`selecting`, nút «Chọn nhiều» ở trang): bấm vào việc để chọn, Shift để chọn liền một đoạn,
+ * «Chọn cả nhóm» ở đầu nhóm; thanh thao tác hiện ở dưới (24/11).
  */
 export default function TaskList({
   spaceId,
   onOpen,
   query = '',
   canAdd = false,
+  selecting = false,
 }: {
   spaceId?: string;
   onOpen: (id: string) => void;
   query?: string;
   /** Được thêm việc ở đây: chỉ khi đang ở trong Không gian (plan/12 7.3). */
   canAdd?: boolean;
+  /** Đang ở chế độ chọn nhiều việc. */
+  selecting?: boolean;
 }) {
   const { data: raw = [], isLoading } = useObjects({
     type: 'TASK',
@@ -74,6 +80,12 @@ export default function TaskList({
   const [showDone, setShowDone] = useState(false);
   const [doneLimit, setDoneLimit] = useState(DONE_PAGE);
   const [showCancelled, setShowCancelled] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const lastPicked = useRef<string | null>(null);
+  // Thôi chọn thì bỏ hết dấu chọn
+  useEffect(() => {
+    if (!selecting) setSelected(new Set());
+  }, [selecting]);
 
   const spaceIcon = useMemo(() => new Map(spaces.map((s) => [s.id, s.icon])), [spaces]);
   // Tên mốc cạnh việc chỉ khi Không gian của việc đang bật Mốc (24/11)
@@ -125,6 +137,42 @@ export default function TaskList({
     );
   }
 
+  // Thứ tự đang hiện trên trang (để Shift chọn liền một đoạn)
+  const shown = [
+    ...GROUPS.flatMap((g) => open.filter((t) => dueGroup(t.dueDate) === g.key)),
+    ...(showDone ? done.slice(0, doneLimit) : []),
+    ...(showCancelled ? cancelled : []),
+  ];
+  const pick = (t: AppObject, range: boolean) => {
+    // Đọc việc bấm trước NGAY BÂY GIỜ: hàm cập nhật của setSelected chạy sau, lúc đó lastPicked đã là việc này
+    const from = range ? lastPicked.current : null;
+    const ids = shown.map((x) => x.id);
+    setSelected((s) => {
+      const n = new Set(s);
+      const on = !s.has(t.id);
+      const a = from ? ids.indexOf(from) : -1;
+      const b = ids.indexOf(t.id);
+      const span = a >= 0 && b >= 0 ? ids.slice(Math.min(a, b), Math.max(a, b) + 1) : [t.id];
+      for (const id of span) {
+        if (on) n.add(id);
+        else n.delete(id);
+      }
+      return n;
+    });
+    lastPicked.current = t.id;
+  };
+  const pickGroup = (items: AppObject[]) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      const all = items.every((t) => s.has(t.id));
+      for (const t of items) {
+        if (all) n.delete(t.id);
+        else n.add(t.id);
+      }
+      return n;
+    });
+  const selectedTasks = tasks.filter((t) => selected.has(t.id));
+
   const row = (t: AppObject) => {
     const rel = relativeDue(t.dueDate);
     const pr = t.priority ? PRIORITY[t.priority] : null;
@@ -133,9 +181,20 @@ export default function TaskList({
     const closed = t.status === 'DONE' || t.status === 'CANCELLED';
     const ms = t.milestone && firstSpace && milestonesOn.get(firstSpace) ? t.milestone : null;
     return (
-      <li key={t.id} className={`${styles.row} ${closed ? styles.rowDone : ''}`}>
-        <button type="button" className={`${styles.check} ${t.status === 'DONE' ? styles.checked : ''}`} aria-label={closed ? 'Mở lại việc' : 'Đánh dấu xong'} onClick={() => toggle(t)} />
-        <button type="button" className={styles.main} onClick={() => onOpen(t.id)}>
+      <li key={t.id} className={`${styles.row} ${closed ? styles.rowDone : ''} ${selecting && selected.has(t.id) ? styles.rowSel : ''}`}>
+        {selecting ? (
+          <input
+            type="checkbox"
+            className={styles.selBox}
+            checked={selected.has(t.id)}
+            onChange={() => undefined}
+            onClick={(e) => pick(t, e.shiftKey)}
+            aria-label={`Chọn «${t.title}»`}
+          />
+        ) : (
+          <button type="button" className={`${styles.check} ${t.status === 'DONE' ? styles.checked : ''}`} aria-label={closed ? 'Mở lại việc' : 'Đánh dấu xong'} onClick={() => toggle(t)} />
+        )}
+        <button type="button" className={styles.main} onClick={(e) => (selecting ? pick(t, e.shiftKey) : onOpen(t.id))}>
           <span className={styles.title}>{t.title}</span>
           <span className={styles.meta}>
             {label && <span className={`${styles.chip} ${styles.chipBlue}`}>{label}</span>}
@@ -156,7 +215,7 @@ export default function TaskList({
           </span>
         </button>
         <span className={styles.side}>
-          {!closed && dueGroup(t.dueDate) === 'late' && (
+          {!selecting && !closed && dueGroup(t.dueDate) === 'late' && (
             <RescheduleMenu task={{ id: t.id, title: t.title, dueDate: t.dueDate, recurring: !!t.recurrence }} className={styles.moveBtn} />
           )}
           {t.dueDate && (
@@ -173,6 +232,7 @@ export default function TaskList({
   return (
     <div>
       {adder}
+      {selecting && selected.size === 0 && <p className={styles.selHint}>Bấm vào việc để chọn; giữ Shift để chọn liền một đoạn.</p>}
       {GROUPS.map((g) => {
         const items = open.filter((t) => dueGroup(t.dueDate) === g.key);
         if (items.length === 0) return null;
@@ -182,7 +242,11 @@ export default function TaskList({
           <section key={g.key} className={styles.group} aria-label={g.label}>
             <h2 className={`${styles.groupTitle} ${g.key === 'late' ? styles.late : ''}`}>
               {g.label} <span className={styles.count}>{items.length}</span>
-              {movable.length > 0 && (
+              {selecting ? (
+                <button type="button" className={styles.groupAction} onClick={() => pickGroup(items)}>
+                  {items.every((t) => selected.has(t.id)) ? 'Bỏ chọn nhóm' : 'Chọn cả nhóm'}
+                </button>
+              ) : movable.length > 0 && (
                 <button type="button" className={styles.groupAction} onClick={() => void reschedule(movable, 'today')}>
                   Dời {movable.length === items.length && movable.length > 1 ? 'hết' : `${movable.length} việc`} sang hôm nay
                 </button>
@@ -214,6 +278,7 @@ export default function TaskList({
           {showCancelled && <ul className={styles.list}>{cancelled.map(row)}</ul>}
         </section>
       )}
+      {selecting && selectedTasks.length > 0 && <BulkBar tasks={selectedTasks} spaceId={spaceId} onClear={() => setSelected(new Set())} />}
     </div>
   );
 }

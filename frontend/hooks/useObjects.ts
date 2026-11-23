@@ -16,6 +16,7 @@ import {
   removeObjectFromSpace,
   emptyTrash,
   skipOccurrence,
+  setTaskMilestone,
   QueryObjectsParams,
   type AppObject,
   CreateObjectPayload,
@@ -25,6 +26,7 @@ import {
 } from '@/lib/objects-api';
 import { createRelation } from '@/lib/relations-api';
 import { formatDue, moveDue } from '@/lib/datetime';
+import { parseDayKey, shortDay, withDay } from '@/lib/day';
 
 export const OBJECTS_QUERY_KEY = ['objects'];
 
@@ -354,23 +356,28 @@ export function useRemoveObjectFromSpace() {
 }
 
 /** Các danh sách bị ảnh hưởng khi đổi hạn, trạng thái của việc (dùng cho thao tác nhiều việc một lúc). */
-function invalidateTaskViews(qc: ReturnType<typeof useQueryClient>) {
+export function invalidateTaskViews(qc: ReturnType<typeof useQueryClient>) {
   for (const key of [OBJECTS_QUERY_KEY, ['dashboard'], ['planning'], ['knowledge'], ['kanban'], ['calendar']]) void qc.invalidateQueries({ queryKey: key });
 }
 
 /**
- * Dời việc quá hạn sang hôm nay hoặc mai (24/11, plan/13 K22), giữ giờ của hạn. Một hay nhiều việc đều là một thao tác:
- * một thông báo «Đã dời …» kèm Hoàn tác, một lần ↶. Việc lặp không dời ở đây (dùng «Bỏ qua lần này» để không lệch lịch lặp).
+ * Dời việc sang hôm nay, mai hoặc một ngày chọn (24/11, plan/13 K22), giữ giờ của hạn. Một hay nhiều việc đều là một
+ * thao tác: một thông báo «Đã dời …» kèm Hoàn tác, một lần ↶. Nhóm Quá hạn không dời việc lặp (dùng «Bỏ qua lần này»).
  */
 export function useRescheduleWithUndo() {
   const qc = useQueryClient();
   const toast = useToast();
   const history = useUndo();
   return useCallback(
-    async (tasks: { id: string; title: string; dueDate: string | null }[], target: 'today' | 'tomorrow') => {
+    async (tasks: { id: string; title: string; dueDate: string | null }[], target: 'today' | 'tomorrow' | { day: string }) => {
       if (tasks.length === 0) return;
+      if (typeof target !== 'string' && !parseDayKey(target.day)) return;
       const now = new Date();
-      const moves = tasks.map((t) => ({ id: t.id, from: t.dueDate, to: moveDue(t.dueDate, target, now) }));
+      const moves = tasks.map((t) => ({
+        id: t.id,
+        from: t.dueDate,
+        to: typeof target === 'string' ? moveDue(t.dueDate, target, now) : withDay(t.dueDate, target.day),
+      }));
       const apply = (which: 'to' | 'from') => Promise.all(moves.map((m) => updateObject(m.id, { dueDate: m[which] })));
       try {
         await apply('to');
@@ -380,7 +387,7 @@ export function useRescheduleWithUndo() {
         return;
       }
       invalidateTaskViews(qc);
-      const where = target === 'today' ? 'hôm nay' : 'mai';
+      const where = target === 'today' ? 'hôm nay' : target === 'tomorrow' ? 'mai' : shortDay(parseDayKey(target.day) as Date);
       const label = tasks.length === 1 ? `Dời «${shortTitle(tasks[0].title)}» sang ${where}` : `Dời ${tasks.length} việc sang ${where}`;
       const entryId = history?.push({ label, undo: () => apply('from'), redo: () => apply('to') });
       toast.success(tasks.length === 1 ? `Đã dời «${shortTitle(tasks[0].title)}» sang ${where}` : `Đã dời ${tasks.length} việc sang ${where}`, {
@@ -538,6 +545,41 @@ export function useUpdateWithUndo() {
         });
       }
       return true;
+    },
+    [qc, toast, history],
+  );
+}
+
+/**
+ * Đặt hoặc gỡ mốc cho một hay nhiều việc (24/11, thanh chọn nhiều và Bảng tính): một thông báo kèm Hoàn tác, một lần ↶;
+ * hoàn tác trả mỗi việc về mốc cũ của nó.
+ */
+export function useSetMilestoneWithUndo() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const history = useUndo();
+  return useCallback(
+    async (tasks: AppObject[], milestoneId: string | null) => {
+      const todo = tasks.filter((t) => (t.milestone?.id ?? null) !== milestoneId);
+      if (todo.length === 0) return;
+      const res = await Promise.allSettled(todo.map((t) => setTaskMilestone(t.id, milestoneId)));
+      invalidateTaskViews(qc);
+      void qc.invalidateQueries({ queryKey: ['relations'] });
+      const ok = todo.filter((_, i) => res[i].status === 'fulfilled');
+      const bad = res.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+      if (bad) toast.error(bad.reason instanceof Error ? bad.reason.message : 'Không gắn được vào mốc');
+      if (ok.length === 0) return;
+      const got = res.find((r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof setTaskMilestone>>> => r.status === 'fulfilled');
+      const ms = shortTitle(got?.value.milestone?.title ?? '');
+      const w = ok.length === 1 ? `«${shortTitle(ok[0].title)}»` : `${ok.length} việc`;
+      const undo = () => Promise.all(ok.map((t) => setTaskMilestone(t.id, t.milestone?.id ?? null)));
+      const redo = () => Promise.all(ok.map((t) => setTaskMilestone(t.id, milestoneId)));
+      const entryId = history?.push({ label: milestoneId ? `Gắn ${w} vào mốc «${ms}»` : `Gỡ ${w} khỏi mốc`, undo, redo });
+      toast.success(milestoneId ? `Đã gắn ${w} vào mốc «${ms}»` : `Đã gỡ ${w} khỏi mốc`, {
+        undoText: 'Hoàn tác',
+        onUndo: () => void (history && entryId !== undefined ? history.undoEntry(entryId) : undo().then(() => invalidateTaskViews(qc))),
+        duration: 8000,
+      });
     },
     [qc, toast, history],
   );

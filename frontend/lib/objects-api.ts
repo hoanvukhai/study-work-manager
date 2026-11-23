@@ -187,6 +187,11 @@ export async function copyObject(id: string, spaceId?: string): Promise<AppObjec
   });
 }
 
+/** Đặt hoặc gỡ (null) mốc của một việc trong một lần gọi (24/11). */
+export async function setTaskMilestone(id: string, milestoneId: string | null): Promise<{ id: string; milestone: { id: string; title: string } | null }> {
+  return apiRequest(`/objects/${id}/milestone`, { method: 'PUT', body: JSON.stringify({ milestoneId }) });
+}
+
 /** Chuyển mục sang Không gian khác. Việc rời Mốc cũ (`leftMilestoneId`); Mốc kéo theo việc của nó (QD-46). */
 export async function attachObjectToSpace(objectId: string, spaceId: string): Promise<AppObject & { leftMilestoneId?: string | null; movedCount?: number }> {
   return apiRequest<AppObject & { leftMilestoneId?: string | null; movedCount?: number }>(`/objects/${objectId}/spaces/${spaceId}`, {
