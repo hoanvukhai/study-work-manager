@@ -21,6 +21,8 @@ export interface AiStatus {
 }
 export const getAiStatus = () => apiRequest<AiStatus>('/ai/status');
 export const aiCards = (noteId: string) => apiRequest<{ cards: { front: string; back: string }[] }>('/ai/cards', { method: 'POST', body: JSON.stringify({ noteId }) });
+/** ✨ Gợi ý các bước cho một việc: chỉ bản nháp (24/11). */
+export const aiSteps = (objectId: string) => apiRequest<{ steps: string[] }>('/ai/steps', { method: 'POST', body: JSON.stringify({ objectId }) });
 export const aiWeeklySummary = (offset: number) => apiRequest<{ paragraph: string }>('/ai/weekly-summary', { method: 'POST', body: JSON.stringify({ offset }) });
 
 // ---------- B2: thông báo đẩy ----------

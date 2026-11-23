@@ -1,0 +1,88 @@
+/* ✨ Gợi ý các bước trong khung chi tiết của việc (24/11) */
+
+.ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-full);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.ask:hover:not(:disabled) {
+  color: var(--primary-blue);
+  border-color: var(--primary-blue);
+}
+
+.ask:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.panel {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--primary-blue);
+  border-radius: var(--radius-md);
+  background: var(--primary-blue-subtle);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 14px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.item input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.again {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--primary-blue);
+  cursor: pointer;
+}
+
+.again:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

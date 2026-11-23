@@ -49,6 +49,7 @@ import { spaceUrl } from '@/lib/space-url';
 import { featureOn } from '@/lib/features';
 import { joinDescription, parseSteps, withoutSteps, type StepItem } from '@/lib/steps';
 import StepsCard from './StepsCard';
+import AiStepsSuggest from '@/components/ai/AiSteps';
 import { useColumns } from '@/hooks/useColumns';
 import { columnOf, GROUP_LABEL, GROUP_ORDER } from '@/lib/columns-api';
 import { useToast } from '@/components/ui/Toast';
@@ -1003,6 +1004,14 @@ export default function ObjectDetailDrawer({
                     </>
                   }
                 />
+                {/* ✨ Gợi ý các bước (Y-33): chỉ hiện khi máy chủ đã bật AI */}
+                {!readOnly && (
+                  <AiStepsSuggest
+                    objectId={object.id}
+                    beforeAsk={isDirty && title.trim() ? () => handleSave(true) : undefined}
+                    onAdd={(add) => handleSteps([...stepItems, ...add.map((text) => ({ text, done: false }))])}
+                  />
+                )}
               </div>
             )}
 

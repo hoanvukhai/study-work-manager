@@ -546,6 +546,37 @@ test('P49 Bản đồ (QD-65): sự kiện chưa nối vẫn lên bản đồ (�
   await expect(page.locator('svg [data-node-title="Chuẩn bị slide"]')).toHaveCount(1);
 });
 
+test('P57 ✨ Gợi ý các bước (QD-70): AI bật thì có nút ở khối Các bước; bỏ chọn bước không cần rồi Thêm; AI tắt thì không có nút', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án' });
+  const t = await api.post('/objects', { type: 'TASK', title: 'Viết báo cáo tuần', spaceId: sp.id, description: '- [ ] Gom số liệu' });
+  // Không gọi AI thật: giả trạng thái và câu trả lời của máy chủ
+  await page.route('**/ai/status', (r) => r.fulfill({ json: { enabled: true, provider: 'gemini', remainingToday: 5 } }));
+  await page.route('**/ai/steps', (r) => r.fulfill({ json: { steps: ['Viết phần kết quả', 'Rà lỗi chính tả', 'Gửi thầy'] } }));
+  await page.addInitScript(() => localStorage.setItem('ai:notice-seen', '1'));
+  await signIn(page, u);
+  await page.goto(`/tasks?space=${sp.id}&open=${t.id}`, { waitUntil: 'networkidle' });
+
+  await page.getByRole('button', { name: 'Gợi ý các bước' }).click();
+  const panel = page.getByRole('group', { name: 'Các bước AI gợi ý' });
+  await panel.getByLabel('Gửi thầy').uncheck();
+  await panel.getByRole('button', { name: 'Thêm 2 bước' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Viết phần kết quả' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Gửi thầy' })).toHaveCount(0);
+  await expect(page.getByText('0/3 bước')).toBeVisible();
+  await expect
+    .poll(async () => (await api.get(`/objects/${t.id}`)).description, { timeout: 8000 })
+    .toBe('- [ ] Gom số liệu\n- [ ] Viết phần kết quả\n- [ ] Rà lỗi chính tả');
+
+  // AI tắt (máy chủ chưa có khoá): không có nút
+  await page.unroute('**/ai/status');
+  await page.route('**/ai/status', (r) => r.fulfill({ json: { enabled: false, provider: null, remainingToday: 0 } }));
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.getByRole('checkbox', { name: 'Viết phần kết quả' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Gợi ý các bước' })).toHaveCount(0);
+});
+
 test('P56 tab Mốc (QD-69): dòng thời gian các mốc kèm x/y việc, mốc quá hạn; bấm chấm mở việc của mốc, tick xong, thêm việc vào mốc; Danh sách ghi tên mốc', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);

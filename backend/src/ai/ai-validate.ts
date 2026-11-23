@@ -47,3 +47,51 @@ export function parseCardsJson(text: string): DraftCard[] | null {
   }
   return out.length > 0 ? out : null;
 }
+
+export const MAX_STEPS = 8;
+export const STEP_MAX = 120;
+
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+
+/**
+ * Bước gợi ý cho một việc (24/11): mảng JSON các chuỗi (nhận cả dạng {title|text|step}).
+ * Bỏ đầu dòng kiểu «1.», «-», «[ ]»; bỏ bước rỗng, quá dài, trùng nhau hoặc trùng bước đã có (không phân biệt hoa thường, dấu).
+ * Không đọc được mảng → null; đọc được mà không còn bước mới → mảng rỗng.
+ */
+export function parseStepsJson(text: string, existing: string[] = []): string[] | null {
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  const start = cleaned.indexOf('[');
+  const end = cleaned.lastIndexOf(']');
+  if (start === -1 || end <= start) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(cleaned.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(raw)) return null;
+  const seen = new Set(existing.map((s) => fold(s.replace(/\s+/g, ' ').trim())));
+  const out: string[] = [];
+  for (const item of raw) {
+    const v =
+      typeof item === 'string'
+        ? item
+        : item && typeof item === 'object'
+          ? ['title', 'text', 'step'].map((k) => (item as Record<string, unknown>)[k]).find((x) => typeof x === 'string')
+          : undefined;
+    if (typeof v !== 'string') continue;
+    const s = v
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^(?:[-*+•]|\d+[.)])\s+/, '')
+      .replace(/^\[(?: |x|X)\]\s*/, '')
+      .trim();
+    if (!s || Array.from(s).length > STEP_MAX) continue;
+    const key = fold(s);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(s);
+    if (out.length >= MAX_STEPS) break;
+  }
+  return out;
+}

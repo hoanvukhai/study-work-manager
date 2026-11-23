@@ -196,6 +196,26 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       expect(aiCalls[aiCalls.length - 1]).toContain('viecXong');
     });
 
+    it('E-AI-05 gợi ý các bước (24/11): chỉ trả bản nháp, không lưu; bỏ bước đã có; gửi tên và mô tả của việc; mục không phải việc, người khác → 404', async () => {
+      const u = await api.newUser();
+      const desc = 'Gửi thầy trước thứ 6\n\n- [x] Gom số liệu';
+      const t = await api.create(u.token, { type: 'TASK', title: 'Viết báo cáo tuần', description: desc });
+      aiReply = '["Gom số liệu", "1. Viết phần kết quả", "Rà lỗi chính tả"]';
+      const r = (await api.post(u.token, '/ai/steps', { objectId: t.id }).expect(200)).body;
+      expect(r.steps).toEqual(['Viết phần kết quả', 'Rà lỗi chính tả']);
+      const sent = aiCalls[aiCalls.length - 1];
+      expect(sent).toContain('Viết báo cáo tuần');
+      expect(sent).toContain('Gửi thầy trước thứ 6');
+      expect(sent).toContain('- Gom số liệu');
+      expect((await api.get(u.token, `/objects/${t.id}`).expect(200)).body.description).toBe(desc);
+      aiReply = 'không phải JSON';
+      await api.post(u.token, '/ai/steps', { objectId: t.id }).expect(502);
+      const n = await api.note(u.token, 'Ghi chú');
+      await api.post(u.token, '/ai/steps', { objectId: n.id }).expect(404);
+      const o = await api.newUser();
+      await api.post(o.token, '/ai/steps', { objectId: t.id }).expect(404);
+    });
+
     it('E-AI-04 chưa cấu hình AI → 503 và status.enabled=false', async () => {
       const mod = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(AI_PROVIDER).useValue(null).compile();
       const off = mod.createNestApplication();

@@ -40,6 +40,13 @@ export class AiController {
     return this.ai.cards(userId, dto.noteId);
   }
 
+  /** ✨ Gợi ý các bước cho một việc (chỉ bản nháp, không lưu). */
+  @HttpCode(HttpStatus.OK)
+  @Post('steps')
+  steps(@CurrentUser('id') userId: string, @Body() dto: ObjectIdDto) {
+    return this.ai.steps(userId, dto.objectId);
+  }
+
   @HttpCode(HttpStatus.OK)
   @Post('weekly-summary')
   weekly(@CurrentUser('id') userId: string, @Body() dto: WeekDto) {

@@ -14,7 +14,7 @@ export function useAiStatus() {
 }
 
 /** Thông báo lần đầu: nội dung nào được gửi đi. Trả false nếu người dùng không đồng ý. */
-function confirmFirstUse(provider: string | null): boolean {
+export function confirmFirstUse(provider: string | null): boolean {
   try {
     if (localStorage.getItem(AI_NOTICE_KEY)) return true;
     const ok = window.confirm(`Nội dung bạn chọn sẽ được gửi tới dịch vụ AI (${provider ?? 'bên thứ ba'}) để tạo gợi ý. Không có gì được lưu nếu bạn không bấm Lưu. Tiếp tục?`);
