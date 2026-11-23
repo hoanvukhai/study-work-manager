@@ -652,3 +652,9 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Chọn gì:** (plan/15 4.1, Y-33) khối «Các bước» trong khung chi tiết của việc có nút «✨ Gợi ý các bước» khi máy chủ đã bật AI. AI đọc tên việc, phần chữ của mô tả và các bước đã có, trả 3–6 bước mới (bắt đầu bằng động từ, ngắn). Bước gợi ý hiện thành danh sách có ô chọn, chọn sẵn hết; bỏ chọn bước không cần rồi bấm «Thêm N bước» mới thêm vào cuối Các bước. «Gợi ý khác» hỏi lại; «Bỏ qua» thì thôi. Đang sửa dở thì lưu trước khi hỏi để AI đọc bản mới nhất.
 - **Vì sao:** việc lớn khó bắt đầu; chia nhỏ thành bước là cách dùng AI có ích nhất trong khu Công việc. Giữ nguyên tắc B1: AI chỉ soạn nháp, người dùng duyệt rồi mới lưu; dùng chung bật tắt, giới hạn lượt mỗi ngày và lời báo lần đầu.
 - **Ảnh hưởng:** máy chủ: `POST /ai/steps {objectId}` → `{steps: string[]}` (chỉ việc của chính mình, không lưu gì); `parseStepsJson` trong `ai-validate.ts` (bỏ «1.», «- [ ]», bỏ trùng kể cả trùng bước đã có, tối đa 8, mỗi bước tối đa 120 ký tự). Giao diện: `components/ai/AiSteps.tsx`, `aiSteps` trong `extras-api.ts`, khung chi tiết. Test: unit U-AI-05, U-AI-06; e2e E-AI-05; Playwright P57 (giả câu trả lời, không gọi AI thật).
+
+## QD-71 — Thời gian tập trung của từng việc (24/11) ✅
+
+- **Chọn gì:** (plan/15 4.1, Y-05 phần việc) khung chi tiết của việc ghi «Đã tập trung 1 giờ 15 phút (2 phiên)» ngay dưới ô Ước lượng, cộng từ các phiên Tập trung đã chọn việc đó (đã lưu sẵn từ trước). Chưa có phiên thì không ghi gì. Xong một phiên Tập trung thì dòng này tự cập nhật.
+- **Vì sao:** đặt cạnh ước lượng để thấy mình ước đúng hay sai; trước đây phút tập trung chỉ có ở báo cáo, không biết dồn vào việc nào.
+- **Ảnh hưởng:** máy chủ: `GET /study/objects/:id/focus` → `{minutes, sessions, lastAt}` (chỉ mục của chính mình). Giao diện: `useFocusOf` trong `useStudy.ts`, khung chi tiết. Không đổi CSDL. Test: e2e E-BS-04; Playwright P58.

@@ -36,6 +36,23 @@ describe('Báo cáo và ôn tập theo Không gian (e2e, plan/14 §3.8, §3.12)'
     await api.get(u.token, '/reports/weekly?spaceId=khong-hop-le').expect(400);
   });
 
+  it('E-BS-04 thời gian tập trung của một việc (24/11): cộng các phiên gắn với việc; việc chưa có phiên → 0; người khác → 404', async () => {
+    const u = await api.newUser();
+    const t = await api.create(u.token, { type: 'TASK', title: 'Viết chương 2' });
+    const other = await api.create(u.token, { type: 'TASK', title: 'Việc khác' });
+    expect((await api.get(u.token, `/study/objects/${t.id}/focus`).expect(200)).body).toMatchObject({ minutes: 0, sessions: 0, lastAt: null });
+    await api.post(u.token, '/study/sessions', { minutes: 25, objectId: t.id }).expect(201);
+    await api.post(u.token, '/study/sessions', { minutes: 50, objectId: t.id }).expect(201);
+    await api.post(u.token, '/study/sessions', { minutes: 15, objectId: other.id }).expect(201);
+    await api.post(u.token, '/study/sessions', { minutes: 10 }).expect(201);
+    const f = (await api.get(u.token, `/study/objects/${t.id}/focus`).expect(200)).body;
+    expect(f).toMatchObject({ minutes: 75, sessions: 2 });
+    expect(f.lastAt).toBeTruthy();
+    const o = await api.newUser();
+    await api.get(o.token, `/study/objects/${t.id}/focus`).expect(404);
+    await api.get(u.token, '/study/objects/khong-hop-le/focus').expect(400);
+  });
+
   it('E-BS-02 /study/due-by-space: chỉ Không gian bật Ôn tập, đếm đúng thẻ đến hạn, xếp nhiều thẻ trước', async () => {
     const u = await api.newUser();
     const on1 = await api.space(u.token, 'Docker', { enableReview: true });

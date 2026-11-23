@@ -107,7 +107,7 @@
 
 **Làm nếu kịp:**
 - ✅ (QD-70) **✨ Gợi ý các bước (nhỏ, Y-33).** Trong khối «Các bước» của khung chi tiết, AI gợi ý 3–6 bước từ tên và mô tả việc. Bạn chọn rồi mới thêm. Dùng chung bật tắt, giới hạn lượt, lời báo trước khi gửi của AI.
-- **Thời gian thật của việc (nhỏ, Y-05).** Khung chi tiết ghi «Đã tập trung 2 giờ 15 phút (4 phiên)». Lấy từ các phiên Tập trung gắn với việc đó (đã có).
+- ✅ (QD-71) **Thời gian thật của việc (nhỏ, Y-05).** Khung chi tiết ghi «Đã tập trung 2 giờ 15 phút (4 phiên)». Lấy từ các phiên Tập trung gắn với việc đó (đã có).
 - ✅ (QD-69) **Dòng thời gian các Mốc (vừa, bản đầu của Y-53).** Tab Mốc có thêm một dải ngang từ hôm nay tới hạn xa nhất, mỗi Mốc một chấm kèm x/y việc xong, quá hạn tô đỏ. Không đổi máy chủ.
 
 ### 4.2 Ghi chú

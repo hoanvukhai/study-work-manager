@@ -340,6 +340,19 @@ export class StudyService {
     });
   }
 
+  /** Thời gian tập trung đã gắn với một mục (Y-05, 24/11): khung chi tiết của việc ghi «Đã tập trung …». */
+  async focusOf(userId: string, objectId: string) {
+    const obj = await this.prisma.object.findFirst({ where: { id: objectId, userId }, select: { id: true } });
+    if (!obj) throw new NotFoundException('Không tìm thấy mục');
+    const agg = await this.prisma.studySession.aggregate({
+      where: { userId, objectId },
+      _sum: { minutes: true },
+      _count: { _all: true },
+      _max: { createdAt: true },
+    });
+    return { minutes: agg._sum.minutes ?? 0, sessions: agg._count._all, lastAt: agg._max.createdAt };
+  }
+
   async getStats(userId: string, now: Date = new Date(), scope: { spaceId?: string } = {}) {
     const since = startOfLocalDay(new Date(now.getTime() - 59 * DAY));
 

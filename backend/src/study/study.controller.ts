@@ -65,6 +65,12 @@ export class StudyController {
     return this.studyService.createSession(userId, dto.minutes, dto.objectId);
   }
 
+  /** Tổng phút tập trung, số phiên của một mục (khung chi tiết của việc). */
+  @Get('objects/:id/focus')
+  focusOf(@CurrentUser('id') userId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.studyService.focusOf(userId, id);
+  }
+
   @Get('stats')
   getStats(@CurrentUser('id') userId: string, @Query() query: StudyScopeDto) {
     return this.studyService.getStats(userId, new Date(), query);

@@ -13,6 +13,7 @@ import {
   Plus,
   ExternalLink,
   MoreHorizontal,
+  Timer,
 } from 'lucide-react';
 import styles from './ObjectDetailDrawer.module.css';
 import {
@@ -31,6 +32,7 @@ import {
   useCopyWithUndo,
   useObjects,
 } from '@/hooks/useObjects';
+import { useFocusOf } from '@/hooks/useStudy';
 import { useSpaces } from '@/hooks/useSpaces';
 import {
   useObjectRelations,
@@ -176,6 +178,8 @@ export default function ObjectDetailDrawer({
   onOpenNote,
 }: Props) {
   const { data: object, isLoading } = useObject(objectId || '');
+  // Thời gian tập trung gắn với việc (Y-05): ghi dưới ô Ước lượng khi đã có phiên
+  const { data: focus } = useFocusOf(object?.type === 'TASK' ? object.id : null);
   const { data: spaces = [] } = useSpaces();
   const { isDesktop } = useLayout();
   // Máy tính: khung gắn bên cạnh trang (không tối nền, nội dung co lại) nên vẫn bấm được việc khác
@@ -802,6 +806,11 @@ export default function ObjectDetailDrawer({
                     {estimated.trim() && (
                       <span className={styles.propHint} aria-live="polite">
                         {parseMinutes(estimated) ? `= ${formatMinutes(parseMinutes(estimated))}` : 'Chưa hiểu: gõ như 45p, 2h, 1h30'}
+                      </span>
+                    )}
+                    {focus && focus.minutes > 0 && (
+                      <span className={styles.focusLine} title="Cộng các phiên Tập trung đã chọn việc này">
+                        <Timer size={13} aria-hidden="true" /> Đã tập trung {formatMinutes(focus.minutes)} ({focus.sessions} phiên)
                       </span>
                     )}
                   </div>

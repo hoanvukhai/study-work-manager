@@ -97,6 +97,13 @@ export const reviewCard = (id: string, grade: Grade) =>
     method: 'POST',
     body: JSON.stringify({ grade }),
   });
+/** Thời gian tập trung của một mục (24/11). */
+export interface FocusOf {
+  minutes: number;
+  sessions: number;
+  lastAt: string | null;
+}
+export const getFocusOf = (objectId: string) => apiRequest<FocusOf>(`/study/objects/${objectId}/focus`);
 export const createStudySession = (minutes: number, objectId?: string) =>
   apiRequest<{ id: string; minutes: number }>('/study/sessions', {
     method: 'POST',

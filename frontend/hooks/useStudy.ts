@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   addCards,
   createStudySession,
+  getFocusOf,
   deleteCard,
   getDeck,
   getDecks,
@@ -147,6 +148,14 @@ export function useCreateSession() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ minutes, objectId }: { minutes: number; objectId?: string }) => createStudySession(minutes, objectId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [...STUDY_QUERY_KEY, 'stats'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [...STUDY_QUERY_KEY, 'stats'] });
+      void qc.invalidateQueries({ queryKey: [...STUDY_QUERY_KEY, 'focus'] });
+    },
   });
+}
+
+/** Thời gian tập trung đã gắn với một việc (khung chi tiết, 24/11). */
+export function useFocusOf(objectId: string | null | undefined) {
+  return useQuery({ queryKey: [...STUDY_QUERY_KEY, 'focus', objectId], queryFn: () => getFocusOf(objectId as string), enabled: !!objectId });
 }

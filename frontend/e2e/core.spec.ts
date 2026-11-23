@@ -546,6 +546,22 @@ test('P49 Bản đồ (QD-65): sự kiện chưa nối vẫn lên bản đồ (�
   await expect(page.locator('svg [data-node-title="Chuẩn bị slide"]')).toHaveCount(1);
 });
 
+test('P58 thời gian tập trung của việc (QD-71): khung chi tiết ghi «Đã tập trung …» cộng các phiên Tập trung gắn với việc; chưa có phiên thì không ghi', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án' });
+  const t = await api.post('/objects', { type: 'TASK', title: 'Viết chương 2', spaceId: sp.id, estimatedMinutes: 120 });
+  const fresh = await api.post('/objects', { type: 'TASK', title: 'Chưa làm gì', spaceId: sp.id });
+  await api.post('/study/sessions', { minutes: 50, objectId: t.id });
+  await api.post('/study/sessions', { minutes: 25, objectId: t.id });
+  await signIn(page, u);
+  await page.goto(`/tasks?space=${sp.id}&open=${t.id}`, { waitUntil: 'networkidle' });
+  await expect(page.getByText('Đã tập trung 1 giờ 15 phút (2 phiên)')).toBeVisible();
+  await page.goto(`/tasks?space=${sp.id}&open=${fresh.id}`, { waitUntil: 'networkidle' });
+  await expect(page.getByLabel('Ước lượng thời gian')).toBeVisible();
+  await expect(page.getByText(/Đã tập trung/)).toHaveCount(0);
+});
+
 test('P57 ✨ Gợi ý các bước (QD-70): AI bật thì có nút ở khối Các bước; bỏ chọn bước không cần rồi Thêm; AI tắt thì không có nút', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
