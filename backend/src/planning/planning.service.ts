@@ -32,6 +32,7 @@ export class PlanningService {
       ...(parsed.priority && { priority: parsed.priority }),
       ...(parsed.estimatedMinutes && { estimatedMinutes: parsed.estimatedMinutes }),
       ...(parsed.spaceId && { spaceId: parsed.spaceId }),
+      ...(parsed.recurrence && parsed.dueDate && { recurrence: parsed.recurrence }),
     } as CreateObjectDto;
     const created = await this.objects.create(userId, dto);
     return { ...created, parsed };

@@ -546,6 +546,40 @@ test('P49 Bản đồ (QD-65): sự kiện chưa nối vẫn lên bản đồ (�
   await expect(page.locator('svg [data-node-title="Chuẩn bị slide"]')).toHaveCount(1);
 });
 
+test('P55 gõ lặp lại ở ô thêm việc (QD-68): «mỗi thứ 2 9h» thành việc lặp hằng tuần, hạn thứ Hai 9:00; × bỏ lặp; «hằng ngày» không ghi ngày thì hạn hôm nay', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án' });
+  await signIn(page, u);
+  await page.goto(`/tasks?space=${sp.id}`);
+  const box = page.getByRole('textbox', { name: 'Việc mới' });
+  await box.fill('Họp nhóm mỗi thứ 2 9h');
+  await expect(page.getByText('Hằng tuần', { exact: true })).toBeVisible();
+  await box.press('Enter');
+  await expect(page.getByRole('button', { name: /Họp nhóm/ })).toBeVisible();
+  await expect(page.getByLabel('Lặp lại: Hằng tuần')).toBeVisible();
+  const tasks = await api.get(`/objects?type=TASK&spaceId=${sp.id}`);
+  const meet = tasks.find((t: { title: string }) => t.title === 'Họp nhóm');
+  expect(meet.recurrence).toMatchObject({ freq: 'WEEKLY', interval: 1 });
+  const d = new Date(meet.dueDate);
+  expect([d.getDay(), d.getHours(), d.getMinutes()]).toEqual([1, 9, 0]);
+
+  // × trên chip ↻: thêm như việc thường
+  await box.fill('Đọc tài liệu hằng tuần');
+  await page.getByRole('button', { name: 'Bỏ lặp lại' }).click();
+  await box.press('Enter');
+  await expect(page.getByRole('button', { name: /Đọc tài liệu/ })).toBeVisible();
+  const read = (await api.get(`/objects?type=TASK&spaceId=${sp.id}`)).find((t: { title: string }) => t.title === 'Đọc tài liệu');
+  expect(read.recurrence ?? null).toBeNull();
+
+  // «hằng ngày», không ghi ngày: hạn hôm nay
+  await box.fill('Ôn từ vựng hằng ngày');
+  await box.press('Enter');
+  const daily = async () => (await api.get(`/objects?type=TASK&spaceId=${sp.id}`)).find((t: { title: string }) => t.title === 'Ôn từ vựng');
+  await expect.poll(async () => (await daily())?.recurrence?.freq).toBe('DAILY');
+  expect(new Date((await daily()).dueDate).toDateString()).toBe(new Date().toDateString());
+});
+
 test('P54 dời việc quá hạn (QD-67): đầu nhóm «Quá hạn» dời hết sang hôm nay, giữ giờ, có Hoàn tác; 📅 «Sang mai»; việc lặp chỉ có «Bỏ qua lần này», lần sau đúng giờ; Trang chủ cũng có 📅', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);

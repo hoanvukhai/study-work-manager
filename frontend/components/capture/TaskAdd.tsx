@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Clock, Flag, Info, Plus, Target, X } from 'lucide-react';
+import { CalendarDays, Clock, Flag, Info, Plus, Repeat, Target, X } from 'lucide-react';
 import { useToast } from '@/components/ui';
 import DateTimeInput from '@/components/ui/DateTimeInput';
 import { useItemOpener } from '@/components/objects/ItemOpener';
@@ -13,6 +13,7 @@ import { quickAddPreview, type QuickAddParsed } from '@/lib/planning-api';
 import { createRelation } from '@/lib/relations-api';
 import type { AppObject, Priority, TaskStatus } from '@/lib/objects-api';
 import { dayToIso, formatDue, formatMinutes, isoToLocalInput, localDateKey, parseTime } from '@/lib/datetime';
+import { recurrenceText } from '@/lib/recurrence-text';
 import styles from './Capture.module.css';
 
 const PRIORITIES: { value: Priority; label: string }[] = [
@@ -22,7 +23,7 @@ const PRIORITIES: { value: Priority; label: string }[] = [
   { value: 'LOW', label: 'Thấp' },
 ];
 
-const SYNTAX_HINT = 'Gõ tự nhiên: «thứ 6 17h», «mai», «!cao», «~2h». Máy tự điền hạn, ưu tiên, ước lượng; bạn chỉnh lại được.';
+const SYNTAX_HINT = 'Gõ tự nhiên: «thứ 6 17h», «mai», «!cao», «~2h», «hằng tuần», «mỗi thứ 2 9h». Máy tự điền hạn, ưu tiên, ước lượng, lặp lại; bạn chỉnh lại được.';
 
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
@@ -131,6 +132,8 @@ export interface TaskAddProps {
   columnId?: string;
   /** Hạn điền sẵn (ISO), ví dụ ngày vừa bấm trên Lịch; câu gõ không ghi đè. */
   defaultDue?: string;
+  /** Mốc chọn sẵn: «＋ Thêm việc vào mốc» ở tab Mốc (24/11). */
+  milestoneId?: string;
   initialText?: string;
   autoFocus?: boolean;
   onTextChange?: (text: string) => void;
@@ -143,7 +146,7 @@ export interface TaskAddProps {
  * thành thẻ nhỏ để sửa hoặc bỏ. Nút nhanh: Hạn, Ưu tiên; Mốc khi đã bật.
  * Lặp lại, mô tả và các trường ít dùng khác vẫn ở khung chi tiết.
  */
-export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue, initialText, autoFocus, onTextChange, onAdded, onCancel }: TaskAddProps) {
+export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue, milestoneId: presetMilestone, initialText, autoFocus, onTextChange, onAdded, onCancel }: TaskAddProps) {
   const toast = useToast();
   const qc = useQueryClient();
   const opener = useItemOpener();
@@ -161,7 +164,10 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
   const [due, setDue] = useState<string | null | undefined>(defaultDue);
   const [priority, setPriority] = useState<Priority | undefined>(undefined);
   const [estimate, setEstimate] = useState<number | null | undefined>(undefined);
-  const [milestoneId, setMilestoneId] = useState('');
+  const [milestoneId, setMilestoneId] = useState(presetMilestone ?? '');
+  /** Luật lặp đã bỏ bằng × trên chip ↻ (gõ ra luật khác thì chip hiện lại). */
+  const [repeatOff, setRepeatOff] = useState<string | null>(null);
+  const repeatKey = (r?: { freq: string; interval: number } | null) => (r ? `${r.freq}-${r.interval}` : '');
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(false);
   const [lastAdded, setLastAdded] = useState<AppObject | null>(null);
@@ -214,7 +220,8 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
     setDue(defaultDue);
     setPriority(undefined);
     setEstimate(undefined);
-    setMilestoneId('');
+    setMilestoneId(presetMilestone ?? '');
+    setRepeatOff(null);
   };
 
   const submit = async () => {
@@ -227,6 +234,8 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
       const dueIso = due !== undefined ? due : (p?.dueDate ?? null);
       const pr = priority ?? p?.priority ?? null;
       const est = estimate !== undefined ? estimate : (p?.estimatedMinutes ?? null);
+      // Lặp lại cần có hạn: bỏ hạn ở chip Hạn thì cũng thôi lặp
+      const rec = dueIso && p?.recurrence && repeatKey(p.recurrence) !== repeatOff ? p.recurrence : null;
       const created = await create.mutateAsync({
         type: 'TASK',
         title: (p?.title || raw).slice(0, 255),
@@ -236,6 +245,7 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
         ...(status && { status }),
         ...(columnId && { columnId }),
         ...(est && est > 0 && { estimatedMinutes: est }),
+        ...(rec && { recurrence: rec }),
       });
       if (milestoneId) {
         await createRelation({ fromObjectId: milestoneId, toObjectId: created.id, relationType: 'PARENT_OF' }).catch(() =>
@@ -365,6 +375,16 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
               </button>
             </span>
           ) : null}
+          {shown?.recurrence && repeatKey(shown.recurrence) !== repeatOff && effDue && (
+            <span className={`${styles.chip} ${styles.chipOn}`} title="Lặp lại (đọc từ câu gõ)">
+              <span className={styles.chipMain}>
+                <Repeat size={13} aria-hidden /> {recurrenceText(shown.recurrence)}
+              </span>
+              <button type="button" className={styles.chipX} onClick={() => setRepeatOff(repeatKey(shown.recurrence))} aria-label="Bỏ lặp lại" title="Bỏ lặp lại">
+                <X size={12} />
+              </button>
+            </span>
+          )}
           {milestones.length > 0 && (
             <label className={styles.selectChip} title="Mốc">
               <Target size={13} aria-hidden />

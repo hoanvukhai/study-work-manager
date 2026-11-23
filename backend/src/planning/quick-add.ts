@@ -8,6 +8,8 @@
 //   Ưu tiên: !thấp !tb !cao !gấp hoặc !1…!4
 //   Không gian: @Tên (gạch dưới = khoảng trắng) hoặc @"Tên có dấu cách" (khớp tiền tố)
 //   Ước lượng: ~30p ~45ph ~2h ~1h30
+//   Lặp lại (24/11): hằng ngày / hằng tuần / hằng tháng (hoặc «mỗi», «hàng») · mỗi 2 tuần · 2 tuần một lần · cách tuần ·
+//                   mỗi thứ 2 (lặp hằng tuần, hạn là thứ 2 gần nhất). Không ghi ngày thì hạn là hôm nay.
 
 import { APP_TIMEZONE_OFFSET_MIN } from '../common/timezone';
 
@@ -16,6 +18,7 @@ const DAY = 24 * 60 * MIN;
 const OFF = APP_TIMEZONE_OFFSET_MIN * MIN;
 
 export type QuickPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+export type QuickFreq = 'DAILY' | 'WEEKLY' | 'MONTHLY';
 
 export interface QuickAddResult {
   title: string;
@@ -25,8 +28,10 @@ export interface QuickAddResult {
   spaceId: string | null;
   spaceName: string | null;
   estimatedMinutes: number | null;
+  /** Luật lặp nhận ra từ câu gõ (24/11); có luật thì luôn có hạn. */
+  recurrence: { freq: QuickFreq; interval: number } | null;
   /** Các phần đã nhận ra (để hiện chip xem trước). */
-  recognized: { date?: string; time?: string; priority?: string; space?: string; estimate?: string };
+  recognized: { date?: string; time?: string; priority?: string; space?: string; estimate?: string; repeat?: string };
 }
 
 export const norm = (s: string): string =>
@@ -128,6 +133,23 @@ function matchDate(toks: string[], i: number): DateMatch | null {
   return null;
 }
 
+const UNIT: Record<string, QuickFreq> = { ngay: 'DAILY', tuan: 'WEEKLY', thang: 'MONTHLY' };
+const UNIT_VI: Record<QuickFreq, string> = { DAILY: 'ngày', WEEKLY: 'tuần', MONTHLY: 'tháng' };
+const EVERY_VI: Record<QuickFreq, string> = { DAILY: 'Hằng ngày', WEEKLY: 'Hằng tuần', MONTHLY: 'Hằng tháng' };
+const isWeekdayStart = (t?: string) => t === 'thu' || t === 'chu' || t === 'cn' || (!!t && /^t[2-7]$/.test(t));
+
+/** Cụm lặp lại bắt đầu ở từ thứ i. `len` là số từ bị dùng (với «mỗi thứ 2» chỉ dùng «mỗi», còn «thứ 2» để phần ngày đọc). */
+function matchRepeat(toks: string[], i: number): { len: number; freq: QuickFreq; interval: number } | null {
+  const [t, n1, n2, n3] = [toks[i], toks[i + 1], toks[i + 2], toks[i + 3]];
+  const num = (s?: string) => (s && /^\d{1,2}$/.test(s) && Number(s) >= 1 && Number(s) <= 52 ? Number(s) : null);
+  if ((t === 'hang' || t === 'moi') && n1 && UNIT[n1]) return { len: 2, freq: UNIT[n1], interval: 1 };
+  if (t === 'moi' && num(n1) && n2 && UNIT[n2]) return { len: 3, freq: UNIT[n2], interval: num(n1)! };
+  if (num(t) && n1 && UNIT[n1] && (n2 === 'mot' || n2 === '1') && n3 === 'lan') return { len: 4, freq: UNIT[n1], interval: num(t)! };
+  if (t === 'cach' && (n1 === 'ngay' || n1 === 'tuan')) return { len: 2, freq: UNIT[n1], interval: 2 };
+  if (t === 'moi' && isWeekdayStart(n1)) return { len: 1, freq: 'WEEKLY', interval: 1 };
+  return null;
+}
+
 export function parseQuickAdd(input: string, now: Date, spaces: { id: string; name: string }[] = []): QuickAddResult {
   let rest = input;
   const recognized: QuickAddResult['recognized'] = {};
@@ -177,7 +199,18 @@ export function parseQuickAdd(input: string, now: Date, spaces: { id: string; na
   const used = new Array(words.length).fill(false);
   let time: TimeMatch | null = null;
   let date: DateMatch | null = null;
+  // Lặp lại: đọc trước ngày, giờ để «2» trong «mỗi 2 tuần» không bị hiểu thành gì khác
+  let recurrence: QuickAddResult['recurrence'] = null;
+  for (let i = 0; i < toks.length && !recurrence; i++) {
+    const rm = matchRepeat(toks, i);
+    if (rm) {
+      recurrence = { freq: rm.freq, interval: rm.interval };
+      for (let k = 0; k < rm.len; k++) used[i + k] = true;
+    }
+  }
+  if (recurrence) recognized.repeat = recurrence.interval > 1 ? `${recurrence.interval} ${UNIT_VI[recurrence.freq]} một lần` : EVERY_VI[recurrence.freq];
   for (let i = 0; i < toks.length && !time; i++) {
+    if (used[i]) continue;
     const tm = matchTime(toks, i);
     if (tm) {
       time = tm;
@@ -194,6 +227,13 @@ export function parseQuickAdd(input: string, now: Date, spaces: { id: string; na
   }
 
   let dueDate: string | null = null;
+  // Lặp lại mà không ghi ngày giờ: hạn là hôm nay (việc lặp phải có hạn)
+  if (recurrence && !date && !time) {
+    const nowL = localParts(now.getTime());
+    const at = fromLocal(nowL.y, nowL.m, nowL.d, 23 * 60 + 59);
+    dueDate = new Date(at).toISOString();
+    recognized.date = `${WEEKDAY_VI[nowL.dow]} ${String(nowL.d).padStart(2, '0')}/${String(nowL.m + 1).padStart(2, '0')}`;
+  }
   if (date || time) {
     const nowL = localParts(now.getTime());
     const timeMin = time ? time.h * 60 + time.m : null;
@@ -233,5 +273,5 @@ export function parseQuickAdd(input: string, now: Date, spaces: { id: string; na
   }
 
   const title = words.filter((_, i) => !used[i]).join(' ').trim();
-  return { title, dueDate, priority, spaceId, spaceName, estimatedMinutes, recognized };
+  return { title, dueDate, priority, spaceId, spaceName, estimatedMinutes, recurrence, recognized };
 }
