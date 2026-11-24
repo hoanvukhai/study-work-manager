@@ -2305,3 +2305,25 @@ test('P69 «Có nhắc tới» (#5): nội dung ghi chú nhắc tên một việ
   await expect(page.getByRole('group', { name: 'Liên kết' }).getByRole('button', { name: 'Nộp đề cương' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Có nhắc tới' })).toHaveCount(0);
 });
+
+test('P70 Đọc ghi chú trong khung việc (G-2): ▸ ở chip ghi chú thả nội dung xuống ngay trong khung, không rời việc; «Mở ghi chú để sửa» sang trang ghi chú', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án' });
+  const task = await api.post('/objects', { type: 'TASK', title: 'Viết chương 2', spaceId: sp.id });
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Dàn ý chương 2', body: 'Phần một: **cơ sở lý thuyết**', spaceId: sp.id });
+  await api.post('/relations', { fromObjectId: task.id, toObjectId: note.id, relationType: 'RELATES_TO' });
+  await signIn(page, u);
+  await page.goto(`/tasks?space=${sp.id}&open=${task.id}`, { waitUntil: 'networkidle' });
+
+  await page.getByRole('button', { name: 'Đọc ghi chú tại đây' }).click();
+  const view = page.getByRole('region', { name: 'Nội dung «Dàn ý chương 2»' });
+  await expect(view).toContainText('cơ sở lý thuyết');
+  await expect(page).toHaveURL(/\/tasks/);
+  await page.getByRole('button', { name: 'Thu gọn ghi chú' }).click();
+  await expect(view).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Đọc ghi chú tại đây' }).click();
+  await page.getByRole('button', { name: /Mở ghi chú để sửa/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/notes/${note.id}`));
+});

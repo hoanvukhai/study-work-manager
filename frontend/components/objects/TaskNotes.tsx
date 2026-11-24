@@ -1,13 +1,32 @@
 'use client';
 
-import React, { useMemo } from 'react';
-import { FileText, Plus, Waypoints, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ChevronDown, ChevronRight, FileText, Plus, Waypoints, X } from 'lucide-react';
+import { useObject } from '@/hooks/useObjects';
+import MarkdownView from '@/components/knowledge/MarkdownView';
 import { useDeleteRelation, useObjectRelations } from '@/hooks/useRelations';
 import { useToast } from '@/components/ui/Toast';
 import type { RelatedObjectSummary } from '@/lib/relations-api';
 import styles from './TaskNotes.module.css';
 
 const LINK_TYPES = new Set(['RELATES_TO', 'REFERENCES']);
+
+/** Nội dung một ghi chú đọc ngay dưới chip (G-2), chỉ xem; sửa thì «Mở ghi chú». */
+function NotePreview({ id, onOpen }: { id: string; onOpen: () => void }) {
+  const { data, isLoading } = useObject(id);
+  return (
+    <div className={styles.preview} role="region" aria-label={`Nội dung «${data?.title ?? ''}»`}>
+      {isLoading ? (
+        <span className={styles.empty}>Đang tải…</span>
+      ) : (
+        <MarkdownView text={data?.body ?? ''} emptyText="(Ghi chú chưa có nội dung)" compact />
+      )}
+      <button type="button" className={styles.previewOpen} onClick={onOpen}>
+        Mở ghi chú để sửa →
+      </button>
+    </div>
+  );
+}
 
 /**
  * Mục «Ghi chú» trong khung chi tiết việc (QD-56), sự kiện (QD-63) và trang bộ thẻ (QD-66): các ghi chú đã nối (bấm để mở trang ghi chú, × để bỏ nối).
@@ -40,6 +59,7 @@ export default function TaskNotes({
   const { data: rel } = useObjectRelations(taskId);
   const removeRel = useDeleteRelation();
   const toast = useToast();
+  const [openId, setOpenId] = useState<string | null>(null);
   const noun = itemType === 'EVENT' ? 'sự kiện' : itemType === 'DECK' ? 'bộ thẻ' : 'việc';
 
   const links = useMemo(() => {
@@ -62,6 +82,16 @@ export default function TaskNotes({
       <div className={styles.row}>
         {links.map(({ relId, item }) => (
           <span key={relId} className={styles.chip}>
+            <button
+              type="button"
+              className={styles.expand}
+              aria-expanded={openId === item.id}
+              aria-label={openId === item.id ? 'Thu gọn ghi chú' : 'Đọc ghi chú tại đây'}
+              title={openId === item.id ? 'Thu gọn' : 'Đọc ngay tại đây'}
+              onClick={() => setOpenId((cur) => (cur === item.id ? null : item.id))}
+            >
+              {openId === item.id ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+            </button>
             <FileText size={13} aria-hidden="true" className={styles.icon} />
             <button type="button" className={styles.open} onClick={() => void onOpenNote(item.id)} title="Mở ghi chú">
               {item.title}
@@ -98,6 +128,7 @@ export default function TaskNotes({
           </button>
         )}
       </div>
+      {openId && links.some((l) => l.item.id === openId) && <NotePreview id={openId} onOpen={() => void onOpenNote(openId)} />}
     </div>
   );
 }
