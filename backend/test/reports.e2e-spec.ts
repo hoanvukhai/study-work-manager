@@ -4,8 +4,10 @@ import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { startOfLocalWeek } from '../src/common/timezone';
 
 const D = 24 * 3600 * 1000;
+const lastWeek = () => new Date(startOfLocalWeek(new Date()).getTime() - 3 * D);
 
 describe('Báo cáo tuần (e2e)', () => {
   let app: INestApplication;
@@ -73,7 +75,7 @@ describe('Báo cáo tuần (e2e)', () => {
     const u = await newUser();
     const t = await create(u.token, { type: 'TASK', title: 'Cũ' });
     await setStatus(u.token, t.id, 'DONE');
-    await prisma.object.update({ where: { id: t.id }, data: { completedAt: new Date(Date.now() - 9 * D) } }); // tuần trước
+    await prisma.object.update({ where: { id: t.id }, data: { completedAt: lastWeek() } }); // giữa tuần trước (thứ Sáu)
     await http.patch(`/api/v1/objects/${t.id}`).set(auth(u.token)).send({ title: 'Mới' }).expect(200);
 
     expect((await report(u.token, 0)).tasks.completed).toBe(0);
@@ -91,7 +93,7 @@ describe('Báo cáo tuần (e2e)', () => {
     for (let i = 0; i < 3; i++) {
       const t = await create(u.token, { type: 'TASK', title: `Tuần trước ${i}` });
       await setStatus(u.token, t.id, 'DONE');
-      await prisma.object.update({ where: { id: t.id }, data: { completedAt: new Date(Date.now() - 8 * D) } });
+      await prisma.object.update({ where: { id: t.id }, data: { completedAt: lastWeek() } });
     }
 
     const r = await report(u.token);

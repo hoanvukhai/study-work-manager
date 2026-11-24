@@ -549,7 +549,7 @@
 
 **Test đỏ và test chưa chạy:**
 - **TD-1:** e2e `study` (bộ thẻ trong Thùng rác 404 thay vì 400): đã sửa ở HC-1.
-- **TD-2:** e2e `reports`: hai ca đặt «tuần trước» bằng «bây giờ − 8 ngày», «− 9 ngày», nên đỏ khi chạy thứ Hai, thứ Ba.
+- **TD-2:** e2e `reports`: hai ca đặt «tuần trước» bằng «bây giờ − 8 ngày», «− 9 ngày», nên đỏ khi chạy thứ Hai, thứ Ba: đã sửa ở TD-2.
 - **TD-3:** Playwright P12c, câu chuyện 3 (ô giờ «15:0015:0»): đã sửa ở TG-5.
 - **TD-4:** Playwright P26 phụ thuộc giờ chạy.
 - **TD-5:** Playwright P23, P39, P46, câu chuyện 2 (chữ trong thông báo), câu chuyện 4 (ảnh đại diện đổi chỗ): chưa ai xem nguyên nhân.

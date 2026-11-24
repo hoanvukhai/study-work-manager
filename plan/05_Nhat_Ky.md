@@ -395,3 +395,4 @@
 - 24/11 22:49: GC-1 nút «Tạo thẻ» chỉ hiện khi Không gian bật Học tập. Đã chạy: tsc hai phía, Playwright P68 xanh.
 - 24/11 22:50: HC-1 mở được bộ thẻ trong Thùng rác và sửa TD-1. Đã chạy: tsc hai phía, unit backend, e2e study (10/10), Playwright P74 xanh.
 - 24/11 22:56: TG-5 sửa hộp «Thêm vào lịch» không đè giờ kết thúc (TD-3). Đã chạy: tsc hai phía, Playwright P12c, Câu chuyện 3 xanh.
+- 24/11 22:58: TD-2 sửa e2e `reports` dùng `startOfLocalWeek(now) - 3 ngày` (rơi vào 00:00 thứ Sáu tuần trước, luôn nằm trọn trong tuần trước dù chạy vào bất kỳ thứ nào trong tuần). Đã chạy: tsc backend, e2e `reports` (7/7) xanh.
