@@ -35,6 +35,8 @@ export interface CaptureOptions {
   allDay?: boolean;
   /** Mở từ Lịch: hộp có hai lựa chọn «Sự kiện» và «Việc có hạn». */
   fromCalendar?: boolean;
+  /** Gọi sau khi thêm xong, vd «＋ Thêm mốc…» trong ô chọn mốc: gắn luôn việc vào mốc vừa tạo (QD-82). */
+  onCreated?: (created: AppObject) => void;
 }
 
 interface CaptureApi {
@@ -52,6 +54,11 @@ export function useCapture(): CaptureApi {
   const c = useContext(Ctx);
   if (!c) throw new Error('useCapture phải nằm trong CaptureProvider');
   return c;
+}
+
+/** Như `useCapture` nhưng trả về null khi không nằm trong CaptureProvider (khung chỉnh sửa dùng ở nhiều nơi). */
+export function useCaptureOptional(): CaptureApi | null {
+  return useContext(Ctx);
 }
 
 const TYPES: { value: CaptureType; label: string }[] = [
@@ -157,6 +164,7 @@ function AddDialog({ mode, initial, onClose }: { mode: 'quick' | 'single'; initi
 
   const added = (created: AppObject) => {
     onClose();
+    initial.onCreated?.(created);
     const khu = KHU_OF[created.type];
     const here = pathname === khu.path || pathname.startsWith(`${khu.path}/`);
     toast.success(here ? `Đã thêm «${created.title}»` : `Đã thêm vào ${created.kind === 'MILESTONE' ? 'Mốc' : khu.label}`, {

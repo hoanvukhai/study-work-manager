@@ -15,6 +15,7 @@ import type { AppObject, Priority, TaskStatus } from '@/lib/objects-api';
 import { dayToIso, formatDue, formatMinutes, isoToLocalInput, localDateKey, parseTime } from '@/lib/datetime';
 import { recurrenceText } from '@/lib/recurrence-text';
 import styles from './Capture.module.css';
+import { NEW_MILESTONE, useNewMilestone } from './useNewMilestone';
 
 const PRIORITIES: { value: Priority; label: string }[] = [
   { value: 'URGENT', label: 'Khẩn cấp' },
@@ -165,6 +166,8 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
   const [priority, setPriority] = useState<Priority | undefined>(undefined);
   const [estimate, setEstimate] = useState<number | null | undefined>(undefined);
   const [milestoneId, setMilestoneId] = useState(presetMilestone ?? '');
+  // Trong hộp thêm việc thì không mở hộp thứ hai (hộp mốc sẽ thay hộp đang gõ); chỉ dòng thêm việc có «＋ Thêm mốc…»
+  const newMilestone = useNewMilestone(variant === 'row' ? spaceId : null);
   /** Luật lặp đã bỏ bằng × trên chip ↻ (gõ ra luật khác thì chip hiện lại). */
   const [repeatOff, setRepeatOff] = useState<string | null>(null);
   const repeatKey = (r?: { freq: string; interval: number } | null) => (r ? `${r.freq}-${r.interval}` : '');
@@ -385,16 +388,25 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
               </button>
             </span>
           )}
-          {milestones.length > 0 && (
+          {/* Bật Mốc là có ô này, kể cả khi chưa có mốc nào: «＋ Thêm mốc…» thêm rồi chọn luôn (QD-82) */}
+          {milestonesOn && (milestones.length > 0 || newMilestone) && (
             <label className={styles.selectChip} title="Mốc">
               <Target size={13} aria-hidden />
-              <select aria-label="Mốc" value={milestoneId} onChange={(e) => setMilestoneId(e.target.value)}>
+              <select
+                aria-label="Mốc"
+                value={milestoneId}
+                onChange={(e) => {
+                  if (e.target.value === NEW_MILESTONE) newMilestone?.((m) => setMilestoneId(m.id));
+                  else setMilestoneId(e.target.value);
+                }}
+              >
                 <option value="">Không thuộc mốc</option>
                 {milestones.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.title}
                   </option>
                 ))}
+                {newMilestone && <option value={NEW_MILESTONE}>＋ Thêm mốc…</option>}
               </select>
             </label>
           )}

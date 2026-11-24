@@ -641,7 +641,7 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Vì sao:** thời khoá biểu, việc định kỳ (ôn từ vựng, họp nhóm, nộp báo cáo tuần) phải mở khung chi tiết mới đặt được lặp lại.
 - **Ảnh hưởng:** máy chủ: `parseQuickAdd` trả thêm `recurrence` và `recognized.repeat`; `POST /planning/quick-add` tạo kèm luật lặp. Giao diện: `TaskAdd` (chip ↻, gửi luật khi tạo; nhận `milestoneId` chọn sẵn cho tab Mốc). Không đổi CSDL. Test: unit U-QA-30 → U-QA-34; Playwright P55.
 
-## QD-69 — Tab Mốc rõ hơn: dòng thời gian, mở mốc xem việc, tên mốc ở Danh sách (24/11) ✅
+## QD-69 — Tab Mốc rõ hơn: dòng thời gian, mở mốc xem việc, tên mốc ở Danh sách (24/11) ✅ (dải thời gian bỏ ở QD-82)
 
 - **Chọn gì:** (plan/15 4.1, bản đầu của Y-53) tab Mốc có dải ngang từ hôm nay (hoặc mốc quá hạn sớm nhất) tới hạn xa nhất, mỗi mốc có hạn là một chấm kèm «x/y» việc xong; quá hạn tô đỏ, mốc đã xong tô xanh; bấm chấm thì mốc mở ra ở danh sách bên dưới. Mỗi mốc có nút ▸ để xem việc của mốc (tick xong, mở lại ngay tại đó, kèm Hoàn tác) và «＋ Thêm việc vào mốc» (ô thêm việc chọn sẵn mốc). Danh sách ghi tên mốc cạnh việc khi Không gian bật Mốc.
 - **Vì sao:** trước đây tab Mốc chỉ có tên, hạn và thanh tiến độ; muốn xem mốc gồm việc gì phải mở từng việc. Mỗi mốc lại gọi riêng một lần để đếm tiến độ.
@@ -739,3 +739,14 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
   - đang «Chọn nhiều» thì bấm dòng là chọn như cũ, không có ✎, nhãn chỉ để xem.
 - **Vì sao:** xem nhanh, tick nhanh ngay trên danh sách; sửa là việc ít hơn nên dùng nút riêng.
 - **Ảnh hưởng:** chỉ giao diện: `TaskList` (mỗi việc là một khối: dòng việc + phần các bước), `TaskRowSteps`, `StepsChip`, `useSetStatusWithUndo` (thêm `toast`), menu «Chuyển sang» của khung chỉnh sửa có tên đọc `Chuyển sang «…»`. Bỏ `TaskStepsMenu` (QD-80). Tab Mốc, Bảng, Tổng quan vẫn bấm là mở khung. Test: Playwright P64 viết lại; P15, P27, câu chuyện 1, 2, 4 mở khung bằng ✎; chạy thử jsdom.
+
+## QD-82 — Mốc dễ thấy, gọn; một dòng thời gian duy nhất (24/11) ✅
+
+- **Chọn gì:** (bạn chọn phương án 1 của phân tích 24/11 13:19: «làm theo ý bạn»)
+  - **Một dòng thời gian:** bỏ dải chấm ở đầu tab Mốc (trùng tab «Dòng thời gian», nơi mốc đã là hình thoi và việc nhóm theo mốc). Tab «Dòng thời gian» giữ ở Công việc: nó là một cách xem của chính danh sách việc và sửa trực tiếp các việc; khu Thời gian xếp theo giờ trong ngày nên không hợp.
+  - **Tab Mốc gọn:** mỗi mốc ghi «Ngày đích dd/mm · còn N ngày / quá hạn N ngày» và x/y việc; bấm ▸ xem, tick việc trong mốc, «＋ Thêm việc vào mốc»; có lối «Xem các mốc trên Dòng thời gian →».
+  - **Bật Mốc là thấy chỗ dùng:** ô chọn mốc hiện cả khi chưa có mốc nào, có lựa chọn «＋ Thêm mốc…» (mở hộp «Mốc mới», thêm xong thì gắn luôn) ở dòng thêm việc, ô «Thuộc mốc» trong khung chỉnh sửa, thanh «Chọn nhiều», cột Mốc của Bảng tính. Hộp thêm việc (Thêm nhanh) không có lựa chọn này để không mở hộp chồng hộp.
+  - **Bảng ghi tên mốc** trên thẻ, như Danh sách.
+  - **Khung chỉnh sửa của mốc** chỉ còn tên, «Ngày đích» (chỉ ngày), Trạng thái, Ghi chú, Việc trong mốc; bỏ ưu tiên, ngày bắt đầu, ước lượng, lặp lại (những thứ của việc, làm mốc trông như một việc).
+- **Vì sao:** bạn thấy Mốc «như không dùng được»: tắt mặc định, bật rồi vẫn không thấy gì cho tới khi có mốc, nút thêm mốc chỉ ở tab Mốc, Bảng không hiện, khung của mốc giống hệt việc; lại có hai «dòng thời gian».
+- **Ảnh hưởng:** chỉ giao diện: `MilestoneList` (bỏ `Timeline`), `Milestones.module.css`, `useNewMilestone` (mới), `CaptureProvider` (`onCreated`, `useCaptureOptional`), `TaskAdd`, `MilestoneField`, `BulkBar`, `TaskSheet`, `KanbanBoard`, `ObjectDetailDrawer`. Test: Playwright P56 sửa, P65 mới; chạy thử jsdom luồng «＋ Thêm mốc…».

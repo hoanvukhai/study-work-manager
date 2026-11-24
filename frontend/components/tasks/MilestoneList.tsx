@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { ChevronDown, ChevronRight, Repeat } from 'lucide-react';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import TaskAdd from '@/components/capture/TaskAdd';
@@ -14,7 +15,6 @@ import page from '@/components/ui/Page.module.css';
 import tl from './Tasks.module.css';
 import styles from './Milestones.module.css';
 
-const DAY = 86_400_000;
 type Prog = { done: number; total: number };
 
 const isClosed = (o: AppObject) => o.status === 'DONE' || o.status === 'CANCELLED';
@@ -29,11 +29,6 @@ const order = (a: AppObject, b: AppObject) => {
   const g = (o: AppObject) => (o.status === 'CANCELLED' ? 2 : o.status === 'DONE' ? 1 : 0);
   return g(a) - g(b) || (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9') || (a.createdAt ?? '').localeCompare(b.createdAt ?? '');
 };
-const dayMonth = (ms: number) => {
-  const d = new Date(ms);
-  return `${d.getDate()}/${d.getMonth() + 1}`;
-};
-
 function Bar({ p }: { p: Prog }) {
   if (p.total === 0) return <span className={page.muted}>Chưa có việc nào</span>;
   return (
@@ -47,70 +42,12 @@ function Bar({ p }: { p: Prog }) {
 }
 
 /**
- * Dải ngang từ hôm nay (hoặc từ mốc quá hạn sớm nhất) tới hạn xa nhất. Mỗi mốc có hạn là một chấm kèm x/y việc xong:
- * quá hạn tô đỏ, mốc đã xong tô xanh. Bấm chấm thì mở việc của mốc ở danh sách bên dưới (plan/15, bản đầu của Y-53).
- */
-function Timeline({ items, prog, now, onPick }: { items: AppObject[]; prog: (id: string) => Prog; now: number; onPick: (id: string) => void }) {
-  const dated = items.filter((m) => m.dueDate);
-  if (dated.length === 0) return null;
-  const times = dated.map((m) => new Date(m.dueDate as string).getTime());
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  const from = Math.min(today.getTime(), ...times);
-  // Ít nhất một tuần cho các chấm khỏi dồn vào nhau
-  const to = Math.max(from + 7 * DAY, now + DAY, ...times);
-  const pos = (ms: number) => 4 + ((ms - from) / (to - from)) * 92;
-  const todayAt = pos(now);
-  return (
-    <div className={styles.timeline} role="group" aria-label="Dòng thời gian các mốc">
-      <div className={styles.track} aria-hidden="true" />
-      <span className={styles.today} style={{ left: `${todayAt}%` }} aria-hidden="true">
-        <span>Hôm nay</span>
-      </span>
-      {todayAt > 18 && (
-        <span className={`${styles.edge} ${styles.edgeStart}`} aria-hidden="true">
-          {dayMonth(from)}
-        </span>
-      )}
-      {todayAt < 82 && (
-        <span className={`${styles.edge} ${styles.edgeEnd}`} aria-hidden="true">
-          {dayMonth(to)}
-        </span>
-      )}
-      {dated.map((m, i) => {
-        const at = pos(new Date(m.dueDate as string).getTime());
-        const p = prog(m.id);
-        const late = lateAt(m, now);
-        const tone = m.status === 'DONE' ? styles.dotDone : late ? styles.dotLate : '';
-        const align = at < 16 ? styles.alignStart : at > 84 ? styles.alignEnd : '';
-        const info = `hạn ${formatDue(m.dueDate)}, ${p.done}/${p.total} việc xong${late ? ', quá hạn' : ''}`;
-        return (
-          <button
-            key={m.id}
-            type="button"
-            className={`${styles.dot} ${tone}`}
-            style={{ left: `${at}%` }}
-            onClick={() => onPick(m.id)}
-            title={`${m.title}: ${info}`}
-            aria-label={`Mốc ${m.title}: ${info}`}
-          >
-            <span className={`${styles.dotLabel} ${i % 2 ? styles.below : ''} ${align}`}>
-              {m.title} · {p.done}/{p.total}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/**
- * Tab «Mốc» trong Công việc: dòng thời gian các mốc, rồi từng mốc kèm tiến độ. Bấm ▸ để xem việc của mốc, tick xong ngay
- * tại đó, hoặc «＋ Thêm việc vào mốc». Tiến độ tính từ danh sách việc (mỗi việc mang theo mốc của nó), không gọi riêng
+ * Tab «Mốc» trong Công việc: từng mốc kèm ngày đích, «còn N ngày» và tiến độ. Bấm ▸ để xem việc của mốc, tick xong ngay
+ * tại đó, hoặc «＋ Thêm việc vào mốc». Các mốc trên trục thời gian xem ở tab «Dòng thời gian» (QD-82: bỏ dải chấm trùng). Tiến độ tính từ danh sách việc (mỗi việc mang theo mốc của nó), không gọi riêng
  * từng mốc. Nút «＋ Thêm mốc» nằm ở đầu trang Công việc.
  */
 export default function MilestoneList() {
-  const { spaceId, space, level } = useScope();
+  const { spaceId, space, level, href } = useScope();
   const canAdd = level === 'inside' && !!space && !!spaceId;
   const [openId, setOpenId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
@@ -133,7 +70,6 @@ export default function MilestoneList() {
     map.forEach((arr) => arr.sort(order));
     return map;
   }, [tasks]);
-  const prog = (id: string) => progressOf(byMilestone.get(id) ?? []);
 
   const setOpen = (id: string, open?: boolean) =>
     setExpanded((s) => {
@@ -142,10 +78,7 @@ export default function MilestoneList() {
       else n.delete(id);
       return n;
     });
-  const pick = (id: string) => {
-    setOpen(id, true);
-    requestAnimationFrame(() => document.getElementById(`ms-${id}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' }));
-  };
+
 
   const taskRow = (t: AppObject) => {
     const closed = isClosed(t);
@@ -180,8 +113,9 @@ export default function MilestoneList() {
   return (
     <div>
       <p className={page.hint}>
-        Mốc là một cột mốc có ngày đích của cả dự án, vd «Nộp bản nháp» hay «Bảo vệ». Mốc không phải việc để làm: nó gom các việc lại và cho thấy đã xong bao nhiêu việc.
-        Gắn việc vào mốc ở ô «Mốc» khi thêm việc, ở khung chi tiết của việc, hoặc bấm ▸ ở một mốc rồi «＋ Thêm việc vào mốc».
+        Mốc là một ngày đích của cả dự án, vd «Nộp bản nháp» hay «Bảo vệ». Mốc không phải việc để làm: nó gom các việc lại và cho thấy đã xong bao nhiêu việc.
+        Gắn việc vào mốc ở ô «Mốc» khi thêm việc, ở khung chỉnh sửa của việc, hoặc bấm ▸ ở một mốc rồi «＋ Thêm việc vào mốc».{' '}
+        <Link href={href('/tasks?view=timeline')}>Xem các mốc trên Dòng thời gian →</Link>
       </p>
       {isLoading ? (
         <Skeleton height={160} />
@@ -194,7 +128,6 @@ export default function MilestoneList() {
         </div>
       ) : (
         <>
-          {!tasksLoading && <Timeline items={list} prog={prog} now={now} onPick={pick} />}
           <section className={`${page.card} ${styles.card}`} aria-label="Các mốc">
             {list.map((m) => {
               const kids = byMilestone.get(m.id) ?? [];
@@ -219,7 +152,7 @@ export default function MilestoneList() {
                         {m.title} {m.status === 'DONE' && <span className={`${page.chip} ${page.chipGreen}`}>Xong</span>}
                       </span>
                       <span className={late ? styles.late : page.sub}>
-                        {m.dueDate ? `Hạn ${formatDue(m.dueDate)}${late ? ' · quá hạn' : ''}` : 'Chưa có hạn'}
+                        {m.dueDate ? `Ngày đích ${formatDue(m.dueDate)}${isClosed(m) ? '' : ` · ${relativeDue(m.dueDate)?.text ?? ''}`}` : 'Chưa có ngày đích'}
                       </span>
                     </button>
                     {!tasksLoading && <Bar p={progressOf(kids)} />}

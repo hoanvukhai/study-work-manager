@@ -15,6 +15,7 @@ import DateTimeInput from '@/components/ui/DateTimeInput';
 import BulkBar from '@/components/tasks/BulkBar';
 import { stepsText } from '@/lib/steps';
 import styles from './TaskSheet.module.css';
+import { NEW_MILESTONE, useNewMilestone } from '@/components/capture/useNewMilestone';
 
 const STATUS: { value: TaskStatus; label: string }[] = [
   { value: 'TODO', label: 'Chưa làm' },
@@ -72,6 +73,7 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
   const toast = useToast();
   const { data: tasks = [], isLoading } = useObjects({ type: 'TASK', plain: true, spaceId });
   const { data: milestones = [] } = useObjects({ type: 'TASK', kind: 'MILESTONE', spaceId }, { enabled: msOn });
+  const newMilestone = useNewMilestone(msOn ? spaceId : null);
   const update = useUpdateWithUndo();
   const setStatus = useSetStatusWithUndo();
   const setMilestone = useSetMilestoneWithUndo();
@@ -309,7 +311,17 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
                 </td>
                 {msOn && (
                   <td>
-                    <select className={styles.cellInput} value={t.milestone?.id ?? ''} aria-label={`Mốc của «${t.title}»`} onChange={(e) => void setMilestone([t], e.target.value || null)}>
+                    <select
+                      className={styles.cellInput}
+                      value={t.milestone?.id ?? ''}
+                      aria-label={`Mốc của «${t.title}»`}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        // «＋ Thêm mốc…» (QD-82): thêm mốc mới rồi gắn việc này vào đó
+                        if (v === NEW_MILESTONE) newMilestone?.((m) => void setMilestone([t], m.id));
+                        else void setMilestone([t], v || null);
+                      }}
+                    >
                       <option value="">—</option>
                       {milestones
                         .filter((m) => m.id === t.milestone?.id || (m.status !== 'DONE' && m.status !== 'CANCELLED'))
@@ -318,6 +330,7 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
                             {m.title}
                           </option>
                         ))}
+                      {newMilestone && <option value={NEW_MILESTONE}>＋ Thêm mốc…</option>}
                     </select>
                   </td>
                 )}

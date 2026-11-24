@@ -96,7 +96,7 @@
 | Y-48 | Nhiều bảng việc kiểu sheet | Bỏ | Trùng vai Không gian (phân tích 22/11) |
 | Y-49 | «Đang chờ» | Bỏ | QD-48 |
 | Y-51 | `[[ ]]` trong mô tả việc | Bỏ | Từ QD-76 không còn mô tả; nối ghi chú bằng mục «Ghi chú» (QD-78) |
-| Y-53 | Dòng thời gian | ✅ Đã làm: bản Mốc (QD-69), Gantt (QD-75) | Thêm ngày bắt đầu cho việc (QD-74) |
+| Y-53 | Dòng thời gian | ✅ Đã làm: Gantt (QD-75); dải ở tab Mốc (QD-69) bỏ ở QD-82 vì trùng | Thêm ngày bắt đầu cho việc (QD-74) |
 
 **Làm #6 — Dời việc quá hạn một chạm (nhỏ, Y-09).**
 - Ở khối Hôm nay của Trang chủ và ở Danh sách, việc quá hạn có nút «→ Hôm nay», «→ Mai».

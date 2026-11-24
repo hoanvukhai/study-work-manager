@@ -8,10 +8,14 @@ import { useObjectRelations } from '@/hooks/useRelations';
 import { useObjects } from '@/hooks/useObjects';
 import { useToast } from '@/components/ui/Toast';
 import styles from '@/components/ui/Page.module.css';
+import { NEW_MILESTONE, useNewMilestone } from '@/components/capture/useNewMilestone';
 
 const KIND_LABEL: Record<string, string> = { LEARNING: 'Cần học (cũ)', MILESTONE: 'Mốc' };
 
-/** Phân loại và «Thuộc mốc» trong khung chi tiết của Việc. Chỉ hiện khi có nghĩa với mục đang mở. */
+/**
+ * Phân loại và «Thuộc mốc» trong khung chỉnh sửa của Việc. Chỉ hiện khi có nghĩa với mục đang mở.
+ * Bật Mốc là có ô «Thuộc mốc», kể cả khi chưa có mốc nào: «＋ Thêm mốc…» thêm rồi gắn luôn (QD-82).
+ */
 export default function MilestoneField({ object, readOnly, onSelectObject }: { object: AppObject; readOnly: boolean; onSelectObject?: (id: string) => void }) {
   const toast = useToast();
   const qc = useQueryClient();
@@ -21,8 +25,9 @@ export default function MilestoneField({ object, readOnly, onSelectObject }: { o
   const { data: milestones = [] } = useObjects({ type: 'TASK', kind: 'MILESTONE', spaceId: spaceIds[0] }, { refetchInterval: false });
   const { data: rels } = useObjectRelations(isTask && !isMilestone ? object.id : '');
   const parentRel = (rels?.incoming ?? []).find((r) => r.relationType === 'PARENT_OF' && milestones.some((m) => m.id === r.fromObjectId));
+  const newMilestone = useNewMilestone(readOnly ? null : spaceIds[0]);
 
-  if (!object.kind && !(isTask && !isMilestone && milestones.length > 0)) return null;
+  if (!object.kind && !(isTask && !isMilestone)) return null;
 
   const setMilestone = async (milestoneId: string) => {
     try {
@@ -45,16 +50,26 @@ export default function MilestoneField({ object, readOnly, onSelectObject }: { o
         </div>
       )}
 
-      {isTask && !isMilestone && milestones.length > 0 && (
+      {isTask && !isMilestone && (
         <label className={styles.field}>
           Thuộc mốc
-          <select className={styles.select} value={parentRel?.fromObjectId ?? ''} disabled={readOnly} onChange={(e) => void setMilestone(e.target.value)} aria-label="Mốc của việc này">
+          <select
+            className={styles.select}
+            value={parentRel?.fromObjectId ?? ''}
+            disabled={readOnly}
+            onChange={(e) => {
+              if (e.target.value === NEW_MILESTONE) newMilestone?.((m) => void setMilestone(m.id));
+              else void setMilestone(e.target.value);
+            }}
+            aria-label="Mốc của việc này"
+          >
             <option value="">Không thuộc mốc nào</option>
             {milestones.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.title}
               </option>
             ))}
+            {newMilestone && <option value={NEW_MILESTONE}>＋ Thêm mốc…</option>}
           </select>
         </label>
       )}

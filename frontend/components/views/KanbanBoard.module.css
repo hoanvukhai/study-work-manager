@@ -380,3 +380,14 @@
     flex: 0 0 calc(85vw - 24px);
   }
 }
+
+/* Tên mốc trên thẻ (QD-82) */
+.msChip {
+  max-width: 160px;
+}
+
+.msChip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

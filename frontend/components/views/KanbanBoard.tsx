@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { Flag, Plus, Repeat } from 'lucide-react';
+import { Flag, Plus, Repeat, Target } from 'lucide-react';
 import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
 import type { AppObject, TaskStatus } from '@/lib/objects-api';
 import { recurrenceText } from '@/lib/recurrence-text';
@@ -12,6 +12,8 @@ import { useColumnMutations } from '@/hooks/useColumns';
 import { countSteps } from '@/lib/steps';
 import { daysFromToday, formatDue } from '@/lib/datetime';
 import { ADDABLE_GROUPS, columnOf, GROUP_LABEL, GROUP_ORDER, MAX_PROGRESS_COLUMNS, type TaskColumn } from '@/lib/columns-api';
+import { useScope } from '@/lib/scope-context';
+import { featureOn } from '@/lib/features';
 import styles from './KanbanBoard.module.css';
 
 /** Một chỗ trên Bảng: cột (nhóm trạng thái và cột tự đặt) và hai thẻ kề trên, dưới. */
@@ -223,6 +225,9 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
   const [showAllDone, setShowAllDone] = useState(false);
   const m = useColumnMutations(spaceId ?? '');
   const toast = useToast();
+  // Thẻ ghi tên mốc khi Không gian bật Mốc (QD-82), như Danh sách
+  const { space } = useScope();
+  const msOn = featureOn(space?.settings, 'enableMilestones');
 
   // Cột sắp theo thứ hạng kéo thả (thẻ chưa có thứ hạng giữ thứ tự cũ, nằm sau); cột Xong: xong gần nhất lên đầu
   const rank = (t: AppObject) => (t.boardRank === null || t.boardRank === undefined ? Number.POSITIVE_INFINITY : t.boardRank);
@@ -394,6 +399,12 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
               <span className={`${styles.chip} ${pr.cls}`}>
                 <Flag size={11} aria-hidden="true" />
                 {pr.label}
+              </span>
+            )}
+            {msOn && task.milestone && (
+              <span className={`${styles.chip} ${styles.msChip}`} title={`Mốc: ${task.milestone.title}`}>
+                <Target size={11} aria-hidden="true" />
+                <span>{task.milestone.title}</span>
               </span>
             )}
             <StepsChip steps={task.steps} />

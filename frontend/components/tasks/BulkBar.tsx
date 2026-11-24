@@ -9,6 +9,7 @@ import { featureOn } from '@/lib/features';
 import DateTimeInput from '@/components/ui/DateTimeInput';
 import type { AppObject, Priority } from '@/lib/objects-api';
 import styles from './BulkBar.module.css';
+import { NEW_MILESTONE, useNewMilestone } from '@/components/capture/useNewMilestone';
 
 const PRIO: { value: Priority; label: string }[] = [
   { value: 'URGENT', label: 'Khẩn cấp' },
@@ -28,6 +29,7 @@ export default function BulkBar({ tasks, spaceId, onClear }: { tasks: AppObject[
   const here = spaces.find((s) => s.id === spaceId);
   const msOn = !!spaceId && featureOn(here?.settings, 'enableMilestones');
   const { data: milestones = [] } = useObjects({ type: 'TASK', kind: 'MILESTONE', spaceId }, { enabled: msOn });
+  const newMilestone = useNewMilestone(msOn ? spaceId : null);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
   const open = tasks.filter((t) => t.status !== 'DONE' && t.status !== 'CANCELLED');
@@ -105,7 +107,7 @@ export default function BulkBar({ tasks, spaceId, onClear }: { tasks: AppObject[
           </option>
         ))}
       </select>
-      {msOn && milestones.length > 0 && (
+      {msOn && (milestones.length > 0 || newMilestone) && (
         <select
           className={styles.sel}
           aria-label="Gắn việc đã chọn vào mốc"
@@ -113,7 +115,9 @@ export default function BulkBar({ tasks, spaceId, onClear }: { tasks: AppObject[
           disabled={busy}
           onChange={(e) => {
             const v = e.target.value;
-            if (v) void run(() => bulk.milestone(tasks, v === 'none' ? null : v));
+            // «＋ Thêm mốc…» (QD-82): thêm mốc mới rồi gắn cả nhóm vào đó
+            if (v === NEW_MILESTONE) newMilestone?.((m) => void run(() => bulk.milestone(tasks, m.id)));
+            else if (v) void run(() => bulk.milestone(tasks, v === 'none' ? null : v));
           }}
         >
           <option value="">Mốc…</option>
@@ -124,6 +128,7 @@ export default function BulkBar({ tasks, spaceId, onClear }: { tasks: AppObject[
                 {m.title}
               </option>
             ))}
+          {newMilestone && <option value={NEW_MILESTONE}>＋ Thêm mốc…</option>}
           <option value="none">Bỏ khỏi mốc</option>
         </select>
       )}

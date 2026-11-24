@@ -777,25 +777,27 @@ test('P57 ✨ Gợi ý các bước (QD-70): AI bật thì có nút ở khối C
   await expect(page.getByRole('button', { name: 'Gợi ý các bước' })).toHaveCount(0);
 });
 
-test('P56 tab Mốc (QD-69): dòng thời gian các mốc kèm x/y việc, mốc quá hạn; bấm chấm mở việc của mốc, tick xong, thêm việc vào mốc; Danh sách ghi tên mốc', async ({ page, request }) => {
+test('P56 tab Mốc (QD-69, QD-82): mỗi mốc ghi ngày đích, còn bao nhiêu ngày, x/y việc; bấm ▸ mở việc của mốc, tick xong, thêm việc vào mốc; Danh sách ghi tên mốc', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Đồ án', settings: { enableMilestones: true } });
   const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
   const m1 = await api.post('/objects', { type: 'TASK', kind: 'MILESTONE', title: 'Nộp đề cương', spaceId: sp.id, dueDate: inDays(5) });
-  await api.post('/objects', { type: 'TASK', kind: 'MILESTONE', title: 'Chốt đề tài', spaceId: sp.id, dueDate: inDays(-2) });
+  const m2 = await api.post('/objects', { type: 'TASK', kind: 'MILESTONE', title: 'Chốt đề tài', spaceId: sp.id, dueDate: inDays(-2) });
   const a = await api.post('/objects', { type: 'TASK', title: 'Viết chương 1', spaceId: sp.id });
   const b = await api.post('/objects', { type: 'TASK', title: 'Vẽ sơ đồ', spaceId: sp.id, status: 'DONE' });
   for (const t of [a, b]) await api.post('/relations', { fromObjectId: m1.id, toObjectId: t.id, relationType: 'PARENT_OF' });
   await signIn(page, u);
   await page.goto(`/tasks?space=${sp.id}&view=milestones`);
 
-  const line = page.getByRole('group', { name: 'Dòng thời gian các mốc' });
-  await expect(line.getByRole('button', { name: /Mốc Nộp đề cương: .*1\/2 việc xong/ })).toBeVisible();
-  await expect(line.getByRole('button', { name: /Mốc Chốt đề tài: .*quá hạn/ })).toBeVisible();
+  // Không còn dải chấm (trùng tab Dòng thời gian, QD-82); mỗi mốc ghi ngày đích, còn bao nhiêu ngày, x/y việc
+  await expect(page.getByRole('group', { name: 'Dòng thời gian các mốc' })).toHaveCount(0);
+  await expect(page.locator(`#ms-${m1.id}`)).toContainText('còn 5 ngày');
+  await expect(page.locator(`#ms-${m1.id}`)).toContainText('1/2 việc');
+  await expect(page.locator(`#ms-${m2.id}`)).toContainText('quá hạn 2 ngày');
 
-  // Bấm chấm: mốc mở ra, thấy việc của mốc; tick xong ngay tại đó
-  await line.getByRole('button', { name: /Mốc Nộp đề cương/ }).click();
+  // Bấm ▸: mốc mở ra, thấy việc của mốc; tick xong ngay tại đó
+  await page.getByRole('button', { name: 'Việc của mốc Nộp đề cương' }).click();
   const body = page.locator(`#ms-body-${m1.id}`);
   await expect(body.getByRole('button', { name: 'Viết chương 1' })).toBeVisible();
   await body.getByRole('listitem').filter({ hasText: 'Viết chương 1' }).getByRole('button', { name: 'Đánh dấu xong' }).click();
@@ -808,6 +810,10 @@ test('P56 tab Mốc (QD-69): dòng thời gian các mốc kèm x/y việc, mốc
   await box.press('Enter');
   await expect(body.getByRole('button', { name: 'Sửa lỗi chính tả' })).toBeVisible();
   await expect(page.getByText('2/3 việc', { exact: true })).toBeVisible();
+
+  // Lối sang Dòng thời gian (xem các mốc trên trục thời gian)
+  await page.getByRole('link', { name: 'Xem các mốc trên Dòng thời gian →' }).click();
+  await expect(page).toHaveURL(/view=timeline/);
 
   // Danh sách: việc ghi tên mốc
   await page.getByRole('tab', { name: 'Danh sách' }).click();
@@ -2147,4 +2153,45 @@ test('P64 Danh sách (QD-81): bấm vào dòng là tick xong, thông báo có Ho
   // ✎ cuối dòng: mở khung chỉnh sửa
   await row.getByRole('button', { name: 'Sửa «Viết chương 4»' }).click();
   await expect(page.getByPlaceholder('Tiêu đề...')).toHaveValue('Viết chương 4');
+});
+
+test('P65 Mốc dễ thấy (QD-82): bật Mốc mà chưa có mốc thì ô «Mốc» vẫn có, «＋ Thêm mốc…» thêm rồi gắn luôn; Bảng ghi tên mốc; khung của mốc chỉ còn Ngày đích, Trạng thái, Việc trong mốc', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án', settings: { enableMilestones: true } });
+  await signIn(page, u);
+  await page.goto(`/tasks?space=${sp.id}`, { waitUntil: 'networkidle' });
+
+  // Dòng thêm việc: chưa có mốc nào vẫn có ô «Mốc»; «＋ Thêm mốc…» mở hộp «Mốc mới», thêm xong thì chọn luôn mốc đó
+  const box = page.getByRole('textbox', { name: 'Việc mới' });
+  await box.fill('Viết chương 1');
+  const msSelect = page.getByRole('combobox', { name: 'Mốc', exact: true });
+  await msSelect.selectOption({ label: '＋ Thêm mốc…' });
+  const dlg = page.getByRole('dialog');
+  await expect(dlg.getByRole('heading', { name: 'Mốc mới' })).toBeVisible();
+  await dlg.getByLabel('Tên mốc', { exact: true }).fill('Nộp đề cương');
+  await dlg.getByRole('button', { name: /^Thêm mốc/ }).click();
+  await expect(dlg).toBeHidden();
+  await expect(msSelect.locator('option:checked')).toHaveText('Nộp đề cương');
+  await box.press('Enter');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Viết chương 1' }).getByText('Nộp đề cương')).toBeVisible();
+
+  // Khung chỉnh sửa của việc: ô «Thuộc mốc» có mốc vừa gắn và «＋ Thêm mốc…»
+  await page.getByRole('button', { name: 'Sửa «Viết chương 1»' }).click();
+  const field = page.getByRole('combobox', { name: 'Mốc của việc này' });
+  await expect(field.locator('option:checked')).toHaveText('Nộp đề cương');
+  await expect(field.locator('option', { hasText: '＋ Thêm mốc…' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
+
+  // Bảng: thẻ ghi tên mốc
+  await page.getByRole('tab', { name: 'Bảng', exact: true }).click();
+  await expect(page.locator('[title="Mốc: Nộp đề cương"]')).toBeVisible();
+
+  // Khung của mốc: Ngày đích, Trạng thái, Việc trong mốc; không còn ưu tiên, ngày bắt đầu, ước lượng, lặp lại
+  await page.getByRole('tab', { name: 'Mốc', exact: true }).click();
+  await page.getByRole('button', { name: /^Nộp đề cương/ }).click();
+  await expect(page.getByLabel('Ngày đích', { exact: true })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Trạng thái' })).toBeVisible();
+  await expect(page.getByText('Việc trong mốc')).toBeVisible();
+  for (const gone of ['Độ ưu tiên', 'Ngày bắt đầu', 'Ước lượng thời gian', 'Lặp lại']) await expect(page.getByText(gone, { exact: true })).toHaveCount(0);
 });
