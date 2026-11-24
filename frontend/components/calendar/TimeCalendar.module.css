@@ -216,6 +216,7 @@
 }
 
 .title {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -223,10 +224,21 @@
 }
 
 .space {
-  flex: none;
+  /* Cho phép co ngắn khi cột hẹp để tên sự kiện không bị ép về 0px (TD-4) */
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   margin-left: auto;
   font-size: 11px;
   opacity: 0.8;
+}
+
+.stack .space {
+  margin-left: 0;
+  max-width: 100%;
 }
 
 .tick {

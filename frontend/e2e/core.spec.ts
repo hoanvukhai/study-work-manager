@@ -1643,7 +1643,9 @@ test('P26 Trang chủ gom việc của mọi Không gian, có chip tên Không g
   const api = client(request, u);
   const a = await api.post('/spaces', { name: 'Không gian A' });
   const b = await api.post('/spaces', { name: 'Không gian B' });
-  const when = new Date(Date.now() + 3600_000).toISOString();
+  const d = new Date();
+  d.setHours(10, 0, 0, 0);
+  const when = d.toISOString();
   await api.post('/objects', { type: 'EVENT', title: 'Họp A', startAt: when, spaceId: a.id });
   await api.post('/objects', { type: 'EVENT', title: 'Họp B', startAt: when, spaceId: b.id });
   await signIn(page, u);

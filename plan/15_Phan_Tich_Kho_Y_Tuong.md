@@ -261,7 +261,7 @@
 | V6 | Ô «Đang học / làm gì?» liệt kê mọi việc và ghi chú của Không gian, cả việc đã xong, đã huỷ, Mốc; không nhóm, không xếp; tên có khoảng trắng thừa ở đầu | TG-3 |
 | V7 | Hộp «Thêm vào lịch»: gõ ô «Từ» rồi sang ngay ô «Đến» thì ô «Đến» có thể bị tự đổi đè lên chữ đang gõ (đổi lúc rời ô «Từ»). Làm đỏ Playwright P12c và câu chuyện 3 («15:0015:0») | ✅ sửa (TG-5, 24/11) |
 | V8 | Hết giờ khi đang ở tab khác: chỉ có thông báo nhỏ trong trang, dễ không biết | TG-6 (nếu kịp) |
-| V9 | Playwright P26 phụ thuộc giờ chạy: sự kiện đặt lúc «bây giờ + 1 giờ», chạy tối Chủ nhật thì sang tuần sau | TD-4 (4.11) |
+| V9 | Playwright P26 phụ thuộc giờ chạy: sự kiện đặt lúc «bây giờ + 1 giờ», chạy tối Chủ nhật thì sang tuần sau | ✅ sửa (TD-4, 24/11) |
 
 **Đề xuất**
 
@@ -551,7 +551,7 @@
 - **TD-1:** e2e `study` (bộ thẻ trong Thùng rác 404 thay vì 400): đã sửa ở HC-1.
 - **TD-2:** e2e `reports`: hai ca đặt «tuần trước» bằng «bây giờ − 8 ngày», «− 9 ngày», nên đỏ khi chạy thứ Hai, thứ Ba: đã sửa ở TD-2.
 - **TD-3:** Playwright P12c, câu chuyện 3 (ô giờ «15:0015:0»): đã sửa ở TG-5.
-- **TD-4:** Playwright P26 phụ thuộc giờ chạy.
+- **TD-4:** Playwright P26 phụ thuộc giờ chạy: đã sửa ở TD-4.
 - **TD-5:** Playwright P23, P39, P46, câu chuyện 2 (chữ trong thông báo), câu chuyện 4 (ảnh đại diện đổi chỗ): chưa ai xem nguyên nhân.
 - **TD-6:** test mới của QD-83 chưa chạy lần nào: e2e E-LB-01c; Playwright P66 → P73.
 
