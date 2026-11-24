@@ -2253,3 +2253,33 @@ test('P67 Video trong ghi chú (#3, Y-25): ghi chú có nguồn YouTube hiện t
   await expect(page.getByRole('textbox', { name: 'Nội dung ghi chú' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Video của ghi chú' })).toHaveCount(0);
 });
+
+test('P68 Tạo thẻ từ ghi chú (#1): «Tạo thẻ» ở trang ghi chú, bộ thẻ mới tên theo ghi chú, thẻ gắn với ghi chú; thêm tiếp vào bộ đã có', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Học Docker', settings: { enableReview: true } });
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker cơ bản', body: 'Image là khuôn chỉ đọc.', spaceId: sp.id });
+  await signIn(page, u);
+  await page.goto(`/notes/${note.id}?space=${sp.id}`, { waitUntil: 'networkidle' });
+
+  await page.getByRole('button', { name: 'Tạo thẻ', exact: true }).click();
+  const dlg = page.getByRole('dialog');
+  await expect(dlg.getByLabel('Tên bộ thẻ mới')).toHaveValue('Docker cơ bản');
+  await dlg.getByLabel('Mặt trước').fill('Image là gì?');
+  await dlg.getByLabel('Mặt sau').fill('Khuôn chỉ đọc');
+  await dlg.getByRole('button', { name: 'Thêm thẻ' }).click();
+  await expect(dlg.getByRole('button', { name: /Xong \(1 thẻ\)/ })).toBeVisible();
+
+  // Thêm tiếp: bộ thẻ vừa tạo được chọn sẵn
+  await dlg.getByLabel('Mặt trước').fill('Container là gì?');
+  await dlg.getByLabel('Mặt sau').fill('Bản đang chạy của image');
+  await dlg.getByRole('button', { name: 'Thêm thẻ' }).click();
+  await expect(dlg.getByRole('button', { name: /Xong \(2 thẻ\)/ })).toBeVisible();
+  await dlg.getByRole('button', { name: /Xong/ }).click();
+
+  const decks = await api.get(`/study/decks?spaceId=${sp.id}`);
+  expect(decks).toHaveLength(1);
+  expect(decks[0]).toMatchObject({ title: 'Docker cơ bản', total: 2 });
+  const lib = await api.get(`/library?spaceId=${sp.id}`);
+  expect(lib.items.find((x: { id: string }) => x.id === note.id)).toMatchObject({ cards: { total: 2 } });
+});

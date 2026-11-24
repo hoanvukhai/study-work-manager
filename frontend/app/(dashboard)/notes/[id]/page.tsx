@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { MoreHorizontal } from 'lucide-react';
+import { Layers, MoreHorizontal } from 'lucide-react';
 import { OBJECTS_QUERY_KEY, useCopyWithUndo, useCreateObject, useMoveToSpaceWithUndo, useObject, useTrashWithUndo, useUpdateObject } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
 import { useScope } from '@/lib/scope-context';
@@ -14,6 +14,7 @@ import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
 import NoteEditor from '@/components/knowledge/NoteEditor';
 import NoteLinks from '@/components/knowledge/NoteLinks';
 import NoteSource from '@/components/knowledge/NoteSource';
+import NoteCards from '@/components/knowledge/NoteCards';
 import NoteVideo, { seekTargetOf, type NoteVideoHandle } from '@/components/knowledge/NoteVideo';
 import type { Editor } from '@tiptap/react';
 import { fetchVideoTitle, formatTime, timeLink, youtubeId } from '@/lib/youtube';
@@ -73,6 +74,8 @@ export default function NotePage() {
   /** Việc đang mở trong khung chi tiết ngay trên trang ghi chú (bấm tên việc ở dòng «Liên kết», QD-56). */
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState>('idle');
+  /** Hộp «Tạo thẻ» (#1): mở kèm đoạn đang bôi đen làm Mặt sau. */
+  const [cardsFrom, setCardsFrom] = useState<string | null>(null);
   const loadedFor = useRef<string | null>(null);
   const editorRef = useRef<Editor | null>(null);
   const videoRef = useRef<NoteVideoHandle>(null);
@@ -297,6 +300,22 @@ export default function NotePage() {
         <span className={`${styles.saveState} ${save === 'error' ? styles.saveErr : ''}`} aria-live="polite">
           {isNew && !dirty ? 'Gõ để bắt đầu, tự lưu' : save === 'saving' || dirty ? 'Đang lưu…' : save === 'error' ? 'Chưa lưu được' : '● Đã lưu'}
         </span>
+        {note && currentSpaceId && (
+          <button
+            type="button"
+            className={styles.crumbBtn}
+            title="Tạo thẻ ôn từ ghi chú này"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              const ed = editorRef.current;
+              const { from, to } = ed?.state.selection ?? { from: 0, to: 0 };
+              setCardsFrom(ed && to > from ? ed.state.doc.textBetween(from, to, '\n').trim() : '');
+            }}
+          >
+            <Layers size={14} aria-hidden="true" />
+            Tạo thẻ
+          </button>
+        )}
         {note && <PopMenu label="Thêm tuỳ chọn" className={styles.iconBtn} icon={<MoreHorizontal size={18} />} items={menuItems} />}
       </div>
 
@@ -344,6 +363,10 @@ export default function NotePage() {
         </section>
 
       </div>
+
+      {note && currentSpaceId && cardsFrom !== null && (
+        <NoteCards noteId={note.id} noteTitle={effTitle === UNTITLED ? 'Thẻ ôn' : effTitle} spaceId={currentSpaceId} initialBack={cardsFrom} onClose={() => setCardsFrom(null)} />
+      )}
 
       {openTaskId && (
         <ObjectDetailDrawer
