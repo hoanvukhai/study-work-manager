@@ -929,12 +929,14 @@ Người làm tự kiểm theo danh sách này trước khi báo xong.
 
 ### 10.1 Điểm xuất phát (bước 0)
 
+Chạy ngày 24/11/2026 (thứ Ba), lúc 22:30–22:47 (giờ Việt Nam), từ commit `5b0538e`:
+
 | Bộ test | Xanh | Đỏ | Tên ca đỏ |
 |---|---|---|---|
-| Backend unit | | | |
-| Backend e2e | | | |
-| Playwright | | | |
-| `npm run build` (frontend) | | | |
+| Backend unit | 164 | 0 | — (21/21 bộ xanh; `tsc` hai phía sạch) |
+| Backend e2e | 224 | 2 | `reports.e2e-spec.ts` («sửa tiêu đề việc đã xong không làm dịch chuyển…», TD-2); `study.e2e-spec.ts` («bộ thẻ trong Thùng rác…», HC-1). Ghi chú: `space-modules` gồm `E-LB-01c` đã xanh |
+| Playwright | 61 | 18 | `P3`, `P39`, `P42`, `P59`, `P55`, `P41`, `P46`, `P13`, `P23`, `P26`, `P35`, `P63`, `P65`, `P66`, `P69`, `P71`, `Câu chuyện 2`, `Câu chuyện 4` (tổng 79 ca; `P12c` và `Câu chuyện 3` xanh lúc 22:40) |
+| `npm run build` (frontend) | Đạt | 0 | — (dựng 23/23 trang) |
 
 ### 10.2 Kết quả từng mục
 
