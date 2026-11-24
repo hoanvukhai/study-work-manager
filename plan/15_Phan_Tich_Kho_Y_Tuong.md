@@ -306,8 +306,8 @@
 | # | Vấn đề | Hướng xử lý |
 |---|---|---|
 | V1 | Điện thoại không chụm hai ngón để phóng được: hai ngón thành kéo nền | BD-1 |
-| V2 | Dòng phụ của trang còn ghi «Ghi chú và việc của Không gian» (thiếu sự kiện, bộ thẻ) | BD-2 |
-| V3 | Đường dẫn cũ `/graph` chuyển tới `/notes?view=map` (không còn); đúng ra là `/map` | BD-2 |
+| V2 | Dòng phụ của trang còn ghi «Ghi chú và việc của Không gian» (thiếu sự kiện, bộ thẻ) | ✅ sửa (BD-2, 24/11) |
+| V3 | Đường dẫn cũ `/graph` chuyển tới `/notes?view=map` (không còn); đúng ra là `/map` | ✅ sửa (BD-2, 24/11) |
 | V4 | Tổng quan không có khối Bản đồ, trong khi mỗi khu có một khối ở Tổng quan (plan/12 Phần 9) | BD-3 (nếu kịp) |
 | V5 | Chưa có bản đồ mọi Không gian ở tầng ngoài | Hướng phát triển |
 
@@ -316,7 +316,7 @@
 | Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
 |---|---|---|---|---|
 | BD-1 | Chụm hai ngón để phóng, giữ kéo một ngón như cũ | **Nên làm** | nhỏ | Dùng sự kiện con trỏ sẵn có, không thêm thư viện |
-| BD-2 | Sửa dòng phụ; `/graph` → `/map` | **Nên làm** (sửa nhỏ) | rất nhỏ | |
+| BD-2 | Sửa dòng phụ; `/graph` → `/map` | ✅ sửa (BD-2, 24/11) | rất nhỏ | |
 | BD-3 | Khối «Bản đồ» ở Tổng quan: số mục đã nối, chưa nối, «Mở bản đồ →» | Làm nếu kịp | nhỏ | Dùng `GET /knowledge/graph` sẵn có |
 | — | Bản đồ mọi Không gian | Hướng phát triển | | Xem lại khi làm tầng ngoài |
 | — | Gom cụm theo chủ đề, tìm đường đi giữa hai mục | Hướng phát triển | | |

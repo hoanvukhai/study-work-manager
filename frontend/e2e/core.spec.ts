@@ -1593,11 +1593,20 @@ test('P21 trang Không gian dạng thẻ: tìm, lọc Đã ghim, ghim hiện ở
 
 test('P22 các đường dẫn cũ của cụm trường học chuyển hướng về trang còn tồn tại', async ({ page, request }) => {
   const u = await newUser(request);
+  const sp = await client(request, u).post('/spaces', { name: 'Đồ án' });
   await signIn(page, u);
-  for (const [from, to] of [['/study', /\/(review|spaces)/], ['/learning', /\/tasks/], ['/timetable', /\/calendar/], ['/courses', /\/$|\/\?/], ['/grades', /\/$|\/\?/]] as const) {
+  for (const [from, to] of [
+    ['/study', /\/(review|spaces)/],
+    ['/learning', /\/tasks/],
+    ['/timetable', /\/calendar/],
+    ['/courses', /\/$|\/\?/],
+    ['/grades', /\/$|\/\?/],
+    [`/graph?space=${sp.id}`, new RegExp(`/map\\?space=${sp.id}`)],
+  ] as const) {
     await page.goto(from, { waitUntil: 'networkidle' });
     await expect(page).toHaveURL(to);
   }
+  await expect(page.getByText('Ghi chú, việc, sự kiện và bộ thẻ của Không gian. Mỗi đường là một liên kết bạn tự đặt.')).toBeVisible();
 });
 
 test('P23 Tập trung là tính năng nhỏ của khu Thời gian: nút đồng hồ trên thanh trên, tab Tập trung; ở ngoài /focus đưa về Lịch', async ({ page, request }) => {
