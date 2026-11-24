@@ -49,6 +49,8 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
   const [mode, setMode] = useState<Mode>('focus');
   const [secondsLeft, setSecondsLeft] = useState(25 * 60);
   const [running, setRunning] = useState(false);
+  // Đã bấm Bắt đầu trong phiên này (dù tạm dừng ngay < 500ms khiến secondsLeft làm tròn về ban đầu, P23)
+  const [started, setStarted] = useState(false);
   const [objectId, setObjectId] = useState('');
   // Đọc qua ref: đổi «đang làm gì» khi đồng hồ đang chạy vẫn được ghi đúng lúc hết giờ
   const objectIdRef = useRef('');
@@ -88,6 +90,7 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
       } else {
         setMode('focus');
         setSecondsLeft(focusMinutes * 60);
+        setStarted(false);
         toast.info('Hết giờ nghỉ. Sẵn sàng phiên mới!');
       }
     }, 500);
@@ -99,6 +102,7 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
     (spaceId?: string) => {
       endAtRef.current = Date.now() + secondsLeft * 1000;
       setStartedInSpace((cur) => (cur && !(secondsLeft === focusMinutes * 60 && mode === 'focus') ? cur : spaceId));
+      setStarted(true);
       setRunning(true);
     },
     [secondsLeft, focusMinutes, mode],
@@ -114,6 +118,7 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
     const left = Math.max(0, Math.round((endAtRef.current - Date.now()) / 1000));
     const elapsedMin = mode === 'focus' ? Math.floor((focusMinutes * 60 - (running ? left : secondsLeft)) / 60) : 0;
     setRunning(false);
+    setStarted(false);
     if (mode === 'focus' && elapsedMin >= 1) await saveSession(Math.min(elapsedMin, focusMinutes));
     setMode('focus');
     setSecondsLeft(focusMinutes * 60);
@@ -123,12 +128,15 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
   const changeFocus = useCallback(
     (m: number) => {
       setFocusMinutes(m);
-      if (!running && mode === 'focus') setSecondsLeft(m * 60);
+      if (!running && mode === 'focus') {
+        setSecondsLeft(m * 60);
+        setStarted(false);
+      }
     },
     [running, mode],
   );
 
-  const pristine = !running && mode === 'focus' && secondsLeft === focusMinutes * 60;
+  const pristine = !running && !started && mode === 'focus' && secondsLeft === focusMinutes * 60;
 
   const value = useMemo<FocusValue>(
     () => ({ focusMinutes, mode, secondsLeft, running, objectId, startedInSpace, active: running || !pristine, pristine, start, pause, finishEarly, changeFocus, setObjectId }),

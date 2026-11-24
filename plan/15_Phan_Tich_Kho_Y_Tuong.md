@@ -540,7 +540,7 @@
 | KT-2 | GitHub Actions chạy test | Làm nếu kịp | nhỏ | Như C9 · T6 |
 | KT-3 | Đo hiệu năng (chạy khi cần, in bảng thời gian) | Làm nếu kịp (cho báo cáo) | nhỏ | |
 | KT-4 | Màu tô khối mã (QD-83, G-5) dễ đọc ở nền tối | ✅ sửa (KT-4, 24/11) | rất nhỏ | Biến màu tương phản ≥ 4.5:1 cả hai nền |
-| TD-1 → TD-6 | Test đỏ đã biết và test chưa chạy lần nào (danh sách dưới) | **Bắt buộc** | | |
+| TD-1 → TD-6 | Test đỏ đã biết và test chưa chạy lần nào (danh sách dưới) | ✅ sửa (đợt A, 24/11) | | |
 | — | Tách bộ quét nền (cron) khỏi API; lưu tệp lên dịch vụ lưu trữ | Hướng phát triển | | docs/12 đã ghi |
 | — | Thêm Jest, Vitest cho frontend | **Không nên** (lúc này) | | Đổi cấu hình sát đóng băng; Playwright đã thử giao diện |
 | — | `git gc`, xoá `.git/stale-*` | Bạn làm trên máy | | |
@@ -552,7 +552,7 @@
 - **TD-2:** e2e `reports`: hai ca đặt «tuần trước» bằng «bây giờ − 8 ngày», «− 9 ngày», nên đỏ khi chạy thứ Hai, thứ Ba: đã sửa ở TD-2.
 - **TD-3:** Playwright P12c, câu chuyện 3 (ô giờ «15:0015:0»): đã sửa ở TG-5.
 - **TD-4:** Playwright P26 phụ thuộc giờ chạy: đã sửa ở TD-4.
-- **TD-5:** Playwright P23, P39, P46, câu chuyện 2 (chữ trong thông báo), câu chuyện 4 (ảnh đại diện đổi chỗ): chưa ai xem nguyên nhân.
+- **TD-5:** Playwright P23, P39, P46, câu chuyện 2 (chữ trong thông báo), câu chuyện 4 (ảnh đại diện đổi chỗ) — kèm P3, P13, P35, P41, P42, P55, P59, P63, P65 từ lần chạy xuất phát: đã xem nguyên nhân và sửa ở TD-5 (FocusProvider, trang ghi chú chờ đồng bộ `?space=`, TaskAdd hoãn thu gọn khi blur, Bản đồ `?from=` căn theo khung có bảng chọn, cùng vài selector test lệch sau QD-42/QD-81).
 - **TD-6:** test mới của QD-83 chưa chạy lần nào: e2e E-LB-01c; Playwright P66 → P73: đã chạy và xanh hết ở TD-6.
 
 

@@ -62,15 +62,16 @@ const connectBackPath = (n: GraphNode) =>
 function GraphPageInner() {
   const router = useRouter();
   const params = useSearchParams();
+  const fromParam = params.get('from');
   const qc = useQueryClient();
   const { spaceId, space, href } = useScope();
   const toast = useToast();
   const createRel = useCreateRelation();
   const removeRel = useDeleteRelation();
   const createObject = useCreateObject();
-  const [scope, setScopeState] = useState<MapScope>('linked');
+  const [scope, setScopeState] = useState<MapScope>(fromParam ? 'all' : 'linked');
   const [shown, setShown] = useState<Record<Shown, boolean>>(ALL_SHOWN);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(fromParam);
   const [connectOpen, setConnectOpen] = useState(false);
   const [focus, setFocus] = useState<{ id: string | null; n: number }>({ id: null, n: 0 });
   const [query, setQuery] = useState('');
@@ -78,7 +79,6 @@ function GraphPageInner() {
   const [active, setActive] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const [fitSignal, setFitSignal] = useState(0);
-  const fromParam = params.get('from');
 
   // Học tập tắt thì bộ thẻ không lên bản đồ (khu đó đang ẩn)
   const MAP_TYPES = featureOn(space?.settings, 'enableReview') ? WITH_DECKS : BASE_TYPES;
@@ -106,6 +106,7 @@ function GraphPageInner() {
   useEffect(() => {
     if (!data || scopeReady.current) return;
     scopeReady.current = true;
+    if (fromParam) return;
     let saved: MapScope | null = null;
     try {
       const v = window.localStorage.getItem(SCOPE_KEY);
@@ -114,7 +115,7 @@ function GraphPageInner() {
       /* trình duyệt chặn bộ nhớ */
     }
     setScopeState(allEdges.length === 0 ? 'all' : (saved ?? 'linked'));
-  }, [data, allEdges]);
+  }, [data, allEdges, fromParam]);
   const setScope = (s: MapScope) => {
     setScopeState(s);
     try {
@@ -194,6 +195,7 @@ function GraphPageInner() {
     handledFrom.current = fromParam;
     if (!allNodes.some((n) => n.id === fromParam)) {
       toast.error('Mục này không nối được trên bản đồ');
+      setSelectedId(null);
       router.replace(href('/map'));
       return;
     }
@@ -202,6 +204,7 @@ function GraphPageInner() {
     setOpenId(null);
     // Không phóng vào mục này: bản đồ vừa khung để thấy cả các mục khác mà bấm nối (QD-78)
     select(fromParam);
+    setFitSignal((x) => x + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromParam, data, allNodes]);
 

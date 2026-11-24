@@ -725,7 +725,7 @@ test('P59 hoàn tác khi sửa (QD-72): đổi tên ở khung chi tiết, tự l
   await expect(undoBtn).toHaveAttribute('title', 'Hoàn tác: Đổi tên «Viết chương 2» (Ctrl+Z)');
   await undoBtn.click();
   await expect.poll(async () => (await api.get(`/objects/${t.id}`)).title).toBe('Viết chương 2');
-  await expect(page.getByRole('button', { name: /Viết chương 2/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Viết chương 2', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Làm lại thao tác vừa hoàn tác' }).click();
   await expect.poll(async () => (await api.get(`/objects/${t.id}`)).title).toBe('Viết chương hai');
 });
@@ -830,7 +830,7 @@ test('P55 gõ lặp lại ở ô thêm việc (QD-68): «mỗi thứ 2 9h» thà
   await box.fill('Họp nhóm mỗi thứ 2 9h');
   await expect(page.getByText('Hằng tuần', { exact: true })).toBeVisible();
   await box.press('Enter');
-  await expect(page.getByRole('button', { name: /Họp nhóm/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Họp nhóm/ }).first()).toBeVisible();
   await expect(page.getByLabel('Lặp lại: Hằng tuần')).toBeVisible();
   const tasks = await api.get(`/objects?type=TASK&spaceId=${sp.id}`);
   const meet = tasks.find((t: { title: string }) => t.title === 'Họp nhóm');
@@ -842,7 +842,7 @@ test('P55 gõ lặp lại ở ô thêm việc (QD-68): «mỗi thứ 2 9h» thà
   await box.fill('Đọc tài liệu hằng tuần');
   await page.getByRole('button', { name: 'Bỏ lặp lại' }).click();
   await box.press('Enter');
-  await expect(page.getByRole('button', { name: /Đọc tài liệu/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Đọc tài liệu', exact: true })).toBeVisible();
   const read = (await api.get(`/objects?type=TASK&spaceId=${sp.id}`)).find((t: { title: string }) => t.title === 'Đọc tài liệu');
   expect(read.recurrence ?? null).toBeNull();
 

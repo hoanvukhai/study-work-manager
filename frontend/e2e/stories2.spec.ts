@@ -213,8 +213,8 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
   });
 
   await step(page, S, 'Bình mở bảng tài khoản, chọn Giao diện «Tối»; tải lại vẫn giữ', async () => {
-    await nav(page).getByRole('button', { name: 'Menu tài khoản' }).click();
-    await nav(page).getByRole('radio', { name: 'Tối', exact: true }).click();
+    await spaceBar(page).getByRole('button', { name: 'Menu tài khoản' }).click();
+    await page.getByRole('radio', { name: 'Tối', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');

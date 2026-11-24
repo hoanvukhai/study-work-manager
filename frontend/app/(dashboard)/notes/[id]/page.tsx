@@ -194,6 +194,8 @@ export default function NotePage() {
     );
   }
   if (note && note.type !== 'NOTE') return null;
+  // Chờ chuyển sang ?space=<ownSpaceId> để layout không đổi shell làm gỡ/dựng lại giữa chừng (TD-5)
+  if (ownSpaceId && scopeId !== ownSpaceId) return <Skeleton height={360} />;
 
   /** Lưu nguồn (QD-61); bỏ nguồn thì cho hoàn tác. */
   const saveSource = (next: string | null) =>

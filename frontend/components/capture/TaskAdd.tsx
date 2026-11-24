@@ -285,6 +285,13 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
   };
   // Bấm chuột bên trong (kể cả trình duyệt không chuyển con trỏ vào nút) thì không coi là rời khỏi ô thêm
   const pointerInside = useRef(false);
+  const blurTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (blurTimer.current !== null) window.clearTimeout(blurTimer.current);
+    },
+    [],
+  );
 
   return (
     <div
@@ -296,9 +303,24 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
           pointerInside.current = false;
         }, 0);
       }}
-      onFocus={() => setActive(true)}
+      onFocus={() => {
+        if (blurTimer.current !== null) {
+          window.clearTimeout(blurTimer.current);
+          blurTimer.current = null;
+        }
+        setActive(true);
+      }}
       onBlur={(e) => {
         if (pointerInside.current || wrapRef.current?.contains(e.relatedTarget as Node | null)) return;
+        if (variant === 'row') {
+          // Hoãn thu gọn thanh meta khi rời ô dòng thêm việc để thao tác bấm nút trên danh sách phía dưới không bị nhảy vị trí giữa mousedown và mouseup
+          if (blurTimer.current !== null) window.clearTimeout(blurTimer.current);
+          blurTimer.current = window.setTimeout(() => {
+            blurTimer.current = null;
+            if (!wrapRef.current?.contains(document.activeElement)) setActive(false);
+          }, 150);
+          return;
+        }
         setActive(false);
         if (variant === 'column' && !text.trim()) onCancel?.();
       }}

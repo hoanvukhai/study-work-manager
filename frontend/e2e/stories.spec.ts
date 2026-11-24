@@ -203,7 +203,7 @@ test('Câu chuyện 2 · Minh làm đồ án: mốc, việc, rồi chia sẻ ch�
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
     await openTask(page, 'Viết module Space và Object');
     await page.getByRole('button', { name: 'Xoá mục này' }).click();
-    await expect(page.getByText('Viết module Space và Object')).toHaveCount(0);
+    await expect(page.locator('ul li', { hasText: 'Viết module Space và Object' })).toHaveCount(0);
     await ha.reload();
     await expect(ha.getByText('Thiết kế giao diện đăng nhập').first()).toBeVisible();
     await expect(ha.getByText('Viết module Space và Object')).toHaveCount(0);

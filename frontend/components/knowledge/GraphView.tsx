@@ -238,10 +238,14 @@ export default function GraphView({
     fitted.current = true;
     setView(fitView(shown.map((n) => positions.get(n.id)!), measured));
   }, [measured, positions, shown]);
-  // Nơi gọi xin căn lại (vd sau khi hoàn tác «Xếp lại»)
+  // Nơi gọi xin căn lại (vd sau khi hoàn tác «Xếp lại», hoặc vừa mở khung bên phải ở chế độ nối)
   useEffect(() => {
     if (!fitSignal) return;
-    setView(fitView(shownPoints(), boxRef.current));
+    const pts = shownPoints();
+    if (pts.length === 0) return;
+    const el = wrapRef.current;
+    const bx = el && el.clientWidth > 0 && el.clientHeight > 0 ? { w: Math.round(el.clientWidth), h: Math.round(el.clientHeight) } : boxRef.current;
+    setView(fitView(pts, bx));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitSignal]);
 
@@ -264,11 +268,13 @@ export default function GraphView({
     const p = positions.get(selectedId);
     if (!p) return;
     const m = 60;
-    const sx = view.x + p.x * view.k;
-    const sy = view.y + p.y * view.k;
-    const dx = sx < m ? m - sx : sx > measured.w - m ? measured.w - m - sx : 0;
-    const dy = sy < m ? m - sy : sy > measured.h - m ? measured.h - m - sy : 0;
-    if (dx || dy) setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
+    setView((v) => {
+      const sx = v.x + p.x * v.k;
+      const sy = v.y + p.y * v.k;
+      const dx = sx < m ? m - sx : sx > measured.w - m ? measured.w - m - sx : 0;
+      const dy = sy < m ? m - sy : sy > measured.h - m ? measured.h - m - sy : 0;
+      return dx || dy ? { ...v, x: v.x + dx, y: v.y + dy } : v;
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, measured]);
 
