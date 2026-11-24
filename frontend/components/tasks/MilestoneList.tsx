@@ -180,13 +180,17 @@ export default function MilestoneList() {
   return (
     <div>
       <p className={page.hint}>
-        Các mốc lớn của dự án. Gắn việc vào mốc khi thêm việc (ô «Mốc»), ở khung chi tiết của việc, hoặc bấm ▸ ở một mốc rồi «＋ Thêm việc vào mốc».
+        Mốc là một cột mốc có ngày đích của cả dự án, vd «Nộp bản nháp» hay «Bảo vệ». Mốc không phải việc để làm: nó gom các việc lại và cho thấy đã xong bao nhiêu việc.
+        Gắn việc vào mốc ở ô «Mốc» khi thêm việc, ở khung chi tiết của việc, hoặc bấm ▸ ở một mốc rồi «＋ Thêm việc vào mốc».
       </p>
       {isLoading ? (
         <Skeleton height={160} />
       ) : list.length === 0 ? (
         <div className={page.empty}>
           <p>Chưa có mốc nào.</p>
+          <p className={page.muted}>
+            Ví dụ: mốc «Nộp chương 3» hạn 20/12, rồi gắn vào đó các việc «Viết mục 3.1», «Rà lỗi», «Gửi thầy». Bấm «＋ Thêm mốc» để bắt đầu.
+          </p>
         </div>
       ) : (
         <>

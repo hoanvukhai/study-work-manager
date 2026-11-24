@@ -44,7 +44,7 @@ export interface FeatureInfo {
 }
 
 export const FEATURES: FeatureInfo[] = [
-  { key: 'enableMilestones', id: 'milestones', label: 'Mốc', tag: 'Công việc', khu: 'tasks', level: 'small', hint: 'Các mốc lớn kèm tiến độ, gắn việc vào mốc (tab Mốc trong Công việc)', href: '/tasks?view=milestones' },
+  { key: 'enableMilestones', id: 'milestones', label: 'Mốc', tag: 'Công việc', khu: 'tasks', level: 'small', hint: 'Cột mốc có ngày đích của cả dự án (vd «Nộp chương 3»); gom các việc vào mốc để xem tiến độ (tab Mốc trong Công việc)', href: '/tasks?view=milestones' },
   { key: 'enableFocus', id: 'focus', label: 'Tập trung', tag: 'Thời gian', khu: 'time', level: 'small', hint: 'Đồng hồ Pomodoro trên thanh trên và phút tập trung (tab Tập trung trong Thời gian)', href: '/calendar?view=focus' },
   { key: 'enableReview', id: 'review', label: 'Học tập', tag: 'Học tập', khu: 'learn', level: 'khu', hint: 'Bộ thẻ ôn đúng lúc sắp quên, nối được với ghi chú', href: '/review' },
 ];
@@ -74,7 +74,7 @@ export const KHU_GROUPS: KhuGroup[] = [
     always: true,
     intro: 'Việc cần làm: Danh sách và Bảng.',
     rows: [
-      { key: 'enableMilestones', label: 'Mốc', hint: 'Các mốc lớn kèm tiến độ, gắn việc vào mốc. Hiện thành tab Mốc.' },
+      { key: 'enableMilestones', label: 'Mốc', hint: 'Cột mốc có ngày đích của cả dự án (vd «Nộp chương 3»); gom các việc vào mốc để xem tiến độ. Hiện thành tab Mốc.' },
       { key: 'enableProgress', label: 'Thanh tiến độ', hint: 'Hiện thanh tiến độ của Không gian ở Tổng quan.' },
     ],
   },
