@@ -65,6 +65,8 @@ export default function NotePage() {
   const [body, setBody] = useState('');
   /** Trình soạn tạo một lần cho mỗi ghi chú nạp từ máy chủ (ghi chú mới vừa được tạo thì giữ nguyên, không mất con trỏ). */
   const [editorKey, setEditorKey] = useState<string | null>(isNew ? 'new' : null);
+  /** Ghi chú mà chữ trong ô đã nạp xong (hoặc vừa tạo): chưa nạp thì không được lưu, kẻo ghi đè ghi chú bằng nội dung trống. */
+  const [readyId, setReadyId] = useState<string | null>(null);
   /** Việc đang mở trong khung chi tiết ngay trên trang ghi chú (bấm tên việc ở dòng «Liên kết», QD-56). */
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState>('idle');
@@ -79,10 +81,11 @@ export default function NotePage() {
     setBody(note.body ?? '');
     server.current = { title: note.title, body: note.body ?? '' };
     setEditorKey(note.id);
+    setReadyId(note.id);
   }, [note]);
 
   const effTitle = title.trim() || UNTITLED;
-  const dirty = isNew ? !!title.trim() || !!body.trim() : !!note && (effTitle !== server.current.title || body !== server.current.body);
+  const dirty = isNew ? !!title.trim() || !!body.trim() : !!note && readyId === note.id && (effTitle !== server.current.title || body !== server.current.body);
 
   const flush = useCallback(() => {
     if (isNew) {
@@ -97,6 +100,7 @@ export default function NotePage() {
           onSuccess: (created) => {
             qc.setQueryData([...OBJECTS_QUERY_KEY, created.id], created);
             loadedFor.current = created.id;
+            setReadyId(created.id);
             server.current = { title: payload.title, body: payload.body };
             setSave('saved');
             if (forId) {
@@ -117,7 +121,7 @@ export default function NotePage() {
       );
       return;
     }
-    if (!note) return;
+    if (!note || readyId !== note.id) return;
     if (effTitle === server.current.title && body === server.current.body) return;
     const payload = { title: effTitle, body };
     setSave('saving');
@@ -135,7 +139,7 @@ export default function NotePage() {
       },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [note, title, body, isNew, scopeId]);
+  }, [note, readyId, title, body, isNew, scopeId]);
 
   // Tự lưu sau 800ms ngừng gõ; lưu nốt khi rời trang
   useEffect(() => {

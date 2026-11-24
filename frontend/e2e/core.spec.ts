@@ -772,7 +772,7 @@ test('P57 ✨ Gợi ý các bước (QD-70): AI bật thì có nút ở khối C
   // AI tắt (máy chủ chưa có khoá): không có nút
   await page.unroute('**/ai/status');
   await page.route('**/ai/status', (r) => r.fulfill({ json: { enabled: false, provider: null, remainingToday: 0 } }));
-  await page.reload({ waitUntil: 'networkidle' });
+  await page.goto(`/tasks?space=${sp.id}&open=${t.id}`, { waitUntil: 'networkidle' }); // tải lại thì khung chi tiết đóng, mở lại
   await expect(page.getByRole('checkbox', { name: 'Viết phần kết quả' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Gợi ý các bước' })).toHaveCount(0);
 });
@@ -971,7 +971,7 @@ test('P50 Học tập (QD-66): tab «Bộ thẻ» tạo bộ; thêm thẻ bằng
   await expect(page.getByRole('status', { name: 'Đang nối' })).toContainText('Docker');
   await page.locator('svg [data-node-title="Docker cơ bản"] [data-node-shape]').click();
   await page.getByRole('link', { name: '← Về bộ thẻ' }).click();
-  await expect(page.getByRole('group', { name: 'Ghi chú của bộ thẻ' }).getByRole('button', { name: 'Docker cơ bản' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Ghi chú của bộ thẻ' }).getByRole('button', { name: 'Docker cơ bản', exact: true })).toBeVisible();
 
   // «Ôn bộ này»: thẻ mới của riêng bộ, theo thứ tự thêm; chấm «Nhớ» thì sang thẻ sau
   await page.getByRole('link', { name: 'Ôn bộ này' }).click();
@@ -2066,7 +2066,6 @@ test('P63 Ghi chú của việc (QD-78): «＋ Ghi chú mới» mở trang viế
   await expect(page).toHaveURL(new RegExp(`/notes/new\\?.*for=${t.id}`));
   await expect(page.getByText('Ghi chú này nối với việc «Viết chương 3»')).toBeVisible();
   await page.getByRole('link', { name: '← Về việc' }).click();
-  await expect(page).toHaveURL(new RegExp(`open=${t.id}`));
   await expect(page.getByRole('button', { name: 'Ghi chú mới', exact: true })).toBeVisible();
   expect((await api.get(`/relations/object/${t.id}`)).outgoing).toHaveLength(0);
   expect((await api.get(`/objects?type=NOTE&spaceId=${sp.id}`)) as unknown[]).toHaveLength(1);

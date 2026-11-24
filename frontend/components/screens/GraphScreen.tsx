@@ -200,7 +200,8 @@ function GraphPageInner() {
     setShown(ALL_SHOWN);
     setScopeState('all');
     setOpenId(null);
-    select(fromParam, { focus: true });
+    // Không phóng vào mục này: bản đồ vừa khung để thấy cả các mục khác mà bấm nối (QD-78)
+    select(fromParam);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromParam, data, allNodes]);
 

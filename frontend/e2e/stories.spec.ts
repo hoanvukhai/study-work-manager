@@ -95,7 +95,7 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
     await expect(page.getByRole('status', { name: 'Đang nối' })).toContainText('Docker');
     await page.locator('svg [data-node-title="Image và container"] [data-node-shape]').click();
     await page.getByRole('link', { name: '← Về bộ thẻ' }).click();
-    await expect(page.getByRole('group', { name: 'Ghi chú của bộ thẻ' }).getByRole('button', { name: 'Image và container' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Ghi chú của bộ thẻ' }).getByRole('button', { name: 'Image và container', exact: true })).toBeVisible();
   });
 
   await step(page, S, '«Ôn hôm nay»: thẻ mới vừa thêm đã nằm trong lượt ôn; Lan chấm «Nhớ»', async () => {
