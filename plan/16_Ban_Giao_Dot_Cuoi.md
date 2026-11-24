@@ -942,15 +942,30 @@ Chạy ngày 24/11/2026 (thứ Ba), lúc 22:30–22:47 (giờ Việt Nam), từ 
 
 | Mã | Commit | Xong? | Test đã chạy (kết quả) | Test chưa chạy | Ghi chú |
 |---|---|---|---|---|---|
-| | | | | | |
+| GC-1 | `813008b` | Xong | `tsc` sạch, Playwright P68 (xanh) | — | Ẩn «Tạo thẻ» khi tắt Học tập |
+| HC-1 | `14c1591` | Xong | `tsc` sạch, unit 164/164, e2e `study` (10/10), Playwright P74 (xanh) | — | Sửa TD-1 |
+| TG-5 | `c13a3ca` | Xong | `tsc` sạch, Playwright P12c, Câu chuyện 3 (xanh) | — | Sửa TD-3 |
+| TD-2 | `21020e3` | Xong | `tsc` sạch, e2e `reports` (7/7 xanh) | — | Dùng `startOfLocalWeek(now) - 3 ngày` |
+| TD-4 | `f40dc14` | Xong | `tsc` sạch, Playwright P26 (xanh) | — | Đặt 10:00 hôm nay; các `Date.now() +` khác (P47, P49, P60, P56, P14, P32, `stories2:64`) không xem lịch tuần nên giữ nguyên |
+| TQ-1 | `cef67a8` | Xong | `tsc` sạch, Playwright P32, P75 (xanh) | — | «Lịch ba ngày» ghi «Cả ngày» |
+| TQ-5 | `0a4bd7a` | Xong | `git grep` sạch, `tsc` sạch, Playwright P21, Câu chuyện 5 (xanh) | — | Giữ «tên các bộ thẻ» ở tab Chia sẻ vì trang chia sẻ thật sự hiện bộ thẻ |
+| BD-2 | `1248a3b` | Xong | `tsc` sạch, Playwright P22 (xanh) | — | Đổi dòng phụ Bản đồ và `/graph` → `/map` |
+| KT-4 | `90df730` | Xong | `tsc` sạch, Playwright P72 (xanh) | — | Biến `--code-string/number/keyword` tương phản ≥ 5.4:1 sáng, ≥ 7.2:1 tối |
+| TD-6 | `f393a3c` | Xong | `E-LB-01c`, `tsc`, Playwright P66 → P73 (xanh) | — | `E-LB-01c`, `P67`, `P68`, `P70`, `P72`, `P73` xanh ngay; `P66` đỏ do `ObjectDetailDrawer` chưa gọi `onClose()` trước `router.push` (đã sửa); `P69` và `P71` đỏ do trùng selector thiếu `exact: true` (đã sửa) |
+| TD-5 | `bf07db2` | Xong | `tsc` sạch, Playwright 14 ca còn đỏ (xanh hết), cả bộ 81/81 (xanh) | — | Sửa 4 lỗi (`FocusProvider`, `notes/[id]`, `TaskAdd`, `GraphScreen`/`GraphView`) + cập nhật selector `P55`, `P59`, Câu chuyện 2, Câu chuyện 4 |
+| **Cuối đợt A** | — | **Xong** | Backend: `tsc` sạch, unit 164/164, e2e 226/226, `build` + `check:build` (79 đường dẫn); Frontend: `tsc` sạch, `next build` (23/23), Playwright **81/81** | — | 0 hồi quy so với điểm xuất phát 10.1 (e2e 224/226 → 226/226; Playwright 61/79 → 81/81, thêm P74, P75) |
 
 ### 10.3 Chỗ làm khác đặc tả (và vì sao)
 
--
+- **TD-4:** ngoài sửa giờ của P26 sang 10:00 hôm nay, đã sửa thêm `TimeCalendar.module.css` (`.space` đổi sang `flex: 0 1 auto; max-width: 45%` và `.title` thêm `flex: 1 1 auto`), vì khi không gian có tên dài ở Lịch ngoài (chế độ Tuần), `.space { flex: none }` ép tiêu đề sự kiện ngắn về chiều rộng `0px` nên Playwright báo `hidden`.
+- **TD-5:** ngoài rà sửa các selector cũ trong test (`P55`, `P59`, Câu chuyện 2, Câu chuyện 4), đã sửa 4 lỗi thật phát hiện từ trace: (1) `FocusProvider` thêm trạng thái `started` để bấm «Tạm dừng» dưới 500ms không làm `pristine` đóng mất bảng (`P23`); (2) `notes/[id]/page.tsx` giữ `<Skeleton>` khi `scopeId !== ownSpaceId` trong lúc `router.replace` gắn `?space=` để không remount `HomeShell` → `SpaceShell` giữa lúc thao tác (`P3`, `P13`, `P39`, `P41`, `P46`); (3) `TaskAdd` hoãn thu gọn `variant="row"` 150ms khi rời ô để thao tác bấm dòng việc bên dưới không trượt giữa `mousedown` và `mouseup` (`P35`, `P65`); (4) `GraphScreen`/`GraphView` giữ sẵn `scope`/`selectedId` từ `?from=` và đo khung thực trong `fitSignal` (kèm đọc `v` mới nhất trong effect dịch `selectedId`) để các nút vừa khung có bảng bên phải (`P42`, `P63`).
 
 ### 10.4 Việc dừng giữa chừng, câu hỏi cho Hoàn hoặc Claude
 
--
+- **Đã xong Đợt A (mục 1 → 11) và kiểm chứng sạch toàn bộ.** Tạm dừng trước Đợt B chờ Hoàn chốt:
+  1. Cột «Chọn» ở mục 6 cho Đợt B (và Đợt C nếu làm).
+  2. Ba chỗ cần ý Hoàn nhất: **TN-1** (gửi thư tổng kết tuần thật qua `MailerService` hay chỉ ẩn công tắc), **DC-1** (có làm ô tìm chung `Ctrl+K`, đổi QD-34 không), **KT-1** (xác nhận bỏ bảng `reflections` và các loại liên kết cũ trong CSDL).
+  3. Xác nhận đã sao lưu CSDL dev trước khi áp migration của **KT-1** (có lệnh xoá bảng/dữ liệu cũ).
 
 ### 10.5 Đề xuất thêm (không tự làm)
 

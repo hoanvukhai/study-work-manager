@@ -259,9 +259,9 @@
 | V4 | Phiên tập trung không chọn việc nào thì không thuộc Không gian nào: tab Tập trung, khối Tập trung ở Tổng quan, Báo cáo tuần lọc theo Không gian đều không tính (máy chủ chỉ lọc theo Không gian của mục gắn với phiên) | TG-4 |
 | V5 | Tab Tập trung chỉ có một con số: không xem được hôm nay đã làm những phiên nào, cho việc gì | TG-4 |
 | V6 | Ô «Đang học / làm gì?» liệt kê mọi việc và ghi chú của Không gian, cả việc đã xong, đã huỷ, Mốc; không nhóm, không xếp; tên có khoảng trắng thừa ở đầu | TG-3 |
-| V7 | Hộp «Thêm vào lịch»: gõ ô «Từ» rồi sang ngay ô «Đến» thì ô «Đến» có thể bị tự đổi đè lên chữ đang gõ (đổi lúc rời ô «Từ»). Làm đỏ Playwright P12c và câu chuyện 3 («15:0015:0») | ✅ sửa (TG-5, 24/11) |
+| V7 | Hộp «Thêm vào lịch»: gõ ô «Từ» rồi sang ngay ô «Đến» thì ô «Đến» có thể bị tự đổi đè lên chữ đang gõ (đổi lúc rời ô «Từ»). Làm đỏ Playwright P12c và câu chuyện 3 («15:0015:0») | ✅ sửa (TG-5, `c13a3ca`) |
 | V8 | Hết giờ khi đang ở tab khác: chỉ có thông báo nhỏ trong trang, dễ không biết | TG-6 (nếu kịp) |
-| V9 | Playwright P26 phụ thuộc giờ chạy: sự kiện đặt lúc «bây giờ + 1 giờ», chạy tối Chủ nhật thì sang tuần sau | ✅ sửa (TD-4, 24/11) |
+| V9 | Playwright P26 phụ thuộc giờ chạy: sự kiện đặt lúc «bây giờ + 1 giờ», chạy tối Chủ nhật thì sang tuần sau | ✅ sửa (TD-4, `f40dc14`) |
 
 **Đề xuất**
 
@@ -271,7 +271,7 @@
 | TG-2 | Đồng hồ Tập trung giữ qua tải lại trang | **Nên làm** | nhỏ | Lưu trên máy theo từng tài khoản; hết giờ lúc trang đang đóng thì vẫn ghi phiên, đúng một lần |
 | TG-3 | Ô «Đang học / làm gì?» gọn: việc chưa xong (không có Mốc), ghi chú, bộ thẻ; có nhóm, có thứ tự | **Nên làm** | nhỏ | Chỉ sửa giao diện |
 | TG-4 | Phiên tập trung ghi Không gian; tab Tập trung có «Hôm nay: N phút · M phiên» và danh sách phiên | **Nên làm** | nhỏ–vừa | Thêm cột `space_id` cho `study_sessions`, thêm `GET /study/sessions` |
-| TG-5 | Sửa hộp «Thêm vào lịch» tự đổi giờ kết thúc đè lên chữ đang gõ | ✅ sửa (TG-5, 24/11) | rất nhỏ | P12c, câu chuyện 3 |
+| TG-5 | Sửa hộp «Thêm vào lịch» tự đổi giờ kết thúc đè lên chữ đang gõ | ✅ sửa (`c13a3ca`) | rất nhỏ | P12c, câu chuyện 3 |
 | TG-6 | Báo hết giờ rõ hơn: tiếng «ting» ngắn, tiêu đề tab «⏰ Hết giờ», thông báo của trình duyệt nếu đã cho phép | Làm nếu kịp | nhỏ | Không cần tệp âm thanh; không xin quyền mới |
 | Y-06 | Thói quen, biểu đồ nhiệt | Hướng phát triển | | Khu mới (luật câu 1 ở plan/12 Phần 9) |
 | Y-15 | Chế độ đơn nhiệm, âm thanh nền | Hướng phát triển | | |
@@ -306,8 +306,8 @@
 | # | Vấn đề | Hướng xử lý |
 |---|---|---|
 | V1 | Điện thoại không chụm hai ngón để phóng được: hai ngón thành kéo nền | BD-1 |
-| V2 | Dòng phụ của trang còn ghi «Ghi chú và việc của Không gian» (thiếu sự kiện, bộ thẻ) | ✅ sửa (BD-2, 24/11) |
-| V3 | Đường dẫn cũ `/graph` chuyển tới `/notes?view=map` (không còn); đúng ra là `/map` | ✅ sửa (BD-2, 24/11) |
+| V2 | Dòng phụ của trang còn ghi «Ghi chú và việc của Không gian» (thiếu sự kiện, bộ thẻ) | ✅ sửa (BD-2, `1248a3b`) |
+| V3 | Đường dẫn cũ `/graph` chuyển tới `/notes?view=map` (không còn); đúng ra là `/map` | ✅ sửa (BD-2, `1248a3b`) |
 | V4 | Tổng quan không có khối Bản đồ, trong khi mỗi khu có một khối ở Tổng quan (plan/12 Phần 9) | BD-3 (nếu kịp) |
 | V5 | Chưa có bản đồ mọi Không gian ở tầng ngoài | Hướng phát triển |
 
@@ -316,7 +316,7 @@
 | Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
 |---|---|---|---|---|
 | BD-1 | Chụm hai ngón để phóng, giữ kéo một ngón như cũ | **Nên làm** | nhỏ | Dùng sự kiện con trỏ sẵn có, không thêm thư viện |
-| BD-2 | Sửa dòng phụ; `/graph` → `/map` | ✅ sửa (BD-2, 24/11) | rất nhỏ | |
+| BD-2 | Sửa dòng phụ; `/graph` → `/map` | ✅ sửa (`1248a3b`) | rất nhỏ | |
 | BD-3 | Khối «Bản đồ» ở Tổng quan: số mục đã nối, chưa nối, «Mở bản đồ →» | Làm nếu kịp | nhỏ | Dùng `GET /knowledge/graph` sẵn có |
 | — | Bản đồ mọi Không gian | Hướng phát triển | | Xem lại khi làm tầng ngoài |
 | — | Gom cụm theo chủ đề, tìm đường đi giữa hai mục | Hướng phát triển | | |
@@ -343,10 +343,10 @@
 
 | # | Vấn đề | Hướng xử lý |
 |---|---|---|
-| V1 | Bộ thẻ trong Thùng rác mở ra «Không tìm thấy» thay vì dòng «Bộ thẻ này đang ở Thùng rác»: máy chủ tìm bộ với `deletedAt: null` (`ownDeck`), mà xoá vào Thùng rác có ghi `deletedAt`. Thêm thẻ vào bộ đó ra 404 thay vì 400, nên e2e `study` đỏ | ✅ sửa (HC-1, 24/11) |
+| V1 | Bộ thẻ trong Thùng rác mở ra «Không tìm thấy» thay vì dòng «Bộ thẻ này đang ở Thùng rác»: máy chủ tìm bộ với `deletedAt: null` (`ownDeck`), mà xoá vào Thùng rác có ghi `deletedAt`. Thêm thẻ vào bộ đó ra 404 thay vì 400, nên e2e `study` đỏ | ✅ sửa (HC-1, `14c1591`) |
 | V2 | Chưa chuyển hay sao bộ thẻ sang Không gian khác trên giao diện (máy chủ đã làm được) | HC-3 |
 | V3 | Chỉ có ôn kiểu lật thẻ, chưa tự kiểm tra được (Y-55) | HC-2 |
-| V4 | Nút «Tạo thẻ» ở trang ghi chú hiện cả khi Không gian tắt Học tập: tạo ra bộ thẻ mà không thấy ở đâu (lỗi của QD-83) | ✅ sửa (GC-1, 24/11) |
+| V4 | Nút «Tạo thẻ» ở trang ghi chú hiện cả khi Không gian tắt Học tập: tạo ra bộ thẻ mà không thấy ở đâu (lỗi của QD-83) | ✅ sửa (GC-1, `813008b`) |
 | V5 | Không lấy thẻ ra được để dán sang Quizlet, Anki, bảng tính (có «Dán nhiều thẻ» mà không có chiều ngược lại) | HC-4 (nếu kịp) |
 | V6 | Khối Học tập ở Tổng quan biến mất khi không có thẻ đến hạn | TQ-4 (4.6) |
 
@@ -354,7 +354,7 @@
 
 | Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
 |---|---|---|---|---|
-| HC-1 | Mở được bộ thẻ trong Thùng rác (chỉ xem); thêm thẻ vào đó báo «Bộ thẻ đang ở Thùng rác» | ✅ sửa (HC-1, 24/11) | rất nhỏ | e2e `study` xanh lại |
+| HC-1 | Mở được bộ thẻ trong Thùng rác (chỉ xem); thêm thẻ vào đó báo «Bộ thẻ đang ở Thùng rác» | ✅ sửa (`14c1591`) | rất nhỏ | e2e `study` xanh lại |
 | HC-2 | Tab «Kiểm tra»: trắc nghiệm, đúng sai, gõ đáp án; chấm điểm; làm lại câu sai (Y-55) | **Nên làm, ưu tiên 1** | vừa | Chỉ sửa giao diện, không đổi lịch ôn. Thay «Làm #4» ở mục 3 |
 | HC-3 | ⋯ trên trang bộ thẻ: Chuyển sang Không gian, Tạo bản sao ở (Y-63) | **Nên làm** | nhỏ | Như trang ghi chú |
 | HC-4 | «Sao chép các thẻ» (mỗi dòng «mặt trước ⇥ mặt sau») | Làm nếu kịp | rất nhỏ | Chiều ngược của «Dán nhiều thẻ» |
@@ -391,23 +391,23 @@
 
 | # | Vấn đề | Hướng xử lý |
 |---|---|---|
-| V1 | Trang chủ, khối Lịch 3 ngày: việc chỉ có ngày hiện «23:59», sự kiện cả ngày hiện «00:00» | ✅ sửa (TQ-1, 24/11) |
+| V1 | Trang chủ, khối Lịch 3 ngày: việc chỉ có ngày hiện «23:59», sự kiện cả ngày hiện «00:00» | ✅ sửa (TQ-1, `cef67a8`) |
 | V2 | Tổng quan, khối Mốc: lấy 4 mốc bất kỳ, kể cả mốc đã xong; không ghi x/y việc, «còn N ngày» như tab Mốc (QD-82) | TQ-2 |
 | V3 | Tổng quan, khối Việc tiếp theo: bấm là mở khung, không tick được như Danh sách (QD-81); việc quá hạn không có nhãn | TQ-3 |
 | V4 | Tổng quan, khối Học tập: chỉ hiện khi có thẻ đến hạn; bật Học tập mà chưa có thẻ thì không có lối vào | TQ-4 |
-| V5 | Chữ cũ còn sót: «Thêm nhanh … hoặc tài liệu» (thanh trên, thanh trái); «tài liệu» ở Cài đặt → Dữ liệu; «tài liệu», «bài học đúc kết» ở tab Chia sẻ | ✅ sửa (TQ-5, 24/11) |
-| V6 | Trang Không gian: tìm phải gõ đúng dấu | ✅ sửa (TQ-5, 24/11) |
+| V5 | Chữ cũ còn sót: «Thêm nhanh … hoặc tài liệu» (thanh trên, thanh trái); «tài liệu» ở Cài đặt → Dữ liệu; «tài liệu», «bài học đúc kết» ở tab Chia sẻ | ✅ sửa (TQ-5, `0a4bd7a`) |
+| V6 | Trang Không gian: tìm phải gõ đúng dấu | ✅ sửa (TQ-5, `0a4bd7a`) |
 | V7 | Chưa test tay Tổng quan, tầng ngoài, Cài đặt (K21) | TQ-6: viết sẵn kịch bản để bạn test |
 
 **Đề xuất**
 
 | Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
 |---|---|---|---|---|
-| TQ-1 | Lịch 3 ngày ghi «Cả ngày» thay cho giờ giả | ✅ sửa (TQ-1, 24/11) | rất nhỏ | |
+| TQ-1 | Lịch 3 ngày ghi «Cả ngày» thay cho giờ giả | ✅ sửa (`cef67a8`) | rất nhỏ | |
 | TQ-2 | Khối Mốc: mốc chưa xong, theo ngày đích, x/y việc, «còn N ngày» | **Nên làm** | nhỏ | Dùng chung hàm với tab Mốc |
 | TQ-3 | Khối Việc tiếp theo: ô tick, nhãn «Quá hạn» | **Nên làm** | nhỏ | Như Danh sách |
 | TQ-4 | Khối Học tập luôn hiện khi bật | **Nên làm** | rất nhỏ | |
-| TQ-5 | Sửa chữ cũ; tìm Không gian không dấu | ✅ sửa (TQ-5, 24/11) | rất nhỏ | |
+| TQ-5 | Sửa chữ cũ; tìm Không gian không dấu | ✅ sửa (`0a4bd7a`) | rất nhỏ | |
 | TQ-6 | Kịch bản test tay Tổng quan, tầng ngoài, Cài đặt (plan/13, bảng CV) | **Nên làm** | nhỏ | Chỉ tài liệu |
 | BD-3 | Khối Bản đồ ở Tổng quan | Làm nếu kịp | nhỏ | 4.4 |
 | Y-14 | Nghi thức đầu ngày (3 mục tiêu), cuối ngày (tổng kết) | Hướng phát triển | | |
@@ -539,8 +539,8 @@
 | KT-1 | Dọn phần còn sót trong CSDL (danh sách ngay dưới bảng) | **Bắt buộc** trước khi vẽ ERD (mục 2) | vừa | plan/16 |
 | KT-2 | GitHub Actions chạy test | Làm nếu kịp | nhỏ | Như C9 · T6 |
 | KT-3 | Đo hiệu năng (chạy khi cần, in bảng thời gian) | Làm nếu kịp (cho báo cáo) | nhỏ | |
-| KT-4 | Màu tô khối mã (QD-83, G-5) dễ đọc ở nền tối | ✅ sửa (KT-4, 24/11) | rất nhỏ | Biến màu tương phản ≥ 4.5:1 cả hai nền |
-| TD-1 → TD-6 | Test đỏ đã biết và test chưa chạy lần nào (danh sách dưới) | ✅ sửa (đợt A, 24/11) | | |
+| KT-4 | Màu tô khối mã (QD-83, G-5) dễ đọc ở nền tối | ✅ sửa (`90df730`) | rất nhỏ | Biến màu tương phản ≥ 4.5:1 cả hai nền |
+| TD-1 → TD-6 | Test đỏ đã biết và test chưa chạy lần nào (danh sách dưới) | ✅ sửa (`14c1591`, `c13a3ca`, `21020e3`, `f40dc14`, `f393a3c`, `bf07db2`) | | |
 | — | Tách bộ quét nền (cron) khỏi API; lưu tệp lên dịch vụ lưu trữ | Hướng phát triển | | docs/12 đã ghi |
 | — | Thêm Jest, Vitest cho frontend | **Không nên** (lúc này) | | Đổi cấu hình sát đóng băng; Playwright đã thử giao diện |
 | — | `git gc`, xoá `.git/stale-*` | Bạn làm trên máy | | |
@@ -548,12 +548,12 @@
 **KT-1 gồm:** `REFERENCE` trong loại mục; `LEARNING` trong phân loại việc; các loại liên kết cũ `DEPENDS_ON`, `REFERENCES`, `SPAWNED_FROM`, `LEARNED_FROM`, `LEARN_FOR` (chỉ còn `RELATES_TO`, `PARENT_OF`); bảng `reflections` cùng các kiểu `ReflectPref`, `ReflectionKind`, `ReflectionSource` và cột `objects.reflect_pref` (còn từ vòng Tri–Hành); cột `notification_settings.enable_unblocked`, `enable_reflect`; ràng buộc `objects_reference_has_url`; thông báo loại `UNBLOCKED`; các khoá cài đặt cũ `enableKanban`, `enableCalendar`, `enableNotes`; ở giao diện, mã «REFERENCE» của hộp thêm «Liên kết» đổi thành «LINK».
 
 **Test đỏ và test chưa chạy:**
-- **TD-1:** e2e `study` (bộ thẻ trong Thùng rác 404 thay vì 400): đã sửa ở HC-1.
-- **TD-2:** e2e `reports`: hai ca đặt «tuần trước» bằng «bây giờ − 8 ngày», «− 9 ngày», nên đỏ khi chạy thứ Hai, thứ Ba: đã sửa ở TD-2.
-- **TD-3:** Playwright P12c, câu chuyện 3 (ô giờ «15:0015:0»): đã sửa ở TG-5.
-- **TD-4:** Playwright P26 phụ thuộc giờ chạy: đã sửa ở TD-4.
-- **TD-5:** Playwright P23, P39, P46, câu chuyện 2 (chữ trong thông báo), câu chuyện 4 (ảnh đại diện đổi chỗ) — kèm P3, P13, P35, P41, P42, P55, P59, P63, P65 từ lần chạy xuất phát: đã xem nguyên nhân và sửa ở TD-5 (FocusProvider, trang ghi chú chờ đồng bộ `?space=`, TaskAdd hoãn thu gọn khi blur, Bản đồ `?from=` căn theo khung có bảng chọn, cùng vài selector test lệch sau QD-42/QD-81).
-- **TD-6:** test mới của QD-83 chưa chạy lần nào: e2e E-LB-01c; Playwright P66 → P73: đã chạy và xanh hết ở TD-6.
+- **TD-1:** e2e `study` (bộ thẻ trong Thùng rác 404 thay vì 400): đã sửa ở HC-1 (`14c1591`).
+- **TD-2:** e2e `reports`: hai ca đặt «tuần trước» bằng «bây giờ − 8 ngày», «− 9 ngày», nên đỏ khi chạy thứ Hai, thứ Ba: đã sửa ở TD-2 (`21020e3`).
+- **TD-3:** Playwright P12c, câu chuyện 3 (ô giờ «15:0015:0»): đã sửa ở TG-5 (`c13a3ca`).
+- **TD-4:** Playwright P26 phụ thuộc giờ chạy: đã sửa ở TD-4 (`f40dc14`).
+- **TD-5:** Playwright P23, P39, P46, câu chuyện 2 (chữ trong thông báo), câu chuyện 4 (ảnh đại diện đổi chỗ) — kèm P3, P13, P35, P41, P42, P55, P59, P63, P65 từ lần chạy xuất phát: đã xem nguyên nhân và sửa ở TD-5 (`bf07db2`, FocusProvider, trang ghi chú chờ đồng bộ `?space=`, TaskAdd hoãn thu gọn khi blur, Bản đồ `?from=` căn theo khung có bảng chọn, cùng vài selector test lệch sau QD-42/QD-81).
+- **TD-6:** test mới của QD-83 chưa chạy lần nào: e2e E-LB-01c; Playwright P66 → P73: đã chạy và xanh hết ở TD-6 (`f393a3c`).
 
 
 ## 5. Hướng phát triển (gom sẵn cho Chương 5)
