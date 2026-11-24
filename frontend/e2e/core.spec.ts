@@ -2375,3 +2375,20 @@ test('P72 Mục lục và tô màu mã (G-4, G-5): ghi chú từ 3 tiêu đề c
   await expect(editor.locator('pre [class*="tokComment"]')).toHaveText('// ghi chú');
   await expect(editor.locator('pre')).toContainText('const a = 12; // ghi chú');
 });
+
+test('P73 Tải ghi chú về (G-6): ⋯ → «Tải về (.md)» cho tệp tên theo tiêu đề, dòng đầu là tiêu đề, kèm nội dung', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Học' });
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Giáo trình: Đại số', body: 'Chương một.', spaceId: sp.id });
+  await signIn(page, u);
+  await page.goto(`/notes/${note.id}?space=${sp.id}`, { waitUntil: 'networkidle' });
+  const [dl] = await Promise.all([page.waitForEvent('download'), (async () => {
+    await page.getByRole('button', { name: 'Thêm tuỳ chọn' }).click();
+    await page.getByRole('menuitem', { name: 'Tải về (.md)' }).click();
+  })()]);
+  expect(dl.suggestedFilename()).toBe('Giáo trình Đại số.md');
+  const path = await dl.path();
+  const text = require('fs').readFileSync(path, 'utf8') as string;
+  expect(text.startsWith('# Giáo trình: Đại số\n\nChương một.')).toBe(true);
+});

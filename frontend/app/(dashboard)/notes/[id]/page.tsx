@@ -18,6 +18,7 @@ import NoteCards from '@/components/knowledge/NoteCards';
 import NoteVideo, { seekTargetOf, type NoteVideoHandle } from '@/components/knowledge/NoteVideo';
 import type { Editor } from '@tiptap/react';
 import { extractToc } from '@/lib/toc';
+import { downloadText, noteFileName, noteMarkdown, printNote } from '@/lib/note-export';
 import { templateById, todayVN } from '@/lib/note-templates';
 import { fetchVideoTitle, formatTime, timeLink, youtubeId } from '@/lib/youtube';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
@@ -262,6 +263,18 @@ export default function NotePage() {
   const menuItems: PopMenuItem[] = !note
     ? []
     : [
+        { heading: 'Xuất ghi chú' },
+        {
+          label: 'Tải về (.md)',
+          onSelect: () => downloadText(noteFileName(effTitle), noteMarkdown(effTitle, body, note.url)),
+        },
+        {
+          label: 'In bản gọn',
+          onSelect: () => {
+            const html = editorRef.current?.getHTML() ?? '';
+            if (!printNote(effTitle, html)) toast.error('Trình duyệt chặn cửa sổ in. Hãy cho phép cửa sổ bật lên.');
+          },
+        },
         { heading: 'Chuyển sang Không gian' },
         ...(otherSpaces.length
           ? otherSpaces.map((sp) => ({
