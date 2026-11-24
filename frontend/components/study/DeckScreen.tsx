@@ -268,11 +268,10 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
           </span>
           <TaskNotes
             taskId={deck.id}
-            taskTitle={deck.title}
             itemType="DECK"
-            spaceId={deck.spaceId ?? spaceId}
             readOnly={inTrash}
             onOpenNote={(id) => router.push(href(`/notes/${id}`))}
+            onNewNote={() => router.push(href(`/notes/new?for=${deck.id}`))}
             onOpenMap={() => router.push(href(`/map?from=${deck.id}`))}
           />
         </div>

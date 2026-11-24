@@ -15,7 +15,7 @@ import NoteEditor from '@/components/knowledge/NoteEditor';
 import NoteLinks from '@/components/knowledge/NoteLinks';
 import NoteSource from '@/components/knowledge/NoteSource';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
-import { RELATIONS_QUERY_KEY } from '@/hooks/useRelations';
+import { RELATIONS_QUERY_KEY, useCreateRelation } from '@/hooks/useRelations';
 import styles from './NotePage.module.css';
 import { spaceUrl } from '@/lib/space-url';
 
@@ -27,10 +27,15 @@ const KHU_PAGE: Record<string, string> = { TASK: '/tasks', EVENT: '/calendar', R
 /** Tên lưu cho ghi chú chưa đặt tiêu đề; ô tiêu đề vẫn để trống. */
 const UNTITLED = 'Ghi chú chưa đặt tên';
 
+/** Gọi tên mục đang nối ở dòng «Ghi chú này nối với …». */
+const FOR_NOUN: Record<string, string> = { TASK: 'việc', EVENT: 'sự kiện', DECK: 'bộ thẻ' };
+
 /**
  * Trang một ghi chú: chỉ để viết (QD-53). Tự lưu; ⋯ có Chuyển sang Không gian, Tạo bản sao ở, Xoá.
  * `/notes/new` (plan/12 «Thêm theo khu»): trang viết mới, chưa có gì trên máy chủ; gõ chữ đầu tiên thì tạo ghi chú rồi
  * đổi đường dẫn sang `/notes/<id>` mà không tải lại trang. Để trống rồi rời đi thì không có gì được lưu.
+ * `/notes/new?for=<id>` (QD-78, «＋ Ghi chú mới» ở việc, sự kiện, bộ thẻ): như trên, và ghi chú vừa tạo được nối luôn với mục đó
+ * (cùng lúc tạo, nên không bao giờ có ghi chú trống bị bỏ lại); có dòng «← Về …» để quay lại mục.
  */
 export default function NotePage() {
   const params = useParams<{ id: string }>();
@@ -50,7 +55,11 @@ export default function NotePage() {
   const trashWithUndo = useTrashWithUndo();
   const moveWithUndo = useMoveToSpaceWithUndo();
   const copyWithUndo = useCopyWithUndo();
+  const createRel = useCreateRelation();
   const creating = useRef(false);
+  /** Mục sẽ nối với ghi chú mới (QD-78): đọc một lần khi mở trang viết mới, đường dẫn đổi sau khi tạo cũng không mất. */
+  const forId = useRef(isNew ? search.get('for') : null).current;
+  const { data: forItem } = useObject(forId ?? '');
 
   const [title, setTitle] = useState(() => (isNew ? (search.get('title') ?? '') : ''));
   const [body, setBody] = useState('');
@@ -90,6 +99,12 @@ export default function NotePage() {
             loadedFor.current = created.id;
             server.current = { title: payload.title, body: payload.body };
             setSave('saved');
+            if (forId) {
+              createRel.mutate(
+                { fromObjectId: forId, toObjectId: created.id, relationType: 'RELATES_TO' },
+                { onError: (e) => toast.error(e instanceof Error ? e.message : 'Không nối được ghi chú với mục đó') },
+              );
+            }
             // Chỉ đổi đường dẫn khi vẫn đang ở trang viết mới (không đụng tới trang khác nếu đã rời đi)
             if (window.location.pathname === '/notes/new') window.history.replaceState(null, '', spaceUrl(scopeId, `/notes/${created.id}`));
           },
@@ -246,6 +261,15 @@ export default function NotePage() {
         </span>
         {note && <PopMenu label="Thêm tuỳ chọn" className={styles.iconBtn} icon={<MoreHorizontal size={18} />} items={menuItems} />}
       </div>
+
+      {forId && forItem && forItem.type !== 'NOTE' && (
+        <p className={styles.forBar}>
+          Ghi chú này nối với {FOR_NOUN[forItem.type] ?? 'mục'} «{forItem.title}»
+          <Link href={spaceUrl(forItem.spaceObjects?.[0]?.spaceId ?? scopeId, forItem.type === 'DECK' ? `/review/decks/${forItem.id}` : `${KHU_PAGE[forItem.type] ?? '/tasks'}?open=${forItem.id}`)}>
+            ← Về {FOR_NOUN[forItem.type] ?? 'mục'}
+          </Link>
+        </p>
+      )}
 
       <input
         className={styles.titleInput}

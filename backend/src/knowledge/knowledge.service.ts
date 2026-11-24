@@ -6,6 +6,19 @@ import { parseMentions } from './mentions';
 /** Số nút tối đa trả về cho bản đồ (giữ giao diện mượt). */
 export const MAX_GRAPH_NODES = 400;
 
+/** Các trường một mục cần trên bản đồ. */
+const GRAPH_SELECT = {
+  id: true,
+  userId: true,
+  type: true,
+  title: true,
+  status: true,
+  dueDate: true,
+  startAt: true,
+  spaceObjects: { select: { spaceId: true } },
+  mapPosition: { select: { x: true, y: true } },
+} satisfies Prisma.ObjectSelect;
+
 /** Khối giờ do «Gợi ý xếp lịch» tạo: sự kiện có `metadata.blockFor` là mã việc. */
 function isTimeBlock(metadata: Prisma.JsonValue | null): boolean {
   return !!metadata && typeof metadata === 'object' && !Array.isArray(metadata) && !!(metadata as Prisma.JsonObject).blockFor;
@@ -56,7 +69,7 @@ export class KnowledgeService {
    * khi chưa nối với ghi chú mà là khối giờ do «Gợi ý xếp lịch» tạo, hoặc là một lần đã qua của sự kiện lặp: mỗi chuỗi
    * lặp (lớp học hằng tuần) chỉ còn lần mới nhất, bản đồ không thành hàng chục hình thoi trùng tên.
    */
-  async getGraph(userId: string, spaceId?: string, types?: ObjectType[]) {
+  async getGraph(userId: string, spaceId?: string, types?: ObjectType[], includeId?: string) {
     const scope: Prisma.ObjectWhereInput = {
       userId,
       lifecycle: ObjectLifecycle.ACTIVE,
@@ -78,21 +91,24 @@ export class KnowledgeService {
       },
       orderBy: { updatedAt: 'desc' },
       take: MAX_GRAPH_NODES + 1,
-      select: {
-        id: true,
-        userId: true,
-        type: true,
-        title: true,
-        status: true,
-        dueDate: true,
-        startAt: true,
-        spaceObjects: { select: { spaceId: true } },
-        mapPosition: { select: { x: true, y: true } },
-      },
+      select: GRAPH_SELECT,
     });
-    const objects = raw;
+    // Mục đang nối (QD-78): luôn có mặt, kể cả việc đã huỷ, khối giờ, lần cũ của sự kiện lặp. Mốc thì không (không nối ghi chú).
+    const objects = [...raw];
+    if (includeId && !objects.some((o) => o.id === includeId)) {
+      const extra = await this.prisma.object.findFirst({
+        where: {
+          ...scope,
+          id: includeId,
+          type: { in: types && types.length > 0 ? types : [ObjectType.NOTE, ObjectType.TASK, ObjectType.EVENT, ObjectType.DECK] },
+          OR: [{ kind: null }, { kind: { not: ObjectKind.MILESTONE } }],
+        },
+        select: GRAPH_SELECT,
+      });
+      if (extra) objects.unshift(extra);
+    }
 
-    const truncated = objects.length > MAX_GRAPH_NODES;
+    const truncated = raw.length > MAX_GRAPH_NODES;
     const nodes = objects.slice(0, MAX_GRAPH_NODES);
     const ids = nodes.map((n) => n.id);
 

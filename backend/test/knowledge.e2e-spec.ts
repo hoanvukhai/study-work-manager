@@ -168,6 +168,34 @@ describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đ
       const g2 = (await http.get(`/api/v1/knowledge/graph?spaceId=${space}&types=NOTE,TASK`).set(auth(token)).expect(200)).body;
       expect(g2.nodes.map((x: { id: string }) => x.id).sort()).toEqual([n.id, t.id].sort());
     });
+
+    it('QD-78 includeId: mục đang nối luôn có trên bản đồ (việc đã huỷ, khối giờ, lần cũ của sự kiện lặp); Mốc, mục người khác, loại không xin thì không', async () => {
+      const space = (await http.post('/api/v1/spaces').set(auth(token)).send({ name: 'Nối trên bản đồ' }).expect(201)).body.id;
+      const start = new Date(Date.now() + 86400000).toISOString();
+      const weekly = { freq: 'WEEKLY', interval: 1 };
+      const t = await create({ type: 'TASK', title: 'Việc chuẩn bị', spaceId: space });
+      const cancelled = await create({ type: 'TASK', title: 'Việc đã huỷ', spaceId: space, status: 'CANCELLED' });
+      const block = await create({ type: 'EVENT', title: '⏱ Việc chuẩn bị', startAt: start, spaceId: space, metadata: { blockFor: t.id } });
+      const oldA = await create({ type: 'EVENT', title: 'Lớp học', startAt: start, spaceId: space, recurrence: weekly });
+      await create({ type: 'EVENT', title: 'Lớp học', startAt: start, spaceId: space, recurrence: weekly });
+      await prisma.object.update({ where: { id: oldA.id }, data: { recurrenceSpawned: true } });
+      const milestone = await create({ type: 'TASK', kind: 'MILESTONE', title: 'Mốc giữa kỳ', spaceId: space });
+      const foreign = await http.post('/api/v1/objects').set(auth(tokenOther)).send({ type: 'NOTE', title: 'Của người khác' }).expect(201);
+
+      const ids = async (includeId: string, types = 'NOTE,TASK,EVENT') =>
+        ((await http.get(`/api/v1/knowledge/graph?spaceId=${space}&types=${types}&includeId=${includeId}`).set(auth(token)).expect(200)).body.nodes as { id: string }[]).map((x) => x.id);
+      expect(await ids(cancelled.id)).toContain(cancelled.id);
+      expect(await ids(block.id)).toContain(block.id);
+      expect(await ids(oldA.id)).toContain(oldA.id);
+      // Không kèm thì vẫn ẩn như cũ
+      const plain = (await http.get(`/api/v1/knowledge/graph?spaceId=${space}&types=NOTE,TASK,EVENT`).set(auth(token)).expect(200)).body.nodes as { id: string }[];
+      for (const hidden of [cancelled.id, block.id, oldA.id]) expect(plain.some((x) => x.id === hidden)).toBe(false);
+      // Mốc, mục của người khác, loại không xin: không kèm
+      expect(await ids(milestone.id)).not.toContain(milestone.id);
+      expect(await ids(foreign.body.id)).not.toContain(foreign.body.id);
+      expect(await ids(block.id, 'NOTE,TASK')).not.toContain(block.id);
+      await http.get(`/api/v1/knowledge/graph?includeId=abc`).set(auth(token)).expect(400);
+    });
   });
 
   describe('Vị trí trên Bản đồ PUT /knowledge/positions (QD-59)', () => {

@@ -17,6 +17,11 @@ class GraphQueryDto {
   @IsArray()
   @IsIn(Object.values(ObjectType), { each: true, message: 'Loại mục không hợp lệ' })
   types?: ObjectType[];
+
+  /** Mục đang nối trên bản đồ (QD-78): luôn có trong kết quả, kể cả khi bình thường bị ẩn (việc đã huỷ, khối giờ, lần cũ của sự kiện lặp). */
+  @IsOptional()
+  @IsUUID('4', { message: 'Mã mục không hợp lệ' })
+  includeId?: string;
 }
 
 /** Toạ độ trên bản đồ: giới hạn rộng để chặn số vô lý, không ràng cỡ khung (mỗi máy một cỡ). */
@@ -53,7 +58,7 @@ export class KnowledgeController {
 
   @Get('graph')
   getGraph(@CurrentUser('id') userId: string, @Query() query: GraphQueryDto) {
-    return this.knowledgeService.getGraph(userId, query.spaceId, query.types);
+    return this.knowledgeService.getGraph(userId, query.spaceId, query.types, query.includeId);
   }
 
   @Put('positions')

@@ -91,8 +91,10 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
     await page.getByRole('textbox', { name: 'Mặt sau của thẻ mới' }).fill('Container là bản đang chạy của image.');
     await page.getByRole('button', { name: 'Thêm thẻ' }).click();
     await expect(page.getByRole('list', { name: 'Các thẻ' }).getByRole('listitem')).toHaveCount(1);
-    await page.getByRole('button', { name: 'Nối ghi chú với bộ thẻ' }).click();
-    await page.getByRole('dialog', { name: 'Chọn ghi chú để nối với bộ thẻ' }).getByRole('option', { name: 'Image và container' }).click();
+    await page.getByRole('button', { name: 'Nối trên bản đồ' }).click();
+    await expect(page.getByRole('status', { name: 'Đang nối' })).toContainText('Docker');
+    await page.locator('svg [data-node-title="Image và container"] [data-node-shape]').click();
+    await page.getByRole('link', { name: '← Về bộ thẻ' }).click();
     await expect(page.getByRole('group', { name: 'Ghi chú của bộ thẻ' }).getByRole('button', { name: 'Image và container' })).toBeVisible();
   });
 

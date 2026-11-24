@@ -479,11 +479,18 @@ export default function ObjectDetailDrawer({
     else router.push(spaceUrl(object?.spaceObjects?.[0]?.spaceId, `/notes/${noteId}`));
   };
 
-  /** «Nối trên bản đồ» (QD-58, QD-65): lưu nốt chỗ đang sửa, rồi mở khu Bản đồ với việc này đang chọn, mở sẵn «＋ Nối với…». */
+  /** «Nối trên bản đồ» (QD-58, QD-65, QD-78): lưu nốt chỗ đang sửa, rồi mở khu Bản đồ ở chế độ nối với mục này. */
   const openMap = async () => {
     if (!object) return;
     if (isDirty && title.trim()) await handleSave(true);
     router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/map?from=${object.id}`));
+  };
+
+  /** «＋ Ghi chú mới» (QD-78): lưu nốt chỗ đang sửa, rồi sang trang viết ghi chú trống, nối sẵn với mục này. */
+  const newNote = async () => {
+    if (!object) return;
+    if (isDirty && title.trim()) await handleSave(true);
+    router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/notes/new?for=${object.id}`));
   };
 
   /** Mục liên quan: loại liên kết tự chọn theo mục đích (Tài liệu → tham chiếu, còn lại → liên quan). */
@@ -976,12 +983,12 @@ export default function ObjectDetailDrawer({
                 </div>
                 <TaskNotes
                   taskId={object.id}
-                  taskTitle={title || object.title}
                   itemType={isEvent ? 'EVENT' : 'TASK'}
-                  spaceId={currentSpaceId}
                   readOnly={readOnly}
                   onOpenNote={openNote}
-                  onOpenMap={isTask && currentSpaceId ? openMap : undefined}
+                  onNewNote={currentSpaceId ? newNote : undefined}
+                  // Mốc không có trên bản đồ (thuộc tab Mốc), nên không có nút nối ở đó
+                  onOpenMap={currentSpaceId && object.kind !== 'MILESTONE' ? openMap : undefined}
                 />
               </div>
             )}

@@ -637,3 +637,48 @@
   }
 }
 
+
+/* Chế độ nối (QD-78): thanh trên đầu bản đồ khi mở từ «Nối trên bản đồ» */
+.connectBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  background: var(--primary-blue-subtle);
+  border: 1px solid var(--primary-blue);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.connectText {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.connectBack {
+  color: var(--primary-blue);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.connectBack:hover {
+  text-decoration: underline;
+}
+
+.connectDone {
+  padding: 6px 16px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--primary-blue);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.connectDone:hover {
+  filter: brightness(0.95);
+}

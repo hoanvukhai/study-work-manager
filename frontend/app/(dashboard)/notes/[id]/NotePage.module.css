@@ -88,3 +88,23 @@
     font-size: 22px;
   }
 }
+
+/* «Ghi chú này nối với việc «…»» và lối quay về (QD-78) */
+.forBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0 0 var(--space-3, 12px);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.forBar a {
+  color: var(--primary-blue);
+  text-decoration: none;
+}
+
+.forBar a:hover {
+  text-decoration: underline;
+}

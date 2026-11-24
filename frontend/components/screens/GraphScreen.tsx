@@ -1,6 +1,7 @@
 'use client';
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
@@ -46,10 +47,18 @@ const MAX_RESULTS = 8;
  * - Ô tìm: ra cả mục đang ẩn (không dấu cũng được); chọn là bản đồ đưa tới mục đó và chọn luôn.
  * - Bấm một mục: chọn (nó và các mục nối với nó rõ, phần còn lại mờ), mở khung bên phải để mở, xem, bỏ liên kết và
  *   «＋ Nối với…». Bấm lại mục đó, bấm chỗ trống hoặc Esc thì bỏ chọn. Mục đang chọn luôn hiện, kể cả khi đang ẩn.
- * `?from=<id>` («Nối trên bản đồ» ở trang ghi chú và khung chi tiết việc): chọn sẵn mục đó, mở sẵn «＋ Nối với…».
+ * `?from=<id>` («Nối trên bản đồ» ở trang ghi chú, khung chi tiết việc, sự kiện, trang bộ thẻ; QD-78): chế độ nối. Mục đó luôn
+ *   có trên bản đồ (kể cả việc đã huỷ, khối giờ, lần cũ của sự kiện lặp), được chọn sẵn, hiện đủ các loại và cả mục chưa nối;
+ *   thanh «Đang nối «…»» ở trên, bấm một mục thì nối, bấm lại thì bỏ nối (có Hoàn tác), «Xong» để ra chế độ thường,
+ *   «← Về …» để quay lại mục. Việc, sự kiện, bộ thẻ chỉ nối với ghi chú.
  * Vị trí lưu trên máy chủ (QD-59): kéo chấm xong là lưu; mục mới tự đặt cạnh mục nó nối rồi lưu; lọc chỉ ẩn hiện,
  * không làm các chấm nhảy; «Xếp lại» tự xếp cả bản đồ, có Hoàn tác.
  */
+/** Gọi tên và đường quay về của mục đang nối (QD-78). */
+const CONNECT_NOUN: Record<string, string> = { NOTE: 'ghi chú', TASK: 'việc', EVENT: 'sự kiện', DECK: 'bộ thẻ' };
+const connectBackPath = (n: GraphNode) =>
+  n.type === 'NOTE' ? `/notes/${n.id}` : n.type === 'DECK' ? `/review/decks/${n.id}` : `${n.type === 'EVENT' ? '/calendar' : '/tasks'}?open=${n.id}`;
+
 function GraphPageInner() {
   const router = useRouter();
   const params = useSearchParams();
@@ -73,7 +82,7 @@ function GraphPageInner() {
 
   // Học tập tắt thì bộ thẻ không lên bản đồ (khu đó đang ẩn)
   const MAP_TYPES = featureOn(space?.settings, 'enableReview') ? WITH_DECKS : BASE_TYPES;
-  const { data, isLoading, isError } = useKnowledgeGraph(spaceId, MAP_TYPES);
+  const { data, isLoading, isError } = useKnowledgeGraph(spaceId, MAP_TYPES, fromParam ?? undefined);
 
   // Mọi mục của bản đồ (kể cả đang ẩn vì lọc) và liên kết giữa chúng: mục nào cũng có chỗ, lọc chỉ ẩn hiện (QD-59)
   const allNodes = useMemo(() => (data?.nodes ?? []).filter((n) => MAP_TYPES.includes(n.type as ObjectType)), [data, MAP_TYPES]);
@@ -89,6 +98,8 @@ function GraphPageInner() {
   }, [allNodes]);
   const nodeOf = (id: string | null) => (id ? allNodes.find((n) => n.id === id) : undefined);
   const titleOf = (id: string) => nodeOf(id)?.title ?? '';
+  /** Chế độ nối (QD-78): mục đang nối, chỉ khi `?from=` trỏ tới một mục có trên bản đồ. */
+  const connecting = fromParam ? (nodeOf(fromParam) ?? null) : null;
 
   // Phạm vi chọn lần trước; Không gian chưa có liên kết nào thì mở ở «Tất cả» (không lưu), nối xong vẫn giữ «Tất cả»
   const scopeReady = useRef(false);
@@ -138,7 +149,7 @@ function GraphPageInner() {
   /** Lưu vị trí (QD-59): sửa bộ nhớ đệm ngay để bản đồ vẽ theo, rồi gửi lên máy chủ. «Xếp lại» thì cho hoàn tác. */
   const placeNodes = (changes: Map<string, Point>, reason: PlaceReason, previous?: Map<string, Point>) => {
     if (changes.size === 0) return;
-    qc.setQueryData<GraphResponse>(graphQueryKey(spaceId, MAP_TYPES), (old) =>
+    qc.setQueryData<GraphResponse>(graphQueryKey(spaceId, MAP_TYPES, fromParam ?? undefined), (old) =>
       old
         ? {
             ...old,
@@ -173,17 +184,52 @@ function GraphPageInner() {
     if (fromParam) router.replace(href('/map'));
   };
 
-  // «Nối trên bản đồ» từ mục khác: chọn mục đó, hiện đủ các loại, mở sẵn «＋ Nối với…» (một lần cho mỗi lần mở)
+  /** «Xong»: ra chế độ nối, mục vừa nối vẫn đang chọn. */
+  const finishConnect = () => router.replace(href('/map'));
+
+  // «Nối trên bản đồ» từ mục khác (QD-78): vào chế độ nối: chọn mục đó, hiện đủ loại và cả mục chưa nối (một lần cho mỗi lần mở)
   const handledFrom = useRef<string | null>(null);
   useEffect(() => {
     if (!fromParam || !data || handledFrom.current === fromParam) return;
     handledFrom.current = fromParam;
-    if (!allNodes.some((n) => n.id === fromParam)) return;
+    if (!allNodes.some((n) => n.id === fromParam)) {
+      toast.error('Mục này không nối được trên bản đồ');
+      router.replace(href('/map'));
+      return;
+    }
     setShown(ALL_SHOWN);
+    setScopeState('all');
     setOpenId(null);
-    select(fromParam, { focus: true, connect: true });
+    select(fromParam, { focus: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromParam, data, allNodes]);
+
+  /** Bấm một mục khi đang nối: chưa nối thì nối, đã nối thì bỏ nối (có Hoàn tác). Việc, sự kiện, bộ thẻ chỉ nối với ghi chú. */
+  const toggleLink = (id: string) => {
+    if (!connecting || id === connecting.id) return;
+    const target = nodeOf(id);
+    if (!target) return;
+    const existing = allEdges.find((e) => (e.from === connecting.id && e.to === id) || (e.from === id && e.to === connecting.id));
+    if (existing) {
+      removeEdge(existing);
+      return;
+    }
+    if (connecting.type !== 'NOTE' && target.type !== 'NOTE') {
+      toast.info('Việc, sự kiện, bộ thẻ chỉ nối với ghi chú');
+      return;
+    }
+    createRel.mutate(
+      { fromObjectId: connecting.id, toObjectId: id, relationType: 'RELATES_TO' },
+      {
+        onSuccess: (rel) =>
+          toast.success(`Đã nối «${connecting.title}» – «${target.title}»`, {
+            undoText: 'Hoàn tác',
+            onUndo: () => removeRel.mutate(rel.id),
+          }),
+        onError: (e) => fail(e, 'Không nối được'),
+      },
+    );
+  };
 
   // Mục đang chọn không còn trên bản đồ (bị xoá, chuyển đi) thì bỏ chọn
   useEffect(() => {
@@ -201,12 +247,13 @@ function GraphPageInner() {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (document.querySelector('[data-modal-dialog="true"]')) return;
-      deselect();
+      if (connecting) finishConnect();
+      else deselect();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId, openId, fromParam]);
+  }, [selectedId, openId, fromParam, connecting]);
 
   // Ô tìm: mọi mục (kể cả đang ẩn), không dấu cũng được; các mục khớp rõ trên bản đồ, còn lại mờ
   const matches = useMemo(() => {
@@ -221,7 +268,9 @@ function GraphPageInner() {
     setSearchOpen(false);
     const el = document.activeElement;
     if (el instanceof HTMLElement) el.blur();
-    select(id, { focus: true });
+    // Đang nối thì chỉ đưa bản đồ tới mục đó, mục đang nối vẫn đang chọn
+    if (connecting) setFocus((f) => ({ id, n: f.n + 1 }));
+    else select(id, { focus: true });
   };
 
   const fail = (e: unknown, msg: string) => toast.error(e instanceof Error ? e.message : msg);
@@ -269,6 +318,19 @@ function GraphPageInner() {
 
   return (
     <div className={styles.page}>
+      {connecting && (
+        <div className={styles.connectBar} role="status" aria-label="Đang nối">
+          <span className={styles.connectText}>
+            Đang nối <strong>«{connecting.title}»</strong> · bấm một {connecting.type === 'NOTE' ? 'mục' : 'ghi chú'} để nối, bấm lại để bỏ nối
+          </span>
+          <Link href={href(connectBackPath(connecting))} className={styles.connectBack}>
+            ← Về {CONNECT_NOUN[connecting.type] ?? 'mục'}
+          </Link>
+          <button type="button" className={styles.connectDone} onClick={finishConnect}>
+            Xong
+          </button>
+        </div>
+      )}
       <div className={styles.toolbar}>
         <div className={styles.searchWrap}>
           <Search size={14} className={styles.searchIcon} aria-hidden="true" />
@@ -425,10 +487,10 @@ function GraphPageInner() {
               fitSignal={fitSignal}
               selectedId={selectedId}
               highlightIds={highlightIds}
-              onSelect={(id) => (id === selectedId ? deselect() : select(id))}
+              onSelect={(id) => (connecting ? toggleLink(id) : id === selectedId ? deselect() : select(id))}
               focusId={focus.id}
               focusSignal={focus.n}
-              onBackgroundClick={selectedId ? deselect : undefined}
+              onBackgroundClick={selectedId && !connecting ? deselect : undefined}
             />
           )}
         </div>
@@ -441,7 +503,7 @@ function GraphPageInner() {
             onConnectOpen={setConnectOpen}
             onClose={deselect}
             onOpen={() => openItem(selectedNode)}
-            onGo={(id) => select(id, { focus: true })}
+            onGo={(id) => (connecting ? setFocus((f) => ({ id, n: f.n + 1 })) : select(id, { focus: true }))}
             onLink={(toId) => link(selectedNode.id, toId)}
             onCreateNote={(title) => void createNote(selectedNode.id, title)}
             onUnlink={removeEdge}

@@ -31,10 +31,12 @@ export interface GraphResponse {
 }
 
 /** `types`: các loại mục lên bản đồ (khu Bản đồ: ghi chú và việc, QD-58). Bỏ trống: mọi loại. */
-export function getKnowledgeGraph(spaceId?: string, types?: ObjectType[]): Promise<GraphResponse> {
+export function getKnowledgeGraph(spaceId?: string, types?: ObjectType[], includeId?: string): Promise<GraphResponse> {
   const q = new URLSearchParams();
   if (spaceId) q.set('spaceId', spaceId);
   if (types?.length) q.set('types', types.join(','));
+  // Mục đang nối (QD-78): luôn có trên bản đồ, kể cả việc đã huỷ, khối giờ, lần cũ của sự kiện lặp
+  if (includeId) q.set('includeId', includeId);
   return apiRequest<GraphResponse>(`/knowledge/graph${q.toString() ? `?${q}` : ''}`);
 }
 

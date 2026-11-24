@@ -5,11 +5,17 @@ import type { ObjectType } from '@/lib/objects-api';
 import { getKnowledgeGraph } from '@/lib/knowledge-api';
 
 /** Khoá bộ nhớ đệm của bản đồ (để cập nhật vị trí ngay khi kéo, QD-59). */
-export const graphQueryKey = (spaceId?: string, types?: ObjectType[]) => ['knowledge', 'graph', spaceId ?? 'all', types?.join(',') ?? 'all'];
+export const graphQueryKey = (spaceId?: string, types?: ObjectType[], includeId?: string) => [
+  'knowledge',
+  'graph',
+  spaceId ?? 'all',
+  types?.join(',') ?? 'all',
+  includeId ?? '',
+];
 
-export function useKnowledgeGraph(spaceId?: string, types?: ObjectType[]) {
+export function useKnowledgeGraph(spaceId?: string, types?: ObjectType[], includeId?: string) {
   return useQuery({
-    queryKey: graphQueryKey(spaceId, types),
-    queryFn: () => getKnowledgeGraph(spaceId, types),
+    queryKey: graphQueryKey(spaceId, types, includeId),
+    queryFn: () => getKnowledgeGraph(spaceId, types, includeId),
   });
 }

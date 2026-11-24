@@ -78,8 +78,7 @@
   cursor: pointer;
 }
 
-.add:hover,
-.add[aria-expanded='true'] {
+.add:hover {
   border-color: var(--primary-blue);
   color: var(--primary-blue);
   background: var(--primary-blue-subtle);
@@ -88,13 +87,6 @@
 .empty {
   font-size: 13px;
   color: var(--text-muted);
-}
-
-/* Trong khung chi tiết: danh sách nằm ngay dưới, không nổi (khung tự cuộn) */
-.picker {
-  width: 100%;
-  max-width: none;
-  box-shadow: none;
 }
 
 /* «Nối trên bản đồ» (QD-58): chữ nhỏ như ở trang ghi chú */

@@ -1,48 +1,42 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { FileText, Plus, Waypoints, X } from 'lucide-react';
-import { useCreateObject, useObjects } from '@/hooks/useObjects';
-import { useCreateRelation, useDeleteRelation, useObjectRelations } from '@/hooks/useRelations';
+import { useDeleteRelation, useObjectRelations } from '@/hooks/useRelations';
 import { useToast } from '@/components/ui/Toast';
-import LinkPicker, { type PickItem } from '@/components/knowledge/LinkPicker';
 import type { RelatedObjectSummary } from '@/lib/relations-api';
 import styles from './TaskNotes.module.css';
 
 const LINK_TYPES = new Set(['RELATES_TO', 'REFERENCES']);
-const time = (iso?: string | null) => (iso ? new Date(iso).getTime() : 0);
 
 /**
  * Mục «Ghi chú» trong khung chi tiết việc (QD-56), sự kiện (QD-63) và trang bộ thẻ (QD-66): các ghi chú đã nối (bấm để mở trang ghi chú, × để bỏ nối).
- * «＋ Ghi chú» mở ngay danh sách ghi chú của Không gian (gần đây trước, gõ để lọc nếu cần), hoặc «＋ Ghi chú mới»
- * (tên mặc định là tên việc / sự kiện, vd «Họp nhóm» → biên bản) rồi mở trang viết. Liên kết hai chiều: trang ghi chú cũng thấy.
+ * Từ QD-78 chỉ có hai lối thêm, đều đi sang chỗ làm việc đó:
+ * - «＋ Ghi chú mới»: mở trang viết ghi chú trống, nối sẵn với mục này (ghi chú chỉ được tạo khi gõ chữ đầu tiên);
+ * - «Nối trên bản đồ»: mở khu Bản đồ ở chế độ nối, bấm các ghi chú để nối hoặc bỏ nối.
+ * Liên kết hai chiều: trang ghi chú cũng thấy.
  */
 export default function TaskNotes({
   taskId,
-  taskTitle,
   itemType = 'TASK',
-  spaceId,
   readOnly = false,
   onOpenNote,
+  onNewNote,
   onOpenMap,
 }: {
   taskId: string;
-  taskTitle: string;
-  /** Mục đang mở: việc, sự kiện hay bộ thẻ (đổi chữ trên nút, danh sách chọn). */
+  /** Mục đang mở: việc, sự kiện hay bộ thẻ (đổi chữ trên nút). */
   itemType?: 'TASK' | 'EVENT' | 'DECK';
-  spaceId?: string;
   readOnly?: boolean;
   onOpenNote: (id: string) => void | Promise<void>;
-  /** «Nối trên bản đồ»: mở khu Bản đồ với việc này đang chọn, mở sẵn «＋ Nối với…» (QD-58, QD-65). */
+  /** «＋ Ghi chú mới»: sang trang viết ghi chú, nối sẵn với mục này. */
+  onNewNote?: () => void | Promise<void>;
+  /** «Nối trên bản đồ»: mở khu Bản đồ ở chế độ nối với mục này. Không truyền thì không hiện nút. */
   onOpenMap?: () => void | Promise<void>;
 }) {
   const { data: rel } = useObjectRelations(taskId);
-  const { data: notes = [] } = useObjects({ type: 'NOTE', spaceId });
-  const createRel = useCreateRelation();
   const removeRel = useDeleteRelation();
-  const createObject = useCreateObject();
   const toast = useToast();
-  const [open, setOpen] = useState(false);
   const noun = itemType === 'EVENT' ? 'sự kiện' : itemType === 'DECK' ? 'bộ thẻ' : 'việc';
 
   const links = useMemo(() => {
@@ -58,28 +52,7 @@ export default function TaskNotes({
     return out;
   }, [rel]);
 
-  const groups = useMemo(() => {
-    const linked = new Set(links.map((l) => l.item.id));
-    const items: PickItem[] = notes
-      .filter((n) => !linked.has(n.id))
-      .sort((a, b) => time(b.updatedAt) - time(a.updatedAt))
-      .slice(0, 60)
-      .map((n) => ({ id: n.id, title: n.title }));
-    return [{ label: 'Ghi chú trong Không gian', items }];
-  }, [notes, links]);
-
   const fail = (e: unknown, msg: string) => toast.error(e instanceof Error ? e.message : msg);
-
-  const newNote = async (q: string) => {
-    setOpen(false);
-    try {
-      const n = await createObject.mutateAsync({ type: 'NOTE', title: q || taskTitle.trim() || 'Ghi chú chưa đặt tên', spaceId });
-      await createRel.mutateAsync({ fromObjectId: taskId, toObjectId: n.id, relationType: 'RELATES_TO' });
-      await onOpenNote(n.id);
-    } catch (e) {
-      fail(e, 'Không tạo được ghi chú');
-    }
-  };
 
   return (
     <div className={styles.wrap}>
@@ -104,32 +77,19 @@ export default function TaskNotes({
           </span>
         ))}
         {links.length === 0 && readOnly && <span className={styles.empty}>Chưa có ghi chú</span>}
-        {!readOnly && (
-          <button type="button" className={styles.add} aria-label={`Nối ghi chú với ${noun}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        {!readOnly && onNewNote && (
+          <button type="button" className={styles.add} title={`Viết ghi chú mới cho ${noun} này`} onClick={() => void onNewNote()}>
             <Plus size={14} aria-hidden="true" />
-            Ghi chú
+            Ghi chú mới
           </button>
         )}
         {!readOnly && onOpenMap && (
-          <button type="button" className={styles.mapLink} title={`Nối ${noun} này với nhiều ghi chú trên bản đồ`} onClick={() => void onOpenMap()}>
+          <button type="button" className={styles.mapLink} title={`Nối ${noun} này với các ghi chú có sẵn trên bản đồ`} onClick={() => void onOpenMap()}>
             <Waypoints size={13} aria-hidden="true" />
             Nối trên bản đồ
           </button>
         )}
       </div>
-      {open && (
-        <LinkPicker
-          className={styles.picker}
-          label={`Chọn ghi chú để nối với ${noun}`}
-          groups={groups}
-          onClose={() => setOpen(false)}
-          onPick={(it) => {
-            setOpen(false);
-            createRel.mutate({ fromObjectId: taskId, toObjectId: it.id, relationType: 'RELATES_TO' }, { onError: (e) => fail(e, 'Không nối được') });
-          }}
-          create={{ label: (q) => (q ? `＋ Ghi chú mới «${q}»` : '＋ Ghi chú mới'), onCreate: (q) => void newNote(q) }}
-        />
-      )}
     </div>
   );
 }
