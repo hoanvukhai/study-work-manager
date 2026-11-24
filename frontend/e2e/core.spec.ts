@@ -2283,3 +2283,25 @@ test('P68 Tạo thẻ từ ghi chú (#1): «Tạo thẻ» ở trang ghi chú, b�
   const lib = await api.get(`/library?spaceId=${sp.id}`);
   expect(lib.items.find((x: { id: string }) => x.id === note.id)).toMatchObject({ cards: { total: 2 } });
 });
+
+test('P69 «Có nhắc tới» (#5): nội dung ghi chú nhắc tên một việc chưa nối thì gợi ý nối (không dấu cũng nhận); bấm thì nối; bỏ gợi ý thì ẩn', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án' });
+  await api.post('/objects', { type: 'TASK', title: 'Nộp đề cương', spaceId: sp.id });
+  await api.post('/objects', { type: 'TASK', title: 'Họp nhóm tuần', spaceId: sp.id });
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Nhật ký', body: 'Hôm nay xong phần nop de cuong, mai họp nhóm tuần.', spaceId: sp.id });
+  await signIn(page, u);
+  await page.goto(`/notes/${note.id}?space=${sp.id}`, { waitUntil: 'networkidle' });
+
+  const sugg = page.getByRole('group', { name: 'Có nhắc tới' });
+  await expect(sugg.getByRole('button', { name: 'Nối với việc «Nộp đề cương»' })).toBeVisible();
+  await expect(sugg.getByRole('button', { name: 'Nối với việc «Họp nhóm tuần»' })).toBeVisible();
+
+  await sugg.getByRole('button', { name: 'Bỏ gợi ý «Họp nhóm tuần»' }).click();
+  await expect(sugg.getByRole('button', { name: 'Nối với việc «Họp nhóm tuần»' })).toHaveCount(0);
+
+  await sugg.getByRole('button', { name: 'Nối với việc «Nộp đề cương»' }).click();
+  await expect(page.getByRole('group', { name: 'Liên kết' }).getByRole('button', { name: 'Nộp đề cương' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Có nhắc tới' })).toHaveCount(0);
+});

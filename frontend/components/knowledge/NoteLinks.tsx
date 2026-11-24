@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -9,6 +9,7 @@ import { useCreateObject, useObjects, useSetStatusWithUndo } from '@/hooks/useOb
 import { RELATIONS_QUERY_KEY, useCreateRelation, useDeleteRelation, useObjectRelations } from '@/hooks/useRelations';
 import { useToast } from '@/components/ui/Toast';
 import { formatDue } from '@/lib/datetime';
+import { fold } from '@/lib/text';
 import { featureOn } from '@/lib/features';
 import { useScope } from '@/lib/scope-context';
 import type { RelatedObjectSummary } from '@/lib/relations-api';
@@ -33,6 +34,7 @@ export default function NoteLinks({
   onOpenNote,
   onOpenTask,
   mapHref,
+  text = '',
 }: {
   noteId: string;
   spaceId?: string;
@@ -41,6 +43,8 @@ export default function NoteLinks({
   onOpenTask: (id: string) => void;
   /** «Nối trên bản đồ»: mở khu Bản đồ với ghi chú này đang chọn, mở sẵn «＋ Nối với…» (QD-58, QD-65). */
   mapHref?: string;
+  /** Tiêu đề và nội dung ghi chú đang viết, để gợi ý nối với mục được nhắc tới (#5). */
+  text?: string;
 }) {
   const { data: rel } = useObjectRelations(noteId);
   const { data: notes = [] } = useObjects({ type: 'NOTE', spaceId });
@@ -58,6 +62,8 @@ export default function NoteLinks({
   const qc = useQueryClient();
   const toast = useToast();
   const [open, setOpen] = useState(false);
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const deferredText = useDeferredValue(text);
 
   const { noteLinks, taskLinks, eventLinks, deckLinks } = useMemo(() => {
     const notesOut: { relId: string; item: RelatedObjectSummary }[] = [];
@@ -116,6 +122,31 @@ export default function NoteLinks({
     ];
   }, [tasks, notes, events, decks, reviewOn, noteLinks, taskLinks, eventLinks, deckLinks, noteId]);
 
+  /** #5 «Có nhắc tới»: việc, sự kiện, ghi chú, bộ thẻ chưa nối mà tên xuất hiện trong nội dung (không dấu, không phân biệt hoa thường). */
+  const mentions = useMemo(() => {
+    const hay = fold(deferredText);
+    if (hay.length < 4) return [];
+    const linked = new Set([...noteLinks, ...taskLinks, ...eventLinks, ...deckLinks].map((l) => l.item.id));
+    const pool: { id: string; title: string; kind: 'Việc' | 'Sự kiện' | 'Ghi chú' | 'Bộ thẻ' }[] = [
+      ...tasks.filter((t) => t.status !== 'CANCELLED').map((t) => ({ id: t.id, title: t.title, kind: 'Việc' as const })),
+      ...events.map((e) => ({ id: e.id, title: e.title, kind: 'Sự kiện' as const })),
+      ...notes.filter((n) => n.id !== noteId).map((n) => ({ id: n.id, title: n.title, kind: 'Ghi chú' as const })),
+      ...(reviewOn ? decks : []).map((d) => ({ id: d.id, title: d.title, kind: 'Bộ thẻ' as const })),
+    ];
+    const seen = new Set<string>();
+    const out: typeof pool = [];
+    for (const it of pool) {
+      const t = fold(it.title.trim());
+      // Tên quá ngắn (vd «Họp») sẽ trùng bừa bãi; ghi chú chưa đặt tên cũng bỏ qua
+      if (t.length < 4 || seen.has(t) || linked.has(it.id) || dismissed.has(it.id) || it.title === 'Ghi chú chưa đặt tên') continue;
+      if (!hay.includes(t)) continue;
+      seen.add(t);
+      out.push(it);
+      if (out.length >= 5) break;
+    }
+    return out;
+  }, [deferredText, tasks, events, notes, decks, reviewOn, noteLinks, taskLinks, eventLinks, deckLinks, dismissed, noteId]);
+
   const fail = (e: unknown, msg: string) => toast.error(e instanceof Error ? e.message : msg);
   const link = (targetId: string) =>
     createRel.mutate({ fromObjectId: noteId, toObjectId: targetId, relationType: 'RELATES_TO' }, { onError: (e) => fail(e, 'Không liên kết được') });
@@ -138,6 +169,7 @@ export default function NoteLinks({
   };
 
   return (
+    <>
     <div className={styles.row} role="group" aria-label="Liên kết">
       <span className={styles.label}>
         <Link2 size={14} aria-hidden="true" />
@@ -227,5 +259,23 @@ export default function NoteLinks({
         </Link>
       )}
     </div>
+    {mentions.length > 0 && (
+      <div className={styles.mentions} role="group" aria-label="Có nhắc tới">
+        <span className={styles.label}>Có nhắc tới</span>
+        {mentions.map((m) => (
+          <span key={m.id} className={styles.mention}>
+            <button type="button" className={styles.mentionLink} aria-label={`Nối với ${m.kind.toLowerCase()} «${m.title}»`} title={`Nối ghi chú này với ${m.kind.toLowerCase()} này`} onClick={() => link(m.id)}>
+              <Plus size={12} aria-hidden="true" />
+              {m.title}
+              <em>{m.kind}</em>
+            </button>
+            <button type="button" className={styles.chipRemove} aria-label={`Bỏ gợi ý «${m.title}»`} title="Bỏ gợi ý" onClick={() => setDismissed((d) => new Set(d).add(m.id))}>
+              <X size={12} />
+            </button>
+          </span>
+        ))}
+      </div>
+    )}
+    </>
   );
 }

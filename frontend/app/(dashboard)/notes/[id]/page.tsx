@@ -349,6 +349,7 @@ export default function NotePage() {
           onOpenNote={(oid) => router.push(href(`/notes/${oid}`))}
           onOpenTask={(tid) => setOpenTaskId(tid)}
           mapHref={href(`/map?from=${note.id}`)}
+          text={`${title}\n${body}`}
         />
       )}
       {note?.url && youtubeId(note.url) && <NoteVideo ref={videoRef} url={note.url} onInsertTime={insertTime} />}
