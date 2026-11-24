@@ -400,3 +400,4 @@
 - 24/11 23:03: TQ-1 khối «Lịch ba ngày» ở Trang chủ ghi «Cả ngày» cho việc chỉ có ngày và sự kiện cả ngày, xếp lên đầu ngày. Đã chạy: tsc frontend, Playwright P32, P75 xanh.
 - 24/11 23:04: TQ-5 sửa chữ cũ («tài liệu», «bài học đúc kết») và tìm Không gian không dấu (`fold`). Trang chia sẻ công khai vẫn trả và hiện tên `DECK`, nên giữ cụm «tên các bộ thẻ». Đã chạy: tsc frontend, Playwright P21, Câu chuyện 5 xanh.
 - 24/11 23:06: BD-2 sửa dòng phụ trang Bản đồ (kể cả sự kiện, bộ thẻ) và đổi đường dẫn cũ `/graph` → `/map`. Đã chạy: tsc frontend, Playwright P22 xanh.
+- 24/11 23:07: KT-4 thêm biến `--code-string`, `--code-number`, `--code-keyword` trong `globals.css` cho cả hai nền (tương phản với `--surface-hover`: nền sáng `#f1f3f4` đạt 5.68 / 5.43 / 6.38:1; nền tối `#2d2f31` đạt 8.82 / 8.05 / 7.28:1). Đã chạy: tsc frontend, Playwright P72 xanh.

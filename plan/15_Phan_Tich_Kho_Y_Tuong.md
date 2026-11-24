@@ -539,7 +539,7 @@
 | KT-1 | Dọn phần còn sót trong CSDL (danh sách ngay dưới bảng) | **Bắt buộc** trước khi vẽ ERD (mục 2) | vừa | plan/16 |
 | KT-2 | GitHub Actions chạy test | Làm nếu kịp | nhỏ | Như C9 · T6 |
 | KT-3 | Đo hiệu năng (chạy khi cần, in bảng thời gian) | Làm nếu kịp (cho báo cáo) | nhỏ | |
-| KT-4 | Màu tô khối mã (QD-83, G-5) dễ đọc ở nền tối | **Nên làm** (sửa nhỏ) | rất nhỏ | Đang dùng màu cứng |
+| KT-4 | Màu tô khối mã (QD-83, G-5) dễ đọc ở nền tối | ✅ sửa (KT-4, 24/11) | rất nhỏ | Biến màu tương phản ≥ 4.5:1 cả hai nền |
 | TD-1 → TD-6 | Test đỏ đã biết và test chưa chạy lần nào (danh sách dưới) | **Bắt buộc** | | |
 | — | Tách bộ quét nền (cron) khỏi API; lưu tệp lên dịch vụ lưu trữ | Hướng phát triển | | docs/12 đã ghi |
 | — | Thêm Jest, Vitest cho frontend | **Không nên** (lúc này) | | Đổi cấu hình sát đóng băng; Playwright đã thử giao diện |

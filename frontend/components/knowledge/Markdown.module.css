@@ -160,7 +160,8 @@
   min-height: 0;
 }
 
+/* Tô màu khối mã (G-5, KT-4) */
 .tokComment { color: var(--text-muted); font-style: italic; }
-.tokString { color: #0a7d4f; }
-.tokNumber { color: #b45309; }
-.tokKeyword { color: #7c3aed; font-weight: 600; }
+.tokString { color: var(--code-string); }
+.tokNumber { color: var(--code-number); }
+.tokKeyword { color: var(--code-keyword); font-weight: 600; }
