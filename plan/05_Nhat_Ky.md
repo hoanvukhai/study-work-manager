@@ -388,4 +388,4 @@
 - 24/11 14:57: bạn chọn phương án 1 cho Mốc và Dòng thời gian («làm theo ý bạn, test sau»). Commit QD-82: bỏ dải chấm ở tab Mốc, «＋ Thêm mốc…» trong các ô chọn mốc, Bảng ghi tên mốc, khung của mốc gọn lại (P56, P65).
 - Phân tích lại khu Ghi chú vào plan/15 mục 4.2 (đang có, 8 vấn đề, bảng đề xuất G-1 → G-12 cùng các mã cũ); chờ bạn chọn.
 - 24/11 15:24: bạn chọn làm hết khu Ghi chú. Commit theo thứ tự G-1, #3 + Y-25, #1, #5, G-2, G-3 + Y-04, G-4 + G-5, G-6 (QD-83). tsc sạch, jest 164/164; Playwright (P66 → P73) và e2e backend (E-LB-01c) chưa chạy được ở đây, bạn chạy.
-
+- 24/11 20:43: bạn giao viết tiếp các khu còn lại và một tệp bàn giao để người khác làm, Claude kiểm lại sau. Viết lại plan/15 mục 4.3 → 4.11; tệp bàn giao plan/16 (36 mục chia đợt A, B, C, kèm luật, quy ước, đặc tả, cách kiểm). Rà mã thấy thêm: bộ thẻ trong Thùng rác báo «Không tìm thấy» (e2e `study` đỏ); phiên tập trung không gắn mục không thuộc Không gian nào; công tắc thư tổng kết tuần không làm gì; «Tạo thẻ» hiện cả khi tắt Học tập (lỗi của QD-83); hai ca e2e `reports` đỏ vào thứ Hai, thứ Ba.

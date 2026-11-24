@@ -3,6 +3,7 @@
 > Bạn giao (23/11 23:26, plan/13 K21): phân tích toàn bộ phần đã ghi để làm sau. Gồm: cái gì làm được và nên làm, cái gì không nên làm; chi tiết từng khu; thêm tính năng lớn nhỏ, bớt cái thừa. Claude đề xuất, trao đổi với bạn rồi chốt.
 > Nguồn đã rà: plan/04 (A–G, Y-01 → Y-63), plan/11 (C3 → C10), plan/12 (Phần 8 «Để sau», Phần 9, «Thiết kế lại chia sẻ», CT-01, CT-02, «Để sau hẳn»), plan/09 (ADD, TODO), plan/13 (K1 → K21), mục «Còn lại» trong tóm tắt từng khu, docs/12 (hạn chế, hướng phát triển), spec/06 (bậc C), spec/08 (lịch).
 > **Trạng thái: đề xuất, chờ bạn chốt.** Chốt xong thì plan/04 ghi kết quả vào từng mục, nhóm «Hướng phát triển» chuyển vào Chương 5.
+> **Cập nhật 24/11 tối:** mục 4.3 → 4.11 viết lại theo mẫu 4.2 (đang có, vấn đề, đề xuất, hướng phát triển, không nên làm). Phần nên làm và làm nếu kịp giao cho người khác ở plan/16; Claude kiểm lại sau.
 
 ## 1. Thời gian còn lại quyết định gần hết
 
@@ -55,6 +56,7 @@
 | 6 | Dời việc quá hạn sang hôm nay hoặc mai bằng một chạm | Công việc, Trang chủ | Y-09 | nhỏ | Việc trễ dồn lại là chuyện hằng ngày; có Hoàn tác |
 
 > **24/11:** khu Ghi chú đã làm hết các mục đề xuất ở 4.2 (QD-83); khu Công việc đã làm xong #6 và các mục «nếu kịp» 6, 7, 8 (QD-67 → QD-82).
+> **24/11 tối:** #1 (phần không AI), #3, #5, #6 đã làm. #2 → TG-1, #4 → HC-2, giao ở plan/16. «Làm nếu kịp» 1 → DC-1, 2 → CD-1 + CD-2, 3 → CD-3, 4 → CD-4, 5 → KT-2, 9 → HC-3, 12 → BD-1, 13 → DC-2 (plan/16); 6, 7, 8, 10, 11 đã làm (QD-69 → QD-71, QD-83).
 
 **Làm nếu kịp**, theo thứ tự (chi tiết ở mục 4):
 1. Tìm trong Không gian (Ctrl+K), tìm không dấu
@@ -115,6 +117,14 @@
 ### 4.2 Ghi chú (phân tích lại 24/11; đã làm hết ở QD-83)
 
 > **Trạng thái 24/11 15:24:** bạn chọn làm hết. Đã làm: G-1, #3 + Y-25, #1, #5, G-2, G-3 + Y-04, G-4, G-5, G-6 (QD-83). Chờ bạn test rồi báo sửa, xoá.
+>
+> **Chỗ QD-83 làm khác đặc tả bên dưới** (rà lại 24/11 tối, để bạn xem khi test; sửa hay giữ thì bạn chọn, plan/16 GC-2):
+> - G-1: lọc theo một việc dùng `?task=<mã>` (đặc tả ghi `?for=`); «Xem tất cả» hiện từ 1 ghi chú (đặc tả: từ 2); thẻ hiện tối đa 3 mục đã nối (đặc tả: 2); chưa có sắp xếp «Mới tạo»; chưa nhớ lựa chọn Thẻ | Danh sách.
+> - #3: trình phát nằm trên ghi chú (chưa chia hai cột trên màn hình rộng, chưa thu gọn được); mốc chèn dạng liên kết «⏱ m:ss» tới `youtu.be/<mã>?t=` (đặc tả: `[12:34](#t=754)`); tên video lấy thẳng từ trình duyệt (oEmbed), chưa lấy tên kênh, tab Video chưa có ảnh bìa; video bị tắt nhúng chưa có dòng «Mở trên YouTube» riêng.
+> - #1: đoạn bôi đen vào Mặt sau (đặc tả: Mặt trước); chỉ bộ mới tạo được tự nối với ghi chú; chưa có «Mở bộ» sau khi thêm; **nút hiện cả khi tắt Học tập (lỗi, plan/16 GC-1)**.
+> - #5: so cụm chữ, chưa so trọn từ; tên từ 4 ký tự (đặc tả: 3); «×» chỉ ẩn trong lần xem này; nối từ gợi ý chưa có Hoàn tác.
+> - G-3: chọn mẫu ở nút «Ghi chú từ mẫu» của khu Ghi chú (đặc tả: hàng mẫu trên trang viết mới); chưa gợi «Biên bản họp» khi viết từ sự kiện.
+> - G-4: mục lục là ô thu gọn ở đầu ghi chú (đặc tả: cột bên).
 
 > Bạn giao (24/11 14:57): rà hết tính năng và vấn đề của khu Ghi chú, chia đã có, nên làm, làm nếu kịp, không làm, không nên làm; bạn chọn rồi mới làm.
 > Từ QD-76 ghi chú thay cho mô tả nên khu này nặng hơn trước: một việc có thể có vài ghi chú, cần tìm và đọc được nhanh. Bạn đã nói trước (24/11): «việc đọc các ghi chú thì thiết kế lọc… của trang ghi chú sau».
@@ -226,226 +236,325 @@
 - **Lặp đoạn A–B (nhỏ, Y-25).** Đặt điểm A, điểm B trên thanh dưới trình phát rồi lặp. Làm sau #3.
 - **Ghi chú hôm nay (nhỏ, Y-04).** Nút «Ghi chú hôm nay» ở khu Ghi chú: mở ghi chú tên «Nhật ký 24/11/2026» của Không gian, chưa có thì tạo.
 
-### 4.3 Thời gian
+### 4.3 Thời gian (phân tích lại 24/11 tối; giao ở plan/16)
 
-Đang có:
-- Lịch Ngày · Tuần · Tháng · Lịch biểu: kéo thả, bấm ô trống để thêm, lọc.
-- «Gợi ý xếp lịch».
-- Tập trung: Pomodoro, lịch sử phiên, đồng hồ trên thanh trên.
+> Bạn giao (24/11 20:43): viết tiếp các khu còn lại như 4.2 (đang có, vấn đề, nên làm, làm nếu kịp, không làm, không nên làm), rồi giao cho người khác làm theo một tệp bàn giao (plan/16); Claude kiểm lại sau.
+> Nguồn đã rà: `calendar/page.tsx`, `CalendarScreen`, `TimeCalendar`, `FocusProvider`, `Pomodoro`, `FocusTab`, `AddForms` (hộp «Thêm vào lịch»), `views.service` (`getCalendar`), `recurrence.ts`, `recurrence.service`, `study.service` (phiên tập trung), `reports.service`; QD-62 → QD-64, QD-71; plan/13 K17, K19; Playwright P12c, P23, P26, P47, P48.
 
-| Mã | Ý tưởng | Đề xuất | Ghi chú |
-|---|---|---|---|
-| KH-05 | Thời khoá biểu (sự kiện lặp) | **Làm #2** | Dưới đây |
-| Y-05 | Pomodoro gắn việc | Đã có | Phiên gắn một mục; tổng phút của từng việc: Làm nếu kịp (4.1) |
-| Y-06 | Thói quen, biểu đồ nhiệt | Hướng phát triển | Khu mới theo luật câu 1 (có chuỗi ngày, đánh dấu hằng ngày) |
-| Y-08 | Kéo việc vào khung giờ | Đã có phần lớn | Kéo việc vào lưới giờ, khối giờ (QD-64). Kéo việc từ một danh sách bên cạnh vào lịch: Hướng phát triển |
-| Y-15 | Chế độ đơn nhiệm, âm thanh nền | Hướng phát triển | |
-| Y-17 | AI tự xếp lại lịch khi có việc chen ngang | Hướng phát triển | |
-| — | Cách xem Năm | Bỏ | Tháng và Lịch biểu đã đủ |
-| — | Giữ lâu để thêm trên điện thoại | Bỏ | Đã có «＋ Sự kiện» |
-| TB-K4, KC-02 | Google Calendar (một chiều, nhập lịch) | Bỏ | QD-62. Đồng bộ hai chiều: Hướng phát triển |
-| — | Chấm công, thống kê thời gian (plan/12 9.A) | Hướng phát triển | |
+**Đang có**
+- **Lịch** (QD-64): Ngày · Tuần · Tháng · Lịch biểu (nhớ cách xem; điện thoại lần đầu là Lịch biểu); Hôm nay ‹ ›, bấm tên khoảng để chọn ngày; lọc Sự kiện · Việc · Khối giờ; bấm hoặc kéo chọn ô trống để thêm (hộp «Thêm vào lịch»: Sự kiện hoặc Việc có hạn); kéo để dời, kéo mép để đổi thời lượng, có Hoàn tác; việc có hạn có ô tick.
+- **Sự kiện lặp** hằng ngày, tuần, tháng, có hoặc không có ngày kết thúc. Lần sau được tạo khi lần trước bắt đầu (bộ quét 15 phút).
+- **Gợi ý xếp lịch** (khối giờ cho việc), chỉ trong Không gian.
+- **Lịch mọi Không gian** ở tầng ngoài: chỉ xem, có chip tên Không gian.
+- **Sự kiện nối với ghi chú** (QD-63), lên Bản đồ (QD-65).
+- **Tập trung** (khi bật): Pomodoro 15 · 25 · 45 · 60 phút, nghỉ 5 phút, gắn một việc hoặc ghi chú; đồng hồ trên thanh trên chạy tiếp khi đổi trang; «Phút tập trung 7 ngày qua»; khung việc ghi «Đã tập trung …» (QD-71); Báo cáo tuần có phút tập trung.
 
-**Làm #2 — Lịch hiện đủ các lần lặp (vừa, KH-05).**
-- Sự kiện lặp (hằng ngày, tuần, tháng; có hay không có ngày kết thúc) hiện đủ trong khoảng đang xem ở cả bốn cách xem.
-- Lần kế tiếp là lần thật, như cũ. Các lần sau là «lần dự kiến»:
-  - cùng màu, có dấu ↻;
-  - bấm thì mở khung chi tiết của chuỗi (sửa ở đó là sửa cả chuỗi);
-  - không kéo thả được.
-- Việc lặp giữ như cũ (chỉ lần kế tiếp), để Danh sách, Trang chủ không đầy việc trùng tên.
-- Máy chủ:
-  - `GET /views/calendar` sinh lần dự kiến bằng `nextOccurrence` (hàm thuần sẵn có), tối đa 200 lần mỗi lượt.
-  - Mỗi lần dự kiến ghi `virtual: true` và mã chuỗi.
-  - Bản đồ, nhắc lịch, Báo cáo tuần không đổi.
-- Test:
-  - Unit cho hàm sinh: chuỗi tuần có ngày kết thúc, chuỗi tháng bắt đầu ngày 31.
-  - e2e lịch.
-  - Playwright P48 xem tuần sau.
+**Vấn đề đang thấy**
 
-### 4.4 Bản đồ
+| # | Vấn đề | Hướng xử lý |
+|---|---|---|
+| V1 | Sự kiện lặp chỉ hiện lần kế tiếp: lớp học hằng tuần không có ở tuần sau, trông như mất lịch (KH-05) | TG-1 |
+| V2 | Lịch tải một lần khoảng −6 tháng → +1 năm tính từ lúc mở trang: lùi, tiến xa hơn thì trống. Nếu vẽ thêm lần lặp mà vẫn tải cả 18 tháng thì một sự kiện hằng ngày đã hơn 500 lần | TG-1 (tải theo khoảng đang xem) |
+| V3 | Đồng hồ Tập trung mất khi tải lại trang (chính trang ghi «sẽ mất nếu tải lại trang»), phiên đang chạy không được ghi | TG-2 |
+| V4 | Phiên tập trung không chọn việc nào thì không thuộc Không gian nào: tab Tập trung, khối Tập trung ở Tổng quan, Báo cáo tuần lọc theo Không gian đều không tính (máy chủ chỉ lọc theo Không gian của mục gắn với phiên) | TG-4 |
+| V5 | Tab Tập trung chỉ có một con số: không xem được hôm nay đã làm những phiên nào, cho việc gì | TG-4 |
+| V6 | Ô «Đang học / làm gì?» liệt kê mọi việc và ghi chú của Không gian, cả việc đã xong, đã huỷ, Mốc; không nhóm, không xếp; tên có khoảng trắng thừa ở đầu | TG-3 |
+| V7 | Hộp «Thêm vào lịch»: gõ ô «Từ» rồi sang ngay ô «Đến» thì ô «Đến» có thể bị tự đổi đè lên chữ đang gõ (đổi lúc rời ô «Từ»). Làm đỏ Playwright P12c và câu chuyện 3 («15:0015:0») | TG-5 |
+| V8 | Hết giờ khi đang ở tab khác: chỉ có thông báo nhỏ trong trang, dễ không biết | TG-6 (nếu kịp) |
+| V9 | Playwright P26 phụ thuộc giờ chạy: sự kiện đặt lúc «bây giờ + 1 giờ», chạy tối Chủ nhật thì sang tuần sau | TD-4 (4.11) |
 
-Đang có: ghi chú, việc, sự kiện, bộ thẻ; vị trí được lưu; «Đã nối | Tất cả»; ô tìm; khung bên phải với «＋ Nối với…» (QD-58 → QD-66).
+**Đề xuất**
 
-| Mã | Ý tưởng | Đề xuất | Ghi chú |
-|---|---|---|---|
-| TT-01 | Backlink | Đã có | Liên kết hai chiều, hai bên đều thấy |
-| TT-04 | Bản đồ tri thức | Đã có | |
-| TT-05 | Bản đồ quanh một mục | Đã có | Chọn một mục: nó và mục nối với nó rõ, còn lại mờ |
-| — | Bản đồ mọi Không gian (tầng ngoài) | Hướng phát triển | Xem lại khi test tầng ngoài (K21) |
-| — | Chụm hai ngón để phóng | Làm nếu kịp (nhỏ) | Đã có nút − / ＋ |
-| — | Nhiều đường nối hơn mà không phải nối tay từng cái | Làm #5 (4.2) | |
+| Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
+|---|---|---|---|---|
+| TG-1 | Lịch hiện đủ các lần lặp («lần dự kiến» có ↻), tải theo khoảng đang xem (KH-05) | **Nên làm, ưu tiên 1** | vừa | Lần dự kiến không lưu vào CSDL; bấm là mở chuỗi; không kéo được |
+| TG-2 | Đồng hồ Tập trung giữ qua tải lại trang | **Nên làm** | nhỏ | Lưu trên máy theo từng tài khoản; hết giờ lúc trang đang đóng thì vẫn ghi phiên, đúng một lần |
+| TG-3 | Ô «Đang học / làm gì?» gọn: việc chưa xong (không có Mốc), ghi chú, bộ thẻ; có nhóm, có thứ tự | **Nên làm** | nhỏ | Chỉ sửa giao diện |
+| TG-4 | Phiên tập trung ghi Không gian; tab Tập trung có «Hôm nay: N phút · M phiên» và danh sách phiên | **Nên làm** | nhỏ–vừa | Thêm cột `space_id` cho `study_sessions`, thêm `GET /study/sessions` |
+| TG-5 | Sửa hộp «Thêm vào lịch» tự đổi giờ kết thúc đè lên chữ đang gõ | **Nên làm** (sửa lỗi) | rất nhỏ | P12c, câu chuyện 3 |
+| TG-6 | Báo hết giờ rõ hơn: tiếng «ting» ngắn, tiêu đề tab «⏰ Hết giờ», thông báo của trình duyệt nếu đã cho phép | Làm nếu kịp | nhỏ | Không cần tệp âm thanh; không xin quyền mới |
+| Y-06 | Thói quen, biểu đồ nhiệt | Hướng phát triển | | Khu mới (luật câu 1 ở plan/12 Phần 9) |
+| Y-15 | Chế độ đơn nhiệm, âm thanh nền | Hướng phát triển | | |
+| Y-08 | Kéo việc từ danh sách bên cạnh vào lịch | Hướng phát triển | | Đã kéo được việc có hạn trên lưới giờ |
+| Y-17 | AI xếp lại lịch khi có việc chen ngang | Hướng phát triển | | Cùng QD-77 |
+| — | Sửa riêng một lần của chuỗi lặp («chỉ lần này», «lần này và các lần sau») | Hướng phát triển | | Cần mã chuỗi và ngoại lệ trong CSDL |
+| — | Tuỳ chỉnh giờ nghỉ, nghỉ dài sau 4 phiên | Hướng phát triển | | |
+| — | Chấm công, thống kê thời gian theo việc, theo Không gian (plan/12 9.A) | Hướng phát triển | | TG-4 là bước đầu |
+| — | Đồng bộ hai chiều Google Calendar | Hướng phát triển | | QD-62 |
+| TB-K4, KC-02 | Google Calendar một chiều, nhập tệp `.ics` | **Không nên** | | QD-62 vừa bỏ |
+| — | Cách xem Năm; giữ lâu để thêm trên điện thoại | **Không nên** | | Tháng, Lịch biểu và «＋ Sự kiện» đã đủ |
+| — | Dòng thời gian (timeline) trong khu Thời gian | **Không nên** | | Đã có ở Công việc (QD-75, QD-82); Thời gian xếp theo giờ trong ngày |
+| — | Kéo thả lần dự kiến | **Không nên** | | Kéo một lần mà đổi cả chuỗi dễ nhầm; muốn đổi thì mở chuỗi |
+| — | Tạo sẵn mọi lần lặp thành mục thật trong CSDL | **Không nên** | | Danh sách, Bản đồ, nhắc lịch đầy mục trùng tên; khó sửa cả chuỗi |
 
-### 4.5 Học tập
+**Thứ tự đề xuất:** TG-5 (sửa lỗi) → TG-1 → TG-4 → TG-2 → TG-3 → TG-6 (nếu kịp). Đặc tả: plan/16 mục 7.
 
-Đang có (QD-66):
-- Bộ thẻ: tab «Ôn hôm nay» · «Bộ thẻ».
-- Trong một bộ: thêm bằng Enter, dán nhiều dòng, đảo mặt.
-- Ôn theo SM-2, tối đa 20 thẻ mới mỗi ngày.
-- Bộ thẻ trên Bản đồ và trang ghi chú.
+### 4.4 Bản đồ (phân tích lại 24/11 tối; giao ở plan/16)
 
-| Mã | Ý tưởng | Đề xuất | Ghi chú |
-|---|---|---|---|
-| HT-01 | Ôn ngắt quãng SM-2 | Đã có | Đổi sang FSRS: Hướng phát triển (Y-57) |
-| HT-02, Y-10 | Thẻ từ ghi chú | Bộ thẻ (QD-66) + **Làm #1** | |
-| HT-03 | Pomodoro | Đã có | Ở khu Thời gian |
-| HT-04 | Thống kê | Đã có bản cơ bản | Chi tiết: Hướng phát triển (Y-58) |
-| HT-05 | Tiến độ khoá học | Đã có | Mốc kèm thanh tiến độ |
-| HT-06 | Ôn theo ngữ cảnh | Đã có | Việc sắp đến hạn kéo thẻ của ghi chú nối với nó lên trước |
-| Y-16 | AI gia sư, phản biện | Hướng phát triển | |
-| Y-54 | «Tạo thẻ» trong ghi chú, AI gợi ý | **Làm #1** | Dưới đây |
-| Y-55 | Kiểm tra | **Làm #4** | Dưới đây |
-| Y-56 | Ngày thi, lộ trình ôn | Hướng phát triển | Có thể lấy ngày từ sự kiện «thi» nối với ghi chú của bộ |
-| Y-57 | FSRS | Hướng phát triển | |
-| Y-58 | Thống kê theo bộ, dự báo | Hướng phát triển | |
-| Y-59 | Chế độ «Học» cho thẻ mới | Hướng phát triển | |
-| Y-60 | Ô «Nhóm» cho bộ thẻ | Bỏ | Khi nào một Không gian có quá nhiều bộ thì xem lại |
-| Y-61 | Thêm nhanh thẻ từ thanh trên | Hướng phát triển | |
-| Y-62 | Giới hạn thẻ mới riêng từng bộ | Hướng phát triển | |
-| Y-63 | Chuyển, sao bộ thẻ | Làm nếu kịp (nhỏ) | Máy chủ đã sao được bộ kèm thẻ; chỉ thiếu ⋯ trên trang bộ |
+> Nguồn đã rà: `map/page.tsx`, `GraphScreen`, `GraphView`, `MapItemPanel`, `knowledge.service`, `next.config.js` (đường dẫn cũ); QD-54, QD-57 → QD-60, QD-65, QD-78; plan/13 K11 → K15, K18, N12 → N20.
 
-**Làm #1 — «Tạo thẻ» trong trang ghi chú, ✨ gợi ý thẻ (vừa, Y-54).**
-- **Nút.** Trên trang ghi chú (khi Không gian bật Học tập), thanh công cụ có nút «Tạo thẻ». Bôi đen một câu rồi bấm thì câu đó vào mặt trước.
-- **Hộp «Tạo thẻ từ «tên ghi chú»».**
-  - Hai ô Mặt trước, Mặt sau. Phím như trang bộ: Enter ở mặt trước sang mặt sau, Enter ở mặt sau là thêm rồi gõ tiếp.
-  - Ô chọn bộ: bộ đã nối với ghi chú lên đầu, rồi các bộ khác trong Không gian, cuối cùng «＋ Bộ mới «tên ghi chú»».
-  - Thẻ ghi ghi chú nguồn. Bộ chưa nối thì tự nối với ghi chú.
-  - Thêm xong báo «Đã thêm thẻ vào «Bộ» · Mở bộ».
-- **«✨ Gợi ý thẻ»** (khi AI đang bật):
-  - Lần đầu báo nội dung nào được gửi đi.
-  - AI trả 5–10 cặp hỏi đáp từ nội dung ghi chú.
-  - Bạn tick chọn, sửa nhanh từng cặp, rồi «Thêm N thẻ» (có Hoàn tác).
-  - Ghi chú có video (Làm #3) thì gợi ý theo ghi chú bạn viết lúc xem.
-- **Máy chủ.** Đã có `POST /study/decks/:id/cards` (nhận `noteId`) và `POST /ai/cards`. Thêm `POST /study/decks`: tạo bộ và nối với ghi chú trong một giao dịch, để không sót nửa chừng.
-- **Test.** e2e study (tạo bộ kèm ghi chú); Playwright P51.
+**Đang có**
+- Ghi chú (chấm tròn), việc (ô vuông), sự kiện (hình thoi), bộ thẻ (lục giác, khi bật Học tập); không có Mốc và việc đã huỷ.
+- Vị trí lưu trên máy chủ (QD-59); «Xếp lại» có Hoàn tác.
+- «Đã nối | Tất cả» (nhớ lựa chọn); bật tắt từng loại; ô tìm không dấu, chọn là đưa tới mục đó.
+- Bấm một mục: nó và mục nối với nó rõ, còn lại mờ; khung bên phải: Mở, các liên kết (× bỏ, có Hoàn tác), «＋ Nối với…», «＋ Ghi chú mới».
+- Chế độ nối `?from=<mã>` từ trang ghi chú, khung việc, sự kiện, trang bộ thẻ (QD-78).
+- Phóng 30–300 %, nút − / ＋, cuộn chuột, bàn di chuột.
 
-**Làm #4 — Tab «Kiểm tra» (vừa, Y-55).**
-- **Vị trí.** Học tập có thêm tab thứ ba «Kiểm tra».
-- **Tuỳ chọn bài:**
-  - Chọn một bộ hoặc mọi bộ của Không gian.
-  - Số câu: 10 · 20 · tất cả.
-  - Kiểu câu: trắc nghiệm 4 lựa chọn, đúng sai, gõ đáp án; trộn được.
-  - Hỏi bằng mặt trước hay mặt sau.
-- **Trắc nghiệm.** Đáp án nhiễu lấy từ mặt sau của thẻ khác trong bộ. Bộ dưới 4 thẻ thì chỉ có đúng sai và gõ đáp án.
-- **Gõ đáp án.** Không phân biệt hoa thường, bỏ dấu cách thừa. Chỉ sai dấu tiếng Việt thì báo «gần đúng» và để bạn tự chấm.
-- **Cuối bài.** Điểm, các câu sai kèm đáp án đúng, nút «Làm lại câu sai» và «Ôn các thẻ này» (sang Ôn hôm nay của bộ).
-- **Không đổi lịch ôn.** Kiểm tra để tự đánh giá, không chấm SM-2. Bản đầu không lưu kết quả (lưu điểm gần nhất: Hướng phát triển).
-- **Cách làm, test.** Chỉ sửa giao diện, dùng `GET /study/decks/:id` sẵn có. Phần tạo câu hỏi tách thành hàm riêng để kiểm trong jsdom. Playwright P53.
+**Vấn đề đang thấy**
 
-### 4.6 Tổng quan, Trang chủ, tầng ngoài (để sau theo K21)
+| # | Vấn đề | Hướng xử lý |
+|---|---|---|
+| V1 | Điện thoại không chụm hai ngón để phóng được: hai ngón thành kéo nền | BD-1 |
+| V2 | Dòng phụ của trang còn ghi «Ghi chú và việc của Không gian» (thiếu sự kiện, bộ thẻ) | BD-2 |
+| V3 | Đường dẫn cũ `/graph` chuyển tới `/notes?view=map` (không còn); đúng ra là `/map` | BD-2 |
+| V4 | Tổng quan không có khối Bản đồ, trong khi mỗi khu có một khối ở Tổng quan (plan/12 Phần 9) | BD-3 (nếu kịp) |
+| V5 | Chưa có bản đồ mọi Không gian ở tầng ngoài | Hướng phát triển |
 
-| Mã | Ý tưởng | Đề xuất | Ghi chú |
-|---|---|---|---|
-| Y-14 | Nghi thức đầu ngày (3 mục tiêu), cuối ngày (tổng kết) | Hướng phát triển | Xem lại khi test tầng ngoài |
-| Y-34 | Tổng kết tuần bằng AI | Đã có | Báo cáo tuần |
-| ADD-01 | Đã ghim, Vừa dùng | Đã có | Đã ghim ở thanh trái, Không gian gần đây ở Trang chủ |
-| ADD-02 | Quản trị, Cài đặt Không gian ra thanh trái | Đã có, theo cách khác | Cài đặt Không gian ở cuối thanh biểu tượng; Quản trị ở menu tài khoản đầu thanh trái (plan/12 7.10) |
-| U9 | Danh sách làm quen 4 bước | Bỏ | Đã bỏ thẻ Làm quen |
-| — | Đường dẫn `/s/<id>/` | Bỏ | Không cần |
-| — | Tự ghim, sắp xếp, ẩn công cụ trên thanh | Hướng phát triển | |
-| — | Ảnh bìa Không gian | Bỏ | Ít giá trị |
-| — | Dải biểu tượng các Không gian (kiểu Slack) | Bỏ | Đã có ô đổi Không gian ▾ và Đã ghim |
-| — | Nhớ trang mở gần nhất của từng Không gian | Hướng phát triển | |
-| — | Tạo Không gian bằng AI (plan/12 «Để sau hẳn») | Hướng phát triển | Đã có Không gian mẫu |
+**Đề xuất**
 
-### 4.7 Cài đặt, tài khoản, bảo mật
+| Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
+|---|---|---|---|---|
+| BD-1 | Chụm hai ngón để phóng, giữ kéo một ngón như cũ | **Nên làm** | nhỏ | Dùng sự kiện con trỏ sẵn có, không thêm thư viện |
+| BD-2 | Sửa dòng phụ; `/graph` → `/map` | **Nên làm** (sửa nhỏ) | rất nhỏ | |
+| BD-3 | Khối «Bản đồ» ở Tổng quan: số mục đã nối, chưa nối, «Mở bản đồ →» | Làm nếu kịp | nhỏ | Dùng `GET /knowledge/graph` sẵn có |
+| — | Bản đồ mọi Không gian | Hướng phát triển | | Xem lại khi làm tầng ngoài |
+| — | Gom cụm theo chủ đề, tìm đường đi giữa hai mục | Hướng phát triển | | |
+| Y-32, AI-03 | Gợi ý nối theo nghĩa | Hướng phát triển | | Cùng QD-77; «Có nhắc tới» (QD-83) lo phần không AI |
+| — | Tự nối theo nội dung | **Không nên** | | QD-53: liên kết do mình đặt |
+| — | Nối việc với việc, sự kiện với việc | **Không nên** | | QD-63: ghi chú là trung tâm |
+| — | Bản đồ 3D, mô phỏng vật lý chạy liên tục | **Không nên** | | Nặng máy; chấm tự nhảy làm mất chỗ đã xếp (QD-59) |
 
-Đang có:
-- Đăng ký, đăng nhập, quên mật khẩu, đổi mật khẩu.
-- Xuất dữ liệu.
-- Giới hạn số lần gọi API.
-- Thùng rác tự dọn sau 30 ngày.
-- Quản trị: khoá, mở khoá, thống kê.
+**Thứ tự đề xuất:** BD-2 → BD-1 → BD-3 (nếu kịp).
 
-| Mã | Ý tưởng | Đề xuất | Ghi chú |
-|---|---|---|---|
-| C3 (A2, A9, A11) | Đổi mật khẩu thì đăng xuất máy khác; «Đăng xuất khỏi mọi thiết bị»; thư báo; thanh độ mạnh, chặn mật khẩu quá phổ biến | Làm nếu kịp (nhỏ đến vừa) | QD-32; docs/12 đang ghi là hạn chế |
-| C4 (A1, T8) | Xác thực email | Hướng phát triển | Cần máy gửi thư thật khi chạy |
-| C5 (A3, Q3) | Xoá tài khoản | Làm nếu kịp (nhỏ đến vừa) | QD-33: gõ lại email để xác nhận, gợi ý xuất dữ liệu trước, xoá hẳn |
-| C6 (Q1, Q2, Q5) | Lý do khoá, gửi link đặt lại, tình trạng hệ thống | Hướng phát triển | Cùng TB-09 |
-| C7 (F1) | Tìm không dấu | Làm nếu kịp | Đi cùng «Tìm trong Không gian» (4.10) |
-| C8 · U1 | Hộp «Thuật ngữ» | Bỏ | Chữ trong app đã là chữ thường ngày |
-| C8 · D2 | Tải lại dữ liệu khi quay lại tab | Hướng phát triển | Đang tắt có chủ ý để không đè chữ đang gõ |
-| C8 · A6 | Header bảo mật cho frontend | Làm nếu kịp (rất nhỏ) | QD-37 |
-| C8 · U3, F3 | Một hộp thêm; Thùng rác tự dọn | Đã có | «Thêm theo khu», QD-36 |
-| C9 · P2 | Seed người dùng thứ hai, Không gian chung | Bỏ | Không còn Không gian chung (QD-41) |
-| C9 · T6 | GitHub Actions chạy test | Làm nếu kịp (nhỏ) | Có PostgreSQL chạy kèm để chạy e2e |
-| C9 · T3 | Đo hiệu năng | Cho báo cáo (mục 2) | |
-| C9 · P3 | Đưa lên mạng có HTTPS | Hỏi bạn (mục 8) | Tuỳ bạn có muốn demo bằng địa chỉ thật |
-| KC-06 | Quên mật khẩu qua email | Đã có | |
-| TODO-01, Q4 | 2FA, đăng nhập Google, cookie HttpOnly kèm refresh token, danh sách thiết bị, nhật ký bảo mật | Hướng phát triển | |
+### 4.5 Học tập (phân tích lại 24/11 tối; giao ở plan/16)
 
-### 4.8 Thông báo
+> Nguồn đã rà: `review/page.tsx`, `StudyScreen`, `ReviewSession`, `DeckList`, `DeckScreen`, `NoteCards` (QD-83), `study.service`, `objects.service` (Thùng rác); QD-66, QD-83; plan/13 K20, L1 → L13; e2e `study`.
 
-Đang có:
-- Chuông trong app; thông báo đẩy (PWA); bản tin email.
-- Các loại: sắp đến hạn, quá hạn, sự kiện sắp bắt đầu, thẻ cần ôn, bản tin.
+**Đang có**
+- **Bộ thẻ** (loại mục `DECK`, QD-66), nối với ghi chú; lên Bản đồ; chip ở trang ghi chú.
+- **Ôn hôm nay:** SM-2; thẻ đến hạn trước, thẻ của ghi chú nối với việc sắp đến hạn lên đầu, rồi thẻ mới (tối đa 20 thẻ mới mỗi ngày mỗi Không gian); ôn một bộ (`?deck=`); thẻ có ghi chú nguồn thì mở được ghi chú.
+- **Bộ thẻ:** số thẻ · đến hạn · mới · % đã thuộc; «＋ Bộ thẻ».
+- **Trang một bộ:** đổi tên, mục «Ghi chú», thêm bằng Enter, «Dán nhiều thẻ» (Tab hoặc « - »), đảo mặt, sửa, xoá có Hoàn tác, «Ôn bộ này», xoá bộ vào Thùng rác.
+- **Thống kê:** thẻ cần ôn, đã ôn hôm nay, chuỗi ngày học, 7 ngày gần nhất.
+- **«Tạo thẻ» ở trang ghi chú** (QD-83, chưa có AI). Trang chủ có khối «Học tập theo Không gian».
 
-| Mã | Ý tưởng | Đề xuất | Ghi chú |
-|---|---|---|---|
-| TB-01, TB-02, TB-03, TB-06 | Nhắc hạn, quá hạn, bản tin, đến lúc ôn | Đã có | |
-| TB-K1, TB-K2, TB-K3 | Trong app, đẩy, email | Đã có | |
-| TB-04 | Được mở khoá | Bỏ | Không còn phụ thuộc; dọn mã `UNBLOCKED` (KT-1) |
-| TB-05 | Quá tải tuần | Bỏ | Đã có ở Trang chủ; thêm thông báo dễ thành phiền |
-| TB-07 | Báo cáo cuối tuần | Hướng phát triển (email cuối tuần) | Trang Báo cáo tuần đã có |
-| TB-08 | Thùng rác sắp tự dọn | Bỏ | Thùng rác đã ghi «còn N ngày» |
-| TB-09 | Quản trị gửi thông báo hệ thống | Hướng phát triển | Cùng C6 |
-| TB-10 | Thông báo nhóm | Bỏ | QD-41 |
-| TB-K4 | Google Calendar | Bỏ | QD-62 |
-| TB-K5, Y-40 | Telegram, Zalo, Messenger | Telegram: Hướng phát triển. Zalo, Messenger: Bỏ | Zalo: tài khoản OA và mẫu tin phải được duyệt. Messenger: chỉ nhắn trong 24 giờ sau khi người dùng nhắn |
-| — | «Sắp mất chuỗi ngày ôn» | Hướng phát triển | |
+**Vấn đề đang thấy**
 
-### 4.9 AI
+| # | Vấn đề | Hướng xử lý |
+|---|---|---|
+| V1 | Bộ thẻ trong Thùng rác mở ra «Không tìm thấy» thay vì dòng «Bộ thẻ này đang ở Thùng rác»: máy chủ tìm bộ với `deletedAt: null` (`ownDeck`), mà xoá vào Thùng rác có ghi `deletedAt`. Thêm thẻ vào bộ đó ra 404 thay vì 400, nên e2e `study` đỏ | HC-1 |
+| V2 | Chưa chuyển hay sao bộ thẻ sang Không gian khác trên giao diện (máy chủ đã làm được) | HC-3 |
+| V3 | Chỉ có ôn kiểu lật thẻ, chưa tự kiểm tra được (Y-55) | HC-2 |
+| V4 | Nút «Tạo thẻ» ở trang ghi chú hiện cả khi Không gian tắt Học tập: tạo ra bộ thẻ mà không thấy ở đâu (lỗi của QD-83) | GC-1 (plan/16) |
+| V5 | Không lấy thẻ ra được để dán sang Quizlet, Anki, bảng tính (có «Dán nhiều thẻ» mà không có chiều ngược lại) | HC-4 (nếu kịp) |
+| V6 | Khối Học tập ở Tổng quan biến mất khi không có thẻ đến hạn | TQ-4 (4.6) |
 
-Đang có: bật tắt, giới hạn lượt mỗi ngày, báo trước khi gửi; tóm tắt tuần; máy chủ đã có gợi ý thẻ (`POST /ai/cards`).
+**Đề xuất**
+
+| Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
+|---|---|---|---|---|
+| HC-1 | Mở được bộ thẻ trong Thùng rác (chỉ xem); thêm thẻ vào đó báo «Bộ thẻ đang ở Thùng rác» | **Nên làm** (sửa lỗi) | rất nhỏ | e2e `study` xanh lại |
+| HC-2 | Tab «Kiểm tra»: trắc nghiệm, đúng sai, gõ đáp án; chấm điểm; làm lại câu sai (Y-55) | **Nên làm, ưu tiên 1** | vừa | Chỉ sửa giao diện, không đổi lịch ôn. Thay «Làm #4» ở mục 3 |
+| HC-3 | ⋯ trên trang bộ thẻ: Chuyển sang Không gian, Tạo bản sao ở (Y-63) | **Nên làm** | nhỏ | Như trang ghi chú |
+| HC-4 | «Sao chép các thẻ» (mỗi dòng «mặt trước ⇥ mặt sau») | Làm nếu kịp | rất nhỏ | Chiều ngược của «Dán nhiều thẻ» |
+| HC-5 | ✨ Gợi ý thẻ bằng AI trong hộp «Tạo thẻ» | Để QD-77 | | Không giao trong đợt này |
+| Y-56 | Ngày thi, lịch ôn dồn trước ngày thi | Hướng phát triển | | |
+| Y-57 | FSRS | Hướng phát triển | | |
+| Y-58 | Thống kê theo bộ, dự báo số thẻ | Hướng phát triển | | |
+| Y-59 | Chế độ «Học» cho thẻ mới | Hướng phát triển | | |
+| Y-61, Y-62 | Thêm nhanh thẻ; giới hạn thẻ mới riêng từng bộ | Hướng phát triển | | |
+| — | Lưu kết quả Kiểm tra, xem tiến bộ | Hướng phát triển | | |
+| — | Ảnh, âm thanh trong thẻ; đọc to | Hướng phát triển | | QD-45 không lưu tệp |
+| — | Phím tắt khi ôn (Space lật, 1–4 chấm) | Hướng phát triển | | Bạn đã bỏ phím tắt (plan/12 7.8); xem lại khi bàn chung về phím tắt |
+| Y-16 | Gia sư AI | Hướng phát triển | | QD-77 |
+| Y-60 | Thư mục, nhóm bộ thẻ | **Không nên** | | Không gian đã là chỗ gom (QD-66) |
+| Y-18 | Điểm, huy hiệu, bảng xếp hạng | **Không nên** | | Lạc hướng của app (đã bỏ huy hiệu) |
+| — | Điểm Kiểm tra tính vào lịch ôn SM-2 | **Không nên** | | Trộn hai việc, làm lịch ôn sai |
+| — | Nhập tệp `.apkg`, `.csv` | **Không nên** | | QD-45; «Dán nhiều thẻ» đã nhận dữ liệu chép từ Excel, Quizlet |
+
+**Thứ tự đề xuất:** HC-1 → HC-2 → HC-3 → HC-4 (nếu kịp).
+
+### 4.6 Tổng quan, Trang chủ, tầng ngoài (phân tích lại 24/11 tối; giao ở plan/16)
+
+> K21: phần này để test sau cùng. Đợt bàn giao sửa các lỗi đọc mã thấy được và viết sẵn kịch bản test tay (TQ-6) để bạn test.
+> Nguồn đã rà: `SpaceOverview`, `TodayScreen`, `WeekSummary`, `spaces/page.tsx`, `Sidebar`, `SpaceTopBar`, `SpaceSharePanel`, `SpaceFeaturesPanel`, `DataExportCard`, `ReportsScreen`; plan/12 Phần 7, Phần 8; plan/14.
+
+**Đang có**
+- **Trang chủ** (tầng ngoài): Hôm nay (gợi ý việc, dời việc quá hạn một chạm, cảnh báo quá tải), Lịch 3 ngày, Không gian gần đây, Mới sửa gần đây, Tuần này, Học tập theo Không gian.
+- **Tầng ngoài:** Không gian (tìm, lọc Đã ghim · Công khai, ghim), Tất cả việc, Lịch mọi Không gian, Báo cáo tuần (lọc `?only=`, AI tóm tắt), Đã ghim, Lưu trữ, Thùng rác. Ở ngoài chỉ tạo Không gian.
+- **Tổng quan một Không gian:** đầu trang (biểu tượng, tên, mục tiêu, thanh tiến độ khi bật, hạn, nhãn Công khai); khối Việc tiếp theo, Mốc (khi bật), Lịch sắp tới, Ghi chú, Tập trung (khi bật), Học tập (khi có thẻ đến hạn), Tuần này; mỗi khối có ＋ và «Xem tất cả».
+- **Cài đặt Không gian:** Chung, Tính năng (Mốc, Thanh tiến độ, Tập trung, Học tập), Chia sẻ (Riêng tư / Công khai bằng liên kết), Lưu trữ & xoá.
+- Đã có từ trước: Y-34 (Báo cáo tuần), ADD-01 (Đã ghim, Không gian gần đây), ADD-02 (Cài đặt Không gian, Quản trị trên thanh).
+
+**Vấn đề đang thấy**
+
+| # | Vấn đề | Hướng xử lý |
+|---|---|---|
+| V1 | Trang chủ, khối Lịch 3 ngày: việc chỉ có ngày hiện «23:59», sự kiện cả ngày hiện «00:00» | TQ-1 |
+| V2 | Tổng quan, khối Mốc: lấy 4 mốc bất kỳ, kể cả mốc đã xong; không ghi x/y việc, «còn N ngày» như tab Mốc (QD-82) | TQ-2 |
+| V3 | Tổng quan, khối Việc tiếp theo: bấm là mở khung, không tick được như Danh sách (QD-81); việc quá hạn không có nhãn | TQ-3 |
+| V4 | Tổng quan, khối Học tập: chỉ hiện khi có thẻ đến hạn; bật Học tập mà chưa có thẻ thì không có lối vào | TQ-4 |
+| V5 | Chữ cũ còn sót: «Thêm nhanh … hoặc tài liệu» (thanh trên, thanh trái); «tài liệu» ở Cài đặt → Dữ liệu; «tài liệu», «bài học đúc kết» ở tab Chia sẻ | TQ-5 |
+| V6 | Trang Không gian: tìm phải gõ đúng dấu | TQ-5 |
+| V7 | Chưa test tay Tổng quan, tầng ngoài, Cài đặt (K21) | TQ-6: viết sẵn kịch bản để bạn test |
+
+**Đề xuất**
+
+| Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
+|---|---|---|---|---|
+| TQ-1 | Lịch 3 ngày ghi «Cả ngày» thay cho giờ giả | **Nên làm** (sửa nhỏ) | rất nhỏ | |
+| TQ-2 | Khối Mốc: mốc chưa xong, theo ngày đích, x/y việc, «còn N ngày» | **Nên làm** | nhỏ | Dùng chung hàm với tab Mốc |
+| TQ-3 | Khối Việc tiếp theo: ô tick, nhãn «Quá hạn» | **Nên làm** | nhỏ | Như Danh sách |
+| TQ-4 | Khối Học tập luôn hiện khi bật | **Nên làm** | rất nhỏ | |
+| TQ-5 | Sửa chữ cũ; tìm Không gian không dấu | **Nên làm** (sửa nhỏ) | rất nhỏ | |
+| TQ-6 | Kịch bản test tay Tổng quan, tầng ngoài, Cài đặt (plan/13, bảng CV) | **Nên làm** | nhỏ | Chỉ tài liệu |
+| BD-3 | Khối Bản đồ ở Tổng quan | Làm nếu kịp | nhỏ | 4.4 |
+| Y-14 | Nghi thức đầu ngày (3 mục tiêu), cuối ngày (tổng kết) | Hướng phát triển | | |
+| — | Tự ghim, sắp xếp, ẩn công cụ trên thanh; nhớ trang mở gần nhất của từng Không gian; tạo Không gian bằng AI; Đã ghim đồng bộ giữa các máy | Hướng phát triển | | |
+| U9, — | Danh sách làm quen 4 bước; ảnh bìa Không gian; dải biểu tượng Không gian; đường dẫn `/s/<id>/` | **Không nên** (đã Bỏ) | | |
+| — | Thêm mục ngay ở tầng ngoài | **Không nên** | | Luật hai tầng: ngoài chỉ tạo Không gian |
+| — | Kéo thả sắp xếp khối ở Tổng quan, Trang chủ | **Không nên** | | Thêm cài đặt, ít giá trị cho đồ án |
+
+**Thứ tự đề xuất:** TQ-1, TQ-5 (sửa nhỏ) → TQ-2 → TQ-3 → TQ-4 → TQ-6 (sau khi các mục khác xong, để kịch bản khớp giao diện).
+
+### 4.7 Cài đặt, tài khoản, bảo mật (phân tích lại 24/11 tối; giao ở plan/16)
+
+> Nguồn đã rà: `settings/page.tsx`, `ProfileSections`, `NotificationSettingsCard`, `auth.service`, `jwt.strategy`, `account.service`, `admin`, `next.config.js`; QD-32, QD-33, QD-37; plan/11 C3, C5, C8 (A6).
+
+**Đang có**
+- Tài khoản (họ tên, ảnh đại diện bằng đường dẫn, email chỉ xem); Thông báo (các loại, giờ yên lặng, đẩy, email); Dữ liệu (xuất JSON, nhập .md, Obsidian); Bảo mật (đổi mật khẩu).
+- Đăng ký, đăng nhập, quên mật khẩu qua email, khoá tạm khi sai nhiều lần; phiên 7 ngày; giới hạn số lần gọi API; Thùng rác tự dọn sau 30 ngày.
+- Quản trị: khoá, mở khoá, thống kê, thông báo hệ thống, nhật ký.
+
+**Vấn đề đang thấy**
+
+| # | Vấn đề | Hướng xử lý |
+|---|---|---|
+| V1 | Đổi mật khẩu mà máy khác vẫn đăng nhập (token cũ còn hạn 7 ngày); không có «Đăng xuất khỏi mọi thiết bị» | CD-1 (QD-32) |
+| V2 | Mật khẩu chỉ cần 8 ký tự: «12345678», «password» vẫn được | CD-2 |
+| V3 | Chưa xoá được tài khoản | CD-3 (QD-33) |
+| V4 | Frontend chưa có header bảo mật (chống nhúng trang vào khung, đoán kiểu tệp) | CD-4 (QD-37) |
+| V5 | Công tắc «Gửi nhắc tổng kết tuần qua email» có trên giao diện nhưng máy chủ không gửi gì | TN-1 (4.8) |
+| V6 | Chưa có test nào cho đổi mật khẩu | CD-1 |
+
+**Đề xuất**
+
+| Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
+|---|---|---|---|---|
+| CD-1 | Đổi mật khẩu thì máy khác bị đăng xuất; «Đăng xuất khỏi mọi thiết bị»; đặt lại mật khẩu thì mọi máy bị đăng xuất; thư báo vừa đổi mật khẩu | **Nên làm, ưu tiên 1** | vừa | QD-32; plan/11 C3 (đã cũ một phần) |
+| CD-2 | Luật mật khẩu: có chữ và số, chặn mật khẩu quá phổ biến, không chứa email; thanh độ mạnh | **Nên làm** | nhỏ | plan/11 C3 (A11) |
+| CD-3 | Xoá tài khoản: nhập lại mật khẩu; quản trị viên không tự xoá | **Nên làm** | nhỏ–vừa | QD-33; plan/11 C5 (bỏ phần tệp, thành viên) |
+| CD-4 | Header bảo mật | **Nên làm** | rất nhỏ | QD-37 |
+| CD-5 | Quản trị viên xoá tài khoản người dùng | Làm nếu kịp | nhỏ | QD-33 |
+| C4 | Xác thực email | Hướng phát triển | | Cần máy gửi thư thật |
+| C6 | Lý do khoá, gửi link đặt lại từ trang Quản trị, tình trạng hệ thống | Hướng phát triển | | |
+| TODO-01, Q4 | 2FA, đăng nhập Google, cookie HttpOnly kèm refresh token, danh sách thiết bị, nhật ký bảo mật | Hướng phát triển | | |
+| D2 | Tải lại dữ liệu khi quay lại tab | Hướng phát triển | | Đang tắt có chủ ý để không đè chữ đang gõ |
+| U1 | Hộp «Thuật ngữ» | **Không nên** (đã Bỏ) | | |
+| — | Tải ảnh đại diện lên máy chủ | **Không nên** | | QD-45 |
+| — | Đổi email ngay trong Cài đặt | **Không nên** (lúc này) | | Phải xác thực email mới; làm cùng C4 |
+| C9 · P3 | Đưa lên mạng có HTTPS | Chờ bạn (mục 8) | | |
+
+**Thứ tự đề xuất:** CD-4 → CD-1 → CD-2 → CD-3 → CD-5 (nếu kịp).
+
+### 4.8 Thông báo (rà lại 24/11 tối)
+
+**Đang có**
+- Chuông trong app; thông báo đẩy (PWA); bản tin buổi sáng (trong app, email nếu bật).
+- Các loại: sắp đến hạn, quá hạn, sự kiện sắp bắt đầu, thẻ cần ôn, bản tin, thông báo hệ thống.
+
+**Vấn đề đang thấy**
+
+| # | Vấn đề | Hướng xử lý |
+|---|---|---|
+| V1 | Công tắc «Gửi nhắc tổng kết tuần qua email» (`emailWeekly`) không làm gì: máy chủ chưa từng gửi thư tuần | TN-1 |
+| V2 | Kiểu thông báo cũ `UNBLOCKED`, cột `enable_unblocked`, `enable_reflect` còn trong CSDL | KT-1 (4.11) |
+
+**Đề xuất**
+
+| Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
+|---|---|---|---|---|
+| TN-1 | «Tổng kết tuần» gửi thật vào sáng thứ Hai (tuần trước: việc xong, đúng hạn, lượt ôn, phút tập trung), kèm thông báo trong app | **Nên làm** | nhỏ | Không muốn thì chỉ ẩn công tắc |
+| TB-01, TB-02, TB-03, TB-06 | Nhắc hạn, quá hạn, bản tin, đến lúc ôn | Đã có | | |
+| TB-K1, TB-K2, TB-K3 | Trong app, đẩy, email | Đã có | | |
+| TB-04 | Được mở khoá | Bỏ | | Không còn phụ thuộc; dọn ở KT-1 |
+| TB-05 | Quá tải tuần | Bỏ | | Đã có ở Trang chủ; thêm thông báo dễ thành phiền |
+| TB-07 | Báo cáo cuối tuần | → TN-1 | | Trang Báo cáo tuần đã có |
+| TB-08 | Thùng rác sắp tự dọn | Bỏ | | Thùng rác đã ghi «còn N ngày» |
+| TB-09 | Quản trị gửi thông báo hệ thống theo nhóm | Hướng phát triển | | Cùng C6 |
+| TB-10 | Thông báo nhóm | Bỏ | | QD-41 |
+| TB-K4 | Google Calendar | Bỏ | | QD-62 |
+| TB-K5, Y-40 | Telegram, Zalo, Messenger | Telegram: Hướng phát triển. Zalo, Messenger: **Không nên** | | Zalo: tài khoản OA và mẫu tin phải được duyệt. Messenger: chỉ nhắn trong 24 giờ sau khi người dùng nhắn |
+| — | «Sắp mất chuỗi ngày ôn» | Hướng phát triển | | |
+
+### 4.9 AI (giữ nguyên, cập nhật trạng thái 24/11 tối)
+
+> Mọi việc về AI để QD-77 (bàn riêng). Đợt bàn giao không đụng tới AI.
+
+Đang có: bật tắt, giới hạn lượt mỗi ngày, báo trước khi gửi; tóm tắt tuần; ✨ gợi ý các bước (QD-70); máy chủ đã có gợi ý thẻ (`POST /ai/cards`).
 
 | Mã | Ý tưởng | Đề xuất | Ghi chú |
 |---|---|---|---|
 | AI-01 | Gõ câu thường thành việc | Đã có | Không cần AI |
-| AI-02 | Thẻ ôn từ ghi chú | **Làm #1** | |
-| AI-03 | Gợi ý liên kết | Làm #5 (không AI); bản AI: Hướng phát triển | |
+| AI-02 | Thẻ ôn từ ghi chú | ✅ phần không AI (QD-83); ✨ gợi ý thẻ để QD-77 | |
+| AI-03 | Gợi ý liên kết | ✅ «Có nhắc tới» không AI (QD-83); bản AI: Hướng phát triển | |
 | AI-04 | Tóm tắt tuần | Đã có | |
 | AI-05, Y-16 | Hỏi đáp trên dữ liệu của mình, gia sư | Hướng phát triển | |
-| Y-33 | Chia việc thành các bước | Làm nếu kịp (4.1) | |
-| Y-36 | Chatbot toàn trang | Bỏ | Giữ nguyên tắc: AI là nút trong từng khu, người dùng duyệt (QD-13) |
-| Y-21 (phần AI) | Tự điền khoá AI của mình | Bỏ | Giới hạn lượt chung đã đủ cho đồ án |
+| Y-33 | Chia việc thành các bước | ✅ (QD-70), làm lại ở QD-77 | |
+| Y-36 | Chatbot toàn trang | **Không nên** | Giữ nguyên tắc: AI là nút trong từng khu, người dùng duyệt (QD-13) |
+| Y-21 (phần AI) | Tự điền khoá AI của mình | **Không nên** | Giới hạn lượt chung đã đủ cho đồ án |
 
-### 4.10 Dùng chung: tìm kiếm, chia sẻ, ra ngoài trang web
+### 4.10 Dùng chung: tìm kiếm, chia sẻ, ra ngoài trang web (rà lại 24/11 tối)
 
-| Mã | Ý tưởng | Đề xuất | Ghi chú |
-|---|---|---|---|
-| TT-03, Y-03 | Tìm toàn cục, phím Ctrl+K | Làm nếu kịp (vừa) | Dưới đây |
-| NH-01 → NH-05 | Mời, giao việc, bình luận, lịch sử, cập nhật tức thì | Bỏ | QD-41. Cùng sửa thời gian thực: Hướng phát triển |
-| Y-45 | Chia sẻ theo mục đích (trang tiến độ cho thầy, một ghi chú, sao chép Không gian mẫu, lịch chỉ xem) | Hướng phát triển | plan/12 «Thiết kế lại chia sẻ» |
-| Y-20 | Phòng học chung | Bỏ | Cần thời gian thực, ngoài phạm vi |
-| Y-41 | Nhận «Chia sẻ» từ điện thoại (PWA) | Làm nếu kịp (nhỏ) | Dưới đây |
-| Y-42 | Tiện ích Chrome | Hướng phát triển | |
-| Y-43, Y-44 | App điện thoại, app máy tính | Bỏ | PWA đã cài được như app |
-| Y-21, D5 | Dùng khi mất mạng | Hướng phát triển | |
-| Y-37 | Chụp khung hình video | Bỏ | Trình duyệt chặn; chỉ làm được bằng tiện ích |
-| KC-04, Y-07 | Thuộc tính tuỳ biến | Hướng phát triển | QD-01 đã ghi |
-| Y-18 | Game hoá | Bỏ | Lạc hướng của app |
-| Y-22 | Chọn một hướng định vị | Dùng cho báo cáo | Đề xuất: «ghi chú là trung tâm, nối học và làm» |
+**Vấn đề đang thấy**
 
-**Làm nếu kịp — Tìm trong Không gian (vừa, TT-03, Y-03, C7).**
-- **Mở ô tìm.** Ô tìm trên thanh trên của Không gian; phím Ctrl+K cũng mở. Không bắt phím khi đang gõ chữ. Mâu thuẫn ở plan/04 H4 hết: 7.8 bỏ phím một chữ cái vì bắt nhầm khi gõ, còn Ctrl+K thì không bắt nhầm.
-- **Kết quả.** Gom theo loại: việc, ghi chú, sự kiện, bộ thẻ, thẻ. Mũi tên chọn, Enter mở đúng chỗ của từng loại.
-- **Máy chủ.** Tìm không dấu bằng `unaccent` của PostgreSQL (QD-34): «chuong» ra «Chương».
+| # | Vấn đề | Hướng xử lý |
+|---|---|---|
+| V1 | Muốn tìm phải vào từng khu (Danh sách việc, Ghi chú, Bản đồ); không tìm chung được. plan/12 7.9 bỏ ô tìm cũ vì phím tắt một chữ cái bắt nhầm khi gõ, không phải vì không cần tìm | DC-1 (nếu kịp) |
+| V2 | App cài trên điện thoại (PWA) chưa nhận «Chia sẻ» từ YouTube, trình duyệt | DC-2 (nếu kịp) |
 
-**Làm nếu kịp — Nhận «Chia sẻ» từ điện thoại (nhỏ, Y-41).**
-- Đã cài app (PWA) trên Android: ở YouTube hay trình duyệt bấm «Chia sẻ» → app → chọn Không gian → thành ghi chú có nguồn.
-- Khó thử trên máy tính, nên để cuối.
+**Đề xuất**
 
-### 4.11 Kỹ thuật, dọn dẹp trước báo cáo
+| Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
+|---|---|---|---|---|
+| DC-1 | Tìm trong Không gian: nút «Tìm» trên thanh trên, Ctrl+K; kết quả gom theo Việc · Ghi chú · Sự kiện · Bộ thẻ · Thẻ; tìm không dấu (TT-03, Y-03, C7) | Làm nếu kịp | vừa | Lọc trong bộ nhớ như `/library` (QD-83) thay cho `unaccent` (QD-34 đổi khi làm) |
+| DC-2 | Nhận «Chia sẻ» từ điện thoại (Y-41) | Làm nếu kịp, để cuối | nhỏ | Khó thử trên máy tính |
+| NH-01 → NH-05 | Mời, giao việc, bình luận, lịch sử, cập nhật tức thì | Bỏ | | QD-41. Cùng sửa thời gian thực: Hướng phát triển |
+| Y-45 | Chia sẻ theo mục đích (trang tiến độ cho thầy, một ghi chú, sao chép Không gian mẫu, lịch chỉ xem) | Hướng phát triển | | plan/12 «Thiết kế lại chia sẻ» |
+| Y-20 | Phòng học chung | Bỏ | | Cần thời gian thực |
+| Y-42 | Tiện ích Chrome | Hướng phát triển | | |
+| Y-43, Y-44 | App điện thoại, app máy tính | Bỏ | | PWA đã cài được như app |
+| Y-21, D5 | Dùng khi mất mạng | Hướng phát triển | | |
+| Y-37 | Chụp khung hình video | Bỏ | | Trình duyệt chặn |
+| KC-04, Y-07 | Thuộc tính tuỳ biến | Hướng phát triển | | QD-01 |
+| Y-18 | Game hoá | Bỏ | | |
+| Y-22 | Chọn một hướng định vị | Dùng cho báo cáo | | «Ghi chú là trung tâm, nối học và làm» |
+| — | Phím tắt một chữ cái để mở tìm | **Không nên** | | Bắt nhầm khi gõ (plan/12 7.8); chỉ Ctrl+K |
 
-| Mã | Việc | Đề xuất | Ghi chú |
-|---|---|---|---|
-| KT-1 | Dọn phần còn sót trong CSDL | Bắt buộc trước khi vẽ ERD (mục 2) | Xem danh sách ngay dưới bảng |
-| KT-2 | GitHub Actions | Làm nếu kịp | Như C9 · T6 |
-| KT-3 | Đo hiệu năng | Cho báo cáo | |
-| — | Tách bộ quét nền (cron) khỏi API; lưu tệp lên dịch vụ lưu trữ | Hướng phát triển | docs/12 đã ghi |
-| — | `git gc`, xoá `.git/stale-*` | Bạn làm trên máy | |
+### 4.11 Kỹ thuật, kiểm thử, dọn dẹp (rà lại 24/11 tối; giao ở plan/16)
 
-KT-1 gồm: `REFERENCE` trong loại mục, `LEARNING` trong phân loại việc, bảng `reflections` cùng các kiểu `ReflectPref`, `ReflectionKind`, `ReflectionSource` (còn từ vòng Tri–Hành), loại thông báo `UNBLOCKED`, các khoá cài đặt cũ `enableKanban`, `enableCalendar`, `enableNotes`.
+| Mã | Việc | Đề xuất | Cỡ | Ghi chú |
+|---|---|---|---|---|
+| KT-1 | Dọn phần còn sót trong CSDL (danh sách ngay dưới bảng) | **Bắt buộc** trước khi vẽ ERD (mục 2) | vừa | plan/16 |
+| KT-2 | GitHub Actions chạy test | Làm nếu kịp | nhỏ | Như C9 · T6 |
+| KT-3 | Đo hiệu năng (chạy khi cần, in bảng thời gian) | Làm nếu kịp (cho báo cáo) | nhỏ | |
+| KT-4 | Màu tô khối mã (QD-83, G-5) dễ đọc ở nền tối | **Nên làm** (sửa nhỏ) | rất nhỏ | Đang dùng màu cứng |
+| TD-1 → TD-6 | Test đỏ đã biết và test chưa chạy lần nào (danh sách dưới) | **Bắt buộc** | | |
+| — | Tách bộ quét nền (cron) khỏi API; lưu tệp lên dịch vụ lưu trữ | Hướng phát triển | | docs/12 đã ghi |
+| — | Thêm Jest, Vitest cho frontend | **Không nên** (lúc này) | | Đổi cấu hình sát đóng băng; Playwright đã thử giao diện |
+| — | `git gc`, xoá `.git/stale-*` | Bạn làm trên máy | | |
+
+**KT-1 gồm:** `REFERENCE` trong loại mục; `LEARNING` trong phân loại việc; các loại liên kết cũ `DEPENDS_ON`, `REFERENCES`, `SPAWNED_FROM`, `LEARNED_FROM`, `LEARN_FOR` (chỉ còn `RELATES_TO`, `PARENT_OF`); bảng `reflections` cùng các kiểu `ReflectPref`, `ReflectionKind`, `ReflectionSource` và cột `objects.reflect_pref` (còn từ vòng Tri–Hành); cột `notification_settings.enable_unblocked`, `enable_reflect`; ràng buộc `objects_reference_has_url`; thông báo loại `UNBLOCKED`; các khoá cài đặt cũ `enableKanban`, `enableCalendar`, `enableNotes`; ở giao diện, mã «REFERENCE» của hộp thêm «Liên kết» đổi thành «LINK».
+
+**Test đỏ và test chưa chạy:**
+- **TD-1:** e2e `study` (bộ thẻ trong Thùng rác 404 thay vì 400): sửa bằng HC-1.
+- **TD-2:** e2e `reports`: hai ca đặt «tuần trước» bằng «bây giờ − 8 ngày», «− 9 ngày», nên đỏ khi chạy thứ Hai, thứ Ba.
+- **TD-3:** Playwright P12c, câu chuyện 3 (ô giờ «15:0015:0»): sửa bằng TG-5.
+- **TD-4:** Playwright P26 phụ thuộc giờ chạy.
+- **TD-5:** Playwright P23, P39, P46, câu chuyện 2 (chữ trong thông báo), câu chuyện 4 (ảnh đại diện đổi chỗ): chưa ai xem nguyên nhân.
+- **TD-6:** test mới của QD-83 chưa chạy lần nào: e2e E-LB-01c; Playwright P66 → P73.
+
 
 ## 5. Hướng phát triển (gom sẵn cho Chương 5)
 
@@ -557,4 +666,8 @@ KT-1 gồm: `REFERENCE` trong loại mục, `LEARNING` trong phân loại việc
 2. **Đợt tính năng cuối** (mục 3): đồng ý 6 mục và thứ tự này không? Có mục nào ở «Làm nếu kịp» bạn muốn đưa lên? Ví dụ: Tìm trong Không gian, Xoá tài khoản cho chương bảo mật.
 3. **Nhóm Bỏ** (mục 6): có mục nào bạn muốn giữ lại thành hướng phát triển không?
 4. **Đưa app lên mạng có HTTPS** (C9 · P3) cho buổi bảo vệ, hay demo trên máy là đủ?
-5. **Khu Ghi chú** (4.2, thêm 24/11): chọn mục nào làm trong G-1, #3, #1, #5 và nhóm «Làm nếu kịp»; có mục «Không nên» hay «Hướng phát triển» nào bạn muốn đổi không?
+5. ~~**Khu Ghi chú** (4.2): chọn mục nào làm~~ Đã chọn làm hết (24/11 15:24, QD-83). Còn: xem «Chỗ QD-83 làm khác đặc tả» ở đầu 4.2 khi test.
+6. **Đợt bàn giao** (plan/16, 24/11 tối): trước khi gửi, ghi «Bỏ» ở cột «Chọn» (plan/16 mục 6) cho mục không muốn làm. Ba chỗ cần ý bạn nhất:
+   - TN-1: gửi thật thư tổng kết tuần, hay chỉ ẩn công tắc;
+   - DC-1: có làm ô tìm chung (Ctrl+K) không; nếu làm thì đổi QD-34 sang lọc trong bộ nhớ như `/library`;
+   - KT-1: bỏ luôn các loại liên kết cũ (`REFERENCES`, `SPAWNED_FROM`…), không chỉ danh sách cũ ở mục 4.11.

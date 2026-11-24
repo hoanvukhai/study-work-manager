@@ -37,6 +37,7 @@ Một phần của `plan/` sẽ được dùng lại cho báo cáo:
 | [13_Phan_Hoi_Kiem_Thu_Tach_Hoc_Lam.md](13_Phan_Hoi_Kiem_Thu_Tach_Hoc_Lam.md) | Sổ ghi nhận xét khi bạn xem thử giao diện (đợt tách học–làm, đợt hai tầng) |
 | [15_Phan_Tich_Kho_Y_Tuong.md](15_Phan_Tich_Kho_Y_Tuong.md) | Phân tích lại toàn bộ kho ý tưởng và các phần «làm sau» (23/11): đợt tính năng cuối, làm nếu kịp, hướng phát triển (cho Chương 5), bỏ, đã có |
 | [14_Thi_Cong_Hai_Tang.md](14_Thi_Cong_Hai_Tang.md) | Bản thi công thiết kế lại hai tầng Ngoài/Trong (H0 → H13, 19/11): quyết định HT-01 → HT-16, migration, API, test cần sửa |
+| [16_Ban_Giao_Dot_Cuoi.md](16_Ban_Giao_Dot_Cuoi.md) | Bàn giao đợt cuối trước đóng băng (24/11): luật, quy ước, 36 mục theo đợt A → C kèm đặc tả, cách Claude kiểm lại; người làm điền kết quả ở mục 10 |
 
 > **Từ 19/11/2026:** học và làm đã tách riêng (không còn liên kết tự động giữa hai bên, không còn «vòng»). Các spec/docs nhắc tới vòng Tri–Hành là bản cũ, sẽ viết lại ở đợt thiết kế lại. Đã xoá plan 06, 07, 10 vì xong hẳn (xem lại bằng tag `truoc-tach-hoc-lam`). Đã thiết kế lại hai tầng Ngoài/Trong theo plan/14 (xong 19/11, chờ test); docs/spec/báo cáo còn mô tả bản cũ, sẽ viết lại ở đợt tới.
 
