@@ -2399,3 +2399,19 @@ test('P73 Tải ghi chú về (G-6): ⋯ → «Tải về (.md)» cho tệp tên
   const text = require('fs').readFileSync(path, 'utf8') as string;
   expect(text.startsWith('# Giáo trình: Đại số\n\nChương một.')).toBe(true);
 });
+
+test('P74 mở bộ thẻ trong Thùng rác (HC-1): hiện thông báo đang ở Thùng rác, không có nút «Dán nhiều thẻ»', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Học', settings: { enableReview: true } });
+  const deck = await api.post('/objects', { type: 'DECK', title: 'Bộ thẻ cũ', spaceId: sp.id });
+  const trashRes = await request.patch(`${API}/objects/${deck.id}/lifecycle`, {
+    headers: { Authorization: `Bearer ${u.token}` },
+    data: { action: 'TRASH' },
+  });
+  expect(trashRes.ok()).toBeTruthy();
+  await signIn(page, u);
+  await page.goto(`/review/decks/${deck.id}?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await expect(page.getByText(/Bộ thẻ này đang ở Thùng rác/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dán nhiều thẻ' })).toHaveCount(0);
+});

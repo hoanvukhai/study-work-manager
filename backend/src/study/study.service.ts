@@ -101,8 +101,9 @@ export class StudyService {
   }
 
   private async ownDeck(userId: string, deckId: string) {
+    // Không lọc deletedAt để vẫn mở được bộ trong Thùng rác (chỉ xem) và báo 400 thay vì 404 khi thêm thẻ (HC-1)
     const deck = await this.prisma.object.findFirst({
-      where: { id: deckId, userId, type: ObjectType.DECK, deletedAt: null },
+      where: { id: deckId, userId, type: ObjectType.DECK },
       select: { id: true, title: true, lifecycle: true, spaceObjects: { select: { spaceId: true } } },
     });
     if (!deck) throw new NotFoundException('Không tìm thấy bộ thẻ');

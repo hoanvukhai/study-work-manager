@@ -343,7 +343,7 @@
 
 | # | Vấn đề | Hướng xử lý |
 |---|---|---|
-| V1 | Bộ thẻ trong Thùng rác mở ra «Không tìm thấy» thay vì dòng «Bộ thẻ này đang ở Thùng rác»: máy chủ tìm bộ với `deletedAt: null` (`ownDeck`), mà xoá vào Thùng rác có ghi `deletedAt`. Thêm thẻ vào bộ đó ra 404 thay vì 400, nên e2e `study` đỏ | HC-1 |
+| V1 | Bộ thẻ trong Thùng rác mở ra «Không tìm thấy» thay vì dòng «Bộ thẻ này đang ở Thùng rác»: máy chủ tìm bộ với `deletedAt: null` (`ownDeck`), mà xoá vào Thùng rác có ghi `deletedAt`. Thêm thẻ vào bộ đó ra 404 thay vì 400, nên e2e `study` đỏ | ✅ sửa (HC-1, 24/11) |
 | V2 | Chưa chuyển hay sao bộ thẻ sang Không gian khác trên giao diện (máy chủ đã làm được) | HC-3 |
 | V3 | Chỉ có ôn kiểu lật thẻ, chưa tự kiểm tra được (Y-55) | HC-2 |
 | V4 | Nút «Tạo thẻ» ở trang ghi chú hiện cả khi Không gian tắt Học tập: tạo ra bộ thẻ mà không thấy ở đâu (lỗi của QD-83) | ✅ sửa (GC-1, 24/11) |
@@ -354,7 +354,7 @@
 
 | Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
 |---|---|---|---|---|
-| HC-1 | Mở được bộ thẻ trong Thùng rác (chỉ xem); thêm thẻ vào đó báo «Bộ thẻ đang ở Thùng rác» | **Nên làm** (sửa lỗi) | rất nhỏ | e2e `study` xanh lại |
+| HC-1 | Mở được bộ thẻ trong Thùng rác (chỉ xem); thêm thẻ vào đó báo «Bộ thẻ đang ở Thùng rác» | ✅ sửa (HC-1, 24/11) | rất nhỏ | e2e `study` xanh lại |
 | HC-2 | Tab «Kiểm tra»: trắc nghiệm, đúng sai, gõ đáp án; chấm điểm; làm lại câu sai (Y-55) | **Nên làm, ưu tiên 1** | vừa | Chỉ sửa giao diện, không đổi lịch ôn. Thay «Làm #4» ở mục 3 |
 | HC-3 | ⋯ trên trang bộ thẻ: Chuyển sang Không gian, Tạo bản sao ở (Y-63) | **Nên làm** | nhỏ | Như trang ghi chú |
 | HC-4 | «Sao chép các thẻ» (mỗi dòng «mặt trước ⇥ mặt sau») | Làm nếu kịp | rất nhỏ | Chiều ngược của «Dán nhiều thẻ» |
@@ -548,7 +548,7 @@
 **KT-1 gồm:** `REFERENCE` trong loại mục; `LEARNING` trong phân loại việc; các loại liên kết cũ `DEPENDS_ON`, `REFERENCES`, `SPAWNED_FROM`, `LEARNED_FROM`, `LEARN_FOR` (chỉ còn `RELATES_TO`, `PARENT_OF`); bảng `reflections` cùng các kiểu `ReflectPref`, `ReflectionKind`, `ReflectionSource` và cột `objects.reflect_pref` (còn từ vòng Tri–Hành); cột `notification_settings.enable_unblocked`, `enable_reflect`; ràng buộc `objects_reference_has_url`; thông báo loại `UNBLOCKED`; các khoá cài đặt cũ `enableKanban`, `enableCalendar`, `enableNotes`; ở giao diện, mã «REFERENCE» của hộp thêm «Liên kết» đổi thành «LINK».
 
 **Test đỏ và test chưa chạy:**
-- **TD-1:** e2e `study` (bộ thẻ trong Thùng rác 404 thay vì 400): sửa bằng HC-1.
+- **TD-1:** e2e `study` (bộ thẻ trong Thùng rác 404 thay vì 400): đã sửa ở HC-1.
 - **TD-2:** e2e `reports`: hai ca đặt «tuần trước» bằng «bây giờ − 8 ngày», «− 9 ngày», nên đỏ khi chạy thứ Hai, thứ Ba.
 - **TD-3:** Playwright P12c, câu chuyện 3 (ô giờ «15:0015:0»): sửa bằng TG-5.
 - **TD-4:** Playwright P26 phụ thuộc giờ chạy.

@@ -188,6 +188,8 @@ describe('Khu Học tập (e2e) — bộ thẻ, thẻ, SM-2, giới hạn thẻ 
   it('bộ thẻ trong Thùng rác: thẻ không xuất hiện khi ôn, không thêm thẻ được; sao chép bộ thì có cả thẻ (lịch ôn mới)', async () => {
     const trashed = await deckWith([['Rác', 'Bỏ']], { title: 'Bộ bỏ' });
     await http.patch(`/api/v1/objects/${trashed.id}/lifecycle`).set(auth(token)).send({ action: 'TRASH' }).expect(200);
+    const td = (await http.get(`/api/v1/study/decks/${trashed.id}`).set(auth(token)).expect(200)).body;
+    expect(td.lifecycle).toBe('TRASH');
     const due = (await http.get('/api/v1/study/due?limit=100').set(auth(token)).expect(200)).body;
     expect(due.cards.some((c: { front: string }) => c.front === 'Rác')).toBe(false);
     await http.post(`/api/v1/study/decks/${trashed.id}/cards`).set(auth(token)).send({ cards: [{ front: 'x', back: 'y' }] }).expect(400);
