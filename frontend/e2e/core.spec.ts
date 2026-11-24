@@ -546,6 +546,50 @@ test('P49 Bản đồ (QD-65): sự kiện chưa nối vẫn lên bản đồ (�
   await expect(page.locator('svg [data-node-title="Chuẩn bị slide"]')).toHaveCount(1);
 });
 
+test('P62 Dòng thời gian (QD-75): thanh từ ngày bắt đầu tới hạn, chấm cho việc chỉ có hạn, nhóm theo mốc; →/← dời cả hai ngày, có Hoàn tác; kéo chấm để dời hạn', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án', settings: { enableMilestones: true } });
+  const inDays = (n: number, h = 17) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    d.setHours(h, 0, 0, 0);
+    return d;
+  };
+  const day = (iso: string) => new Date(iso).toDateString();
+  const m = await api.post('/objects', { type: 'TASK', kind: 'MILESTONE', title: 'Nộp đề cương', spaceId: sp.id, dueDate: inDays(8).toISOString() });
+  const a = await api.post('/objects', { type: 'TASK', title: 'Viết chương 2', spaceId: sp.id, startAt: inDays(1, 0).toISOString(), dueDate: inDays(4).toISOString() });
+  const b = await api.post('/objects', { type: 'TASK', title: 'Gửi thầy', spaceId: sp.id, dueDate: inDays(6).toISOString() });
+  await api.post('/relations', { fromObjectId: m.id, toObjectId: a.id, relationType: 'PARENT_OF' });
+  await signIn(page, u);
+  await page.goto(`/tasks?space=${sp.id}&view=timeline`);
+
+  const barA = page.getByRole('button', { name: /^Viết chương 2: bắt đầu/ });
+  const dotB = page.getByRole('button', { name: /^Gửi thầy: hạn/ });
+  await expect(barA).toBeVisible();
+  await expect(dotB).toBeVisible();
+  await expect(page.getByRole('button', { name: '◆ Nộp đề cương' })).toBeVisible();
+  await expect(page.getByText('Không thuộc mốc')).toBeVisible();
+
+  // Bàn phím: → hai lần, dừng tay thì lưu một lần: dời cả ngày bắt đầu lẫn hạn 2 ngày
+  await barA.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByText(/Đã dời hạn «Viết chương 2» sang/)).toBeVisible();
+  await expect.poll(async () => day((await api.get(`/objects/${a.id}`)).dueDate)).toBe(inDays(6).toDateString());
+  expect(day((await api.get(`/objects/${a.id}`)).startAt)).toBe(inDays(3).toDateString());
+  await page.getByRole('button', { name: 'Hoàn tác thao tác trước' }).click();
+  await expect.poll(async () => day((await api.get(`/objects/${a.id}`)).dueDate)).toBe(inDays(4).toDateString());
+
+  // Kéo chấm «Gửi thầy» sang phải 3 ngày (thang Tuần: 36px một ngày)
+  const box = (await dotB.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 36 * 3, box.y + box.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => day((await api.get(`/objects/${b.id}`)).dueDate)).toBe(inDays(9).toDateString());
+});
+
 test('P61 Bảng tính (QD-74): sửa ngay trong ô (tên, ưu tiên, ước lượng, ngày bắt đầu), xếp theo cột, lọc; ngày bắt đầu sau hạn bị chặn; khung chi tiết có «Ngày bắt đầu»', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);

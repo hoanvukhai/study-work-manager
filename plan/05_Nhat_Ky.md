@@ -377,3 +377,4 @@
 - Commit QD-72: hoàn tác khi sửa ở khung chi tiết (useRecordEdit, useUpdateWithUndo; P59).
 - Commit QD-73: chọn nhiều việc ở Danh sách, thanh thao tác (PUT /objects/:id/milestone; E-SC-06, P60).
 - 24/11 09:37: bạn nhắn «tiếp tục». Commit QD-74: ngày bắt đầu của việc, tab Bảng tính (E-SC-07, P61).
+- Commit QD-75: tab Dòng thời gian (Gantt) của việc (P62).

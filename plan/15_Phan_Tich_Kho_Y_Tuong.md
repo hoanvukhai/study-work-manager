@@ -96,7 +96,7 @@
 | Y-48 | Nhiều bảng việc kiểu sheet | Bỏ | Trùng vai Không gian (phân tích 22/11) |
 | Y-49 | «Đang chờ» | Bỏ | QD-48 |
 | Y-51 | `[[ ]]` trong mô tả việc | Bỏ | Mô tả chỉ để soạn; nối ghi chú bằng mục «Ghi chú» |
-| Y-53 | Dòng thời gian | Bản Mốc: Làm nếu kịp; Gantt: Hướng phát triển | Việc chỉ có hạn, chưa có ngày bắt đầu nên Gantt phải thêm trường |
+| Y-53 | Dòng thời gian | ✅ Đã làm: bản Mốc (QD-69), Gantt (QD-75) | Thêm ngày bắt đầu cho việc (QD-74) |
 
 **Làm #6 — Dời việc quá hạn một chạm (nhỏ, Y-09).**
 - Ở khối Hôm nay của Trang chủ và ở Danh sách, việc quá hạn có nút «→ Hôm nay», «→ Mai».
@@ -396,7 +396,6 @@ KT-1 gồm: `REFERENCE` trong loại mục, `LEARNING` trong phân loại việc
   - Lưu kết quả Kiểm tra
   - Gia sư AI, hỏi đáp trên ghi chú của mình (Y-16, AI-05)
 - **Công việc:**
-  - Gantt (Y-53)
   - Phụ thuộc giữa việc (đã thử, QD-48)
   - Thuộc tính tuỳ biến (KC-04)
 - **Ghi chú:**

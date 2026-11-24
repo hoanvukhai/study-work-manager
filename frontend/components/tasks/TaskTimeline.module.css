@@ -1,0 +1,318 @@
+/* Tab Dòng thời gian của Công việc (24/11) */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+}
+
+.seg button {
+  padding: 3px 12px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: none;
+  font: inherit;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.seg .segOn {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 600;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--primary-blue);
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.empty {
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.note {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.scroller {
+  --label-w: 220px;
+  position: relative;
+  overflow: auto;
+  max-height: calc(100vh - 280px);
+  min-height: 180px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.grid {
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+}
+
+.headRow,
+.row {
+  display: flex;
+}
+
+.headRow {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.row {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.row:hover .labelCell,
+.row:hover .chart {
+  background-color: var(--surface-hover);
+}
+
+.labelCell {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex: 0 0 var(--label-w);
+  width: var(--label-w);
+  min-width: 0;
+  padding: 0 10px;
+  border-right: 1px solid var(--border-subtle);
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.headRow .labelCell {
+  z-index: 4;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.labelBtn {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--text-primary);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.labelBtn:hover {
+  text-decoration: underline;
+}
+
+.rowDone .labelBtn {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.groupRow .labelCell,
+.groupRow .chart {
+  background-color: var(--surface-hover);
+}
+
+.groupRow .labelBtn {
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.headChart,
+.chart {
+  position: relative;
+  flex: 0 0 auto;
+  width: calc(var(--days) * var(--cell));
+}
+
+.headChart {
+  height: 46px;
+}
+
+/* Cuối tuần tô nhạt: khoảng ngày luôn bắt đầu từ thứ Hai */
+.chart {
+  height: 34px;
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(5 * var(--cell)),
+    var(--weekend, rgba(127, 127, 127, 0.07)) calc(5 * var(--cell)),
+    var(--weekend, rgba(127, 127, 127, 0.07)) calc(7 * var(--cell))
+  );
+}
+
+.month {
+  position: absolute;
+  top: 0;
+  height: 20px;
+  padding: 3px 6px 0;
+  border-left: 1px solid var(--border-subtle);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.day {
+  position: absolute;
+  top: 20px;
+  height: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1.05;
+  color: var(--text-muted);
+}
+
+.day small {
+  font-size: 9.5px;
+}
+
+.dayToday {
+  color: var(--primary-blue);
+  font-weight: 700;
+}
+
+.today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--primary-blue);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.bar,
+.dot {
+  position: absolute;
+  padding: 0;
+  border: none;
+  background: var(--primary-blue);
+  cursor: grab;
+  touch-action: none;
+}
+
+.bar {
+  top: 8px;
+  height: 18px;
+  border-radius: 6px;
+}
+
+.dot {
+  top: 10px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+}
+
+.bar:active,
+.dot:active {
+  cursor: grabbing;
+}
+
+.bar:focus-visible,
+.dot:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.barLate {
+  background: var(--danger);
+}
+
+.barDone {
+  background: var(--success);
+  opacity: 0.5;
+}
+
+.dragging {
+  opacity: 0.85;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+}
+
+.handle[data-edge='start'] {
+  left: 0;
+}
+
+.handle[data-edge='end'] {
+  right: 0;
+}
+
+.diamond {
+  position: absolute;
+  top: 11px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  transform: rotate(45deg);
+  background: var(--warning);
+  border-radius: 2px;
+}
+
+@media (max-width: 768px) {
+  .scroller {
+    --label-w: 130px;
+  }
+}
