@@ -2236,3 +2236,20 @@ test('P66 Tìm và lọc ghi chú (G-1): tìm không dấu; thẻ ghi mục đã
   await page.getByRole('button', { name: 'Bỏ lọc theo mục này' }).click();
   await expect(page.getByRole('button', { name: /Ghi chú trơn/ })).toBeVisible();
 });
+
+test('P67 Video trong ghi chú (#3, Y-25): ghi chú có nguồn YouTube hiện trình phát, nút chèn mốc thời gian, lặp A–B; ghi chú thường không có', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Học' });
+  const video = await api.post('/objects', { type: 'NOTE', title: 'Bài giảng', body: 'x', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', spaceId: sp.id });
+  const plain = await api.post('/objects', { type: 'NOTE', title: 'Ghi chú thường', body: 'y', spaceId: sp.id });
+  await signIn(page, u);
+  await page.goto(`/notes/${video.id}?space=${sp.id}`, { waitUntil: 'domcontentloaded' });
+  const player = page.getByRole('region', { name: 'Video của ghi chú' });
+  await expect(player).toBeVisible();
+  await expect(player.getByRole('button', { name: /Chèn mốc thời gian/ })).toBeVisible();
+  await expect(player.getByRole('group', { name: 'Lặp đoạn A–B' })).toBeVisible();
+  await page.goto(`/notes/${plain.id}?space=${sp.id}`, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('textbox', { name: 'Nội dung ghi chú' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Video của ghi chú' })).toHaveCount(0);
+});

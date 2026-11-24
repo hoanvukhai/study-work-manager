@@ -14,6 +14,9 @@ import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
 import NoteEditor from '@/components/knowledge/NoteEditor';
 import NoteLinks from '@/components/knowledge/NoteLinks';
 import NoteSource from '@/components/knowledge/NoteSource';
+import NoteVideo, { seekTargetOf, type NoteVideoHandle } from '@/components/knowledge/NoteVideo';
+import type { Editor } from '@tiptap/react';
+import { fetchVideoTitle, formatTime, timeLink, youtubeId } from '@/lib/youtube';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { RELATIONS_QUERY_KEY, useCreateRelation } from '@/hooks/useRelations';
 import styles from './NotePage.module.css';
@@ -71,6 +74,8 @@ export default function NotePage() {
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState>('idle');
   const loadedFor = useRef<string | null>(null);
+  const editorRef = useRef<Editor | null>(null);
+  const videoRef = useRef<NoteVideoHandle>(null);
   const server = useRef({ title: '', body: '' });
 
   // Nạp một lần cho mỗi ghi chú (không ghi đè khi đang gõ)
@@ -191,6 +196,10 @@ export default function NotePage() {
         {
           onSuccess: () => {
             resolve(true);
+            // Dán link YouTube vào ghi chú chưa đặt tên: lấy tên video làm tiêu đề (#3)
+            if (next && youtubeId(next) && !title.trim()) {
+              void fetchVideoTitle(next).then((t) => t && setTitle((cur) => (cur.trim() ? cur : t)));
+            }
             if (!next && prev) {
               toast.success('Đã bỏ nguồn của ghi chú', {
                 undoText: 'Hoàn tác',
@@ -205,6 +214,31 @@ export default function NotePage() {
         },
       );
     });
+
+  /** «Chèn mốc thời gian» (#3): liên kết «⏱ m:ss» tại con trỏ; bấm vào thì video nhảy tới đó. */
+  const insertTime = (seconds: number) => {
+    const ed = editorRef.current;
+    const vid = youtubeId(note?.url);
+    if (!ed || !vid) return;
+    ed.chain()
+      .focus()
+      .insertContent([
+        { type: 'text', text: `⏱ ${formatTime(seconds)}`, marks: [{ type: 'link', attrs: { href: timeLink(vid, seconds) } }] },
+        { type: 'text', text: ' ' },
+      ])
+      .run();
+  };
+  /** Bấm liên kết mốc giờ của đúng video đang xem thì nhảy tới thay vì mở tab mới. */
+  const onDocClick = (e: React.MouseEvent) => {
+    const a = (e.target as HTMLElement).closest('a');
+    const href = a?.getAttribute('href');
+    if (!href) return;
+    const t = seekTargetOf(href, note?.url);
+    if (t === null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    videoRef.current?.seek(t);
+  };
 
   const firstSpace = note?.spaceObjects?.[0]?.space ?? (isNew && scopeSpace ? { id: scopeSpace.id, name: scopeSpace.name, icon: scopeSpace.icon } : undefined);
   // ⋯: chuyển sang / tạo bản sao ở Không gian khác (giống Công việc, QD-46, QD-47)
@@ -298,11 +332,12 @@ export default function NotePage() {
           mapHref={href(`/map?from=${note.id}`)}
         />
       )}
+      {note?.url && youtubeId(note.url) && <NoteVideo ref={videoRef} url={note.url} onInsertTime={insertTime} />}
       <div className={styles.layout}>
-        <section className={styles.doc}>
+        <section className={styles.doc} onClickCapture={onDocClick}>
           {/* Soạn trực quan, lưu Markdown (QD-55); một chế độ, không còn Soạn / Xem */}
           {editorKey ? (
-            <NoteEditor key={editorKey} value={body} onChange={setBody} autoFocus={isNew && !!search.get('title')} />
+            <NoteEditor key={editorKey} value={body} onChange={setBody} autoFocus={isNew && !!search.get('title')} onEditor={(e) => (editorRef.current = e)} />
           ) : (
             <Skeleton height={300} />
           )}

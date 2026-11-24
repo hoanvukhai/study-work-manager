@@ -40,6 +40,7 @@ export default function NoteEditor({
   placeholder = 'Viết ghi chú ở đây…',
   ariaLabel = 'Nội dung ghi chú',
   autoFocus = false,
+  onEditor,
 }: {
   /** Nội dung Markdown lúc mở (đổi ghi chú thì gắn `key` khác để tạo lại trình soạn). */
   value: string;
@@ -47,6 +48,8 @@ export default function NoteEditor({
   placeholder?: string;
   ariaLabel?: string;
   autoFocus?: boolean;
+  /** Cho trang ngoài cầm trình soạn (chèn mốc giờ, mẫu…). Gọi khi trình soạn sẵn sàng và `null` khi gỡ. */
+  onEditor?: (editor: Editor | null) => void;
 }) {
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -72,6 +75,14 @@ export default function NoteEditor({
     },
     onUpdate: ({ editor: ed }) => onChangeRef.current(ed.getMarkdown().replace(/\s+$/, '')), // bỏ dòng trống thừa ở cuối
   });
+
+  const onEditorRef = useRef(onEditor);
+  onEditorRef.current = onEditor;
+  useEffect(() => {
+    if (!editor) return;
+    onEditorRef.current?.(editor);
+    return () => onEditorRef.current?.(null);
+  }, [editor]);
 
   if (!editor) return <div className={styles.shell} aria-busy="true" />;
   return (
