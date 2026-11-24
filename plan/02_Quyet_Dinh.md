@@ -685,3 +685,36 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
   - **Sửa:** kéo thanh hoặc chấm để dời (giữ giờ của hạn), kéo đầu trái đổi ngày bắt đầu, đầu phải đổi hạn (không cho ngày bắt đầu vượt hạn). Bàn phím: chọn thanh rồi ←/→ để dời, Shift+←/→ để đổi hạn; dừng tay 0,7 giây mới lưu. Mỗi lần dời một thông báo kèm Hoàn tác. Bấm (không kéo) để mở khung chi tiết. Việc chưa có hạn không hiện, có dòng nhắc số việc đó.
 - **Vì sao:** thấy việc nào chồng lên việc nào, mốc nào sắp tới mà còn nhiều việc; dời lịch bằng kéo thả.
 - **Ảnh hưởng:** chỉ giao diện: `TaskTimeline`, `TaskTimeline.module.css`, tab `view=timeline`. Tự vẽ bằng CSS, không thêm thư viện (lịch dạng timeline của FullCalendar là bản trả phí). Test: Playwright P62.
+
+## QD-76 — Bỏ «mô tả»; ghi chú thay cho mô tả (24/11) ✅
+
+- **Chọn gì:** (bạn chốt 24/11) không còn khái niệm «mô tả» ở bất kỳ đâu: Không gian, Việc, Sự kiện, Bộ thẻ, Mốc đều không có. Chữ muốn ghi cho một việc thì viết thành ghi chú rồi nối (QD-78).
+  - **Cơ sở dữ liệu:** cột `description` của `objects` đổi tên thành `body` và chỉ Ghi chú dùng (CHECK `objects_body_only_note`); cột `description` của `spaces` bị xoá. Các bước của việc lưu ở cột `steps` riêng (JSON `[{text, done}]`, tối đa 100 bước, mỗi bước ≤ 300 ký tự; CHECK `objects_steps_only_task`), không còn nằm lẫn trong chữ mô tả bằng dòng «- [ ]».
+  - **Dữ liệu cũ:** migration `20261124010000_bo_mo_ta` chuyển các dòng `- [ ]`, `- [x]`, `1. [ ]` của việc thường sang `steps` (bỏ qua khối code), rồi xoá chữ mô tả của mọi mục không phải ghi chú. Chữ mô tả cũ **mất hẳn**, nên chạy `pg_dump` trước khi áp dụng.
+  - **Máy chủ:** `create/update-object.dto` nhận `body` (chỉ ghi chú) và `steps` (chỉ việc thường); trường `description` bị từ chối 400. Mốc không có bước. Sao chép việc: các bước về chưa tick; sao chép ghi chú: bỏ tick như trước. Việc lặp: lần sau có các bước chưa tick. Xuất dữ liệu `formatVersion` 6. Chia sẻ chỉ xem hiện `body` của ghi chú, các bước của việc.
+  - **Giao diện:** khung chi tiết bỏ ô Mô tả, giữ «Các bước» (tick / sửa); mở một ghi chú từ `?open=` thì sang trang ghi chú; hộp tạo Không gian, Cài đặt chung, hộp thêm Mốc bỏ ô mô tả; `StepsChip`, Bảng kanban, Danh sách, Bảng tính đọc từ `steps`. Hoàn tác sửa so từng bước.
+  - **AI gợi ý các bước (QD-70):** chỉ sửa tối thiểu cho khỏi hỏng: gửi tên việc và các bước đang có, không còn mô tả. Làm lại AI: xem QD-77.
+- **Vì sao:** mô tả của việc trùng vai ghi chú, lại trộn các bước vào chữ nên khó lọc, khó đếm, dễ hỏng khi sửa tay; tách ra thì mỗi thứ một chỗ.
+- **Ảnh hưởng:** `schema.prisma`, migration, `object/steps.ts`, `objects.service`, `recurrence.service`, `ai.service`, `share`, `import`, `library`, `knowledge`, `study`, `space` (mẫu: `summary`, mục mẫu có `body`), `account` (xuất), `seed`; giao diện: khung chi tiết, `lib/steps.ts`, danh sách, kanban, trang ghi chú, trang chia sẻ. Test: `steps.spec` (U-BD-01..04), `body-steps.e2e` (E-BD-01..06), sửa các e2e cũ và Playwright P36, P37, P57; kiểm migration trên PostgreSQL thật (18 phép thử đạt).
+
+## QD-77 — Làm lại AI, để riêng sau (24/11) ⏳
+
+- **Chọn gì:** (bạn chốt 24/11: «ai phải suy nghĩ lại cho cẩn thận») chưa làm. Cần xem lại từng chức năng nên dùng AI, thuật toán hay kết hợp (vd gợi ý bước, gợi ý thẻ, gợi ý liên kết) trước khi viết mã.
+- **Luật chung đã nghiêng về:** AI chỉ soạn nháp, người bấm mới thêm; chỉ đọc mục đang mở; mỗi nút một thời hạn chờ riêng; lỗi thì hoàn lại lượt đã trừ; mỗi người một yêu cầu cùng lúc, tối đa 10 mỗi phút; chữ của người dùng gửi đi như dữ liệu có ranh giới rõ; không lưu gì thêm; có nút Huỷ; lỗi hiện ngay trong khung AI kèm «Thử lại».
+- **Hiện trạng:** sau QD-76, «✨ Gợi ý các bước» chỉ gửi tên việc và các bước đang có.
+
+## QD-78 — Thiết kế lại mục «Ghi chú» của việc, sự kiện, bộ thẻ (24/11) ✅
+
+- **Chọn gì:** (bạn chốt 24/11) khối «Ghi chú» chỉ còn hai lối thêm, đều sang đúng chỗ làm việc đó:
+  - **«＋ Ghi chú mới»:** mở trang viết trống `/notes/new?for=<mã>`, nối sẵn với mục. Ghi chú chỉ được tạo khi gõ chữ đầu tiên và nối ngay trong lần lưu đó, nên không bao giờ có ghi chú trống bị bỏ lại; có dòng «← Về việc / sự kiện / bộ thẻ».
+  - **«Nối trên bản đồ»:** mở khu Bản đồ ở chế độ nối: thanh «Đang nối «…»», bấm một mục thì nối, bấm lại thì bỏ nối (thông báo có Hoàn tác), «Xong» hoặc Esc để thoát, «← Về …» để quay lại. Việc, sự kiện, bộ thẻ chỉ nối với ghi chú.
+  - **Bỏ danh sách chọn ghi chú** trong khung chi tiết (trước đây dài, khó tìm khi nhiều ghi chú). Sự kiện và Bộ thẻ dùng chung khối. Mốc không có nút nối trên bản đồ (Mốc không nằm trên bản đồ).
+  - **Sửa lỗi:** «Nối trên bản đồ» trước đây không làm gì với mục không có trên bản đồ (việc đã huỷ, khối giờ, lần cũ của sự kiện lặp). `GET /knowledge/graph?includeId=<mã>` luôn kèm mục đó (trừ Mốc, mục của người khác, loại không được xin).
+- **Vì sao:** tạo ghi chú ngay trong khung việc buộc người dùng viết ở chỗ quá chật; nối nhiều ghi chú hợp với Bản đồ hơn.
+- **Ảnh hưởng:** `TaskNotes`, `ObjectDetailDrawer`, `DeckScreen`, trang ghi chú (`?for=`), `GraphScreen` (chế độ nối), `knowledge.service/controller` (`includeId`). Test: e2e `knowledge` (includeId), Playwright P63; sửa P42, P43, P47, bộ thẻ, câu chuyện Lan.
+
+## QD-79 — Giải thích «Mốc» rõ hơn (24/11) ✅
+
+- **Chọn gì:** (bạn hỏi «mốc là gì, có nên bỏ không»; phân tích xong giữ nguyên) Mốc là cột mốc có ngày đích của cả dự án (vd «Nộp chương 3», «Bảo vệ»), không phải việc để làm: gom việc và cho xem tiến độ x/y. Chỉ viết lại chữ giải thích ở Cài đặt → Tính năng, dòng giới thiệu tab Mốc, và tab trống có ví dụ. Không đổi cách hoạt động.
+- **Vì sao:** chữ cũ «các mốc lớn kèm tiến độ» không cho biết khác gì một việc lớn.
+- **Ảnh hưởng:** `lib/features.ts`, `MilestoneList`.

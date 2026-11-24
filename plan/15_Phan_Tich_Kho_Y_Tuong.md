@@ -95,7 +95,7 @@
 | Y-46 | Hoàn tác sửa tên, hạn, ưu tiên | ✅ Đã làm (QD-72, 24/11) | Trước để Hướng phát triển; bạn chốt làm luôn |
 | Y-48 | Nhiều bảng việc kiểu sheet | Bỏ | Trùng vai Không gian (phân tích 22/11) |
 | Y-49 | «Đang chờ» | Bỏ | QD-48 |
-| Y-51 | `[[ ]]` trong mô tả việc | Bỏ | Mô tả chỉ để soạn; nối ghi chú bằng mục «Ghi chú» |
+| Y-51 | `[[ ]]` trong mô tả việc | Bỏ | Từ QD-76 không còn mô tả; nối ghi chú bằng mục «Ghi chú» (QD-78) |
 | Y-53 | Dòng thời gian | ✅ Đã làm: bản Mốc (QD-69), Gantt (QD-75) | Thêm ngày bắt đầu cho việc (QD-74) |
 
 **Làm #6 — Dời việc quá hạn một chạm (nhỏ, Y-09).**
@@ -106,7 +106,7 @@
 - Máy chủ: thêm `POST /objects/reschedule` (nhiều việc trong một giao dịch).
 
 **Làm nếu kịp:**
-- ✅ (QD-70) **✨ Gợi ý các bước (nhỏ, Y-33).** Trong khối «Các bước» của khung chi tiết, AI gợi ý 3–6 bước từ tên và mô tả việc. Bạn chọn rồi mới thêm. Dùng chung bật tắt, giới hạn lượt, lời báo trước khi gửi của AI.
+- ✅ (QD-70) **✨ Gợi ý các bước (nhỏ, Y-33).** Trong khối «Các bước» của khung chi tiết, AI gợi ý 3–6 bước từ tên việc và các bước đang có (từ QD-76 không còn mô tả). Bạn chọn rồi mới thêm. **Sẽ làm lại ở QD-77** (xem lại AI hay thuật toán hay kết hợp, giới hạn đọc, thời hạn chờ, hoàn lượt khi lỗi). Dùng chung bật tắt, giới hạn lượt, lời báo trước khi gửi của AI.
 - ✅ (QD-71) **Thời gian thật của việc (nhỏ, Y-05).** Khung chi tiết ghi «Đã tập trung 2 giờ 15 phút (4 phiên)». Lấy từ các phiên Tập trung gắn với việc đó (đã có).
 - ✅ (QD-69) **Dòng thời gian các Mốc (vừa, bản đầu của Y-53).** Tab Mốc có thêm một dải ngang từ hôm nay tới hạn xa nhất, mỗi Mốc một chấm kèm x/y việc xong, quá hạn tô đỏ. Không đổi máy chủ.
 

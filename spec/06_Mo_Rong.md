@@ -1,5 +1,7 @@
 # 06 — Mở rộng
 
+> **Cập nhật 24/11 (QD-76):** danh sách việc con («- [ ]») không còn lấy từ mô tả mà lưu ở cột `steps`; `parseChecklist(description)` dưới đây chỉ còn dùng khi nhập dữ liệu cũ.
+
 > Làm **sau khi lõi L1–L8 xong và test xanh**, theo thứ tự **A → B → C**. Mỗi mục là một đơn vị độc lập: làm xong mục nào thì commit mục đó, không làm dở dang nhiều mục cùng lúc.
 > Ước lượng tính theo **buổi** (khoảng nửa ngày làm việc của Claude, đã gồm test và tài liệu).
 > Migration của mở rộng đánh số tiếp từ 14 **theo thứ tự thực tế làm**. Tên gợi ý ghi ở từng mục.

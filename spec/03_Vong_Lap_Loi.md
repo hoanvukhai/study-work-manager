@@ -1,5 +1,7 @@
 # 03 — Vòng lặp lõi (L1–L8)
 
+> **Cập nhật 24/11 (QD-76):** cột `description` của mục đã đổi tên thành `body` và chỉ Ghi chú dùng. Mọi chỗ dưới đây đọc `description` của ghi chú là `body`; bài học chèn vào ghi chú chứ không còn chèn vào mô tả của việc, sự kiện.
+
 > Đây là phần **phải làm**. Mỗi chức năng gồm: mục đích (hiểu đơn giản) → luồng → luật (BR) → hàm thuần (giả mã) → trường hợp biên → tiêu chí nghiệm thu (AC).
 > API chi tiết ở [04](04_API.md), giao diện ở [05](05_Giao_Dien.md), test ở [07](07_Kiem_Thu_Va_Danh_Gia.md).
 

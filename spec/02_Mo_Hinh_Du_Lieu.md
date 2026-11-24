@@ -207,7 +207,7 @@ Chi tiết luật ở [03 L6](03_Vong_Lap_Loi.md#l6--nhắc-đúc-kết-bằng-t
 | **Thống kê Admin** | Thêm khối `loop` chỉ gồm **số đếm** (xem [04 §3.9](04_API.md)) |
 | **Ôn theo ngữ cảnh** (`study.service.ts` → `getContextNotes`) | Không cần sửa: hàm nhận mọi loại liên kết giữa Ghi chú và Việc sắp hạn |
 | **Bản đồ tri thức** (`knowledge.service.ts` → graph) | Không đổi hình dạng API; cạnh mới mang `relationType` mới |
-| **`description` của mục** | Chèn bài học có kiểm tra độ dài sau khi chèn ≤ **100.000 ký tự**. Nên thêm `@MaxLength(100000)` cho `description` trong `create/update-object.dto.ts` (hiện chưa có giới hạn). |
+| **`body` của ghi chú** | Chèn bài học có kiểm tra độ dài sau khi chèn ≤ **100.000 ký tự**; `create/update-object.dto.ts` đã có `@MaxLength(100000)` cho `body`. Từ QD-76 cột này (trước là `description`) chỉ dành cho Ghi chú; các bước của việc nằm ở cột `steps` (JSON). |
 
 ---
 

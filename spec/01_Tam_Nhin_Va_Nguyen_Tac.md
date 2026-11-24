@@ -1,5 +1,7 @@
 # 01 — Tầm nhìn và nguyên tắc
 
+> **Cập nhật 24/11 (QD-76):** không còn «mô tả»; chữ ghi cho một việc viết thành ghi chú, các bước của việc ở cột `steps`. Chỗ nào dưới đây nói `description` của việc thì đọc theo đó.
+
 > Tài liệu gốc của bộ đặc tả. Mọi file khác dựa trên các khái niệm ở đây.
 
 ---

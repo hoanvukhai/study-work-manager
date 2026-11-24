@@ -379,3 +379,6 @@
 - 24/11 09:37: bạn nhắn «tiếp tục». Commit QD-74: ngày bắt đầu của việc, tab Bảng tính (E-SC-07, P61).
 - Commit QD-75: tab Dòng thời gian (Gantt) của việc (P62).
 - Kiểm tra cuối khu Công việc lượt 2: tsc sạch hai phía; jest unit 160/160; nest build và dựng Swagger 79 đường dẫn (cả khi phá require của plugin); chạy thử jsdom chọn nhiều, Bảng tính, Dòng thời gian. Sửa test cũ bấm tab «Bảng» cho khớp đúng chữ (có thêm tab «Bảng tính»). Tóm tắt ở Project: `claude/khu-cong-viec-tom-tat.md`.
+- 24/11: bạn chốt bỏ hẳn «mô tả», làm lại ghi chú, giải thích lại Mốc, để AI làm riêng sau. Commit QD-76: bỏ mô tả, các bước thành cột `steps`, `description` đổi thành `body` chỉ cho ghi chú (migration kiểm trên PostgreSQL thật; U-BD, E-BD, P36, P37, P57).
+- Commit QD-78: «＋ Ghi chú mới» mở trang viết nối sẵn, «Nối trên bản đồ» thành chế độ nối, bản đồ luôn kèm mục đang nối (`includeId`; P63).
+- Commit QD-79: viết lại giải thích Mốc. Ghi QD-77 (làm lại AI) để làm riêng.
