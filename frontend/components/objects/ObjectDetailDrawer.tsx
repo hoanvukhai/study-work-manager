@@ -483,6 +483,7 @@ export default function ObjectDetailDrawer({
   const openMap = async () => {
     if (!object) return;
     if (isDirty && title.trim()) await handleSave(true);
+    onClose();
     router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/map?from=${object.id}`));
   };
 
@@ -490,6 +491,7 @@ export default function ObjectDetailDrawer({
   const newNote = async () => {
     if (!object) return;
     if (isDirty && title.trim()) await handleSave(true);
+    onClose();
     router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/notes/new?for=${object.id}`));
   };
 
@@ -497,6 +499,7 @@ export default function ObjectDetailDrawer({
   const viewNotes = async () => {
     if (!object) return;
     if (isDirty && title.trim()) await handleSave(true);
+    onClose();
     router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/notes?task=${object.id}`));
   };
 

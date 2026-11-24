@@ -553,7 +553,7 @@
 - **TD-3:** Playwright P12c, câu chuyện 3 (ô giờ «15:0015:0»): đã sửa ở TG-5.
 - **TD-4:** Playwright P26 phụ thuộc giờ chạy: đã sửa ở TD-4.
 - **TD-5:** Playwright P23, P39, P46, câu chuyện 2 (chữ trong thông báo), câu chuyện 4 (ảnh đại diện đổi chỗ): chưa ai xem nguyên nhân.
-- **TD-6:** test mới của QD-83 chưa chạy lần nào: e2e E-LB-01c; Playwright P66 → P73.
+- **TD-6:** test mới của QD-83 chưa chạy lần nào: e2e E-LB-01c; Playwright P66 → P73: đã chạy và xanh hết ở TD-6.
 
 
 ## 5. Hướng phát triển (gom sẵn cho Chương 5)

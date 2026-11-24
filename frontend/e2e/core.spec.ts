@@ -2334,7 +2334,7 @@ test('P69 «Có nhắc tới» (#5): nội dung ghi chú nhắc tên một việ
   await expect(sugg.getByRole('button', { name: 'Nối với việc «Họp nhóm tuần»' })).toHaveCount(0);
 
   await sugg.getByRole('button', { name: 'Nối với việc «Nộp đề cương»' }).click();
-  await expect(page.getByRole('group', { name: 'Liên kết' }).getByRole('button', { name: 'Nộp đề cương' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Liên kết' }).getByRole('button', { name: 'Nộp đề cương', exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Có nhắc tới' })).toHaveCount(0);
 });
 
@@ -2376,12 +2376,12 @@ test('P71 Mẫu ghi chú và «Hôm nay» (G-3, Y-04): chọn mẫu mở trang v
 
   // «Hôm nay»: lần đầu tạo, lần sau mở lại cùng ghi chú
   await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: /Hôm nay/ }).click();
+  await page.getByRole('button', { name: 'Hôm nay', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Tiêu đề' })).toHaveValue(/^Ghi chú ngày \d{2}\/\d{2}\/\d{4}$/);
   await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}/, { timeout: 10_000 });
   const first = page.url();
   await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: /Hôm nay/ }).click();
+  await page.getByRole('button', { name: 'Hôm nay', exact: true }).click();
   await expect(page).toHaveURL(first);
 });
 
