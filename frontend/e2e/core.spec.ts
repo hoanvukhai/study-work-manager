@@ -1283,6 +1283,16 @@ test('P12c Thời gian: ＋ Sự kiện mở hộp «Thêm vào lịch» (Sự k
   expect(task?.dueDate).toBeTruthy();
   const due = new Date(task!.dueDate);
   expect([due.getDate(), due.getHours(), due.getMinutes()]).toEqual([new Date().getDate(), 23, 59]);
+
+  // TG-5: tự dời giờ kết thúc khi gõ «Từ»; tự gõ «Đến» rồi thì không đè nữa
+  await page.getByRole('button', { name: '＋ Sự kiện' }).click();
+  dlg = page.getByRole('dialog');
+  await dlg.getByLabel('Từ', { exact: true }).fill('9:00');
+  await expect(dlg.getByLabel('Đến', { exact: true })).toHaveValue('10:00');
+  await dlg.getByLabel('Đến', { exact: true }).fill('11:30');
+  await dlg.getByLabel('Từ', { exact: true }).fill('10:00');
+  await expect(dlg.getByLabel('Đến', { exact: true })).toHaveValue('11:30');
+  await dlg.getByRole('button', { name: 'Huỷ' }).click();
 });
 
 test('P12d QD-61 Ghi chú «＋ Từ liên kết»: dán liên kết, tên tự điền, nhận ra Google Docs; tab Tất cả · Liên kết · Video; /library về Ghi chú', async ({ page, request }) => {

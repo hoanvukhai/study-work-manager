@@ -86,17 +86,15 @@ export function EventAdd({
   const [allDay, setAllDay] = useState(!!initialAllDay);
   const [from, setFrom] = useState(() => startTime ?? defaultStart(startDay));
   const [to, setTo] = useState(() => endTime ?? plusHour(startTime ?? defaultStart(startDay)));
+  const [toTouched, setToTouched] = useState(() => !!endTime);
   const [repeat, setRepeat] = useState<'' | 'DAILY' | 'WEEKLY' | 'MONTHLY'>('');
   const [err, setErr] = useState('');
   const inputRef = useAutoFocus<HTMLInputElement>();
 
-  // Sửa giờ bắt đầu thì giờ kết thúc dời theo nếu không còn sau giờ bắt đầu
+  // Chỉ chuẩn hoá ô «Từ»; giờ kết thúc chỉ tự dời khi đang gõ ô «Từ» và người dùng chưa tự sửa ô «Đến» (TG-5)
   const tidyFrom = () => {
     const f = parseTime(from);
-    if (!f) return;
-    setFrom(f);
-    const t = parseTime(to);
-    if (!t || t <= f) setTo(plusHour(f));
+    if (f) setFrom(f);
   };
 
   const submit = async () => {
@@ -169,7 +167,20 @@ export function EventAdd({
           <>
             <label className={styles.field}>
               <span>Từ</span>
-              <input className={styles.timeInput} value={from} inputMode="numeric" placeholder="14:00" aria-label="Từ" onChange={(e) => setFrom(e.target.value)} onBlur={tidyFrom} />
+              <input
+                className={styles.timeInput}
+                value={from}
+                inputMode="numeric"
+                placeholder="14:00"
+                aria-label="Từ"
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setFrom(v);
+                  const f = parseTime(v);
+                  if (f && !toTouched) setTo(plusHour(f));
+                }}
+                onBlur={tidyFrom}
+              />
             </label>
             <label className={styles.field}>
               <span>Đến</span>
@@ -179,7 +190,10 @@ export function EventAdd({
                 inputMode="numeric"
                 placeholder="15:00"
                 aria-label="Đến"
-                onChange={(e) => setTo(e.target.value)}
+                onChange={(e) => {
+                  setToTouched(true);
+                  setTo(e.target.value);
+                }}
                 onBlur={() => {
                   const t = parseTime(to);
                   if (t) setTo(t);
