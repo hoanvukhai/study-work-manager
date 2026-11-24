@@ -201,6 +201,109 @@
   gap: 4px;
 }
 
+.libraryLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.libraryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 160px;
+  padding: 1px 7px;
+  font-size: 11px;
+  border-radius: var(--radius-full);
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.libraryLinkDone {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.libraryToggle {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.libraryToggle button {
+  display: inline-flex;
+  padding: 7px 9px;
+  border: none;
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.libraryToggle button[aria-pressed='true'] {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.libraryScope {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 10px;
+  font-size: 13px;
+  border-radius: var(--radius-full);
+  background: var(--surface-hover);
+}
+
+.libraryScope button {
+  display: inline-flex;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.libraryRows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.libraryRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  font: inherit;
+  text-align: left;
+  color: var(--text-primary);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.libraryRow:hover {
+  border-color: var(--tone-learn);
+}
+
+.libraryRow .libraryTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.libraryRow .libraryFoot {
+  margin-top: 0;
+  flex-shrink: 0;
+}
+
 .libraryFoot {
   display: flex;
   justify-content: space-between;

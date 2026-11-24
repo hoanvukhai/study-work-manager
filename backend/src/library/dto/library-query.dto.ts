@@ -16,6 +16,16 @@ export class LibraryQueryDto {
   @IsIn(['video', 'link'], { message: 'Nguồn phải là video hoặc link' })
   kind?: 'video' | 'link';
 
+  /** Chỉ ghi chú nối với mục này (việc, sự kiện, bộ thẻ). */
+  @IsOptional()
+  @IsUUID('4', { message: 'Mã mục không hợp lệ' })
+  linkedTo?: string;
+
+  /** Nối với loại nào: việc, sự kiện, bộ thẻ, hoặc chưa nối với mục nào. */
+  @IsOptional()
+  @IsIn(['task', 'event', 'deck', 'none'], { message: 'Bộ lọc nối không hợp lệ' })
+  link?: 'task' | 'event' | 'deck' | 'none';
+
   /** `cards`: chỉ các mục đang có thẻ đến hạn ôn. */
   @IsOptional()
   @IsIn(['cards'], { message: 'Bộ lọc không hợp lệ' })

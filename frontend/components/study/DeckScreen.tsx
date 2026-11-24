@@ -273,6 +273,7 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
             onOpenNote={(id) => router.push(href(`/notes/${id}`))}
             onNewNote={() => router.push(href(`/notes/new?for=${deck.id}`))}
             onOpenMap={() => router.push(href(`/map?from=${deck.id}`))}
+            onViewAll={() => router.push(href(`/notes?task=${deck.id}`))}
           />
         </div>
         {!inTrash && (

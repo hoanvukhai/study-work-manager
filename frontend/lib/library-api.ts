@@ -12,6 +12,9 @@ export interface LibraryItem {
   /** Nguồn của ghi chú (QD-61): đường dẫn và loại (video, liên kết). Ghi chú không có nguồn: null. */
   url?: string | null;
   kind?: LibraryKind | null;
+  /** Việc, sự kiện, bộ thẻ đã nối (G-1): vài mục đầu và tổng số. */
+  links: { id: string; type: ObjectType; title: string; status: string | null }[];
+  linkCount: number;
 }
 
 /** Loại nguồn của ghi chú (QD-61). Không có loại «tệp» vì app không nhận tải tệp lên (QD-45). */
@@ -22,6 +25,10 @@ export interface LibraryParams {
   type?: 'NOTE';
   /** Chỉ ghi chú có nguồn loại này (tab Liên kết, Video của khu Ghi chú). */
   kind?: LibraryKind;
+  /** Chỉ ghi chú nối với mục này (G-1). */
+  linkedTo?: string;
+  /** Nối với loại nào, hoặc `none`: chưa nối với việc, sự kiện, bộ thẻ nào (G-1). */
+  link?: 'task' | 'event' | 'deck' | 'none';
   /** `cards`: chỉ mục có thẻ đến hạn ôn. */
   has?: 'cards';
   sort?: 'updated' | 'title';

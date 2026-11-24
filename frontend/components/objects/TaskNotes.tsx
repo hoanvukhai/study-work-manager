@@ -23,6 +23,7 @@ export default function TaskNotes({
   onOpenNote,
   onNewNote,
   onOpenMap,
+  onViewAll,
 }: {
   taskId: string;
   /** Mục đang mở: việc, sự kiện hay bộ thẻ (đổi chữ trên nút). */
@@ -33,6 +34,8 @@ export default function TaskNotes({
   onNewNote?: () => void | Promise<void>;
   /** «Nối trên bản đồ»: mở khu Bản đồ ở chế độ nối với mục này. Không truyền thì không hiện nút. */
   onOpenMap?: () => void | Promise<void>;
+  /** «Xem tất cả»: mở trang Ghi chú đã lọc theo mục này (G-1). Chỉ hiện khi đã có ghi chú nối. */
+  onViewAll?: () => void | Promise<void>;
 }) {
   const { data: rel } = useObjectRelations(taskId);
   const removeRel = useDeleteRelation();
@@ -77,6 +80,11 @@ export default function TaskNotes({
           </span>
         ))}
         {links.length === 0 && readOnly && <span className={styles.empty}>Chưa có ghi chú</span>}
+        {links.length > 0 && onViewAll && (
+          <button type="button" className={styles.mapLink} title={`Xem các ghi chú của ${noun} này trong khu Ghi chú`} onClick={() => void onViewAll()}>
+            Xem tất cả
+          </button>
+        )}
         {!readOnly && onNewNote && (
           <button type="button" className={styles.add} title={`Viết ghi chú mới cho ${noun} này`} onClick={() => void onNewNote()}>
             <Plus size={14} aria-hidden="true" />

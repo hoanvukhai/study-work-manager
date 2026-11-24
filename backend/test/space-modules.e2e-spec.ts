@@ -104,6 +104,35 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
       await api.get(u.token, '/library?type=REFERENCE').expect(400);
     });
 
+    it('E-LB-01c G-1 tìm không dấu; ghi chú kèm mục đã nối; lọc theo loại nối và theo một mục', async () => {
+      const u = await api.newUser();
+      const s = await api.space(u.token, 'S');
+      const n1 = await api.note(u.token, 'Giáo trình Đại số', 'Chương một', s.id);
+      const n2 = await api.note(u.token, 'Ghi chú họp', 'x', s.id);
+      const n3 = await api.note(u.token, 'Ghi chú trơn', 'y', s.id);
+      const task = await api.create(u.token, { type: 'TASK', title: 'Nộp bài', spaceId: s.id });
+      const task2 = await api.create(u.token, { type: 'TASK', title: 'Việc khác', spaceId: s.id });
+      const rel = (from: string, to: string) => api.post(u.token, '/relations', { fromObjectId: from, toObjectId: to, relationType: 'RELATES_TO' }).expect(201);
+      await rel(n1.id, task.id);
+      await rel(task.id, n2.id); // chiều ngược vẫn tính
+      await rel(n2.id, task2.id);
+      const ids = (r: { body: { items: { id: string }[] } }) => r.body.items.map((x) => x.id).sort();
+
+      expect(ids(await api.get(u.token, `/library?search=${encodeURIComponent('giao trinh dai so')}`).expect(200))).toEqual([n1.id]);
+      expect(ids(await api.get(u.token, `/library?search=${encodeURIComponent('CHUONG')}`).expect(200))).toEqual([n1.id]);
+      expect(ids(await api.get(u.token, `/library?link=task`).expect(200))).toEqual([n1.id, n2.id].sort());
+      expect(ids(await api.get(u.token, `/library?link=none`).expect(200))).toEqual([n3.id]);
+      expect(ids(await api.get(u.token, `/library?link=deck`).expect(200))).toEqual([]);
+      expect(ids(await api.get(u.token, `/library?linkedTo=${task.id}`).expect(200))).toEqual([n1.id, n2.id].sort());
+      expect(ids(await api.get(u.token, `/library?linkedTo=${task2.id}`).expect(200))).toEqual([n2.id]);
+      const all = (await api.get(u.token, '/library').expect(200)).body.items;
+      expect(all.find((x: { id: string }) => x.id === n2.id)).toMatchObject({ linkCount: 2 });
+      expect(all.find((x: { id: string }) => x.id === n1.id).links).toEqual([expect.objectContaining({ id: task.id, type: 'TASK', title: 'Nộp bài' })]);
+      expect(all.find((x: { id: string }) => x.id === n3.id)).toMatchObject({ linkCount: 0, links: [] });
+      await api.get(u.token, '/library?link=zzz').expect(400);
+      await api.get(u.token, '/library?linkedTo=abc').expect(400);
+    });
+
     it('E-LB-01b QD-61 ghi chú có nguồn: lọc theo nguồn video, liên kết; ghi chú không có nguồn thì loại nguồn rỗng', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'S');

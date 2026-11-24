@@ -2195,3 +2195,44 @@ test('P65 Mốc dễ thấy (QD-82): bật Mốc mà chưa có mốc thì ô «M
   await expect(page.getByText('Việc trong mốc')).toBeVisible();
   for (const gone of ['Độ ưu tiên', 'Ngày bắt đầu', 'Ước lượng thời gian', 'Lặp lại']) await expect(page.getByText(gone, { exact: true })).toHaveCount(0);
 });
+
+test('P66 Tìm và lọc ghi chú (G-1): tìm không dấu; thẻ ghi mục đã nối; lọc «Chưa nối»; «Xem tất cả» từ khung việc lọc theo việc; dạng danh sách', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án' });
+  const task = await api.post('/objects', { type: 'TASK', title: 'Nộp đề cương', spaceId: sp.id });
+  const n1 = await api.post('/objects', { type: 'NOTE', title: 'Giáo trình Đại số', body: 'Chương một', spaceId: sp.id });
+  await api.post('/objects', { type: 'NOTE', title: 'Ghi chú trơn', body: 'x', spaceId: sp.id });
+  await api.post('/relations', { fromObjectId: n1.id, toObjectId: task.id, relationType: 'RELATES_TO' });
+  await signIn(page, u);
+  await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
+
+  // Tìm không dấu; thẻ ghi mục đã nối
+  await page.getByRole('textbox', { name: 'Tìm trong kho ghi chú' }).fill('giao trinh');
+  const card = page.getByRole('button', { name: /Giáo trình Đại số/ });
+  await expect(card).toBeVisible();
+  await expect(card.getByText('Nộp đề cương')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Ghi chú trơn/ })).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Tìm trong kho ghi chú' }).fill('');
+
+  // Lọc «Chưa nối với gì»
+  await page.getByRole('combobox', { name: 'Nối với' }).selectOption('none');
+  await expect(page.getByRole('button', { name: /Ghi chú trơn/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Giáo trình Đại số/ })).toHaveCount(0);
+  await page.getByRole('combobox', { name: 'Nối với' }).selectOption('');
+
+  // Dạng danh sách vẫn đủ hai ghi chú
+  await page.getByRole('button', { name: 'Dạng danh sách' }).click();
+  await expect(page.getByRole('button', { name: /Giáo trình Đại số/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Ghi chú trơn/ })).toBeVisible();
+
+  // Từ khung việc: «Xem tất cả» đưa sang khu Ghi chú, lọc theo việc đó; ✕ bỏ lọc
+  await page.goto(`/tasks?space=${sp.id}&open=${task.id}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Xem tất cả', exact: true }).click();
+  await expect(page).toHaveURL(/\/notes\?.*task=/);
+  await expect(page.getByRole('status', { name: 'Đang lọc theo mục' })).toContainText('Nộp đề cương');
+  await expect(page.getByRole('button', { name: /Giáo trình Đại số/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Ghi chú trơn/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Bỏ lọc theo mục này' }).click();
+  await expect(page.getByRole('button', { name: /Ghi chú trơn/ })).toBeVisible();
+});

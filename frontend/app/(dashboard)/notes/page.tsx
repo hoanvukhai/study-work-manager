@@ -1,6 +1,7 @@
 'use client';
 
 import React, { Suspense } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import PageHead from '@/components/layout/PageHead';
 import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import { useScope } from '@/lib/scope-context';
@@ -23,6 +24,17 @@ function NotesInner() {
   const capture = useCapture();
   const { spaceId, space } = useScope();
   const canAdd = !!space;
+  // «Xem tất cả ghi chú» từ khung việc, sự kiện, bộ thẻ: `?task=<mã>` lọc ghi chú theo mục đó (G-1)
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const linkedTo = params.get('task') || undefined;
+  const clearLinked = () => {
+    const next = new URLSearchParams(params.toString());
+    next.delete('task');
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
   return (
     <div>
       <PageHead title="Ghi chú" sub="Thứ bạn tự viết, kèm liên kết và video bạn lưu về. Tệp thì để ở Google Drive, OneDrive… rồi dán liên kết.">
@@ -39,7 +51,7 @@ function NotesInner() {
           </Button>
         )}
       </PageHead>
-      <LibraryScreen embedded kind={view === 'all' ? undefined : (view as LibraryKind)} />
+      <LibraryScreen embedded kind={view === 'all' ? undefined : (view as LibraryKind)} linkedTo={linkedTo} onClearLinked={clearLinked} />
     </div>
   );
 }

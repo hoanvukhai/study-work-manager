@@ -493,6 +493,13 @@ export default function ObjectDetailDrawer({
     router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/notes/new?for=${object.id}`));
   };
 
+  /** «Xem tất cả» (G-1): sang khu Ghi chú, lọc theo mục này. */
+  const viewNotes = async () => {
+    if (!object) return;
+    if (isDirty && title.trim()) await handleSave(true);
+    router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/notes?task=${object.id}`));
+  };
+
   /** Mục liên quan: loại liên kết tự chọn theo mục đích (Tài liệu → tham chiếu, còn lại → liên quan). */
   const handleCreateRelation = async (targetId: string) => {
     if (!object) return;
@@ -1013,6 +1020,7 @@ export default function ObjectDetailDrawer({
                   readOnly={readOnly}
                   onOpenNote={openNote}
                   onNewNote={currentSpaceId ? newNote : undefined}
+                  onViewAll={currentSpaceId ? viewNotes : undefined}
                   // Mốc không có trên bản đồ (thuộc tab Mốc), nên không có nút nối ở đó
                   onOpenMap={currentSpaceId && object.kind !== 'MILESTONE' ? openMap : undefined}
                 />

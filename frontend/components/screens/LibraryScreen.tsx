@@ -2,14 +2,15 @@
 
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
-import { Library as LibraryIcon, Search } from 'lucide-react';
+import { CalendarDays, CheckSquare, Layers, LayoutGrid, Library as LibraryIcon, List, Search, X } from 'lucide-react';
 import { useLibrary } from '@/hooks/useLibrary';
+import { useObject } from '@/hooks/useObjects';
 import { useScope } from '@/lib/scope-context';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
-import type { LibraryKind, LibraryParams } from '@/lib/library-api';
+import type { LibraryItem, LibraryKind, LibraryParams } from '@/lib/library-api';
 import { resourceLabel } from '@/lib/link-source';
 import styles from '@/components/shared/Shared.module.css';
 
@@ -39,12 +40,44 @@ const hostOf = (url?: string | null) => {
  * Danh sách ghi chú dạng thẻ (khu Ghi chú). Thư viện đã gộp vào Ghi chú (QD-61): ghi chú có nguồn hiện nhãn nguồn
  * (YouTube, Google Docs…); `kind` lọc theo nguồn (tab Liên kết, Video).
  */
-export default function LibraryScreen({ embedded = false, kind }: { embedded?: boolean; kind?: LibraryKind }) {
+const LINK_ICON = { TASK: CheckSquare, EVENT: CalendarDays, DECK: Layers } as const;
+
+/** Mục đã nối hiện trên thẻ: biểu tượng loại + tên; việc đã xong thì mờ đi, để ghi chú đang dùng nổi lên. */
+function LinkChips({ it }: { it: LibraryItem }) {
+  if (it.links.length === 0) return null;
+  return (
+    <div className={styles.libraryLinks} aria-label="Đã nối với">
+      {it.links.map((l) => {
+        const Icon = LINK_ICON[l.type as keyof typeof LINK_ICON] ?? CheckSquare;
+        return (
+          <span key={l.id} className={`${styles.libraryLink} ${l.status === 'DONE' ? styles.libraryLinkDone : ''}`}>
+            <Icon size={11} aria-hidden="true" />
+            {l.title}
+          </span>
+        );
+      })}
+      {it.linkCount > it.links.length && <span className={styles.libraryLink}>+{it.linkCount - it.links.length}</span>}
+    </div>
+  );
+}
+
+const LINK_OPTIONS = [
+  { value: '', label: 'Nối với: tất cả' },
+  { value: 'task', label: 'Có nối với việc' },
+  { value: 'event', label: 'Có nối với sự kiện' },
+  { value: 'deck', label: 'Có nối với bộ thẻ' },
+  { value: 'none', label: 'Chưa nối với gì' },
+];
+
+export default function LibraryScreen({ embedded = false, kind, linkedTo, onClearLinked }: { embedded?: boolean; kind?: LibraryKind; linkedTo?: string; onClearLinked?: () => void }) {
   const [search, setSearch] = useState('');
   const { spaceId, href } = useScope();
   const type = 'NOTE' as const;
   const [sort, setSort] = useState<NonNullable<LibraryParams['sort']>>('updated');
   const [page, setPage] = useState(0);
+  const [link, setLink] = useState<'' | NonNullable<LibraryParams['link']>>('');
+  const [dense, setDense] = useState(false);
+  const linkedObj = useObject(linkedTo ?? '');
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(null);
   const q = useDebounced(search.trim(), 300);
@@ -54,11 +87,13 @@ export default function LibraryScreen({ embedded = false, kind }: { embedded?: b
     spaceId,
     type,
     kind,
+    linkedTo,
+    link: link || undefined,
     sort,
     limit: PAGE,
     offset: page * PAGE,
   });
-  useEffect(() => setPage(0), [q, spaceId, type, kind, sort]);
+  useEffect(() => setPage(0), [q, spaceId, type, kind, sort, link, linkedTo]);
 
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE)) : 1;
 
@@ -81,11 +116,39 @@ export default function LibraryScreen({ embedded = false, kind }: { embedded?: b
           <Search size={14} color="var(--text-secondary)" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm trong tiêu đề và nội dung…" aria-label="Tìm trong kho ghi chú" />
         </label>
+        {!linkedTo && (
+          <select value={link} onChange={(e) => setLink(e.target.value as typeof link)} aria-label="Nối với">
+            {LINK_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        )}
         <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sắp xếp">
           <option value="updated">Mới sửa</option>
           <option value="title">Theo tên</option>
         </select>
+        <div className={styles.libraryToggle} role="group" aria-label="Kiểu hiển thị">
+          <button type="button" aria-pressed={!dense} aria-label="Dạng thẻ" title="Dạng thẻ" onClick={() => setDense(false)}>
+            <LayoutGrid size={14} />
+          </button>
+          <button type="button" aria-pressed={dense} aria-label="Dạng danh sách" title="Dạng danh sách" onClick={() => setDense(true)}>
+            <List size={14} />
+          </button>
+        </div>
       </div>
+
+      {linkedTo && (
+        <div className={styles.libraryScope} role="status" aria-label="Đang lọc theo mục">
+          Ghi chú nối với «{linkedObj.data?.title ?? '…'}»
+          {onClearLinked && (
+            <button type="button" onClick={onClearLinked} aria-label="Bỏ lọc theo mục này" title="Xem tất cả ghi chú">
+              <X size={13} />
+            </button>
+          )}
+        </div>
+      )}
 
       {isLoading && <Skeleton height={220} />}
       {data && data.items.length === 0 && (
@@ -94,13 +157,14 @@ export default function LibraryScreen({ embedded = false, kind }: { embedded?: b
 
       {data && data.items.length > 0 && (
         <>
-          <div className={styles.libraryGrid}>
+          <div className={dense ? styles.libraryRows : styles.libraryGrid}>
             {data.items.map((it) => (
-              <button key={it.id} type="button" className={styles.libraryCard} onClick={() => (it.type === 'NOTE' ? router.push(href(`/notes/${it.id}`)) : setOpenId(it.id))}>
+              <button key={it.id} type="button" className={dense ? styles.libraryRow : styles.libraryCard} onClick={() => (it.type === 'NOTE' ? router.push(href(`/notes/${it.id}`)) : setOpenId(it.id))}>
                 <div className={styles.libraryTitle}>
                   {it.type === 'NOTE' ? '' : ''} {it.title}
                 </div>
-                <p className={styles.libraryExcerpt}>{it.excerpt || (it.url ? hostOf(it.url) : <em>(chưa có nội dung)</em>)}</p>
+                {!dense && <p className={styles.libraryExcerpt}>{it.excerpt || (it.url ? hostOf(it.url) : <em>(chưa có nội dung)</em>)}</p>}
+                <LinkChips it={it} />
                 <div className={styles.libraryChips}>
                   {it.kind && (
                     <span className={`${styles.chip} ${styles.chipSkipped}`}>
