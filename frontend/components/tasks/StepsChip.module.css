@@ -15,7 +15,7 @@
   color: var(--success);
 }
 
-/* Dạng nút (Danh sách): bấm để mở các bước ngay trên dòng */
+/* Dạng nút (Danh sách, QD-81): bấm để thả các bước xuống ngay dưới dòng */
 .btn {
   border: 0;
   font-family: inherit;

@@ -1432,10 +1432,10 @@ test('P16 «Thông báo» ngay dưới logo mở trang thông báo; chi tiết v
   await expect(page).toHaveURL(/\/notifications/);
   await expect(page.getByRole('heading', { name: 'Thông báo' })).toBeVisible();
   await page.goto('/tasks', { waitUntil: 'networkidle' });
-  // chi tiết việc: không có lớp phủ, vẫn bấm được việc khác
-  await page.getByText('Việc mở khung').first().click();
+  // chi tiết việc: không có lớp phủ, vẫn bấm được việc khác (mở khung bằng ✎ cuối dòng, QD-81)
+  await page.getByRole('button', { name: 'Sửa «Việc mở khung»' }).click();
   await expect(page.locator('body.dock-open')).toHaveCount(1);
-  await page.getByText('Việc thứ hai').first().click();
+  await page.getByRole('button', { name: 'Sửa «Việc thứ hai»' }).click();
   await expect(page.getByRole('textbox', { name: 'Tiêu đề' }).or(page.locator('input[value="Việc thứ hai"]')).first()).toBeVisible();
 });
 
@@ -1649,11 +1649,11 @@ test('P27 mỗi mục thuộc một Không gian: khung chi tiết ghi tên Khôn
   const task = await api.post('/objects', { type: 'TASK', title: 'Việc cần chuyển', spaceId: a.id });
   await signIn(page, u);
   await page.goto(`/tasks?space=${a.id}`, { waitUntil: 'networkidle' });
-  await page.locator('ul li button', { hasText: 'Việc cần chuyển' }).first().click();
+  await page.getByRole('button', { name: 'Sửa «Việc cần chuyển»' }).click();
   await expect(page.getByText('Không gian gắn kết')).toHaveCount(0);
   await expect(page.getByLabel('Không gian của mục')).toContainText('Nguồn');
   await page.getByRole('button', { name: 'Thao tác khác' }).click();
-  await page.getByRole('menuitem', { name: /Đích/ }).click();
+  await page.getByRole('menuitem', { name: 'Chuyển sang «Đích»' }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(page.getByText('Đã chuyển «Việc cần chuyển» sang «Đích»')).toBeVisible();
   await expect(page.getByLabel('Không gian của mục')).toContainText('Đích');
@@ -2094,12 +2094,12 @@ test('P63 Ghi chú của việc (QD-78): «＋ Ghi chú mới» mở trang viế
   await expect(page.getByRole('button', { name: 'Nối trên bản đồ' })).toHaveCount(0);
 });
 
-test('P64 các bước ngay ở Danh sách (QD-80): bấm nhãn x/y mở khung nổi ở chế độ tick, danh sách không xê dịch; ✎ sửa cả khối; bấm ra ngoài, Esc thì đóng, mở lại về chế độ tick; ↶ hoàn tác', async ({ page, request }) => {
+test('P64 Danh sách (QD-81): bấm vào dòng là tick xong, thông báo có Hoàn tác; ✎ cuối dòng mở khung chỉnh sửa; nhãn x/y thả các bước xuống ngay dưới dòng, đẩy dòng dưới xuống; tick, sửa các bước, ↶', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
-  const sp = await api.post('/spaces', { name: 'Bước ngoài danh sách' });
+  const sp = await api.post('/spaces', { name: 'Bấm là tick' });
   // Tạo trước nên nằm dưới (cùng nhóm «Chưa có hạn», việc mới lên trước)
-  await api.post('/objects', { type: 'TASK', title: 'Việc bên dưới', spaceId: sp.id });
+  const b = await api.post('/objects', { type: 'TASK', title: 'Việc bên dưới', spaceId: sp.id });
   const t = await api.post('/objects', {
     type: 'TASK',
     title: 'Viết chương 4',
@@ -2108,40 +2108,43 @@ test('P64 các bước ngay ở Danh sách (QD-80): bấm nhãn x/y mở khung n
   });
   await signIn(page, u);
   await page.goto(`/tasks?space=${sp.id}`, { waitUntil: 'networkidle' });
-  const row = page.locator('ul li', { hasText: 'Viết chương 4' });
-  const below = page.locator('ul li', { hasText: 'Việc bên dưới' });
-  const y0 = (await below.boundingBox())!.y;
+  const row = page.locator('ul li', { hasText: 'Viết chương 4' }).first();
+  const below = page.locator('ul li', { hasText: 'Việc bên dưới' }).first();
 
-  // Mở: khung nổi, cả khối ở chế độ tick; dòng bên dưới không bị đẩy xuống
+  // Nhãn x/y: các bước thả xuống ngay dưới dòng (không phải khung nổi), dòng dưới bị đẩy xuống; mặc định là tick
+  const y0 = (await below.boundingBox())!.y;
   await row.getByRole('button', { name: '0 trên 2 bước đã xong' }).click();
-  const box = page.getByRole('dialog', { name: 'Các bước của «Viết chương 4»' });
-  await expect(box).toBeVisible();
-  expect((await below.boundingBox())!.y).toBe(y0);
-  await expect(box.getByRole('button', { name: 'Đánh dấu các bước' })).toHaveAttribute('aria-pressed', 'true');
-  await box.getByRole('checkbox', { name: 'Mục 4.1' }).click();
-  await expect(box.getByRole('checkbox', { name: 'Mục 4.1' })).toHaveAttribute('aria-checked', 'true');
+  const steps = page.getByRole('group', { name: 'Các bước của «Viết chương 4»' });
+  await expect(steps).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect((await below.boundingBox())!.y).toBeGreaterThan(y0);
+  await expect(steps.getByRole('button', { name: 'Đánh dấu các bước' })).toHaveAttribute('aria-pressed', 'true');
+  await steps.getByRole('checkbox', { name: 'Mục 4.1' }).click();
   await expect(row.getByRole('button', { name: '1 trên 2 bước đã xong' })).toBeVisible();
   await expect.poll(async () => (await api.get(`/objects/${t.id}`)).steps[0].done).toBe(true);
 
-  // ✎: cả khối sang chế độ sửa (không tick được), sửa chữ một bước
-  await box.getByRole('button', { name: 'Sửa các bước' }).click();
-  await expect(box.getByRole('checkbox')).toHaveCount(0);
-  await box.getByLabel('Sửa bước Mục 4.2').fill('Mục 4.2 và 4.3');
-  await box.getByLabel('Sửa bước Mục 4.2').press('Enter');
+  // ✎ trong khối: sửa các bước ngay tại đó; ↶ trả lại chữ cũ
+  await steps.getByRole('button', { name: 'Sửa các bước' }).click();
+  await steps.getByLabel('Sửa bước Mục 4.2').fill('Mục 4.2 và 4.3');
+  await steps.getByLabel('Sửa bước Mục 4.2').press('Enter');
   await expect.poll(async () => (await api.get(`/objects/${t.id}`)).steps[1].text).toBe('Mục 4.2 và 4.3');
-
-  // Bấm ra ngoài: đóng; mở lại thì về chế độ tick; Esc đóng
-  await page.getByRole('heading', { name: 'Công việc', exact: true }).click();
-  await expect(box).toHaveCount(0);
-  await row.getByRole('button', { name: '1 trên 2 bước đã xong' }).click();
-  await expect(box.getByRole('button', { name: 'Đánh dấu các bước' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(box.getByRole('checkbox', { name: 'Mục 4.2 và 4.3' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(box).toHaveCount(0);
-
-  // ↶ trả lại chữ cũ của bước
   const undoBtn = page.getByRole('button', { name: 'Hoàn tác thao tác trước' });
   await expect(undoBtn).toHaveAttribute('title', 'Hoàn tác: Sửa các bước «Viết chương 4» (Ctrl+Z)');
   await undoBtn.click();
   await expect.poll(async () => (await api.get(`/objects/${t.id}`)).steps[1].text, { timeout: 8000 }).toBe('Mục 4.2');
+  // Bấm nhãn lần nữa: gập lại
+  await row.getByRole('button', { name: /bước đã xong/ }).click();
+  await expect(steps).toHaveCount(0);
+
+  // Bấm vào dòng: tick xong việc (không mở khung chỉnh sửa), thông báo có Hoàn tác
+  await below.getByText('Việc bên dưới').click();
+  await expect.poll(async () => (await api.get(`/objects/${b.id}`)).status).toBe('DONE');
+  await expect(page.getByText('Đã xong «Việc bên dưới»')).toBeVisible();
+  await expect(page.getByPlaceholder('Tiêu đề...')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
+  await expect.poll(async () => (await api.get(`/objects/${b.id}`)).status).toBe('TODO');
+
+  // ✎ cuối dòng: mở khung chỉnh sửa
+  await row.getByRole('button', { name: 'Sửa «Viết chương 4»' }).click();
+  await expect(page.getByPlaceholder('Tiêu đề...')).toHaveValue('Viết chương 4');
 });

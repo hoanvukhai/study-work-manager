@@ -719,7 +719,7 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Vì sao:** chữ cũ «các mốc lớn kèm tiến độ» không cho biết khác gì một việc lớn.
 - **Ảnh hưởng:** `lib/features.ts`, `MilestoneList`.
 
-## QD-80 — Các bước ngay ở Danh sách việc, dạng khung nổi (24/11) ✅
+## QD-80 — Các bước ngay ở Danh sách việc, dạng khung nổi (24/11) ❌ thay bằng QD-81
 
 - **Chọn gì:** (bạn đề xuất 24/11) ở Danh sách, nhãn «x/y bước» của một việc thành nút. Bấm thì mở khung nổi (dropdown) ngay dưới nhãn, danh sách không xê dịch. Trong khung là đúng khối «Các bước» của khung chi tiết:
   - mở ra là chế độ tick: bấm đâu trên dòng cũng tick, để xem nhanh, tick nhanh;
@@ -729,3 +729,13 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
   - mỗi lần đổi lưu ngay, hiện ngay không chờ máy chủ, có Hoàn tác (↶, Ctrl+Z). Đang «Chọn nhiều» thì nhãn chỉ để xem.
 - **Vì sao:** tick bước không cần mở khung chi tiết. Bản đầu mở các bước ngay dưới dòng (commit `44de828`) bị thay: đẩy các dòng khác xuống, mở vài việc là rối, bấm ra ngoài không đóng.
 - **Ảnh hưởng:** chỉ giao diện: `TaskStepsMenu` (mới), `StepsChip` (dạng nút), `TaskList`. Bảng (kanban) vẫn chỉ hiện nhãn. Test: Playwright P64; chạy thử jsdom 12 bước.
+
+## QD-81 — Danh sách: bấm vào dòng là tick, ✎ để sửa, các bước thả xuống (24/11) ✅
+
+- **Chọn gì:** (bạn chốt «cách A» 24/11 13:19, sau khi bấm thử hai cách) Danh sách việc dùng hai trạng thái như khối «Các bước»:
+  - **bấm vào đâu trên dòng việc là tick xong / mở lại** (như nút tròn), kèm thông báo «Đã xong «…» · Hoàn tác» vì bấm cả dòng dễ nhầm hơn nút tròn;
+  - **nút ✎ cuối dòng mở khung chỉnh sửa** (trước đây bấm vào dòng là mở khung); mở được việc khác khi khung đang mở;
+  - **nhãn «x/y ▾» thả các bước xuống ngay dưới dòng**, rộng bằng cả khối, đẩy các dòng dưới xuống (không phải khung nổi nhỏ của QD-80). Trong đó là đúng khối «Các bước» của khung chỉnh sửa: mặc định tick, ☑ | ✎ để sửa cả khối, xong mọi bước có «Đánh dấu xong việc». Mỗi lần đổi lưu ngay, có Hoàn tác (↶);
+  - đang «Chọn nhiều» thì bấm dòng là chọn như cũ, không có ✎, nhãn chỉ để xem.
+- **Vì sao:** xem nhanh, tick nhanh ngay trên danh sách; sửa là việc ít hơn nên dùng nút riêng.
+- **Ảnh hưởng:** chỉ giao diện: `TaskList` (mỗi việc là một khối: dòng việc + phần các bước), `TaskRowSteps`, `StepsChip`, `useSetStatusWithUndo` (thêm `toast`), menu «Chuyển sang» của khung chỉnh sửa có tên đọc `Chuyển sang «…»`. Bỏ `TaskStepsMenu` (QD-80). Tab Mốc, Bảng, Tổng quan vẫn bấm là mở khung. Test: Playwright P64 viết lại; P15, P27, câu chuyện 1, 2, 4 mở khung bằng ✎; chạy thử jsdom.

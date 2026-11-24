@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Repeat, Target } from 'lucide-react';
+import { Pencil, Repeat, Target } from 'lucide-react';
 import { useObjects, useRescheduleWithUndo, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
 import { dueGroup, formatDue, formatMinutes, relativeDue, type DueGroup } from '@/lib/datetime';
@@ -10,7 +10,8 @@ import type { AppObject } from '@/lib/objects-api';
 import { fold } from '@/lib/text';
 import { recurrenceText } from '@/lib/recurrence-text';
 import { featureOn } from '@/lib/features';
-import TaskStepsMenu from './TaskStepsMenu';
+import StepsChip from './StepsChip';
+import TaskRowSteps from './TaskRowSteps';
 import RescheduleMenu from './RescheduleMenu';
 import BulkBar from './BulkBar';
 import { useColumns } from '@/hooks/useColumns';
@@ -113,6 +114,16 @@ export default function TaskList({
   // Dòng thêm việc nằm ngay đầu danh sách (plan/12 «Thêm theo khu»): gõ, Enter, gõ tiếp
   const adder = canAdd && spaceId ? <TaskAdd variant="row" spaceId={spaceId} /> : null;
 
+  /** Việc đang thả các bước xuống (QD-81). */
+  const [openSteps, setOpenSteps] = useState<Set<string>>(() => new Set());
+  const toggleSteps = (id: string) =>
+    setOpenSteps((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+
   if (isLoading) return <Skeleton height={260} />;
   if (tasks.length === 0) {
     return (
@@ -181,52 +192,67 @@ export default function TaskList({
     const label = columnLabel(t);
     const closed = t.status === 'DONE' || t.status === 'CANCELLED';
     const ms = t.milestone && firstSpace && milestonesOn.get(firstSpace) ? t.milestone : null;
+    const stepsOpen = !selecting && openSteps.has(t.id) && (t.steps?.length ?? 0) > 0;
     return (
-      <li key={t.id} className={`${styles.row} ${closed ? styles.rowDone : ''} ${selecting && selected.has(t.id) ? styles.rowSel : ''}`}>
-        {selecting ? (
-          <input
-            type="checkbox"
-            className={styles.selBox}
-            checked={selected.has(t.id)}
-            onChange={() => undefined}
-            onClick={(e) => pick(t, e.shiftKey)}
-            aria-label={`Chọn «${t.title}»`}
-          />
-        ) : (
-          <button type="button" className={`${styles.check} ${t.status === 'DONE' ? styles.checked : ''}`} aria-label={closed ? 'Mở lại việc' : 'Đánh dấu xong'} onClick={() => toggle(t)} />
-        )}
-        <button type="button" className={styles.main} onClick={(e) => (selecting ? pick(t, e.shiftKey) : onOpen(t.id))}>
-          <span className={styles.title}>{t.title}</span>
-          <span className={styles.meta}>
-            {label && <span className={`${styles.chip} ${styles.chipBlue}`}>{label}</span>}
-            {ms && (
-              <span className={`${styles.chip} ${styles.msChip}`} title={`Mốc: ${ms.title}`}>
-                <Target size={11} aria-hidden="true" />
-                <span>{ms.title}</span>
+      <li key={t.id} className={styles.item}>
+        <div className={`${styles.row} ${closed ? styles.rowDone : ''} ${selecting && selected.has(t.id) ? styles.rowSel : ''}`}>
+          {selecting ? (
+            <input
+              type="checkbox"
+              className={styles.selBox}
+              checked={selected.has(t.id)}
+              onChange={() => undefined}
+              onClick={(e) => pick(t, e.shiftKey)}
+              aria-label={`Chọn «${t.title}»`}
+            />
+          ) : (
+            <button type="button" className={`${styles.check} ${t.status === 'DONE' ? styles.checked : ''}`} aria-label={closed ? 'Mở lại việc' : 'Đánh dấu xong'} onClick={() => toggle(t)} />
+          )}
+          {/* Bấm vào dòng là tick xong / mở lại (QD-81), có thông báo kèm Hoàn tác; sửa thì bấm ✎ cuối dòng */}
+          <button
+            type="button"
+            className={styles.main}
+            title={selecting ? undefined : closed ? 'Bấm để mở lại việc' : 'Bấm để đánh dấu xong'}
+            onClick={(e) => (selecting ? pick(t, e.shiftKey) : void setStatus(t, closed ? 'TODO' : 'DONE', { toast: true }))}
+          >
+            <span className={styles.title}>{t.title}</span>
+            <span className={styles.meta}>
+              {label && <span className={`${styles.chip} ${styles.chipBlue}`}>{label}</span>}
+              {ms && (
+                <span className={`${styles.chip} ${styles.msChip}`} title={`Mốc: ${ms.title}`}>
+                  <Target size={11} aria-hidden="true" />
+                  <span>{ms.title}</span>
+                </span>
+              )}
+              {pr && <span className={`${styles.chip} ${pr.cls}`}>{pr.label}</span>}
+              {t.estimatedMinutes ? <span className={styles.muted}>{formatMinutes(t.estimatedMinutes)}</span> : null}
+              {t.recurrence && (
+                <span className={styles.recur} title={recurrenceText(t.recurrence)} aria-label={`Lặp lại: ${recurrenceText(t.recurrence)}`}>
+                  <Repeat size={12} aria-hidden="true" />
+                </span>
+              )}
+            </span>
+          </button>
+          <span className={styles.side}>
+            {/* Các bước: bấm nhãn x/y để thả xuống ngay dưới dòng (QD-81) */}
+            <StepsChip steps={t.steps} expanded={stepsOpen} onClick={selecting ? undefined : () => toggleSteps(t.id)} />
+            {!selecting && !closed && dueGroup(t.dueDate) === 'late' && (
+              <RescheduleMenu task={{ id: t.id, title: t.title, dueDate: t.dueDate, recurring: !!t.recurrence }} className={styles.moveBtn} />
+            )}
+            {t.dueDate && (
+              <span className={rel?.tone === 'late' ? styles.late : rel?.tone === 'soon' ? styles.soon : ''} title={rel?.text}>
+                {formatDue(t.dueDate)}
               </span>
             )}
-            {pr && <span className={`${styles.chip} ${pr.cls}`}>{pr.label}</span>}
-            {t.estimatedMinutes ? <span className={styles.muted}>{formatMinutes(t.estimatedMinutes)}</span> : null}
-            {t.recurrence && (
-              <span className={styles.recur} title={recurrenceText(t.recurrence)} aria-label={`Lặp lại: ${recurrenceText(t.recurrence)}`}>
-                <Repeat size={12} aria-hidden="true" />
-              </span>
+            {firstSpace && !spaceId && <span className={styles.space}>{spaceIcon.get(firstSpace) ?? '📁'}</span>}
+            {!selecting && (
+              <button type="button" className={styles.editBtn} aria-label={`Sửa «${t.title}»`} title="Mở khung chỉnh sửa" onClick={() => onOpen(t.id)}>
+                <Pencil size={15} aria-hidden="true" />
+              </button>
             )}
           </span>
-        </button>
-        <span className={styles.side}>
-          {/* Các bước: bấm nhãn x/y mở khung nổi để tick nhanh, ✎ để sửa (QD-80) */}
-          <TaskStepsMenu task={t} disabled={selecting} onFinish={closed ? undefined : () => void setStatus(t, 'DONE')} />
-          {!selecting && !closed && dueGroup(t.dueDate) === 'late' && (
-            <RescheduleMenu task={{ id: t.id, title: t.title, dueDate: t.dueDate, recurring: !!t.recurrence }} className={styles.moveBtn} />
-          )}
-          {t.dueDate && (
-            <span className={rel?.tone === 'late' ? styles.late : rel?.tone === 'soon' ? styles.soon : ''} title={rel?.text}>
-              {formatDue(t.dueDate)}
-            </span>
-          )}
-          {firstSpace && !spaceId && <span className={styles.space}>{spaceIcon.get(firstSpace) ?? '📁'}</span>}
-        </span>
+        </div>
+        {stepsOpen && <TaskRowSteps task={t} onFinish={closed ? undefined : () => void setStatus(t, 'DONE', { toast: true })} />}
       </li>
     );
   };

@@ -199,7 +199,7 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
     await page.getByLabel('Tìm việc').fill('tổng quan');
     await expect(page.locator('ul li button', { hasText: 'Bước 1: Tìm hiểu tổng quan' })).toBeVisible();
-    await page.locator('ul li button', { hasText: 'Bước 1: Tìm hiểu tổng quan' }).first().click();
+    await openTask(page, 'Bước 1: Tìm hiểu tổng quan'); // bấm vào dòng là tick, mở khung bằng ✎ (QD-81)
     await expect(page.getByPlaceholder('Tiêu đề...')).toHaveValue('Bước 1: Tìm hiểu tổng quan');
     await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   });

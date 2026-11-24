@@ -624,7 +624,7 @@ export default function ObjectDetailDrawer({
                       <div className={styles.menuEmpty}>Chưa có Không gian nào khác</div>
                     ) : (
                       availableSpaces.map((s) => (
-                        <button key={s.id} type="button" role="menuitem" className={styles.menuItem} onClick={() => void handleMove(s)}>
+                        <button key={s.id} type="button" role="menuitem" className={styles.menuItem} aria-label={`Chuyển sang «${s.name}»`} onClick={() => void handleMove(s)}>
                           <span>{s.icon || '📁'}</span>
                           <span>{s.name}</span>
                         </button>

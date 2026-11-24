@@ -170,13 +170,19 @@ export function useTrashWithUndo() {
 /**
  * Tick xong / mở lại một việc, ghi vào ↶ ↷. Hoàn tác trả về trạng thái cũ; việc lặp lại vừa sinh lần sau
  * (nextOccurrenceId) thì đưa lần đó vào Thùng rác.
+ * `toast`: hiện «Đã xong «…» · Hoàn tác» (bấm cả dòng việc ở Danh sách là tick, QD-81: dễ bấm nhầm hơn nút tròn).
  */
 export function useSetStatusWithUndo() {
+  const qc = useQueryClient();
   const { mutateAsync } = useUpdateObject();
   const toast = useToast();
   const history = useUndo();
   return useCallback(
-    async (task: { id: string; title: string; status: TaskStatus | null; columnId?: string | null }, next: TaskStatus) => {
+    async (
+      task: { id: string; title: string; status: TaskStatus | null; columnId?: string | null },
+      next: TaskStatus,
+      opts?: { toast?: boolean },
+    ) => {
       const prev: TaskStatus = task.status ?? 'TODO';
       // Hoàn tác đưa về đúng cột tự đặt cũ (QD-49), không chỉ về nhóm
       const prevColumn = task.columnId ?? null;
@@ -190,16 +196,24 @@ export function useSetStatusWithUndo() {
       }
       const spawned = res.nextOccurrenceId;
       const name = shortTitle(task.title);
-      history?.push({
+      const undo = async () => {
+        await updateObject(task.id, { status: prev, ...(prevColumn && { columnId: prevColumn }) }).catch(() => updateObject(task.id, { status: prev }));
+        if (spawned) await updateObjectLifecycle(spawned, 'TRASH').catch(() => undefined);
+      };
+      const entryId = history?.push({
         label: next === 'DONE' ? `Xong «${name}»` : `Mở lại «${name}»`,
-        undo: async () => {
-          await updateObject(task.id, { status: prev, ...(prevColumn && { columnId: prevColumn }) }).catch(() => updateObject(task.id, { status: prev }));
-          if (spawned) await updateObjectLifecycle(spawned, 'TRASH').catch(() => undefined);
-        },
+        undo,
         redo: () => updateObject(task.id, { status: next }),
       });
+      if (opts?.toast) {
+        toast.success(next === 'DONE' ? `Đã xong «${name}»` : `Đã mở lại «${name}»`, {
+          undoText: 'Hoàn tác',
+          onUndo: () => void (history && entryId !== undefined ? history.undoEntry(entryId) : undo().then(() => invalidateTaskViews(qc))),
+          duration: 6000,
+        });
+      }
     },
-    [mutateAsync, toast, history],
+    [qc, mutateAsync, toast, history],
   );
 }
 
