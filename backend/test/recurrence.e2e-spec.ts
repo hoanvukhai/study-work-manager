@@ -69,7 +69,7 @@ describe('Việc / sự kiện lặp lại (e2e)', () => {
       const space = (await http.post('/api/v1/spaces').set(auth()).send({ name: 'Lớp học' }).expect(201)).body.id;
       const due = new Date(Date.now() + 2 * D);
       const t = await create({
-        type: 'TASK', title: 'Nộp bài tuần', description: 'Mô tả', priority: 'HIGH', estimatedMinutes: 60,
+        type: 'TASK', title: 'Nộp bài tuần', steps: [{ text: 'Làm bài', done: true }], priority: 'HIGH', estimatedMinutes: 60,
         dueDate: due.toISOString(), spaceId: space, recurrence: { freq: 'WEEKLY', interval: 1 },
       });
 
@@ -83,7 +83,7 @@ describe('Việc / sự kiện lặp lại (e2e)', () => {
       expect(next.dueDate!.getTime()).toBe(due.getTime() + 7 * D);
       expect(next.priority).toBe('HIGH');
       expect(next.estimatedMinutes).toBe(60);
-      expect(next.description).toBe('Mô tả');
+      expect(next.steps).toEqual([{ text: 'Làm bài', done: false }]); // lần sau làm lại từ đầu: bỏ tick (QD-76)
       expect(next.recurrence).toEqual({ freq: 'WEEKLY', interval: 1 });
       expect(await prisma.spaceObject.count({ where: { objectId: next.id, spaceId: space } })).toBe(1);
     });

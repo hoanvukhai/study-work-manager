@@ -36,7 +36,7 @@ test('P3 trang ghi chú chỉ để viết (QD-53): không còn dòng mẹo, c�
   const sp = await api.post('/spaces', { name: 'Học Docker', settings: { enableReview: true } });
   const other = await api.post('/spaces', { name: 'Đồ án' });
   await api.post('/objects', { type: 'NOTE', title: 'Kubernetes', spaceId: sp.id });
-  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker cơ bản', description: 'Image là khuôn.', spaceId: sp.id });
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker cơ bản', body: 'Image là khuôn.', spaceId: sp.id });
   await signIn(page, u);
   await page.goto(`/notes/${note.id}`);
   await expect(page.getByText(/Bôi đen một câu/)).toHaveCount(0);
@@ -51,7 +51,7 @@ test('P3 trang ghi chú chỉ để viết (QD-53): không còn dòng mẹo, c�
   await page.keyboard.type('Xem [[Kubernetes]].');
   await page.keyboard.press('Enter');
   await page.keyboard.type('Image là gì? :: Khuôn chỉ đọc');
-  await expect.poll(async () => (await api.get(`/objects/${note.id}`)).description, { timeout: 8000 }).toContain('Image là gì? :: Khuôn chỉ đọc');
+  await expect.poll(async () => (await api.get(`/objects/${note.id}`)).body, { timeout: 8000 }).toContain('Image là gì? :: Khuôn chỉ đọc');
   await expect(page.getByRole('listbox')).toHaveCount(0); // không còn gợi ý [[
   expect(await api.get(`/study/decks?spaceId=${sp.id}`)).toHaveLength(0);
   expect((await api.get(`/relations/object/${note.id}`)).outgoing).toHaveLength(0);
@@ -96,7 +96,7 @@ test('P5 khu Bản đồ (QD-58, QD-65): mục riêng trên thanh trái; mặc �
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Bản đồ' });
-  const a = await api.post('/objects', { type: 'NOTE', title: 'Gốc kiến thức', description: 'Một đoạn.', spaceId: sp.id });
+  const a = await api.post('/objects', { type: 'NOTE', title: 'Gốc kiến thức', body: 'Một đoạn.', spaceId: sp.id });
   const b = await api.post('/objects', { type: 'NOTE', title: 'Nhánh', spaceId: sp.id });
   await api.post('/objects', { type: 'NOTE', title: 'Ghi chú lẻ', spaceId: sp.id });
   const t = await api.post('/objects', { type: 'TASK', title: 'Viết chương 2', spaceId: sp.id });
@@ -733,7 +733,7 @@ test('P57 ✨ Gợi ý các bước (QD-70): AI bật thì có nút ở khối C
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Đồ án' });
-  const t = await api.post('/objects', { type: 'TASK', title: 'Viết báo cáo tuần', spaceId: sp.id, description: '- [ ] Gom số liệu' });
+  const t = await api.post('/objects', { type: 'TASK', title: 'Viết báo cáo tuần', spaceId: sp.id, steps: [{ text: 'Gom số liệu', done: false }] });
   // Không gọi AI thật: giả trạng thái và câu trả lời của máy chủ
   await page.route('**/ai/status', (r) => r.fulfill({ json: { enabled: true, provider: 'gemini', remainingToday: 5 } }));
   await page.route('**/ai/steps', (r) => r.fulfill({ json: { steps: ['Viết phần kết quả', 'Rà lỗi chính tả', 'Gửi thầy'] } }));
@@ -749,8 +749,8 @@ test('P57 ✨ Gợi ý các bước (QD-70): AI bật thì có nút ở khối C
   await expect(page.getByRole('checkbox', { name: 'Gửi thầy' })).toHaveCount(0);
   await expect(page.getByText('0/3 bước')).toBeVisible();
   await expect
-    .poll(async () => (await api.get(`/objects/${t.id}`)).description, { timeout: 8000 })
-    .toBe('- [ ] Gom số liệu\n- [ ] Viết phần kết quả\n- [ ] Rà lỗi chính tả');
+    .poll(async () => ((await api.get(`/objects/${t.id}`)).steps as { text: string; done: boolean }[]).map((s) => s.text), { timeout: 8000 })
+    .toEqual(['Gom số liệu', 'Viết phần kết quả', 'Rà lỗi chính tả']);
 
   // AI tắt (máy chủ chưa có khoá): không có nút
   await page.unroute('**/ai/status');
@@ -1320,12 +1320,12 @@ test('P46 QD-61 dòng «Nguồn» trên trang ghi chú: thêm liên kết YouTub
 test('P13 trang ghi chú: tự lưu nội dung', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
-  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker cơ bản', description: '' });
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker cơ bản', body: '' });
   await signIn(page, u);
   await page.goto(`/notes/${note.id}`);
   await page.getByRole('textbox', { name: 'Nội dung ghi chú' }).click();
   await page.keyboard.type('Image là khuôn.');
-  await expect.poll(async () => (await api.get(`/objects/${note.id}`)).description, { timeout: 8000 }).toContain('Image là khuôn');
+  await expect.poll(async () => (await api.get(`/objects/${note.id}`)).body, { timeout: 8000 }).toContain('Image là khuôn');
   await expect(page.getByText('● Đã lưu')).toBeVisible();
 });
 
@@ -1333,7 +1333,7 @@ test('P40 trình soạn ghi chú (QD-55): một chế độ, thanh công cụ; g
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Học Docker' });
-  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker', description: '# Image\n\nLà **khuôn**.\n\n- [ ] Đọc tài liệu', spaceId: sp.id });
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Docker', body: '# Image\n\nLà **khuôn**.\n\n- [ ] Đọc tài liệu', spaceId: sp.id });
   await signIn(page, u);
   await page.goto(`/notes/${note.id}`);
   const ed = page.getByRole('textbox', { name: 'Nội dung ghi chú' });
@@ -1354,8 +1354,8 @@ test('P40 trình soạn ghi chú (QD-55): một chế độ, thanh công cụ; g
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Đậm (Ctrl+B)' }).click();
   await page.keyboard.type('chạy từ image');
-  await expect.poll(async () => (await api.get(`/objects/${note.id}`)).description, { timeout: 8000 }).toContain('**chạy từ image**');
-  const md = (await api.get(`/objects/${note.id}`)).description as string;
+  await expect.poll(async () => (await api.get(`/objects/${note.id}`)).body, { timeout: 8000 }).toContain('**chạy từ image**');
+  const md = (await api.get(`/objects/${note.id}`)).body as string;
   expect(md).toContain('## Container');
   expect(md).toContain('- [ ] Đọc tài liệu');
   expect(md).toContain('# Image');
@@ -1864,13 +1864,13 @@ test('P35 hoàn tác, làm lại trong phiên: ↶ ↷ và Ctrl+Z với thêm, t
   await expect(undoBtn).toBeDisabled();
 });
 
-test('P36 khung chi tiết việc (QD-46, QD-50): không đổi loại; mô tả là ô soạn thường, gõ được dấu cách và xuống dòng; Các bước là khối riêng, thêm bằng nút, tick được và đếm ở Danh sách; không còn Đang chờ; Mục liên quan; nút Đóng', async ({ page, request }) => {
+test('P36 khung chi tiết việc (QD-46, QD-50, QD-76): không đổi loại, không còn mô tả; Các bước là khối riêng, thêm bằng nút, tick được và đếm ở Danh sách; không còn Đang chờ; Mục liên quan; nút Đóng', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Khung việc' });
-  const t = await api.post('/objects', { type: 'TASK', title: 'Viết chương 2', spaceId: sp.id, description: 'Theo dàn ý thầy duyệt.' });
+  const t = await api.post('/objects', { type: 'TASK', title: 'Viết chương 2', spaceId: sp.id });
   await api.post('/objects', { type: 'TASK', title: 'Thầy duyệt dàn ý', spaceId: sp.id });
-  await api.post('/objects', { type: 'NOTE', title: 'Dàn ý chương 2', spaceId: sp.id, description: 'x' });
+  await api.post('/objects', { type: 'NOTE', title: 'Dàn ý chương 2', spaceId: sp.id, body: 'x' });
   await signIn(page, u);
   await page.goto(`/tasks?space=${sp.id}&open=${t.id}`, { waitUntil: 'networkidle' });
 
@@ -1880,17 +1880,9 @@ test('P36 khung chi tiết việc (QD-46, QD-50): không đổi loại; mô tả
   await expect(page.getByText('Tệp đính kèm')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Xem trên bản đồ' })).toHaveCount(0);
 
-  // Mô tả: ô gõ thường luôn mở (không có [[ ]]); gõ được dấu cách, xuống dòng
-  const box = page.getByLabel('Mô tả', { exact: true });
-  await expect(box).toHaveValue('Theo dàn ý thầy duyệt.');
-  await expect(page.getByText(/Gõ \[\[/)).toHaveCount(0);
-  await box.click();
-  await box.press('End');
-  await box.pressSequentially(' Có hai mục.');
-  await box.press('Enter');
-  await box.pressSequentially('Nộp thứ sáu.');
-  await expect(box).toHaveValue('Theo dàn ý thầy duyệt. Có hai mục.\nNộp thứ sáu.');
-  await box.blur();
+  // Không còn mô tả (QD-76): ghi chú thay cho mô tả
+  await expect(page.getByLabel('Mô tả', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Mô tả', { exact: true })).toHaveCount(0);
 
   // Các bước: khối riêng; thêm hai bước, tick một bước → 1/2 bước, Danh sách có nhãn 1/2
   await page.getByRole('button', { name: 'Thêm bước' }).click();
@@ -1902,10 +1894,8 @@ test('P36 khung chi tiết việc (QD-46, QD-50): không đổi loại; mô tả
   await page.getByRole('checkbox', { name: 'Viết mục 2.1' }).check();
   await expect(page.getByText('1/2 bước')).toBeVisible();
   await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
-  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).description).toContain('- [x] Viết mục 2.1');
+  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).steps).toContainEqual({ text: 'Viết mục 2.1', done: true });
   await expect(page.locator('ul li', { hasText: 'Viết chương 2' }).getByLabel('1 trên 2 bước đã xong')).toBeVisible();
-  // Ô mô tả chỉ có phần chữ, không lẫn dòng «- [ ]»
-  await expect(box).toHaveValue('Theo dàn ý thầy duyệt. Có hai mục.\nNộp thứ sáu.');
   // Nút gạt ☑ | ✎: chế độ sửa thì sửa chữ, đổi thứ tự, không tick được; ☑ về chế độ đánh dấu
   await page.getByRole('button', { name: 'Sửa các bước' }).click();
   await expect(page.getByRole('checkbox', { name: 'Viết mục 2.1' })).toHaveCount(0);
@@ -1943,7 +1933,7 @@ test('P37 tạo bản sao (QD-47): ⋯ → «Tạo bản sao ở» Không gian h
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Môn học' });
   await api.post('/spaces', { name: 'Môn khác' });
-  const t = await api.post('/objects', { type: 'TASK', title: 'Nộp báo cáo tuần', spaceId: sp.id, status: 'IN_PROGRESS', description: '- [x] Viết\n- [ ] Gửi' });
+  const t = await api.post('/objects', { type: 'TASK', title: 'Nộp báo cáo tuần', spaceId: sp.id, status: 'IN_PROGRESS', steps: [{ text: 'Viết', done: true }, { text: 'Gửi', done: false }] });
   await signIn(page, u);
   await page.goto(`/tasks?space=${sp.id}&open=${t.id}`, { waitUntil: 'networkidle' });
 
@@ -1953,10 +1943,10 @@ test('P37 tạo bản sao (QD-47): ⋯ → «Tạo bản sao ở» Không gian h
   await page.getByRole('menuitem', { name: 'Tạo bản sao ở «Môn học»' }).click();
   await expect(page.getByText('Đã tạo bản sao «Nộp báo cáo tuần (bản sao)» ở «Môn học»')).toBeVisible();
   await expect(page.locator('ul li', { hasText: 'Nộp báo cáo tuần (bản sao)' })).toHaveCount(1);
-  type O = { id: string; title: string; status: string; description: string; lifecycle: string };
+  type O = { id: string; title: string; status: string; steps: { text: string; done: boolean }[]; lifecycle: string };
   const copy = ((await api.get(`/objects?type=TASK&spaceId=${sp.id}`)) as O[]).find((o) => o.title === 'Nộp báo cáo tuần (bản sao)')!;
   expect(copy.status).toBe('TODO');
-  expect(copy.description).toBe('- [ ] Viết\n- [ ] Gửi');
+  expect(copy.steps).toEqual([{ text: 'Viết', done: false }, { text: 'Gửi', done: false }]);
   expect((await api.get(`/objects/${t.id}`)).status).toBe('IN_PROGRESS');
 
   // «Mở» trên thông báo: khung chi tiết chuyển sang bản sao

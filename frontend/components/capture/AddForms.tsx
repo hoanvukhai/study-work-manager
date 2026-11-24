@@ -213,13 +213,12 @@ export function EventAdd({
 
 /* ---------------- Mốc (tính năng nhỏ của khu Công việc) ---------------- */
 
-/** Mốc: tên, ngày đích, mô tả ngắn. */
+/** Mốc: tên và ngày đích. */
 export function MilestoneAdd({ spaceId, initialText, onTextChange, onAdded, onCancel }: FormProps) {
   const toast = useToast();
   const create = useCreateObject({ undoable: true });
   const [title, setTitle] = useState(initialText ?? '');
   const [day, setDay] = useState('');
-  const [desc, setDesc] = useState('');
   const inputRef = useAutoFocus<HTMLInputElement>();
 
   const submit = async () => {
@@ -233,7 +232,6 @@ export function MilestoneAdd({ spaceId, initialText, onTextChange, onAdded, onCa
         title: name,
         spaceId,
         ...(dueDate && { dueDate }),
-        ...(desc.trim() && { description: desc.trim() }),
       });
       onAdded(created);
     } catch (e) {
@@ -260,10 +258,6 @@ export function MilestoneAdd({ spaceId, initialText, onTextChange, onAdded, onCa
         <label className={styles.field}>
           <span>Ngày đích</span>
           <DateTimeInput dateOnly value={day} onChange={setDay} aria-label="Ngày đích" />
-        </label>
-        <label className={`${styles.field} ${styles.wide}`}>
-          <span>Mô tả (không bắt buộc)</span>
-          <textarea value={desc} rows={2} maxLength={5000} aria-label="Mô tả" onChange={(e) => setDesc(e.target.value)} />
         </label>
       </div>
       <p className={styles.hint}>Gắn việc vào mốc ngay khi thêm việc (ô «Mốc») để theo dõi tiến độ.</p>

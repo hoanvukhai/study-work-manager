@@ -16,6 +16,7 @@ import BulkBar from './BulkBar';
 import { useColumns } from '@/hooks/useColumns';
 import { columnOf, firstOfGroup } from '@/lib/columns-api';
 import TaskAdd from '@/components/capture/TaskAdd';
+import { stepsText } from '@/lib/steps';
 import { Skeleton } from '@/components/ui/Skeleton';
 import styles from './Tasks.module.css';
 
@@ -37,7 +38,7 @@ const DONE_PAGE = 20;
 
 /**
  * Danh sách việc nhóm theo hạn (cách xem mặc định của trang Việc). Trong nhóm: hạn sớm trước, cùng hạn thì ưu tiên cao
- * trước, rồi việc mới thêm. Ô tìm không phân biệt dấu (gõ «chuong» ra «Chương»), tìm cả tên lẫn mô tả.
+ * trước, rồi việc mới thêm. Ô tìm không phân biệt dấu (gõ «chuong» ra «Chương»), tìm cả tên lẫn các bước.
  * Cuối danh sách: «Xong gần đây» (20 việc một lượt, «Xem thêm») và «Đã huỷ», gập sẵn.
  * Chế độ chọn nhiều (`selecting`, nút «Chọn nhiều» ở trang): bấm vào việc để chọn, Shift để chọn liền một đoạn,
  * «Chọn cả nhóm» ở đầu nhóm; thanh thao tác hiện ở dưới (24/11).
@@ -73,7 +74,7 @@ export default function TaskList({
     if (c.group === 'TODO' && c.id !== firstOfGroup(columns, 'TODO')?.id) return c.name;
     return undefined;
   };
-  const tasks = q ? raw.filter((t) => fold(t.title).includes(q) || fold(t.description ?? '').includes(q)) : raw;
+  const tasks = q ? raw.filter((t) => fold(t.title).includes(q) || fold(stepsText(t.steps)).includes(q)) : raw;
   const { data: spaces = [] } = useSpaces();
   const setStatus = useSetStatusWithUndo();
   const reschedule = useRescheduleWithUndo();
@@ -206,7 +207,7 @@ export default function TaskList({
             )}
             {pr && <span className={`${styles.chip} ${pr.cls}`}>{pr.label}</span>}
             {t.estimatedMinutes ? <span className={styles.muted}>{formatMinutes(t.estimatedMinutes)}</span> : null}
-            <StepsChip description={t.description} />
+            <StepsChip steps={t.steps} />
             {t.recurrence && (
               <span className={styles.recur} title={recurrenceText(t.recurrence)} aria-label={`Lặp lại: ${recurrenceText(t.recurrence)}`}>
                 <Repeat size={12} aria-hidden="true" />

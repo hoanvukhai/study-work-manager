@@ -10,7 +10,6 @@ const objectSelect = {
   title: true,
   status: true,
   priority: true,
-  description: true,
   dueDate: true,
   startAt: true,
   endAt: true,

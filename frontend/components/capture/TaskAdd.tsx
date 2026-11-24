@@ -144,7 +144,7 @@ export interface TaskAddProps {
 /**
  * Cách thêm Việc (plan/12 «Thêm theo khu»): một dòng gõ như nói, máy chủ phân tích ra hạn, ưu tiên, ước lượng và hiện
  * thành thẻ nhỏ để sửa hoặc bỏ. Nút nhanh: Hạn, Ưu tiên; Mốc khi đã bật.
- * Lặp lại, mô tả và các trường ít dùng khác vẫn ở khung chi tiết.
+ * Lặp lại và các trường ít dùng khác vẫn ở khung chi tiết.
  */
 export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue, milestoneId: presetMilestone, initialText, autoFocus, onTextChange, onAdded, onCancel }: TaskAddProps) {
   const toast = useToast();

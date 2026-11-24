@@ -19,13 +19,13 @@ describe('Tự động hoá giao diện mới: A1b tick checklist · thẻ ôn t
     const t = await api.create(u.token, { type: 'TASK', title: 'Bước 1' });
     await api.post(u.token, '/relations', { fromObjectId: t.id, toObjectId: n.id, relationType: 'RELATES_TO' }).expect(201);
     await api.patch(u.token, `/objects/${t.id}`, { status: 'DONE' }).expect(200);
-    expect((await api.get(u.token, `/objects/${n.id}`).expect(200)).body.description).toBe('- [ ] Bước 1\n- [ ] Bước 2');
+    expect((await api.get(u.token, `/objects/${n.id}`).expect(200)).body.body).toBe('- [ ] Bước 1\n- [ ] Bước 2');
   });
 
   it('E-ST-20 (QD-53, QD-66) lưu ghi chú có dòng Hỏi :: Đáp không tạo thẻ ôn; đường «sync-cards» cũ đã bỏ', async () => {
     const u = await api.newUser();
     const n = await api.note(u.token, 'JWT', '');
-    await api.patch(u.token, `/objects/${n.id}`, { description: 'JWT gồm mấy phần? :: 3 phần' }).expect(200);
+    await api.patch(u.token, `/objects/${n.id}`, { body: 'JWT gồm mấy phần? :: 3 phần' }).expect(200);
     expect((await api.get(u.token, '/study/due').expect(200)).body.totalCards).toBe(0);
     await api.post(u.token, `/study/notes/${n.id}/sync-cards`).expect(404);
   });

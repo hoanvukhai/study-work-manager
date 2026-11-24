@@ -240,7 +240,7 @@ test('Câu chuyện 5 · Khách xem qua liên kết công khai: không cần tà
   const sp = await o.post('/spaces', { name: 'Lớp nhóm', settings: { enableMilestones: true } });
   await o.post('/objects', { type: 'TASK', title: 'Bài tập mạng', spaceId: sp.id });
   await o.post('/objects', { type: 'TASK', title: 'Nộp bài giữa kỳ', kind: 'MILESTONE', spaceId: sp.id });
-  await o.post('/objects', { type: 'NOTE', title: 'Ghi chú mạng máy tính', description: 'Nội dung của chủ\n\n## Bài học thực hành\n\nBài học riêng tư', spaceId: sp.id });
+  await o.post('/objects', { type: 'NOTE', title: 'Ghi chú mạng máy tính', body: 'Nội dung của chủ\n\n## Bài học thực hành\n\nBài học riêng tư', spaceId: sp.id });
   const first = await o.post(`/spaces/${sp.id}/share-link`);
   const path = (url: string) => new URL(url).pathname;
 

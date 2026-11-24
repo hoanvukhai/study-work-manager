@@ -1,4 +1,5 @@
 import { apiRequest } from './api';
+import type { StepItem } from './steps';
 
 /** DECK: bộ thẻ ôn của khu Học tập (QD-66). REFERENCE: cũ, đã gộp vào ghi chú (QD-61). */
 export type ObjectType = 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE' | 'DECK';
@@ -39,7 +40,10 @@ export interface AppObject {
   userId: string;
   type: ObjectType;
   title: string;
-  description: string | null;
+  /** Nội dung ghi chú (chỉ loại NOTE; loại khác luôn null, QD-76). */
+  body: string | null;
+  /** Các bước của việc (Việc thường; loại khác và Mốc luôn rỗng, QD-76). */
+  steps: StepItem[];
   status: TaskStatus | null;
   priority: Priority | null;
   lifecycle: ObjectLifecycle;
@@ -71,7 +75,8 @@ export interface AppObject {
 export interface CreateObjectPayload {
   type: ObjectType;
   title: string;
-  description?: string;
+  body?: string;
+  steps?: StepItem[];
   status?: TaskStatus;
   /** Cột tự đặt (QD-49), phải thuộc Không gian của việc; trạng thái theo nhóm của cột. */
   columnId?: string;
@@ -89,7 +94,8 @@ export interface CreateObjectPayload {
 
 export interface UpdateObjectPayload {
   title?: string;
-  description?: string | null;
+  body?: string | null;
+  steps?: StepItem[];
   status?: TaskStatus | null;
   /** Cột tự đặt (QD-49); null = về cột đầu của nhóm. */
   columnId?: string | null;

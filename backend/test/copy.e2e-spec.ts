@@ -27,7 +27,10 @@ describe('Tạo bản sao (e2e, QD-47)', () => {
       estimatedMinutes: 60,
       dueDate: due,
       recurrence: { freq: 'WEEKLY', interval: 1 },
-      description: 'Gửi thầy qua email\n\n- [x] Viết\n- [ ] Gửi',
+      steps: [
+        { text: 'Viết', done: true },
+        { text: 'Gửi', done: false },
+      ],
     });
     await api.post(u.token, '/relations', { fromObjectId: m.id, toObjectId: t.id, relationType: 'PARENT_OF' }).expect(201);
 
@@ -35,7 +38,11 @@ describe('Tạo bản sao (e2e, QD-47)', () => {
     expect(c.id).not.toBe(t.id);
     expect(c).toMatchObject({ type: 'TASK', title: 'Nộp báo cáo tuần (bản sao)', status: 'TODO', priority: 'HIGH', estimatedMinutes: 60, recurrence: { freq: 'WEEKLY', interval: 1 } });
     expect(new Date(c.dueDate).toISOString()).toBe(due);
-    expect(c.description).toBe('Gửi thầy qua email\n\n- [ ] Viết\n- [ ] Gửi');
+    expect(c.steps).toEqual([
+      { text: 'Viết', done: false },
+      { text: 'Gửi', done: false },
+    ]); // bản sao làm lại từ đầu: bỏ tick
+    expect((await api.get(u.token, `/objects/${t.id}`).expect(200)).body.steps[0].done).toBe(true); // bản gốc giữ nguyên
     expect(c.spaceObjects.map((x: { spaceId: string }) => x.spaceId)).toEqual([s.id]);
     const kids = (await api.get(u.token, `/relations/object/${m.id}`).expect(200)).body.outgoing.filter((r: { relationType: string }) => r.relationType === 'PARENT_OF');
     expect(kids.map((r: { toObjectId: string }) => r.toObjectId).sort()).toEqual([t.id, c.id].sort());

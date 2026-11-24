@@ -13,6 +13,7 @@ import { NOT_MILESTONE } from '../common/kinds';
 import { SpacesService } from '../space/spaces.service';
 import { RecurrenceDto } from './dto/recurrence.dto';
 import { copyTitle, uncheckSteps } from './copy';
+import { asJson, cleanSteps, uncheckAll } from './steps';
 
 /** Giới hạn cứng số mục trả về một lần (chống truy vấn quá nặng). */
 export const MAX_PAGE_SIZE = 500;
@@ -78,6 +79,7 @@ export class ObjectsService {
     }
 
     this.assertRecurrenceAllowed(dto.type, dto.recurrence, dto.type === ObjectType.TASK ? dto.dueDate : dto.startAt);
+    this.assertBodyAndSteps(dto.type, dto.kind ?? null, dto.body, dto.steps);
 
     if (dto.columnId && dto.type !== ObjectType.TASK) throw new BadRequestException('Chỉ công việc mới đặt vào cột');
     const defaultPriority =
@@ -99,7 +101,8 @@ export class ObjectsService {
           userId,
           type: dto.type,
           title: dto.title.trim(),
-          description: dto.description?.trim() || null,
+          body: dto.type === ObjectType.NOTE ? dto.body?.trim() || null : null,
+          steps: asJson(dto.type === ObjectType.TASK && dto.kind !== ObjectKind.MILESTONE ? cleanSteps(dto.steps) : []),
           status: defaultStatus,
           columnId: column?.id ?? null,
           priority: defaultPriority,
@@ -147,7 +150,7 @@ export class ObjectsService {
       ...(query.search && {
         OR: [
           { title: { contains: query.search, mode: 'insensitive' } },
-          { description: { contains: query.search, mode: 'insensitive' } },
+          { body: { contains: query.search, mode: 'insensitive' } },
         ],
       }),
     };
@@ -244,6 +247,17 @@ export class ObjectsService {
     return { id, milestone };
   }
 
+  /**
+   * QD-76: nội dung (`body`) chỉ của Ghi chú, các bước (`steps`) chỉ của Việc thường (không phải Mốc).
+   * Gửi chữ rỗng / danh sách rỗng cho loại khác thì bỏ qua; có nội dung thì 400.
+   */
+  private assertBodyAndSteps(type: ObjectType, kind: ObjectKind | null, body: string | undefined, steps: unknown[] | undefined) {
+    if (type !== ObjectType.NOTE && body !== undefined && body.trim() !== '') throw new BadRequestException('Chỉ ghi chú mới có nội dung');
+    if ((type !== ObjectType.TASK || kind === ObjectKind.MILESTONE) && steps !== undefined && steps.length > 0) {
+      throw new BadRequestException(type === ObjectType.TASK ? 'Mốc không có các bước' : 'Chỉ việc mới có các bước');
+    }
+  }
+
   async skipOccurrence(userId: string, id: string) {
     const existing = await this.findOne(userId, id);
     if (existing.type !== ObjectType.TASK || !existing.recurrence) throw new BadRequestException('Chỉ việc lặp lại mới bỏ qua được một lần');
@@ -261,6 +275,9 @@ export class ObjectsService {
 
     // Phân loại (Mốc) chỉ dùng cho Việc
     if (dto.kind !== undefined) assertKindFits(existing.type, dto.kind);
+    // Nội dung chỉ của Ghi chú, các bước chỉ của Việc (không phải Mốc), tính theo phân loại sau khi sửa
+    const finalKind = dto.kind !== undefined ? dto.kind : existing.kind;
+    this.assertBodyAndSteps(existing.type, finalKind, dto.body, dto.steps);
 
     // Cột tự đặt (QD-49): đặt vào cột thì trạng thái theo nhóm của cột; chỉ đổi trạng thái (tick, chọn ở khung chi tiết)
     // sang nhóm khác thì về cột đầu của nhóm mới (column_id = null)
@@ -323,7 +340,10 @@ export class ObjectsService {
       where: { id },
       data: {
         ...(dto.title !== undefined && { title: dto.title.trim() }),
-        ...(dto.description !== undefined && { description: dto.description?.trim() || null }),
+        ...(dto.body !== undefined && existing.type === ObjectType.NOTE && { body: dto.body?.trim() || null }),
+        // Việc thành Mốc thì không còn các bước
+        ...(existing.type === ObjectType.TASK && finalKind !== ObjectKind.MILESTONE && dto.steps !== undefined && { steps: asJson(cleanSteps(dto.steps)) }),
+        ...(existing.type === ObjectType.TASK && finalKind === ObjectKind.MILESTONE && { steps: asJson([]) }),
         // Chỉ Task có trạng thái; chỉ Task/Event có độ ưu tiên (khớp ràng buộc CHECK ở CSDL)
         ...(dto.status !== undefined && existing.type === ObjectType.TASK && { status: dto.status }),
         ...columnPatch,
@@ -439,7 +459,7 @@ export class ObjectsService {
 
   /**
    * Tạo bản sao một mục (QD-47) ở Không gian `spaceId` (mặc định: Không gian hiện tại). Bản sao là mục riêng:
-   * sửa bên này không đổi bên kia. Chép tên (cùng Không gian thì thêm «(bản sao)»), mô tả (các bước bỏ tick),
+   * sửa bên này không đổi bên kia. Chép tên (cùng Không gian thì thêm «(bản sao)»), nội dung ghi chú, các bước (bỏ tick),
    * ưu tiên, ước lượng, hạn, giờ, link, lặp lại, phân loại; việc về «Cần làm». Mốc chỉ giữ khi chép trong cùng
    * Không gian. Không chép «Đang chờ», «Mục liên quan», thời gian đã ghi, thẻ ôn.
    */
@@ -453,7 +473,8 @@ export class ObjectsService {
     const dto: CreateObjectDto = {
       type: src.type,
       title: copyTitle(src.title, sameSpace),
-      ...(src.description && { description: uncheckSteps(src.description) ?? undefined }),
+      ...(src.type === ObjectType.NOTE && src.body && { body: uncheckSteps(src.body) ?? undefined }),
+      ...(src.type === ObjectType.TASK && { steps: uncheckAll(src.steps) }),
       ...(src.type === ObjectType.TASK && { status: TaskStatus.TODO }),
       ...(src.priority && { priority: src.priority }),
       ...(src.dueDate && { dueDate: src.dueDate.toISOString() }),

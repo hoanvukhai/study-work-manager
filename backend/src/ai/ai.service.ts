@@ -5,9 +5,7 @@ import { ReportsService } from '../reports/reports.service';
 import { toLocalDateKey } from '../common/timezone';
 import { AI_PROVIDER, AiProvider, AiTimeoutError } from './ai.provider';
 import { clampText, parseCardsJson, parseStepsJson } from './ai-validate';
-
-/** Dòng bước trong mô tả việc (`- [ ] …`), như `lib/steps.ts` ở giao diện. */
-const STEP_LINE = /^\s*(?:[-*+]|\d+[.)])\s+\[( |x|X)\]\s+(\S.*)$/;
+import { readSteps } from '../object/steps';
 
 const SYSTEM = 'Bạn là trợ lý học tập viết tiếng Việt, ngắn gọn, chính xác. Chỉ dùng thông tin được cung cấp, không bịa. Không thêm lời chào.';
 
@@ -56,30 +54,29 @@ export class AiService {
   }
 
   async cards(userId: string, noteId: string) {
-    const n = await this.prisma.object.findFirst({ where: { id: noteId, userId, type: ObjectType.NOTE, lifecycle: { not: ObjectLifecycle.TRASH } }, select: { title: true, description: true } });
+    const n = await this.prisma.object.findFirst({ where: { id: noteId, userId, type: ObjectType.NOTE, lifecycle: { not: ObjectLifecycle.TRASH } }, select: { title: true, body: true } });
     if (!n) throw new NotFoundException('Không tìm thấy ghi chú');
-    const prompt = `Ghi chú "${n.title}":\n${clampText(n.description, 8000)}\n\nHãy đề xuất tối đa 10 thẻ ôn tập (câu hỏi ngắn, đáp án ngắn) về những ý quan trọng. Trả về DUY NHẤT một mảng JSON dạng [{"front":"câu hỏi","back":"đáp án"}], không kèm chữ nào khác. Không dùng ký tự "::" trong nội dung.`;
+    const prompt = `Ghi chú "${n.title}":\n${clampText(n.body, 8000)}\n\nHãy đề xuất tối đa 10 thẻ ôn tập (câu hỏi ngắn, đáp án ngắn) về những ý quan trọng. Trả về DUY NHẤT một mảng JSON dạng [{"front":"câu hỏi","back":"đáp án"}], không kèm chữ nào khác. Không dùng ký tự "::" trong nội dung.`;
     const cards = parseCardsJson(await this.call(userId, prompt, { maxTokens: 1500, json: true }));
     if (!cards) throw new BadGatewayException('AI trả lời không hợp lệ, hãy thử lại');
     return { cards };
   }
 
   /**
-   * ✨ Gợi ý các bước (Y-33, 24/11): gửi tên, phần chữ của mô tả và các bước đã có; nhận 3–6 bước mới.
+   * ✨ Gợi ý các bước (Y-33, 24/11): gửi tên việc và các bước đã có; nhận 3–6 bước mới.
    * Chỉ trả bản nháp: người dùng chọn rồi mới thêm vào «Các bước».
+   * Từ QD-76 không còn mô tả nên AI chỉ có tên việc; cách đưa thêm ngữ cảnh (ghi chú nối vào việc, một dòng người dùng gõ)
+   * để làm riêng cùng các luật chung của AI (QD-77).
    */
   async steps(userId: string, objectId: string) {
     const t = await this.prisma.object.findFirst({
       where: { id: objectId, userId, type: ObjectType.TASK, lifecycle: { not: ObjectLifecycle.TRASH } },
-      select: { title: true, description: true },
+      select: { title: true, steps: true },
     });
     if (!t) throw new NotFoundException('Không tìm thấy việc');
-    const lines = (t.description ?? '').split(/\r?\n/);
-    const existing = lines.map((l) => STEP_LINE.exec(l)?.[2]?.trim()).filter((x): x is string => !!x);
-    const prose = clampText(lines.filter((l) => !STEP_LINE.test(l)).join('\n').trim(), 3000);
+    const existing = readSteps(t.steps).map((s) => s.text);
     const prompt = [
       `Việc cần làm: "${clampText(t.title, 255)}"`,
-      prose && `Mô tả:\n${prose}`,
       existing.length > 0 && `Các bước đã có:\n${existing.map((s) => `- ${s}`).join('\n')}`,
       `Hãy chia việc này thành 3 đến 6 bước nhỏ, cụ thể, làm được ngay; mỗi bước bắt đầu bằng động từ, không quá 12 từ${existing.length > 0 ? ', không lặp lại các bước đã có' : ''}. Trả về DUY NHẤT một mảng JSON các chuỗi, ví dụ ["Đọc lại đề bài","Lập dàn ý ba phần"], không kèm chữ nào khác.`,
     ]

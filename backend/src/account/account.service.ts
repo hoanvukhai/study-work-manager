@@ -6,8 +6,9 @@ import { PrismaService } from '../prisma/prisma.service';
  * 3: bỏ bình luận và Không gian đã tham gia vì không còn làm nhóm kiểu mời (22/11).
  * 4: bỏ thông tin tệp đính kèm vì app không còn nhận tải tệp lên (QD-45, 22/11).
  * 5: thêm cột trạng thái tự đặt của các Không gian (`taskColumns`); mục có `columnId` (QD-49, 22/11).
+ * 6: bỏ mô tả (QD-76, 24/11): mục có `body` (nội dung ghi chú) và `steps` (các bước của việc); Không gian không còn `description`.
  */
-export const EXPORT_FORMAT_VERSION = 5;
+export const EXPORT_FORMAT_VERSION = 6;
 
 /** Xuất TOÀN BỘ dữ liệu của chính người dùng (quyền sở hữu và mang dữ liệu đi). Không bao giờ chứa mật khẩu hay token. */
 @Injectable()

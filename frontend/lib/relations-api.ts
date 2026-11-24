@@ -19,7 +19,6 @@ export interface RelatedObjectSummary {
   title: string;
   status: string;
   priority: string;
-  description: string | null;
   dueDate: string | null;
   /** Sự kiện (QD-63): giờ bắt đầu, kết thúc để hiện trên chip ở trang ghi chú. */
   startAt?: string | null;

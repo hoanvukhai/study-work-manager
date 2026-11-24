@@ -71,16 +71,16 @@ export class ImportService {
     await this.prisma.$transaction(async (tx) => {
       for (const e of entries) {
         const parsed = parseMarkdownNote(e.name, e.text);
-        if (!parsed || (!parsed.description && !e.text.trim())) {
+        if (!parsed || (!parsed.body && !e.text.trim())) {
           skipped.push({ file: e.name, reason: 'Tệp rỗng' });
           continue;
         }
-        if (parsed.description.length > MAX_NOTE_CHARS) {
+        if (parsed.body.length > MAX_NOTE_CHARS) {
           skipped.push({ file: e.name, reason: 'Nội dung quá dài (tối đa 100.000 ký tự)' });
           continue;
         }
         const note = await tx.object.create({
-          data: { userId, type: ObjectType.NOTE, title: parsed.title, description: parsed.description || null, lifecycle: ObjectLifecycle.ACTIVE },
+          data: { userId, type: ObjectType.NOTE, title: parsed.title, body: parsed.body || null, lifecycle: ObjectLifecycle.ACTIVE },
         });
         // Mỗi mục một Không gian: không nêu thì vào Không gian mặc định
         targetSpaceId ??= (await ensureDefaultSpace(tx, userId)).id;
@@ -91,8 +91,8 @@ export class ImportService {
 
     // Hai lượt không cần: tất cả đã tồn tại nên [[ ]] trỏ được tới nhau ngay ở lượt này
     for (const c of created) {
-      const row = await this.prisma.object.findUnique({ where: { id: c.id }, select: { description: true } });
-      await this.knowledge.linkMentions(userId, c.id, row?.description);
+      const row = await this.prisma.object.findUnique({ where: { id: c.id }, select: { body: true } });
+      await this.knowledge.linkMentions(userId, c.id, row?.body);
       // Dòng «Hỏi :: Đáp» (cách viết thẻ của Obsidian) thành thẻ trong bộ cùng tên, nối với ghi chú (QD-66)
       await this.study.importCardsFromNote(userId, c.id);
     }

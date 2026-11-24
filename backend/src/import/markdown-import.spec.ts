@@ -6,8 +6,8 @@ describe('Nhập Markdown (B7)', () => {
     expect(stripFrontMatter('Không có\n---\nx')).toBe('Không có\n---\nx');
   });
   it('U-IM-02 tiêu đề từ H1 đầu tiên (bỏ dòng đó); không có thì lấy tên tệp', () => {
-    expect(parseMarkdownNote('a.md', '# Docker\nDòng 1')).toEqual({ title: 'Docker', description: 'Dòng 1' });
-    expect(parseMarkdownNote('folder/Ghi chú hay.md', 'Chỉ có chữ')).toEqual({ title: 'Ghi chú hay', description: 'Chỉ có chữ' });
+    expect(parseMarkdownNote('a.md', '# Docker\nDòng 1')).toEqual({ title: 'Docker', body: 'Dòng 1' });
+    expect(parseMarkdownNote('folder/Ghi chú hay.md', 'Chỉ có chữ')).toEqual({ title: 'Ghi chú hay', body: 'Chỉ có chữ' });
     // H1 không ở đầu tệp thì không dùng làm tiêu đề
     expect(parseMarkdownNote('x.md', 'Mở đầu\n# H1 sau')?.title).toBe('x');
   });

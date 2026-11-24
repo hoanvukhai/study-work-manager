@@ -21,7 +21,6 @@ interface Props {
 
 export default function CreateSpaceModal({ onClose, onCreated }: Props) {
   const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
   const [icon, setIcon] = useState('📁');
   const [color, setColor] = useState('#1a73e8');
   const [error, setError] = useState('');
@@ -38,7 +37,6 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
     const t = templates.find(x => x.id === id);
     if (t) {
       setName(t.name);
-      setDescription(t.description);
       setIcon(t.icon);
       setColor(t.color);
     }
@@ -60,14 +58,12 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
         ? await fromTemplateMutation.mutateAsync({
             templateId,
             name: name.trim(),
-            description: description.trim() || undefined,
             icon,
             color,
             settings: tools,
           })
         : await createSpaceMutation.mutateAsync({
             name: name.trim(),
-            description: description.trim() || undefined,
             icon,
             color,
             settings: tools,
@@ -181,7 +177,7 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
               </div>
               {templateId && (
                 <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '8px' }}>
-                  Sẽ tạo kèm các việc và ghi chú khởi đầu (các bước trong chuỗi chờ bước trước). Bạn sửa hoặc xoá tự do sau đó.
+                  Sẽ tạo kèm các việc và ghi chú khởi đầu. Bạn sửa hoặc xoá tự do sau đó.
                 </div>
               )}
             </div>
@@ -221,7 +217,7 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
                 {name || 'Tên Không gian'}
               </div>
               <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {description || 'Mô tả (tuỳ chọn)'}
+                {templates.find((x) => x.id === templateId)?.summary ?? 'Không gian trống'}
               </div>
             </div>
           </div>
@@ -247,31 +243,6 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
                 borderRadius: 'var(--radius-md)',
                 color: 'var(--text-primary)',
                 outline: 'none',
-              }}
-            />
-          </div>
-
-          {/* Description */}
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
-              Mô tả mục tiêu
-            </label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Mục tiêu hoặc tóm tắt ngắn về Không gian này..."
-              rows={2}
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                fontSize: '14px',
-                background: 'var(--surface)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-md)',
-                color: 'var(--text-primary)',
-                outline: 'none',
-                resize: 'none',
-                fontFamily: 'inherit',
               }}
             />
           </div>

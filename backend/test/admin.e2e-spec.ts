@@ -48,11 +48,11 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
     victimId = (await register('victim1@test.local')).id;
 
     // Dữ liệu cá nhân có chuỗi dễ nhận diện để kiểm tra không bị lộ
-    const space = (await http.post('/api/v1/spaces').set(auth(userToken)).send({ name: SECRET_SPACE, description: SECRET_DESC }).expect(201)).body.id;
+    const space = (await http.post('/api/v1/spaces').set(auth(userToken)).send({ name: SECRET_SPACE }).expect(201)).body.id;
     await http
       .post('/api/v1/objects')
       .set(auth(userToken))
-      .send({ type: 'NOTE', title: SECRET_TITLE, description: SECRET_DESC, spaceId: space })
+      .send({ type: 'NOTE', title: SECRET_TITLE, body: SECRET_DESC, spaceId: space })
       .expect(201);
     await http
       .post('/api/v1/objects')

@@ -121,7 +121,6 @@ model Space {
   id          String    @id @default(uuid()) @db.Uuid
   userId      String    @map("user_id") @db.Uuid
   name        String    @db.VarChar(100)
-  description String?
   icon        String    @default("📁") @db.VarChar(50)
   color       String    @default("#6366f1") @db.VarChar(20)
   settings    Json      @default("{}")
@@ -167,7 +166,10 @@ model Object {
   userId            String          @map("user_id") @db.Uuid
   type              ObjectType
   title             String          @db.VarChar(255)
-  description       String?
+  // Nội dung của Ghi chú (chỉ loại NOTE dùng, QD-76); các loại khác luôn null
+  body              String?
+  // «Các bước» của Việc: [{ text, done }] theo thứ tự (QD-76); loại khác và Mốc luôn []
+  steps             Json            @default("[]")
   status            TaskStatus?
   priority          Priority?
   lifecycle         ObjectLifecycle @default(ACTIVE)

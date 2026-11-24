@@ -93,7 +93,7 @@ describe('ObjectsService (Unit Tests)', () => {
       const taskDto = {
         type: ObjectType.TASK,
         title: 'Nhiệm vụ kiểm thử',
-        description: 'Mô tả chi tiết',
+        steps: [{ text: 'Bước 1', done: false }],
       };
 
       const createdObj = {
@@ -116,6 +116,8 @@ describe('ObjectsService (Unit Tests)', () => {
           userId,
           type: ObjectType.TASK,
           title: 'Nhiệm vụ kiểm thử',
+          steps: [{ text: 'Bước 1', done: false }],
+          body: null,
           status: TaskStatus.TODO,
           priority: Priority.MEDIUM,
           lifecycle: ObjectLifecycle.ACTIVE,

@@ -67,8 +67,8 @@ export default function NotePage() {
     if (!note || loadedFor.current === note.id) return;
     loadedFor.current = note.id;
     setTitle(note.title === UNTITLED ? '' : note.title);
-    setBody(note.description ?? '');
-    server.current = { title: note.title, body: note.description ?? '' };
+    setBody(note.body ?? '');
+    server.current = { title: note.title, body: note.body ?? '' };
     setEditorKey(note.id);
   }, [note]);
 
@@ -80,15 +80,15 @@ export default function NotePage() {
       // Ghi chú mới: tạo một lần khi đã có chữ
       if (creating.current || !scopeId || (!title.trim() && !body.trim())) return;
       creating.current = true;
-      const payload = { title: effTitle, description: body };
+      const payload = { title: effTitle, body };
       setSave('saving');
       create.mutate(
-        { type: 'NOTE', title: payload.title, description: payload.description, spaceId: scopeId },
+        { type: 'NOTE', title: payload.title, body: payload.body, spaceId: scopeId },
         {
           onSuccess: (created) => {
             qc.setQueryData([...OBJECTS_QUERY_KEY, created.id], created);
             loadedFor.current = created.id;
-            server.current = { title: payload.title, body: payload.description };
+            server.current = { title: payload.title, body: payload.body };
             setSave('saved');
             // Chỉ đổi đường dẫn khi vẫn đang ở trang viết mới (không đụng tới trang khác nếu đã rời đi)
             if (window.location.pathname === '/notes/new') window.history.replaceState(null, '', spaceUrl(scopeId, `/notes/${created.id}`));
@@ -104,13 +104,13 @@ export default function NotePage() {
     }
     if (!note) return;
     if (effTitle === server.current.title && body === server.current.body) return;
-    const payload = { title: effTitle, description: body };
+    const payload = { title: effTitle, body };
     setSave('saving');
     update.mutate(
       { id: note.id, payload },
       {
         onSuccess: () => {
-          server.current = { title: payload.title, body: payload.description };
+          server.current = { title: payload.title, body: payload.body };
           setSave('saved');
         },
         onError: (e) => {

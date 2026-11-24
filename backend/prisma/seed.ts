@@ -69,7 +69,6 @@ async function main() {
       name: 'Đồ án tốt nghiệp',
       icon: '🎓',
       color: '#1a73e8',
-      description: 'Hệ thống Quản lý Học tập và Công việc Cá nhân',
       goal: 'Bảo vệ thành công xuất sắc đồ án tốt nghiệp',
       dueDate: new Date(Date.now() + 86400000 * 60), // Hạn 60 ngày tới
       settings: {
@@ -86,7 +85,6 @@ async function main() {
       name: 'Việc Freelance',
       icon: '💼',
       color: '#f59e0b',
-      description: 'Các dự án gia công ngoài giờ',
       goal: 'Bàn giao 2 dự án đúng tiến độ trong quý 4',
       settings: {
         enableKanban: true,
@@ -105,7 +103,7 @@ async function main() {
       userId: demoUser.id,
       type: ObjectType.NOTE,
       title: 'Ghi chú góp ý của Thầy Cường',
-      description: '- Tập trung vào kiến trúc Hybrid Object\n- Chú ý liên kết chéo giữa Note và Task\n- Giao diện tối giản, trực quan và responsive',
+      body: '- Tập trung vào kiến trúc Hybrid Object\n- Chú ý liên kết chéo giữa Note và Task\n- Giao diện tối giản, trực quan và responsive',
       lifecycle: ObjectLifecycle.ACTIVE,
     },
   });
@@ -116,7 +114,6 @@ async function main() {
       userId: demoUser.id,
       type: ObjectType.TASK,
       title: 'Hoàn thiện bản thiết kế 22 API endpoints',
-      description: 'Đặc tả chi tiết Request/Response cho module Object, Space và Relation',
       status: TaskStatus.DONE,
       priority: Priority.HIGH,
       lifecycle: ObjectLifecycle.ACTIVE,
@@ -129,8 +126,12 @@ async function main() {
       userId: demoUser.id,
       type: ObjectType.TASK,
       title: 'Khởi tạo Prisma Schema và nạp dữ liệu mẫu',
-      // Các bước nằm trong mô tả (QD-46): dòng `- [ ]` tick được ở khung chi tiết
-      description: 'Cấu hình Docker PostgreSQL và kiểm tra kết nối với NestJS\n\n- [x] Chạy Docker PostgreSQL\n- [ ] Chạy migration và seed\n- [ ] Kiểm tra kết nối từ NestJS',
+      // Các bước của việc (QD-46, QD-76): tick được ở khung chi tiết
+      steps: [
+        { text: 'Chạy Docker PostgreSQL', done: true },
+        { text: 'Chạy migration và seed', done: false },
+        { text: 'Kiểm tra kết nối từ NestJS', done: false },
+      ],
       status: TaskStatus.IN_PROGRESS,
       priority: Priority.URGENT,
       lifecycle: ObjectLifecycle.ACTIVE,
@@ -158,7 +159,6 @@ async function main() {
       userId: demoUser.id,
       type: ObjectType.EVENT,
       title: 'Họp báo cáo tiến độ tuần với GVHD',
-      description: 'Báo cáo hoàn thành Giai đoạn 0: Dọn nền CSDL và sửa lỗi bảo mật',
       priority: Priority.HIGH,
       startAt: new Date(now + 86400000 * 3), // 3 ngày nữa
       endAt: new Date(now + 86400000 * 3 + 3600000 * 2), // Họp 2 tiếng
@@ -166,13 +166,14 @@ async function main() {
     },
   });
 
-  // (d) REFERENCE
+  // (d) Tài liệu: ghi chú có nguồn (QD-61)
   const refNest = await prisma.object.create({
     data: {
       userId: demoUser.id,
-      type: ObjectType.REFERENCE,
+      // «Tài liệu» là ghi chú có nguồn (QD-61)
+      type: ObjectType.NOTE,
       title: 'NestJS & Prisma Documentation',
-      description: 'Tài liệu hướng dẫn tích hợp NestJS với Prisma ORM',
+      body: 'Tài liệu hướng dẫn tích hợp NestJS với Prisma ORM',
       url: 'https://docs.nestjs.com/recipes/prisma',
       lifecycle: ObjectLifecycle.ACTIVE,
     },
@@ -228,7 +229,7 @@ async function main() {
       userId: demoUser.id,
       type: ObjectType.NOTE,
       title: 'Ghi chú JWT & bảo mật',
-      description: [
+      body: [
         'Ôn nhanh trước khi viết module Auth (xem thêm [[NestJS & Prisma Documentation]] và [[Ghi chú góp ý của Thầy Cường]]):',
         'JWT gồm mấy phần? :: 3 phần: header, payload, signature',
         'Bcrypt dùng để làm gì? :: Băm một chiều mật khẩu trước khi lưu',
@@ -270,7 +271,6 @@ async function main() {
       name: 'Học Docker',
       icon: '🐳',
       color: '#0ea5e9',
-      description: 'Học Docker bằng cách làm: ghi chú → việc → đúc kết',
       goal: 'Chạy được cả hệ thống đồ án bằng docker compose',
       settings: { enableKanban: true, enableCalendar: false, enableProgress: true },
     },
@@ -284,7 +284,7 @@ async function main() {
       userId: demoUser.id,
       type: ObjectType.NOTE,
       title: 'Docker cơ bản',
-      description: [
+      body: [
         'Docker đóng gói ứng dụng cùng môi trường chạy để chạy giống nhau ở mọi máy.',
         '',
         '## Lộ trình',
@@ -348,7 +348,7 @@ async function main() {
       userId: demoUser.id,
       type: ObjectType.NOTE,
       title: `Góp ý của thầy (${vnDate(meetStart)})`,
-      description: [
+      body: [
         'Thầy góp ý trong buổi họp:',
         '- Vẽ lại ERD cho đúng 13 bảng',
         '- Nhấn mạnh phần học tập và công việc được gom về một chỗ khi bảo vệ',

@@ -7,7 +7,8 @@ export const MAX_NOTE_CHARS = 100000;
 
 export interface ParsedNote {
   title: string;
-  description: string;
+  /** Nội dung ghi chú (QD-76: cột `body`). */
+  body: string;
 }
 
 /** Tên tệp trong zip có an toàn không (chống zip slip) và có phải `.md` không. */
@@ -28,11 +29,11 @@ export function stripFrontMatter(text: string): string {
 
 /** Tiêu đề lấy từ `# H1` đầu tiên (và bỏ dòng đó khỏi nội dung), không có thì lấy tên tệp. */
 export function parseMarkdownNote(fileName: string, raw: string): ParsedNote | null {
-  const body = stripFrontMatter(raw);
-  const lines = body.split('\n');
+  const text = stripFrontMatter(raw);
+  const lines = text.split('\n');
   const h1 = lines.findIndex((l) => /^#\s+\S/.test(l));
   let title = '';
-  let rest = body;
+  let rest = text;
   if (h1 !== -1 && lines.slice(0, h1).every((l) => !l.trim())) {
     title = lines[h1].replace(/^#\s+/, '').trim();
     rest = lines.slice(h1 + 1).join('\n');
@@ -41,8 +42,7 @@ export function parseMarkdownNote(fileName: string, raw: string): ParsedNote | n
     const base = fileName.replace(/\\/g, '/').split('/').pop() ?? fileName;
     title = base.replace(/\.md$/i, '').trim();
   }
-  const description = rest.trim();
-  if (!title && !description) return null;
-  if (!description && !title) return null;
-  return { title: Array.from(title || 'Không tên').slice(0, 255).join(''), description };
+  const body = rest.trim();
+  if (!title && !body) return null;
+  return { title: Array.from(title || 'Không tên').slice(0, 255).join(''), body };
 }

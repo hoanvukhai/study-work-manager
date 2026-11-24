@@ -67,7 +67,8 @@ export interface SharedSpaceView {
     id: string;
     type: 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE' | 'DECK';
     title: string;
-    description: string | null;
+    body: string | null;
+    steps: { text: string; done: boolean }[];
     status: string | null;
     priority: string | null;
     dueDate: string | null;

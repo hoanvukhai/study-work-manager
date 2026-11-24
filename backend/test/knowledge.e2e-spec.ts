@@ -47,9 +47,9 @@ describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đ
   describe('Liên kết do người dùng tự đặt (QD-53)', () => {
     it('nhắc [[Tiêu đề]] khi tạo hay sửa nội dung không còn tự tạo liên kết; liên kết tạo tay vẫn giữ khi sửa nội dung', async () => {
       const target = await create({ type: 'NOTE', title: 'Lý thuyết JWT' });
-      const src = await create({ type: 'NOTE', title: 'Nguồn', description: 'Đọc [[lý thuyết jwt]] trước' });
+      const src = await create({ type: 'NOTE', title: 'Nguồn', body: 'Đọc [[lý thuyết jwt]] trước' });
       expect((await relationsOf(src.id)).outgoing).toHaveLength(0);
-      await http.patch(`/api/v1/objects/${src.id}`).set(auth(token)).send({ description: 'Vẫn nhắc [[Lý thuyết JWT]]' }).expect(200);
+      await http.patch(`/api/v1/objects/${src.id}`).set(auth(token)).send({ body: 'Vẫn nhắc [[Lý thuyết JWT]]' }).expect(200);
       expect((await relationsOf(src.id)).outgoing).toHaveLength(0);
 
       await http
@@ -57,7 +57,7 @@ describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đ
         .set(auth(token))
         .send({ fromObjectId: src.id, toObjectId: target.id, relationType: 'RELATES_TO' })
         .expect(201);
-      await http.patch(`/api/v1/objects/${src.id}`).set(auth(token)).send({ description: 'Hết nhắc' }).expect(200);
+      await http.patch(`/api/v1/objects/${src.id}`).set(auth(token)).send({ body: 'Hết nhắc' }).expect(200);
       const rel = (await relationsOf(src.id)).outgoing;
       expect(rel).toHaveLength(1);
       expect(rel[0].auto).toBe(false);

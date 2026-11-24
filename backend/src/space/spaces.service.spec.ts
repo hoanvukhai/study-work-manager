@@ -42,7 +42,6 @@ describe('SpacesService (Unit Tests)', () => {
       const userId = 'user-uuid-1';
       const dto = {
         name: 'Đồ án tốt nghiệp',
-        description: 'Mô tả',
         icon: '🎓',
         color: '#1a73e8',
         settings: { enableKanban: true },

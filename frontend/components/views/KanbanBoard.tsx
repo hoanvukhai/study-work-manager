@@ -360,7 +360,7 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
     const isDragging = draggedTaskId === task.id;
     const due = dueChip(task);
     const pr = task.priority ? PRIORITY[task.priority] : undefined;
-    const hasSteps = countSteps(task.description).total > 0;
+    const hasSteps = countSteps(task.steps).total > 0;
     const closed = task.status === 'DONE' || task.status === 'CANCELLED';
     return (
       <div
@@ -396,7 +396,7 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
                 {pr.label}
               </span>
             )}
-            <StepsChip description={task.description} />
+            <StepsChip steps={task.steps} />
             {task.recurrence && (
               <span className={styles.chip} title={recurrenceText(task.recurrence)} aria-label={`Lặp lại: ${recurrenceText(task.recurrence)}`}>
                 <Repeat size={11} aria-hidden="true" />

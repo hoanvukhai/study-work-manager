@@ -60,7 +60,6 @@ export class SpacesService {
         data: {
           userId,
           name: dto.name.trim(),
-          description: dto.description?.trim() || null,
           icon: dto.icon ?? '📁',
           color: dto.color ?? '#6366f1',
           settings: sanitizeSettings(dto.settings),
@@ -78,7 +77,7 @@ export class SpacesService {
     return SPACE_TEMPLATES.map((t) => ({
       id: t.id,
       name: t.name,
-      description: t.description,
+      summary: t.summary,
       icon: t.icon,
       color: t.color,
       settings: sanitizeSettings(t.settings ?? {}),
@@ -91,7 +90,7 @@ export class SpacesService {
   async createFromTemplate(
     userId: string,
     templateId: string,
-    overrides: { name?: string; icon?: string; color?: string; description?: string; settings?: unknown } = {},
+    overrides: { name?: string; icon?: string; color?: string; settings?: unknown } = {},
   ) {
     const tpl = findTemplate(templateId);
     if (!tpl) throw new NotFoundException('Không tìm thấy mẫu Không gian');
@@ -101,7 +100,6 @@ export class SpacesService {
         data: {
           userId,
           name: overrides.name?.trim() || tpl.name,
-          description: overrides.description?.trim() || tpl.description,
           icon: overrides.icon || tpl.icon,
           color: overrides.color || tpl.color,
           goal: tpl.goal ?? null,
@@ -117,7 +115,7 @@ export class SpacesService {
             userId,
             type: item.type,
             title: item.title,
-            description: item.description ?? null,
+            body: item.type === 'NOTE' ? (item.body ?? null) : null,
             status: isTask ? TaskStatus.TODO : null,
             priority: isTask ? (item.priority ?? 'MEDIUM') : null,
             estimatedMinutes: isTask ? (item.estimatedMinutes ?? null) : null,
@@ -219,7 +217,6 @@ export class SpacesService {
       where: { id },
       data: {
         ...(dto.name !== undefined && { name: dto.name.trim() }),
-        ...(dto.description !== undefined && { description: dto.description?.trim() || null }),
         ...(dto.icon !== undefined && { icon: dto.icon }),
         ...(dto.color !== undefined && { color: dto.color }),
         ...(dto.settings !== undefined && { settings: sanitizeSettings(dto.settings, space.settings) }),

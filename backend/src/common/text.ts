@@ -9,11 +9,11 @@ const normalizeNewlines = (s: string) => s.replace(/\r\n?/g, '\n');
  * Bỏ nguyên mục "Bài học thực hành" nếu còn sót trong dữ liệu cũ.
  * Hệ thống không còn tự tạo mục này, nhưng ghi chú cũ vẫn có thể chứa nó.
  */
-export function stripLessonSection(description: string | null | undefined): string | null {
-  if (!description) return description ?? null;
-  const lines = normalizeNewlines(description).split('\n');
+export function stripLessonSection(body: string | null | undefined): string | null {
+  if (!body) return body ?? null;
+  const lines = normalizeNewlines(body).split('\n');
   const h = lines.findIndex((l) => l.trim() === LEGACY_LESSON_HEADING);
-  if (h === -1) return description;
+  if (h === -1) return body;
   let end = lines.length;
   for (let j = h + 1; j < lines.length; j++) {
     if (/^#{1,2}\s/.test(lines[j])) {
@@ -26,9 +26,9 @@ export function stripLessonSection(description: string | null | undefined): stri
 }
 
 /** Trích đoạn thuần chữ của ghi chú: bỏ ký hiệu Markdown, gộp khoảng trắng, cắt `max` ký tự. */
-export function plainExcerpt(description: string | null | undefined, max = 200): string {
-  if (!description) return '';
-  const text = (stripLessonSection(description) ?? '')
+export function plainExcerpt(body: string | null | undefined, max = 200): string {
+  if (!body) return '';
+  const text = (stripLessonSection(body) ?? '')
     .replace(/\[\[([^\]]+)\]\]/g, '$1')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^[ \t]*#{1,6}[ \t]+/gm, '')

@@ -54,10 +54,20 @@ export default function SharedSpacePage() {
                 {o.url}
               </a>
             )}
-            {o.description && (
+            {o.body && (
               <div style={{ marginTop: 8, fontSize: 14 }}>
-                <MarkdownView text={o.description} />
+                <MarkdownView text={o.body} />
               </div>
+            )}
+            {o.steps.length > 0 && (
+              <ul style={{ margin: '8px 0 0', padding: 0, listStyle: 'none', fontSize: 14, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {o.steps.map((s, i) => (
+                  <li key={i} style={{ display: 'flex', gap: 8, color: s.done ? 'var(--text-muted)' : undefined, textDecoration: s.done ? 'line-through' : 'none' }}>
+                    <span aria-hidden="true">{s.done ? '☑' : '☐'}</span>
+                    <span>{s.text}</span>
+                  </li>
+                ))}
+              </ul>
             )}
           </article>
         ))}

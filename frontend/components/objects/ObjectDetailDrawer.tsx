@@ -43,14 +43,13 @@ import {
 } from '@/hooks/useRelations';
 import MilestoneField from './MilestoneField';
 import { RELATION_LABELS, ObjectRelationItem } from '@/lib/relations-api';
-import MarkdownView from '@/components/knowledge/MarkdownView';
 import TaskNotes from './TaskNotes';
 import RecurrenceField, { RecurrenceValue } from '@/components/objects/RecurrenceField';
 import { useLayout } from '@/lib/layout-context';
 import { useRouter } from 'next/navigation';
 import { spaceUrl } from '@/lib/space-url';
 import { featureOn } from '@/lib/features';
-import { joinDescription, parseSteps, withoutSteps, type StepItem } from '@/lib/steps';
+import type { StepItem } from '@/lib/steps';
 import StepsCard from './StepsCard';
 import AiStepsSuggest from '@/components/ai/AiSteps';
 import { useColumns } from '@/hooks/useColumns';
@@ -210,17 +209,19 @@ export default function ObjectDetailDrawer({
   const toast = useToast();
   const router = useRouter();
 
-  // Bộ thẻ có trang riêng ở khu Học tập (QD-66): mở bộ thẻ từ nơi khác (`?open=`, mục liên quan) là sang trang của bộ
+  // Bộ thẻ có trang riêng ở khu Học tập (QD-66), ghi chú có trang viết riêng (QD-53, QD-76: không còn nội dung trong khung này):
+  // mở một trong hai từ nơi khác (`?open=`, mục liên quan) là sang đúng trang của nó
   useEffect(() => {
-    if (object?.type !== 'DECK') return;
+    if (object?.type !== 'DECK' && object?.type !== 'NOTE') return;
     onClose();
-    router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/review/decks/${object.id}`));
+    router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, object.type === 'DECK' ? `/review/decks/${object.id}` : `/notes/${object.id}`));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [object?.id, object?.type]);
 
   // Local form state
   const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  /** Các bước của việc (QD-76); chỉ Việc thường (không phải Mốc) dùng. */
+  const [stepItems, setStepItems] = useState<StepItem[]>([]);
   const [status, setStatus] = useState<TaskStatus>('TODO');
   /** Cột đã chọn ở ô Trạng thái; chỉ gửi lên khi người dùng chọn (columnTouched). */
   const [columnId, setColumnId] = useState<string | null>(null);
@@ -239,18 +240,12 @@ export default function ObjectDetailDrawer({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  /** Mô tả: không bấm là xem, bấm vào là soạn, bấm ra ngoài là xem (QD-46). */
-  const [descEditing, setDescEditing] = useState(false);
-  /** Chữ đang gõ ở ô mô tả, giữ nguyên dấu cách, xuống dòng ở cuối (mô tả lưu thì bỏ khoảng trắng cuối). */
-  const [proseDraft, setProseDraft] = useState<string | null>(null);
 
   const drawerRef = useRef<HTMLDivElement>(null);
-  const descRef = useRef<HTMLTextAreaElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
 
   // Sync state when object loads or changes
   useEffect(() => {
-    setDescEditing(false);
     setShowAddRelation(false);
     setShowMoreMenu(false);
   }, [objectId]);
@@ -258,8 +253,7 @@ export default function ObjectDetailDrawer({
   useEffect(() => {
     if (object) {
       setTitle(object.title || '');
-      setDescription(object.description || '');
-      setProseDraft(null);
+      setStepItems(object.steps ?? []);
       setStatus(object.status || 'TODO');
       setColumnId(object.columnId ?? null);
       setColumnTouched(false);
@@ -284,7 +278,6 @@ export default function ObjectDetailDrawer({
         if (document.querySelector('[data-modal-dialog]')) return;
         if (showMoreMenu) setShowMoreMenu(false);
         else if (showAddRelation) setShowAddRelation(false);
-        else if (descEditing) setDescEditing(false);
         else {
           // Bỏ chọn ô đang gõ trước khi đóng: lưu nốt chữ đang gõ, và không gỡ một ô đang được chọn
           if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -294,7 +287,7 @@ export default function ObjectDetailDrawer({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showMoreMenu, showAddRelation, descEditing, onClose]);
+  }, [showMoreMenu, showAddRelation, onClose]);
 
   // Menu ⋯: bấm ra ngoài thì đóng
   useEffect(() => {
@@ -306,28 +299,18 @@ export default function ObjectDetailDrawer({
     return () => document.removeEventListener('mousedown', onDown);
   }, [showMoreMenu]);
 
-  // Vừa bấm vào phần xem để soạn: đặt con trỏ ở cuối ô gõ
-  useEffect(() => {
-    if (!descEditing) {
-      setProseDraft(null);
-      return;
-    }
-    const el = descRef.current;
-    if (el && document.activeElement !== el) {
-      el.focus();
-      el.setSelectionRange(el.value.length, el.value.length);
-    }
-  }, [descEditing]);
-
   // Tự lưu 800ms sau khi ngừng sửa (spec/09: một kiểu lưu duy nhất). Dùng ref để luôn gọi bản handleSave mới nhất.
   const saveRef = useRef<(silent?: boolean) => Promise<void>>(async () => undefined);
   useEffect(() => {
     if (!isDirty || !title.trim()) return;
     const t = setTimeout(() => void saveRef.current(true), 800);
     return () => clearTimeout(t);
-  }, [isDirty, title, description, status, columnId, priority, dueDate, startAt, endAt, url, estimated, recurrence]);
+  }, [isDirty, title, stepItems, status, columnId, priority, dueDate, startAt, endAt, url, estimated, recurrence]);
 
   if (!objectId) return null;
+
+  /** Việc thường (không phải Mốc) có «Các bước» (QD-76). */
+  const splitSteps = object?.type === 'TASK' && object?.kind !== 'MILESTONE';
 
   const handleSave = async (silent = false) => {
     if (!object || !title.trim() || saving) return;
@@ -348,7 +331,7 @@ export default function ObjectDetailDrawer({
     try {
       const payload: UpdateObjectPayload = {
         title: title.trim(),
-        description: description.trim() || null,
+        ...(splitSteps && { steps: stepItems }),
         ...(object.type === 'TASK' && {
           status,
           ...(columnTouched && { columnId }),
@@ -520,21 +503,11 @@ export default function ObjectDetailDrawer({
   };
 
   /**
-   * Mô tả và Các bước (QD-46): giao diện tách hai phần, nhưng vẫn lưu chung trong mô tả (dòng `- [ ] …` ở cuối).
-   * Ô mô tả chỉ thấy phần chữ; các bước sửa ở khối riêng. Tự lưu như mọi chỗ sửa khác.
+   * Các bước (QD-46, QD-76): cột `steps` riêng của việc (không còn mô tả). Chỉ Việc thường có, Mốc không.
+   * Tự lưu như mọi chỗ sửa khác.
    */
-  const splitSteps = object?.type === 'TASK' && object?.kind !== 'MILESTONE';
-  const prose = splitSteps ? withoutSteps(description) : description;
-  const stepItems: StepItem[] = splitSteps ? parseSteps(description).map(({ text, done }) => ({ text, done })) : [];
-  const handleProse = (v: string) => {
-    setProseDraft(v);
-    setDescription(splitSteps ? joinDescription(v, stepItems) : v);
-    setIsDirty(true);
-    // mục khác: đang gõ thì giữ ô soạn (kể cả khi vừa gõ chữ đầu tiên); việc thì ô gõ luôn mở
-    if (object?.type !== 'TASK') setDescEditing(true);
-  };
   const handleSteps = (next: StepItem[]) => {
-    setDescription(joinDescription(prose, next));
+    setStepItems(next);
     setIsDirty(true);
   };
   const finishTask = () => {
@@ -963,62 +936,6 @@ export default function ObjectDetailDrawer({
                 </div>
               </div>
             )}
-
-            {/* Mô tả: ô viết to.
-                Việc: chỉ để soạn (ô gõ thường, luôn sửa được, không có [[ ]]; Kho ý tưởng Y-51).
-                Mục khác: trống thì gõ luôn; có chữ thì xem, bấm để sửa, bấm ra ngoài là xem. */}
-            <div className={styles.section}>
-              <div className={styles.sectionHeader}>
-                <span className={styles.sectionTitle}>{object.type === 'TASK' ? 'Mô tả' : 'Nội dung'}</span>
-              </div>
-              {object.type === 'TASK' ? (
-                <textarea
-                  ref={descRef}
-                  className={`${styles.textarea} ${styles.descBox}`}
-                  placeholder="Viết mô tả cho việc này…"
-                  aria-label="Mô tả"
-                  value={proseDraft ?? prose}
-                  readOnly={readOnly}
-                  onChange={(e) => handleProse(e.target.value)}
-                  onBlur={() => setProseDraft(null)}
-                />
-              ) : descEditing || !prose.trim() ? (
-                <div
-                  onBlur={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDescEditing(false);
-                  }}
-                >
-                  <textarea
-                    ref={descRef}
-                    className={`${styles.textarea} ${styles.descBox}`}
-                    placeholder="Nhập nội dung…"
-                    aria-label="Nội dung"
-                    value={proseDraft ?? prose}
-                    onChange={(e) => handleProse(e.target.value)}
-                  />
-                </div>
-              ) : (
-                <div
-                  className={styles.descView}
-                  tabIndex={0}
-                  role="group"
-                  aria-label="Nội dung, bấm để sửa"
-                  title="Bấm để sửa"
-                  onClick={(e) => {
-                    if ((e.target as HTMLElement).closest('a, button, input, label')) return;
-                    setDescEditing(true);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && e.target === e.currentTarget) {
-                      e.preventDefault();
-                      setDescEditing(true);
-                    }
-                  }}
-                >
-                  <MarkdownView text={prose} />
-                </div>
-              )}
-            </div>
 
             {/* Các bước: khối riêng, hai chế độ tick / sửa (QD-46, QD-50) */}
             {splitSteps && (

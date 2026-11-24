@@ -117,7 +117,7 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       expect(res.body.created).toBe(2);
       expect(res.body.skipped.map((x: { file: string }) => x.file).sort()).toEqual(['anh.png', 'rong.md']);
       const docker = await prisma.object.findFirst({ where: { userId: u.id, title: 'Docker' } });
-      expect(docker!.description).not.toContain('tags');
+      expect(docker!.body).not.toContain('tags');
       const k = await prisma.object.findFirst({ where: { userId: u.id, title: 'Kubernetes' } });
       expect(await prisma.objectRelation.count({ where: { fromObjectId: docker!.id, toObjectId: k!.id, auto: false } })).toBe(1);
       // Dòng «Hỏi :: Đáp» thành thẻ trong bộ cùng tên, cùng Không gian, nối với ghi chú (QD-66)
@@ -161,7 +161,7 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
     it('E-AI-01 trạng thái và thẻ ôn hợp lệ; bản nháp bài học đã gỡ', async () => {
       const u = await api.newUser();
       aiReply = 'Alpine nhẹ hơn.\nVì sao dùng alpine? :: Image nhỏ.';
-      const t = await api.doneTask(u.token, 'Viết Dockerfile', { description: 'ghi chép lúc làm' });
+      const t = await api.doneTask(u.token, 'Viết Dockerfile');
       const st = (await api.get(u.token, '/ai/status').expect(200)).body;
       expect(st).toMatchObject({ enabled: true, provider: 'mock', remainingToday: 3 });
       await api.post(u.token, '/ai/lesson-draft', { objectId: t.id }).expect(404); // tính năng bản nháp bài học đã gỡ
@@ -196,18 +196,17 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       expect(aiCalls[aiCalls.length - 1]).toContain('viecXong');
     });
 
-    it('E-AI-05 gợi ý các bước (24/11): chỉ trả bản nháp, không lưu; bỏ bước đã có; gửi tên và mô tả của việc; mục không phải việc, người khác → 404', async () => {
+    it('E-AI-05 gợi ý các bước (24/11, QD-76): chỉ trả bản nháp, không lưu; bỏ bước đã có; gửi tên việc và các bước đã có; mục không phải việc, người khác → 404', async () => {
       const u = await api.newUser();
-      const desc = 'Gửi thầy trước thứ 6\n\n- [x] Gom số liệu';
-      const t = await api.create(u.token, { type: 'TASK', title: 'Viết báo cáo tuần', description: desc });
+      const steps = [{ text: 'Gom số liệu', done: true }];
+      const t = await api.create(u.token, { type: 'TASK', title: 'Viết báo cáo tuần', steps });
       aiReply = '["Gom số liệu", "1. Viết phần kết quả", "Rà lỗi chính tả"]';
       const r = (await api.post(u.token, '/ai/steps', { objectId: t.id }).expect(200)).body;
       expect(r.steps).toEqual(['Viết phần kết quả', 'Rà lỗi chính tả']);
       const sent = aiCalls[aiCalls.length - 1];
       expect(sent).toContain('Viết báo cáo tuần');
-      expect(sent).toContain('Gửi thầy trước thứ 6');
       expect(sent).toContain('- Gom số liệu');
-      expect((await api.get(u.token, `/objects/${t.id}`).expect(200)).body.description).toBe(desc);
+      expect((await api.get(u.token, `/objects/${t.id}`).expect(200)).body.steps).toEqual(steps);
       aiReply = 'không phải JSON';
       await api.post(u.token, '/ai/steps', { objectId: t.id }).expect(502);
       const n = await api.note(u.token, 'Ghi chú');

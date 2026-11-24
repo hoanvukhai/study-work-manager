@@ -3,7 +3,6 @@ import { apiRequest } from './api';
 export interface Space {
   id: string;
   name: string;
-  description?: string;
   icon: string;
   color: string;
   settings?: Record<string, any>;
@@ -21,7 +20,6 @@ export interface Space {
 
 export interface CreateSpacePayload {
   name: string;
-  description?: string;
   icon?: string;
   color?: string;
   settings?: Record<string, any>;
@@ -85,7 +83,8 @@ export async function reorderSpace(spaceId: string, objectIds: string[]) {
 export interface SpaceTemplateInfo {
   id: string;
   name: string;
-  description: string;
+  /** Một dòng giới thiệu mẫu ở danh sách chọn mẫu. */
+  summary: string;
   icon: string;
   color: string;
   taskCount: number;
@@ -103,7 +102,6 @@ export async function createSpaceFromTemplate(payload: {
   name?: string;
   icon?: string;
   color?: string;
-  description?: string;
   settings?: Record<string, boolean>;
 }) {
   return apiRequest<Space>('/spaces/from-template', { method: 'POST', body: JSON.stringify(payload) });

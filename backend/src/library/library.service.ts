@@ -28,7 +28,7 @@ export class LibraryService {
       ...(search && {
         OR: [
           { title: { contains: search, mode: 'insensitive' as Prisma.QueryMode } },
-          { description: { contains: search, mode: 'insensitive' as Prisma.QueryMode } },
+          { body: { contains: search, mode: 'insensitive' as Prisma.QueryMode } },
         ],
       }),
     };
@@ -41,7 +41,7 @@ export class LibraryService {
         userId: true,
         type: true,
         title: true,
-        description: true,
+        body: true,
         url: true,
         updatedAt: true,
         spaceObjects: { select: { space: { select: { id: true, name: true, icon: true } } } },
@@ -64,7 +64,7 @@ export class LibraryService {
       id: o.id,
       type: o.type,
       title: o.title,
-      excerpt: plainExcerpt(o.description, 200),
+      excerpt: plainExcerpt(o.body, 200),
       url: o.url,
       kind: o.url ? libraryKind(o.url) : null,
       updatedAt: o.updatedAt,

@@ -20,8 +20,8 @@ export class KnowledgeService {
    * tới ghi chú cùng tiêu đề của chính người dùng. Chỉ thêm, không xoá; không nối với chính mình, mục trong Thùng rác
    * hay mục không phải ghi chú. Từ QD-53, lưu nội dung không còn tự nối: liên kết do người dùng tự đặt.
    */
-  async linkMentions(userId: string, objectId: string, description: string | null | undefined) {
-    const titles = parseMentions(description);
+  async linkMentions(userId: string, objectId: string, body: string | null | undefined) {
+    const titles = parseMentions(body);
     if (titles.length === 0) return { created: 0 };
     const found = await this.prisma.object.findMany({
       where: {

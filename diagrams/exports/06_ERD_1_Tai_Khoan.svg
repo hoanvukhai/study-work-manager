@@ -49,11 +49,7 @@
 <text text-anchor="start" x="195.5" y="-126.5" font-family="Arial" font-size="10.00" fill="#3c4043">timestamptz</text>
 <text text-anchor="start" x="110.5" y="-109.5" font-family="Arial" font-size="10.00">updated_at</text>
 <text text-anchor="start" x="195.5" y="-109.5" font-family="Arial" font-size="10.00" fill="#3c4043">timestamptz</text>
-<text text-anchor="start" x="91.5" y="-93.1" font-family="Arial" font-size="8.00" fill="#5f6368">UQ</text>
-<text text-anchor="start" x="110.5" y="-92.5" font-family="Arial" font-size="10.00">calendar_token</text>
-<text text-anchor="start" x="195.5" y="-93.5" font-family="Arial" font-size="10.00" fill="#3c4043">varchar(64) </text>
-<text text-anchor="start" x="247.5" y="-93.5" font-family="Arial" font-size="10.00" fill="#80868b">null</text>
-<polygon fill="none" stroke="#5f6368" points="87.5,-85.5 87.5,-341.5 273.5,-341.5 273.5,-85.5 87.5,-85.5"/>
+<polygon fill="none" stroke="#5f6368" points="87.5,-103 87.5,-342 273.5,-342 273.5,-103 87.5,-103"/>
 </g>
 <!-- password_resets -->
 <g id="node2" class="node">

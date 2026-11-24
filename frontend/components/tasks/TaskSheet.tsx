@@ -13,6 +13,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Skeleton } from '@/components/ui/Skeleton';
 import DateTimeInput from '@/components/ui/DateTimeInput';
 import BulkBar from '@/components/tasks/BulkBar';
+import { stepsText } from '@/lib/steps';
 import styles from './TaskSheet.module.css';
 
 const STATUS: { value: TaskStatus; label: string }[] = [
@@ -89,7 +90,7 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
       if (statusF === 'open' ? t.status === 'DONE' || t.status === 'CANCELLED' : statusF !== 'all' && t.status !== statusF) return false;
       if (prioF && (t.priority ?? 'MEDIUM') !== prioF) return false;
       if (msOn && msF && (msF === 'none' ? !!t.milestone : t.milestone?.id !== msF)) return false;
-      return !term || fold(t.title).includes(term) || fold(t.description ?? '').includes(term);
+      return !term || fold(t.title).includes(term) || fold(stepsText(t.steps)).includes(term);
     });
     return list.sort((a, b) => {
       const va = sortValue(a, sort.key);

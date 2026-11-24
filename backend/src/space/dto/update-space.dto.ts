@@ -8,10 +8,6 @@ export class UpdateSpaceDto {
 
   @IsOptional()
   @IsString()
-  description?: string;
-
-  @IsOptional()
-  @IsString()
   @MaxLength(50)
   icon?: string;
 

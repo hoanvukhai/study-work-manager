@@ -436,7 +436,8 @@ export function useSkipWithUndo() {
 /** Nhãn ↶ khi chỉ đổi một trường (Y-46). */
 const FIELD_LABEL: Record<string, string> = {
   title: 'Đổi tên',
-  description: 'Sửa mô tả',
+  body: 'Sửa nội dung',
+  steps: 'Sửa các bước',
   status: 'Đổi trạng thái',
   columnId: 'Đổi cột',
   priority: 'Đổi ưu tiên',
@@ -459,6 +460,11 @@ function sameField(key: string, a: unknown, b: unknown): boolean {
       const v = x as { freq: string; interval: number; until?: string | null };
       return `${v.freq}/${v.interval}/${v.until ? Math.floor(new Date(v.until).getTime() / 60000) : ''}`;
     };
+    return r(a) === r(b);
+  }
+  if (key === 'steps') {
+    // So chữ và tick từng bước; thứ tự khoá trong JSON không đáng kể
+    const r = (x: unknown) => JSON.stringify(((x as { text: string; done: boolean }[]) ?? []).map((st) => [st.text, st.done]));
     return r(a) === r(b);
   }
   if (typeof a === 'object' || typeof b === 'object') return JSON.stringify(a) === JSON.stringify(b);

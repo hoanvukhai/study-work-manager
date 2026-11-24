@@ -206,10 +206,10 @@ export class StudyService {
   async importCardsFromNote(userId: string, noteId: string) {
     const note = await this.prisma.object.findFirst({
       where: { id: noteId, userId, type: ObjectType.NOTE },
-      select: { id: true, title: true, description: true, spaceObjects: { select: { spaceId: true } } },
+      select: { id: true, title: true, body: true, spaceObjects: { select: { spaceId: true } } },
     });
     if (!note) return { created: 0 };
-    const parsed = parseCards(note.description);
+    const parsed = parseCards(note.body);
     if (parsed.length === 0) return { created: 0 };
     const spaceId = note.spaceObjects[0]?.spaceId;
     const deck = await this.prisma.$transaction(async (tx) => {

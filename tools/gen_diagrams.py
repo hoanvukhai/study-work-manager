@@ -555,7 +555,7 @@ DM_CLASSES = [  # (tên lớp, chú thích tiếng Việt, khuôn mẫu, thuộc
     ('User', 'Người dùng', '', ['email: String', 'fullName: String', 'role: Role', 'lockedAt: DateTime [0..1]'], '#5f6368'),
     ('Space', 'Không gian', '', ['name: String', 'icon, color: String', 'goal: String [0..1]', 'dueDate: DateTime [0..1]',
                                   'settings: Json (công cụ bật tắt)', 'archivedAt: DateTime [0..1]'], '#1a73e8'),
-    ('Object', 'Mục', 'abstract', ['type: ObjectType', 'title: String', 'description: Markdown [0..1]',
+    ('Object', 'Mục', 'abstract', ['type: ObjectType', 'title: String', 'body: Markdown [0..1] (chỉ Ghi chú)', 'steps: Json (chỉ Việc)',
                                    'lifecycle: ObjectLifecycle', 'archivedAt, deletedAt: DateTime [0..1]'], '#188038'),
     ('Task', 'Việc', '', ['status: TaskStatus', 'priority: Priority', 'dueDate: DateTime [0..1]', 'estimatedMinutes: Int [0..1]',
                           'kind: ObjectKind [0..1] (Cần học, Mốc)', 'recurrence: Json [0..1]', 'reflectPref: ReflectPref',

@@ -31,7 +31,6 @@ export class SpacesController {
       name: dto.name,
       icon: dto.icon,
       color: dto.color,
-      description: dto.description,
       settings: dto.settings,
     });
   }

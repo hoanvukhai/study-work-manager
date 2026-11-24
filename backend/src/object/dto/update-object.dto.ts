@@ -1,7 +1,9 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { ValidateNested, IsInt, Min, Max, IsString, IsOptional, IsEnum, MaxLength, IsDateString, ValidateIf, IsUUID } from 'class-validator';
+import { ValidateNested, IsInt, Min, Max, IsString, IsOptional, IsEnum, MaxLength, IsDateString, ValidateIf, IsUUID, IsArray, ArrayMaxSize } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecurrenceDto } from './recurrence.dto';
+import { StepDto } from './step.dto';
+import { MAX_STEPS } from '../steps';
 import { ObjectType, TaskStatus, Priority, ObjectLifecycle, ObjectKind } from '@prisma/client';
 
 export class UpdateObjectDto {
@@ -10,10 +12,20 @@ export class UpdateObjectDto {
   @MaxLength(255, { message: 'Tiêu đề tối đa 255 ký tự' })
   title?: string;
 
+  /** Nội dung ghi chú (chỉ loại NOTE; loại khác gửi chữ không rỗng thì 400, QD-76). */
   @IsOptional()
   @IsString()
   @MaxLength(100000, { message: 'Nội dung tối đa 100.000 ký tự' })
-  description?: string;
+  body?: string;
+
+  /** Các bước của Việc (không phải Mốc; loại khác gửi danh sách không rỗng thì 400, QD-76). */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_STEPS, { message: `Tối đa ${MAX_STEPS} bước` })
+  @ValidateNested({ each: true })
+  @Type(() => StepDto)
+  @ApiPropertyOptional({ type: () => StepDto, isArray: true })
+  steps?: StepDto[];
 
   @IsOptional()
   @IsEnum(TaskStatus, { message: 'Trạng thái không hợp lệ' })

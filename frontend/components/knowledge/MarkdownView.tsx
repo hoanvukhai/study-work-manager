@@ -14,7 +14,7 @@ interface Props {
   onToggleStep?: (line: number) => void;
   /** Chữ hiện khi nội dung trống. */
   emptyText?: string;
-  /** Bỏ chiều cao tối thiểu (mô tả ngắn trong khung chi tiết). */
+  /** Bỏ chiều cao tối thiểu (đoạn ngắn). */
   compact?: boolean;
 }
 

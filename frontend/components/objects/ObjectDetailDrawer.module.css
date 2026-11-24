@@ -521,17 +521,6 @@
   color: var(--text-secondary);
 }
 
-/* Mô tả ở dạng xem: bấm để sửa */
-.descView {
-  cursor: text;
-  border-radius: var(--radius-md);
-  outline: none;
-}
-.descView:hover > div,
-.descView:focus-visible > div {
-  border-color: var(--border-strong);
-}
-
 /* Các bước */
 .stepCount {
   margin-left: auto;
@@ -545,12 +534,6 @@
 .stepCountDone {
   color: var(--success);
 }
-.descBox {
-  min-height: 140px;
-  field-sizing: content;
-  max-height: 60vh;
-}
-
 /* Ô tìm rồi chọn mục (Đang chờ, Mục liên quan) */
 .picker {
   display: flex;

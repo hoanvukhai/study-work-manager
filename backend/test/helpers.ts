@@ -38,8 +38,8 @@ export function makeApi(app: INestApplication) {
   const get = (t: string, url: string) => http.get(`/api/v1${url}`).set(auth(t));
 
   const create = async (t: string, body: Record<string, unknown>) => (await post(t, '/objects', body).expect(201)).body;
-  const note = (t: string, title: string, description?: string, spaceId?: string) =>
-    create(t, { type: 'NOTE', title, ...(description !== undefined && { description }), ...(spaceId && { spaceId }) });
+  const note = (t: string, title: string, body?: string, spaceId?: string) =>
+    create(t, { type: 'NOTE', title, ...(body !== undefined && { body }), ...(spaceId && { spaceId }) });
   const space = async (t: string, name: string, settings?: object) =>
     (await post(t, '/spaces', { name, ...(settings && { settings }) }).expect(201)).body;
   /** Việc đã xong — tiện cho test báo cáo. */

@@ -13,7 +13,7 @@ const clean = (v: string) => v.replace(/\s+/g, ' ').trim();
  * - Sửa: chữ sửa ngay tại chỗ, ↑ ↓ đổi thứ tự (mờ khi không dùng được), × xoá; không tick được. Esc về chế độ đánh dấu.
  * Hai chế độ giữ cùng một dạng dòng (vòng tròn · chữ · nút), không nhảy khối.
  * «＋ Thêm bước» có ở cả hai chế độ: mở một dòng mới để gõ, bấm ra ngoài là lưu (không cần Enter).
- * Lưu chung trong mô tả (dòng `- [ ] …`), không cần bảng riêng.
+ * Lưu ở cột `steps` của việc (QD-76), không cần bảng riêng.
  *
  * Ô gõ đang được chọn thì luôn bỏ chọn trước rồi mới gỡ khỏi trang (Esc): gỡ một ô đang được chọn làm
  * trình duyệt bắn «blur» giữa lúc gỡ, các tiện ích bám vào ô gõ (Grammarly, trình quản lý mật khẩu…) dễ lỗi `removeChild`.

@@ -30,7 +30,7 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
 
     // Dữ liệu của A: Không gian, mục (kể cả Thùng rác), liên kết, thẻ ôn, phiên học
     const space = (await http.post('/api/v1/spaces').set(auth(tokenA)).send({ name: 'Không gian của A' }).expect(201)).body.id;
-    const note = await create(tokenA, { type: 'NOTE', title: 'Ghi chú A', description: 'Q :: A', spaceId: space });
+    const note = await create(tokenA, { type: 'NOTE', title: 'Ghi chú A', body: 'Q :: A', spaceId: space });
     const task = await create(tokenA, { type: 'TASK', title: 'Việc A' });
     const trashed = await create(tokenA, { type: 'NOTE', title: 'Trong rác của A' });
     await http.patch(`/api/v1/objects/${trashed.id}/lifecycle`).set(auth(tokenA)).send({ action: 'TRASH' }).expect(200);
@@ -52,7 +52,7 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     expect(res.headers['content-disposition']).toMatch(/^attachment; filename="orbit-export-\d{4}-\d{2}-\d{2}\.json"$/);
     const d = res.body;
     expect(d.format).toBe('study-work-manager-export');
-    expect(d.version).toBe(5);
+    expect(d.version).toBe(6);
     // Cột trạng thái của các Không gian (QD-49): mỗi Không gian ít nhất 4 cột mặc định
     expect(d.taskColumns.length).toBeGreaterThanOrEqual(8);
     const spaceIds = new Set(d.spaces.map((s: { id: string }) => s.id));
@@ -64,6 +64,10 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     expect(d.memberships).toBeUndefined();
     expect(d.objects.map((o: { title: string }) => o.title).sort()).toEqual(['Bộ thẻ A', 'Ghi chú A', 'Trong rác của A', 'Việc A']);
     expect(d.placements).toHaveLength(4); // mỗi mục đúng một Không gian
+    // Bỏ mô tả (QD-76): ghi chú có `body`, việc có `steps`, Không gian không còn `description`
+    expect(d.objects.find((o: { title: string }) => o.title === 'Ghi chú A')).toMatchObject({ body: 'Q :: A', steps: [] });
+    expect(d.objects.every((o: Record<string, unknown>) => !('description' in o))).toBe(true);
+    expect(d.spaces.every((s: Record<string, unknown>) => !('description' in s))).toBe(true);
     expect(d.studySessions).toHaveLength(1);
     expect(d.notificationSettings === null || typeof d.notificationSettings === 'object').toBe(true);
   });

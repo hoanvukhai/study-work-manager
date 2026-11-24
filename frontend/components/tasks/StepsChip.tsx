@@ -2,12 +2,12 @@
 
 import React from 'react';
 import { ListChecks } from 'lucide-react';
-import { countSteps } from '@/lib/steps';
+import { countSteps, type StepItem } from '@/lib/steps';
 import styles from './StepsChip.module.css';
 
 /** Nhãn «các bước» trên dòng Danh sách và thẻ Bảng: biểu tượng + x/y, xanh khi xong hết. */
-export default function StepsChip({ description }: { description?: string | null }) {
-  const { done, total } = countSteps(description);
+export default function StepsChip({ steps }: { steps?: StepItem[] | null }) {
+  const { done, total } = countSteps(steps);
   if (total === 0) return null;
   const full = done === total;
   return (

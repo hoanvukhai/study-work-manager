@@ -23,8 +23,8 @@ describe('Khu Học tập (e2e) — bộ thẻ, thẻ, SM-2, giới hạn thẻ 
     ).body.accessToken as string;
   }
 
-  async function createNote(description: string, t = token, title = 'Ghi chú học') {
-    return (await http.post('/api/v1/objects').set(auth(t)).send({ type: 'NOTE', title, description }).expect(201)).body;
+  async function createNote(body: string, t = token, title = 'Ghi chú học') {
+    return (await http.post('/api/v1/objects').set(auth(t)).send({ type: 'NOTE', title, body }).expect(201)).body;
   }
 
   beforeAll(async () => {

@@ -9,7 +9,7 @@ import { confirmFirstUse, useAiStatus } from './AiAssist';
 import styles from './AiSteps.module.css';
 
 /**
- * ✨ Gợi ý các bước (Y-33, 24/11): AI đọc tên, mô tả và các bước đã có của việc rồi đề xuất 3–6 bước mới.
+ * ✨ Gợi ý các bước (Y-33, 24/11): AI đọc tên và các bước đã có của việc rồi đề xuất 3–6 bước mới.
  * Đề xuất chỉ là bản nháp: bỏ chọn bước không cần rồi bấm «Thêm» mới vào «Các bước». AI chưa bật thì không hiện gì.
  * `beforeAsk`: lưu nốt chữ đang sửa trong khung chi tiết để AI đọc bản mới nhất.
  */

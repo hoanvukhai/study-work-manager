@@ -3,6 +3,7 @@ import { ObjectLifecycle } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { stripLessonSection } from '../common/text';
+import { readSteps } from '../object/steps';
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -53,10 +54,10 @@ export class ShareService {
     const objects = await this.prisma.object.findMany({
       where: { userId: link.space.userId, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, spaceObjects: { some: { spaceId: link.spaceId } } },
       orderBy: { createdAt: 'asc' },
-      select: { id: true, type: true, title: true, description: true, status: true, priority: true, dueDate: true, startAt: true, endAt: true, url: true },
+      select: { id: true, type: true, title: true, body: true, steps: true, status: true, priority: true, dueDate: true, startAt: true, endAt: true, url: true },
     });
     // Bài học đúc kết là riêng tư: bỏ mục "Bài học thực hành" khỏi nội dung ghi chú
-    const safe = objects.map((o) => ({ ...o, description: stripLessonSection(o.description) }));
+    const safe = objects.map((o) => ({ ...o, body: stripLessonSection(o.body), steps: readSteps(o.steps) }));
     return {
       space: { name: link.space.name, icon: link.space.icon, color: link.space.color, goal: link.space.goal, dueDate: link.space.dueDate },
       sharedBy: link.space.user.fullName,

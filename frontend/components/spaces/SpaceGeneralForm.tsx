@@ -8,14 +8,13 @@ import { isoToLocalInput, localInputToIso } from '@/lib/datetime';
 import type { Space } from '@/lib/spaces-api';
 import styles from './SpaceGeneralForm.module.css';
 
-/** Tab «Chung»: tên, biểu tượng, màu, mô tả, mục tiêu, hạn chót, thanh tiến độ. */
+/** Tab «Chung»: tên, biểu tượng, màu, mục tiêu, hạn chót, thanh tiến độ. */
 export default function SpaceGeneralForm({ space, readOnly }: { space: Space; readOnly?: boolean }) {
   const update = useUpdateSpace();
   const toast = useToast();
   const [name, setName] = useState('');
   const [icon, setIcon] = useState('');
   const [color, setColor] = useState('#6366f1');
-  const [desc, setDesc] = useState('');
   const [goal, setGoal] = useState('');
   const [due, setDue] = useState('');
 
@@ -23,7 +22,6 @@ export default function SpaceGeneralForm({ space, readOnly }: { space: Space; re
     setName(space.name);
     setIcon(space.icon || '📁');
     setColor(space.color || '#6366f1');
-    setDesc(space.description ?? '');
     setGoal(space.goal ?? '');
     setDue(isoToLocalInput(space.dueDate).slice(0, 10));
   }, [space]);
@@ -38,7 +36,6 @@ export default function SpaceGeneralForm({ space, readOnly }: { space: Space; re
           name: name.trim(),
           icon: icon.trim() || '📁',
           color,
-          description: desc.trim(),
           goal: goal.trim() || null,
           dueDate: due ? localInputToIso(`${due}T23:59`) : null,
         },
@@ -63,10 +60,6 @@ export default function SpaceGeneralForm({ space, readOnly }: { space: Space; re
           <input className={styles.input} type="color" value={color} onChange={(e) => setColor(e.target.value)} disabled={readOnly} aria-label="Màu" style={{ padding: 2, height: 38 }} />
         </label>
       </div>
-      <label className={styles.field}>
-        Mô tả
-        <textarea className={styles.textarea} maxLength={500} value={desc} onChange={(e) => setDesc(e.target.value)} disabled={readOnly} placeholder="Không gian này dùng để làm gì?" />
-      </label>
       <label className={styles.field}>
         Mục tiêu
         <textarea className={styles.textarea} maxLength={300} value={goal} onChange={(e) => setGoal(e.target.value)} disabled={readOnly} placeholder="VD: Bảo vệ thành công đồ án tốt nghiệp" />

@@ -5,7 +5,8 @@ export interface TemplateItem {
   key: string;
   type: 'TASK' | 'NOTE';
   title: string;
-  description?: string;
+  /** Nội dung ghi chú (chỉ mục loại NOTE). */
+  body?: string;
   priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
   estimatedMinutes?: number;
 }
@@ -13,7 +14,8 @@ export interface TemplateItem {
 export interface SpaceTemplate {
   id: string;
   name: string;
-  description: string;
+  /** Một dòng giới thiệu mẫu ở danh sách chọn mẫu (không lưu vào Không gian). */
+  summary: string;
   icon: string;
   color: string;
   goal?: string;
@@ -27,13 +29,13 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
   {
     id: 'project',
     name: 'Đồ án / Dự án',
-    description: 'Chuỗi công việc từ khảo sát đến báo cáo, mỗi bước chờ bước trước hoàn thành.',
+    summary: 'Chuỗi công việc từ khảo sát đến báo cáo, xếp theo thứ tự nên làm.',
     icon: '🎓',
     color: '#8b5cf6',
     goal: 'Hoàn thành dự án đúng hạn',
     settings: { enableMilestones: true, enableProgress: true },
     items: [
-      { key: 'log', type: 'NOTE', title: 'Nhật ký làm việc', description: 'Ghi lại quyết định, vấn đề gặp phải và cách giải quyết — sẽ rất hữu ích khi viết báo cáo.' },
+      { key: 'log', type: 'NOTE', title: 'Nhật ký làm việc', body: 'Ghi lại quyết định, vấn đề gặp phải và cách giải quyết — sẽ rất hữu ích khi viết báo cáo.' },
       { key: 'survey', type: 'TASK', title: 'Khảo sát và xác định yêu cầu', priority: 'HIGH', estimatedMinutes: 480 },
       { key: 'design', type: 'TASK', title: 'Thiết kế hệ thống', priority: 'HIGH', estimatedMinutes: 720 },
       { key: 'build', type: 'TASK', title: 'Cài đặt', priority: 'HIGH', estimatedMinutes: 1800 },
@@ -44,13 +46,13 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
   {
     id: 'freelance',
     name: 'Khách hàng / Freelance',
-    description: 'Quy trình nhận việc từ chốt yêu cầu đến bàn giao, kèm ghi chú trao đổi.',
+    summary: 'Quy trình nhận việc từ chốt yêu cầu đến bàn giao, kèm ghi chú trao đổi.',
     icon: '💼',
     color: '#f59e0b',
     goal: 'Bàn giao đúng hạn và hài lòng khách hàng',
     settings: { enableMilestones: true },
     items: [
-      { key: 'chat', type: 'NOTE', title: 'Trao đổi với khách hàng', description: 'Ghi lại yêu cầu, phản hồi và thoả thuận của khách để không bị thất lạc giữa các kênh.' },
+      { key: 'chat', type: 'NOTE', title: 'Trao đổi với khách hàng', body: 'Ghi lại yêu cầu, phản hồi và thoả thuận của khách để không bị thất lạc giữa các kênh.' },
       { key: 'scope', type: 'TASK', title: 'Chốt yêu cầu với khách', priority: 'HIGH', estimatedMinutes: 60 },
       { key: 'quote', type: 'TASK', title: 'Báo giá', priority: 'MEDIUM', estimatedMinutes: 45 },
       { key: 'work', type: 'TASK', title: 'Thực hiện', priority: 'HIGH', estimatedMinutes: 600 },
@@ -60,8 +62,7 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
   {
     id: 'skill',
     name: 'Học một kỹ năng mới',
-    description:
-      'Một ghi chú lộ trình và các việc từng bước. Mẹo: viết dòng "Câu hỏi :: Trả lời" trong ghi chú để tạo thẻ ôn.',
+    summary: 'Một ghi chú lộ trình và các việc từng bước. Mẹo: tạo bộ thẻ ở khu Học tập để ôn những gì đã học.',
     icon: '🎯',
     color: '#8b5cf6',
     goal: 'Làm được một dự án nhỏ bằng kỹ năng mới',
@@ -71,7 +72,7 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
         key: 'roadmap',
         type: 'NOTE',
         title: 'Lộ trình',
-        description:
+        body:
           'Mục tiêu: (viết mục tiêu của bạn)\n\n## Lộ trình\n- [ ] Bước 1: Tìm hiểu tổng quan\n- [ ] Bước 2: Làm một bài tập nhỏ\n- [ ] Bước 3: Làm một dự án mini\n\n## Ghi nhớ\n',
       },
       { key: 's1', type: 'TASK', title: 'Bước 1: Tìm hiểu tổng quan', priority: 'MEDIUM', estimatedMinutes: 60 },
