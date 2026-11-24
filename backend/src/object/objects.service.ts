@@ -61,6 +61,11 @@ export class ObjectsService {
           throw new BadRequestException('Thời gian kết thúc phải sau thời gian bắt đầu');
         }
       }
+    } else if (dto.type === ObjectType.TASK) {
+      // Ngày bắt đầu của việc (Dòng thời gian, 24/11): không được sau hạn
+      if (dto.startAt && dto.dueDate && new Date(dto.startAt).getTime() > new Date(dto.dueDate).getTime()) {
+        throw new BadRequestException('Ngày bắt đầu phải trước hoặc cùng ngày với hạn');
+      }
     } else if (dto.type === ObjectType.NOTE) {
       // Ghi chú có thể có nguồn (liên kết, video; QD-61): không bắt buộc, có thì phải hợp lệ
       if (dto.url?.trim()) {
@@ -283,6 +288,11 @@ export class ObjectsService {
       if (newEnd.getTime() <= newStart.getTime()) {
         throw new BadRequestException('Thời gian kết thúc phải sau thời gian bắt đầu');
       }
+    }
+    // Ngày bắt đầu của việc không được sau hạn (theo kết quả sau khi sửa)
+    const newDue = dto.dueDate !== undefined ? (dto.dueDate ? new Date(dto.dueDate) : null) : existing.dueDate;
+    if (existing.type === ObjectType.TASK && newStart && newDue && newStart.getTime() > newDue.getTime()) {
+      throw new BadRequestException('Ngày bắt đầu phải trước hoặc cùng ngày với hạn');
     }
 
     if ((existing.type === ObjectType.NOTE || existing.type === ObjectType.REFERENCE) && dto.url !== undefined && dto.url) {

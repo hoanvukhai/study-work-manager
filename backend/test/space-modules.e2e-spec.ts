@@ -262,6 +262,23 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
       expect((await list()).find((x) => x.title === 'Việc A')?.milestone).toBeNull();
     });
 
+    it('E-SC-07 ngày bắt đầu của việc (24/11): tạo, sửa được; sau hạn → 400 (cả khi tạo, khi dời hạn lên trước ngày bắt đầu); bỏ được', async () => {
+      const u = await api.newUser();
+      const due = new Date(Date.now() + 5 * D);
+      const start = new Date(Date.now() + 2 * D);
+      const t = await api.create(u.token, { type: 'TASK', title: 'Viết chương 3', startAt: start.toISOString(), dueDate: due.toISOString() });
+      expect(new Date(t.startAt).getTime()).toBe(start.getTime());
+      await api.post(u.token, '/objects', { type: 'TASK', title: 'Ngược', startAt: due.toISOString(), dueDate: start.toISOString() }).expect(400);
+      // Dời hạn lên trước ngày bắt đầu → 400; dời cả hai thì được
+      await api.patch(u.token, `/objects/${t.id}`, { dueDate: new Date(Date.now() + D).toISOString() }).expect(400);
+      await api.patch(u.token, `/objects/${t.id}`, { startAt: new Date(Date.now() + 3 * D).toISOString(), dueDate: new Date(Date.now() + 6 * D).toISOString() }).expect(200);
+      await api.patch(u.token, `/objects/${t.id}`, { startAt: new Date(Date.now() + 7 * D).toISOString() }).expect(400);
+      expect((await api.patch(u.token, `/objects/${t.id}`, { startAt: null }).expect(200)).body.startAt).toBeNull();
+      // Lịch không coi việc có ngày bắt đầu là sự kiện: vẫn là việc, theo hạn
+      const cal = (await api.get(u.token, `/views/calendar?from=${new Date(Date.now() - D).toISOString()}&to=${new Date(Date.now() + 10 * D).toISOString()}`).expect(200)).body as { id: string; type: string }[];
+      expect(cal.find((x) => x.id === t.id)?.type).toBe('TASK');
+    });
+
     it('E-SC-06 đặt mốc cho việc bằng một lần gọi (24/11): gắn, đổi mốc, gỡ; mốc ở Không gian khác → 400; mốc lạ, người khác → 404; mốc không gắn vào mốc', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'S', { enableMilestones: true });

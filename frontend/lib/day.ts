@@ -40,12 +40,6 @@ export function parseDayKey(key: string): Date | null {
   return Number.isNaN(d.getTime()) || dayKey(d) !== key ? null : d;
 }
 
-/** Năm hợp lý cho ô ngày (đang gõ dở «0002» thì chưa lưu). */
-export function plausibleDay(key: string): boolean {
-  const d = parseDayKey(key);
-  return !!d && d.getFullYear() >= 2000 && d.getFullYear() <= 2100;
-}
-
 /** Đặt lại phần ngày của hạn, giữ giờ; chưa có hạn thì lấy 23:59. */
 export function withDay(iso: string | null | undefined, key: string): string | null {
   const day = parseDayKey(key);

@@ -49,7 +49,8 @@ export class RecurrenceService {
           metadata: (o.metadata ?? {}) as Prisma.InputJsonValue,
           recurrence: o.recurrence as Prisma.InputJsonValue,
           dueDate: o.type === ObjectType.TASK ? next : null,
-          startAt: o.type === ObjectType.EVENT ? next : null,
+          // Việc có ngày bắt đầu (Dòng thời gian): lần sau giữ đúng khoảng cách từ ngày bắt đầu tới hạn
+          startAt: o.type === ObjectType.EVENT ? next : o.type === ObjectType.TASK && o.startAt ? new Date(o.startAt.getTime() + shift) : null,
           endAt: o.type === ObjectType.EVENT && o.endAt ? new Date(o.endAt.getTime() + shift) : null,
         },
       });

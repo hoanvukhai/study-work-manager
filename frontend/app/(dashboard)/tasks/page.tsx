@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import KanbanScreen from '@/components/screens/KanbanScreen';
 import MilestoneList from '@/components/tasks/MilestoneList';
+import TaskSheet from '@/components/tasks/TaskSheet';
 import { featureOn } from '@/lib/features';
 
 function TasksInner() {
@@ -20,6 +21,8 @@ function TasksInner() {
   const views = [
     { value: 'list', label: 'Danh sách' },
     { value: 'board', label: 'Bảng' },
+    // Bảng tính (24/11): sửa ngay trong ô, xếp, lọc, chọn nhiều
+    ...(inside ? [{ value: 'sheet', label: 'Bảng tính' }] : []),
     ...(inside && featureOn(space?.settings, 'enableMilestones') ? [{ value: 'milestones', label: 'Mốc' }] : []),
   ];
   const [viewRaw, setView] = useViewParam(views);
@@ -67,6 +70,7 @@ function TasksInner() {
         </>
       )}
       {view === 'board' && <KanbanScreen />}
+      {view === 'sheet' && <TaskSheet onOpen={setOpenId} />}
       {view === 'milestones' && <MilestoneList />}
       {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={(id) => setOpenId(id)} />}
     </div>

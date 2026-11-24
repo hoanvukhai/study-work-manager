@@ -88,6 +88,16 @@ describe('Việc / sự kiện lặp lại (e2e)', () => {
       expect(await prisma.spaceObject.count({ where: { objectId: next.id, spaceId: space } })).toBe(1);
     });
 
+    it('việc có ngày bắt đầu (24/11): lần sau giữ đúng khoảng cách từ ngày bắt đầu tới hạn', async () => {
+      const due = new Date(Date.now() + 3 * D);
+      const start = new Date(due.getTime() - 2 * D);
+      const t = await create({ type: 'TASK', title: 'Viết báo cáo tuần', startAt: start.toISOString(), dueDate: due.toISOString(), recurrence: { freq: 'WEEKLY', interval: 1 } });
+      const res = await done(t.id);
+      const next = (await titles('Viết báo cáo tuần')).find((o) => o.id === res.nextOccurrenceId)!;
+      expect(next.dueDate!.getTime()).toBe(due.getTime() + 7 * D);
+      expect(next.startAt!.getTime()).toBe(start.getTime() + 7 * D);
+    });
+
     it('không sinh trùng khi mở lại rồi đánh dấu xong lần nữa', async () => {
       const t = await create({ type: 'TASK', title: 'Không trùng', dueDate: new Date(Date.now() + D).toISOString(), recurrence: { freq: 'DAILY', interval: 1 } });
       await done(t.id);

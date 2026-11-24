@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, Trash2, X } from 'lucide-react';
 import { useBulkTasks } from '@/hooks/useBulkTasks';
 import { useObjects } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
 import { featureOn } from '@/lib/features';
-import { plausibleDay } from '@/lib/day';
+import DateTimeInput from '@/components/ui/DateTimeInput';
 import type { AppObject, Priority } from '@/lib/objects-api';
 import styles from './BulkBar.module.css';
 
@@ -30,7 +30,6 @@ export default function BulkBar({ tasks, spaceId, onClear }: { tasks: AppObject[
   const { data: milestones = [] } = useObjects({ type: 'TASK', kind: 'MILESTONE', spaceId }, { enabled: msOn });
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
   const open = tasks.filter((t) => t.status !== 'DONE' && t.status !== 'CANCELLED');
   // Chuyển: sang Không gian khác với Không gian đang xem (đang ở «Tất cả việc» thì mọi Không gian)
   const targets = spaces.filter((s) => !s.archivedAt && s.id !== spaceId);
@@ -54,15 +53,10 @@ export default function BulkBar({ tasks, spaceId, onClear }: { tasks: AppObject[
       setBusy(false);
     }
   };
-  const pickDay = (v: string, now: boolean) => {
-    window.clearTimeout(timer.current);
-    if (!plausibleDay(v)) return;
-    const go = () => {
-      setPicking(false);
-      void run(() => bulk.reschedule(tasks, { day: v }));
-    };
-    if (now) go();
-    else timer.current = window.setTimeout(go, 800);
+  const pickDay = (v: string) => {
+    if (!v) return;
+    setPicking(false);
+    void run(() => bulk.reschedule(tasks, { day: v }));
   };
 
   return (
@@ -90,21 +84,9 @@ export default function BulkBar({ tasks, spaceId, onClear }: { tasks: AppObject[
         <option value="pick">Chọn ngày…</option>
       </select>
       {picking && (
-        <input
-          type="date"
-          className={styles.date}
-          aria-label="Dời sang ngày"
-          autoFocus
-          onChange={(e) => pickDay(e.currentTarget.value, false)}
-          onBlur={(e) => {
-            if (e.currentTarget.value) pickDay(e.currentTarget.value, true);
-            else setPicking(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') pickDay(e.currentTarget.value, true);
-            if (e.key === 'Escape') setPicking(false);
-          }}
-        />
+        <span className={styles.date}>
+          <DateTimeInput dateOnly aria-label="Dời sang ngày" value="" onChange={pickDay} />
+        </span>
       )}
       <select
         className={styles.sel}

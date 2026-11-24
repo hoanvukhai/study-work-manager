@@ -335,6 +335,15 @@ export default function ObjectDetailDrawer({
     const est = estimated.trim() ? parseMinutes(estimated) : null;
     const estOk = !estimated.trim() || (est !== null && est >= 1 && est <= 10080);
     if (!estOk) toast.error(`Chưa hiểu ước lượng «${estimated.trim()}», giữ như cũ. Gõ như 45p, 2h, 1h30`);
+    // Ngày bắt đầu của việc (Dòng thời gian): không được sau hạn; sai thì chưa lưu, chờ sửa lại một trong hai ngày
+    if (object.type === 'TASK') {
+      const s = localInputToIso(startAt);
+      const d = localInputToIso(dueDate);
+      if (s && d && new Date(s).getTime() > new Date(d).getTime()) {
+        toast.error('Ngày bắt đầu phải trước hoặc cùng ngày với hạn. Sửa lại một trong hai ngày.');
+        return;
+      }
+    }
     setSaving(true);
     try {
       const payload: UpdateObjectPayload = {
@@ -345,6 +354,7 @@ export default function ObjectDetailDrawer({
           ...(columnTouched && { columnId }),
           priority,
           dueDate: localInputToIso(dueDate),
+          startAt: localInputToIso(startAt),
           ...(estOk && { estimatedMinutes: est }),
         }),
         ...((object.type === 'TASK' || object.type === 'EVENT') && { recurrence }),
@@ -777,6 +787,19 @@ export default function ObjectDetailDrawer({
                         </option>
                       ))}
                     </select>
+                  </div>
+                  {/* Ngày bắt đầu (24/11): không bắt buộc; có thì Dòng thời gian vẽ thanh từ ngày này tới hạn */}
+                  <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
+                    <label className={styles.propLabel}>Ngày bắt đầu</label>
+                    <DateTimeInput
+                      dateOnly
+                      aria-label="Ngày bắt đầu"
+                      value={startAt ? startAt.slice(0, 10) : ''}
+                      onChange={(v) => {
+                        setStartAt(v ? `${v}T00:00` : '');
+                        setIsDirty(true);
+                      }}
+                    />
                   </div>
                   <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
                     <label className={styles.propLabel}>Hạn chót</label>

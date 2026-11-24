@@ -546,6 +546,65 @@ test('P49 Bản đồ (QD-65): sự kiện chưa nối vẫn lên bản đồ (�
   await expect(page.locator('svg [data-node-title="Chuẩn bị slide"]')).toHaveCount(1);
 });
 
+test('P61 Bảng tính (QD-74): sửa ngay trong ô (tên, ưu tiên, ước lượng, ngày bắt đầu), xếp theo cột, lọc; ngày bắt đầu sau hạn bị chặn; khung chi tiết có «Ngày bắt đầu»', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án' });
+  const inDays = (n: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    d.setHours(17, 0, 0, 0);
+    return d;
+  };
+  const dd = (d: Date) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+  const a = await api.post('/objects', { type: 'TASK', title: 'Viết chương 2', spaceId: sp.id, dueDate: inDays(5).toISOString() });
+  await api.post('/objects', { type: 'TASK', title: 'Đọc tài liệu', spaceId: sp.id, dueDate: inDays(2).toISOString() });
+  await signIn(page, u);
+  await page.goto(`/tasks?space=${sp.id}&view=sheet`);
+
+  // Xếp theo hạn; bấm «Tên việc» hai lần: Z → A
+  const names = page.locator('tbody input[aria-label^="Tên việc"]');
+  await expect(names).toHaveCount(2);
+  await expect(names.first()).toHaveValue('Đọc tài liệu');
+  await page.getByRole('button', { name: /Tên việc/ }).click();
+  await page.getByRole('button', { name: /Tên việc/ }).click();
+  await expect(names.first()).toHaveValue('Viết chương 2');
+
+  // Sửa ngay trong ô
+  const title = page.getByLabel('Tên việc «Viết chương 2»');
+  await title.fill('Viết chương hai');
+  await title.press('Enter');
+  await expect.poll(async () => (await api.get(`/objects/${a.id}`)).title).toBe('Viết chương hai');
+  await page.getByLabel('Ưu tiên «Viết chương hai»').selectOption('URGENT');
+  await expect.poll(async () => (await api.get(`/objects/${a.id}`)).priority).toBe('URGENT');
+  const est = page.getByLabel('Ước lượng «Viết chương hai»');
+  await est.fill('1h30');
+  await est.press('Enter');
+  await expect.poll(async () => (await api.get(`/objects/${a.id}`)).estimatedMinutes).toBe(90);
+  const start = inDays(1);
+  const startBox = page.getByLabel('Ngày bắt đầu «Viết chương hai»');
+  await startBox.fill(dd(start));
+  await startBox.press('Enter');
+  await expect.poll(async () => {
+    const s = (await api.get(`/objects/${a.id}`)).startAt;
+    return s ? new Date(s).toDateString() : null;
+  }).toBe(start.toDateString());
+
+  // Ngày bắt đầu sau hạn: báo, không lưu
+  const late = page.getByLabel('Ngày bắt đầu «Đọc tài liệu»');
+  await late.fill(dd(inDays(9)));
+  await late.press('Enter');
+  await expect(page.getByText('Ngày bắt đầu phải trước hoặc cùng ngày với hạn')).toBeVisible();
+
+  // Lọc theo ưu tiên
+  await page.getByLabel('Lọc theo ưu tiên').selectOption('URGENT');
+  await expect(names).toHaveCount(1);
+
+  // Khung chi tiết có ô «Ngày bắt đầu» kiểu dd/mm/yyyy
+  await page.getByRole('button', { name: 'Mở «Viết chương hai»' }).click();
+  await expect(page.getByLabel('Ngày bắt đầu', { exact: true })).toHaveValue(dd(start));
+});
+
 test('P60 chọn nhiều việc (QD-73): «Chọn nhiều», bấm và Shift chọn một đoạn; Ưu tiên, Mốc, Xong cho cả nhóm, mỗi thao tác một lần Hoàn tác; «Thôi chọn»', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);

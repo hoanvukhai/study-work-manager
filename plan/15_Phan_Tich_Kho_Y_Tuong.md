@@ -87,7 +87,7 @@
 | KH-05 | Lặp lại | Đã có | Lịch chưa hiện các lần sau: Làm #2 (4.3) |
 | KH-06 | Cảnh báo quá tải | Đã có | Trang chủ: «7 ngày tới đang quá tải» |
 | KH-07 | Dời hạn có cảnh báo dây chuyền | Bỏ | Không còn phụ thuộc |
-| Y-02 | Bảng dữ liệu kiểu bảng tính | Hướng phát triển | Danh sách, Bảng, Mốc đã đủ cách xem |
+| Y-02 | Bảng dữ liệu kiểu bảng tính | ✅ Đã làm (QD-74, 24/11) | Trước để Hướng phát triển; bạn chốt làm luôn |
 | Y-05 (phần việc) | Thời gian thật đã làm cho từng việc | Làm nếu kịp | Dưới đây |
 | Y-09 | Dời việc quá hạn một chạm | **Làm #6** | Dưới đây |
 | Y-19 | Gợi ý việc theo mức năng lượng | Bỏ | Thêm một trường phải điền, ít giá trị |
@@ -397,7 +397,6 @@ KT-1 gồm: `REFERENCE` trong loại mục, `LEARNING` trong phân loại việc
   - Gia sư AI, hỏi đáp trên ghi chú của mình (Y-16, AI-05)
 - **Công việc:**
   - Gantt (Y-53)
-  - Bảng dữ liệu (Y-02)
   - Phụ thuộc giữa việc (đã thử, QD-48)
   - Thuộc tính tuỳ biến (KC-04)
 - **Ghi chú:**

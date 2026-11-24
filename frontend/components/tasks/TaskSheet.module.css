@@ -1,0 +1,205 @@
+/* Tab Bảng tính của Công việc (24/11) */
+
+.wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 2px 4px;
+  border-top: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.table td + td,
+.table th + th {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.rowSel,
+.table tbody tr.rowSel:hover {
+  background: var(--primary-blue-subtle);
+}
+
+.rowDone .titleInput {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.sortBtn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 8px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sortBtn:hover {
+  color: var(--text-primary);
+}
+
+.sortBtn span {
+  font-size: 9px;
+}
+
+.colSel {
+  width: 36px;
+  text-align: center !important;
+}
+
+.colSel input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.colTitle {
+  min-width: 260px;
+}
+
+.titleCell {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Ô sửa trong bảng: không viền, hiện viền khi rê chuột hoặc đang sửa */
+.cellInput {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  color: var(--text-primary);
+}
+
+.cellInput:hover {
+  border-color: var(--border-subtle);
+}
+
+.cellInput:focus {
+  outline: none;
+  border-color: var(--primary-blue);
+  background: var(--surface);
+}
+
+select.cellInput {
+  cursor: pointer;
+}
+
+/* Ô ngày (DateTimeInput): bỏ viền như các ô khác, hiện khi rê chuột hoặc đang sửa */
+.cellDate {
+  min-width: 128px;
+}
+
+.cellDate input[type='text'] {
+  border-color: transparent;
+  background: transparent;
+  font-size: 13px;
+}
+
+.cellDate:hover input[type='text'] {
+  border-color: var(--border-subtle);
+}
+
+.cellDate input[type='text']:focus {
+  outline: none;
+  border-color: var(--primary-blue);
+  background: var(--surface);
+}
+
+.titleInput {
+  font-weight: 500;
+}
+
+.estInput {
+  width: 72px;
+}
+
+.urgent {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.high {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.open {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  opacity: 0;
+}
+
+tr:hover .open,
+.open:focus-visible {
+  opacity: 1;
+}
+
+.open:hover {
+  background: var(--surface-active, var(--surface-hover));
+  color: var(--text-primary);
+}
+
+.empty {
+  margin: 0;
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.foot {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+@media (hover: none) {
+  .open {
+    opacity: 1;
+  }
+}
