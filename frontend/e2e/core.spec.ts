@@ -2352,3 +2352,26 @@ test('P71 Mẫu ghi chú và «Hôm nay» (G-3, Y-04): chọn mẫu mở trang v
   await page.getByRole('button', { name: /Hôm nay/ }).click();
   await expect(page).toHaveURL(first);
 });
+
+test('P72 Mục lục và tô màu mã (G-4, G-5): ghi chú từ 3 tiêu đề có «Mục lục» bấm là cuộn tới; khối mã được tô màu mà nội dung không đổi', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Học' });
+  const body = '# Chương 1\n\nMở đầu\n\n## Mục 1.1\n\nx\n\n## Mục 1.2\n\n```js\nconst a = 12; // ghi chú\n```\n';
+  const short = await api.post('/objects', { type: 'NOTE', title: 'Ngắn', body: '# Một\n\nchữ', spaceId: sp.id });
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Dài', body, spaceId: sp.id });
+  await signIn(page, u);
+  await page.goto(`/notes/${short.id}?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('navigation', { name: 'Mục lục' })).toHaveCount(0);
+
+  await page.goto(`/notes/${note.id}?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await page.getByText('Mục lục (3)').click();
+  const nav = page.getByRole('navigation', { name: 'Mục lục' });
+  await expect(nav.getByRole('button')).toHaveText(['Chương 1', 'Mục 1.1', 'Mục 1.2']);
+  await nav.getByRole('button', { name: 'Mục 1.2' }).click();
+
+  const editor = page.getByRole('textbox', { name: 'Nội dung ghi chú' });
+  await expect(editor.locator('pre [class*="tokKeyword"]')).toHaveText('const');
+  await expect(editor.locator('pre [class*="tokComment"]')).toHaveText('// ghi chú');
+  await expect(editor.locator('pre')).toContainText('const a = 12; // ghi chú');
+});

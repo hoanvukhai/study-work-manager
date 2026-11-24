@@ -17,6 +17,7 @@ import NoteSource from '@/components/knowledge/NoteSource';
 import NoteCards from '@/components/knowledge/NoteCards';
 import NoteVideo, { seekTargetOf, type NoteVideoHandle } from '@/components/knowledge/NoteVideo';
 import type { Editor } from '@tiptap/react';
+import { extractToc } from '@/lib/toc';
 import { templateById, todayVN } from '@/lib/note-templates';
 import { fetchVideoTitle, formatTime, timeLink, youtubeId } from '@/lib/youtube';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
@@ -246,6 +247,13 @@ export default function NotePage() {
     videoRef.current?.seek(t);
   };
 
+  const toc = extractToc(body);
+  /** Bấm một mục trong mục lục: cuộn tới tiêu đề tương ứng trong trình soạn. */
+  const goHeading = (index: number) => {
+    const el = editorRef.current?.view.dom.querySelectorAll('h1, h2, h3')[index];
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const firstSpace = note?.spaceObjects?.[0]?.space ?? (isNew && scopeSpace ? { id: scopeSpace.id, name: scopeSpace.name, icon: scopeSpace.icon } : undefined);
   // ⋯: chuyển sang / tạo bản sao ở Không gian khác (giống Công việc, QD-46, QD-47)
   const currentSpaceId = note?.spaceObjects?.[0]?.space?.id;
@@ -356,6 +364,18 @@ export default function NotePage() {
         />
       )}
       {note?.url && youtubeId(note.url) && <NoteVideo ref={videoRef} url={note.url} onInsertTime={insertTime} />}
+      {toc.length >= 3 && (
+        <details className={styles.toc}>
+          <summary>Mục lục ({toc.length})</summary>
+          <nav aria-label="Mục lục">
+            {toc.map((t) => (
+              <button key={t.index} type="button" className={styles[`tocL${t.level}` as 'tocL1']} onClick={() => goHeading(t.index)}>
+                {t.text}
+              </button>
+            ))}
+          </nav>
+        </details>
+      )}
       <div className={styles.layout}>
         <section className={styles.doc} onClickCapture={onDocClick}>
           {/* Soạn trực quan, lưu Markdown (QD-55); một chế độ, không còn Soạn / Xem */}

@@ -159,3 +159,8 @@
 .compact {
   min-height: 0;
 }
+
+.tokComment { color: var(--text-muted); font-style: italic; }
+.tokString { color: #0a7d4f; }
+.tokNumber { color: #b45309; }
+.tokKeyword { color: #7c3aed; font-weight: 600; }

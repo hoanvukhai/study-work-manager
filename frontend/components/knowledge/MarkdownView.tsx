@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { tokenize } from '@/lib/highlight';
 import styles from './Markdown.module.css';
 
 interface Props {
@@ -71,6 +72,23 @@ export default function MarkdownView({ text, resolve, onOpen, onToggleStep, empt
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
+          // Khối mã (có xuống dòng hoặc khai báo ngôn ngữ) được tô màu; mã trong dòng giữ nguyên
+          code: ({ node: _n, className, children, ...props }) => {
+            const raw = String(children ?? '');
+            if (!/language-/.test(className ?? '') && !raw.includes('\n')) {
+              return (
+                <code className={className} {...props}>
+                  {children}
+                </code>
+              );
+            }
+            const TOK = { comment: styles.tokComment, string: styles.tokString, number: styles.tokNumber, keyword: styles.tokKeyword, plain: '' };
+            return (
+              <code className={className} {...props}>
+                {tokenize(raw).map((t, i) => (t.kind === 'plain' ? t.text : <span key={i} className={TOK[t.kind]}>{t.text}</span>))}
+              </code>
+            );
+          },
           a: ({ href, children }) => {
             if (href?.startsWith(OBJ_PREFIX)) {
               const id = href.slice(OBJ_PREFIX.length);

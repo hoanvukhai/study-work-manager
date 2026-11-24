@@ -7,6 +7,10 @@ import { TaskList } from '@tiptap/extension-task-list';
 import { TaskItem } from '@tiptap/extension-task-item';
 import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
+import { Extension } from '@tiptap/core';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { tokenize } from '@/lib/highlight';
 import {
   Bold,
   Code,
@@ -27,6 +31,39 @@ import {
 import styles from './NoteEditor.module.css';
 
 type Block = 'p' | 'h1' | 'h2' | 'h3';
+
+const TOKEN_CLASS = { comment: 'tokComment', string: 'tokString', number: 'tokNumber', keyword: 'tokKeyword' } as const;
+
+/** Tô màu khối mã (G-5): chỉ thêm lớp hiển thị (decoration), không đổi nội dung nên Markdown lưu vẫn nguyên. */
+const CodeHighlight = Extension.create({
+  name: 'codeHighlight',
+  addProseMirrorPlugins() {
+    const key = new PluginKey('codeHighlight');
+    const build = (doc: import('@tiptap/pm/model').Node) => {
+      const decos: Decoration[] = [];
+      doc.descendants((node, pos) => {
+        if (node.type.name !== 'codeBlock') return;
+        let at = pos + 1;
+        for (const t of tokenize(node.textContent)) {
+          if (t.kind !== 'plain') decos.push(Decoration.inline(at, at + t.text.length, { class: styles[TOKEN_CLASS[t.kind]] }));
+          at += t.text.length;
+        }
+        return false;
+      });
+      return DecorationSet.create(doc, decos);
+    };
+    return [
+      new Plugin({
+        key,
+        state: {
+          init: (_, { doc }) => build(doc),
+          apply: (tr, old) => (tr.docChanged ? build(tr.doc) : old),
+        },
+        props: { decorations: (state) => key.getState(state) },
+      }),
+    ];
+  },
+});
 
 /**
  * Trình soạn ghi chú (QD-55): soạn trực quan như Google Docs / Notion, một chế độ (không còn Soạn / Xem),
@@ -66,6 +103,7 @@ export default function NoteEditor({
       TaskItem.configure({ nested: true }),
       Placeholder.configure({ placeholder }),
       Markdown,
+      CodeHighlight,
     ],
     content: value,
     contentType: 'markdown',
