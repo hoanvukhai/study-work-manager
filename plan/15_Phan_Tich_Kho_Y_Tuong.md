@@ -346,7 +346,7 @@
 | V1 | Bộ thẻ trong Thùng rác mở ra «Không tìm thấy» thay vì dòng «Bộ thẻ này đang ở Thùng rác»: máy chủ tìm bộ với `deletedAt: null` (`ownDeck`), mà xoá vào Thùng rác có ghi `deletedAt`. Thêm thẻ vào bộ đó ra 404 thay vì 400, nên e2e `study` đỏ | HC-1 |
 | V2 | Chưa chuyển hay sao bộ thẻ sang Không gian khác trên giao diện (máy chủ đã làm được) | HC-3 |
 | V3 | Chỉ có ôn kiểu lật thẻ, chưa tự kiểm tra được (Y-55) | HC-2 |
-| V4 | Nút «Tạo thẻ» ở trang ghi chú hiện cả khi Không gian tắt Học tập: tạo ra bộ thẻ mà không thấy ở đâu (lỗi của QD-83) | GC-1 (plan/16) |
+| V4 | Nút «Tạo thẻ» ở trang ghi chú hiện cả khi Không gian tắt Học tập: tạo ra bộ thẻ mà không thấy ở đâu (lỗi của QD-83) | ✅ sửa (GC-1, 24/11) |
 | V5 | Không lấy thẻ ra được để dán sang Quizlet, Anki, bảng tính (có «Dán nhiều thẻ» mà không có chiều ngược lại) | HC-4 (nếu kịp) |
 | V6 | Khối Học tập ở Tổng quan biến mất khi không có thẻ đến hạn | TQ-4 (4.6) |
 

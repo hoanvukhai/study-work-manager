@@ -2282,6 +2282,13 @@ test('P68 Tạo thẻ từ ghi chú (#1): «Tạo thẻ» ở trang ghi chú, b�
   expect(decks[0]).toMatchObject({ title: 'Docker cơ bản', total: 2 });
   const lib = await api.get(`/library?spaceId=${sp.id}`);
   expect(lib.items.find((x: { id: string }) => x.id === note.id)).toMatchObject({ cards: { total: 2 } });
+
+  // Không gian tắt Học tập thì không hiện nút «Tạo thẻ» (GC-1)
+  const spOff = await api.post('/spaces', { name: 'Không học', settings: { enableReview: false } });
+  const noteOff = await api.post('/objects', { type: 'NOTE', title: 'Ghi chú thường', spaceId: spOff.id });
+  await page.goto(`/notes/${noteOff.id}?space=${spOff.id}`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('textbox', { name: 'Tiêu đề' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tạo thẻ', exact: true })).toHaveCount(0);
 });
 
 test('P69 «Có nhắc tới» (#5): nội dung ghi chú nhắc tên một việc chưa nối thì gợi ý nối (không dấu cũng nhận); bấm thì nối; bỏ gợi ý thì ẩn', async ({ page, request }) => {

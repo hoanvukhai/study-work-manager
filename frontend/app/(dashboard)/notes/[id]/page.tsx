@@ -25,6 +25,7 @@ import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { RELATIONS_QUERY_KEY, useCreateRelation } from '@/hooks/useRelations';
 import styles from './NotePage.module.css';
 import { spaceUrl } from '@/lib/space-url';
+import { featureOn } from '@/lib/features';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -258,6 +259,8 @@ export default function NotePage() {
   const firstSpace = note?.spaceObjects?.[0]?.space ?? (isNew && scopeSpace ? { id: scopeSpace.id, name: scopeSpace.name, icon: scopeSpace.icon } : undefined);
   // ⋯: chuyển sang / tạo bản sao ở Không gian khác (giống Công việc, QD-46, QD-47)
   const currentSpaceId = note?.spaceObjects?.[0]?.space?.id;
+  // «Tạo thẻ» thuộc khu Học tập: tắt Học tập thì ẩn để không tạo bộ thẻ mồ côi (GC-1)
+  const reviewOn = featureOn(spaces.find((sp) => sp.id === currentSpaceId)?.settings, 'enableReview');
   const otherSpaces = spaces.filter((sp) => sp.id !== currentSpaceId && !sp.archivedAt);
   const copyTargets = [...spaces.filter((sp) => sp.id === currentSpaceId), ...otherSpaces];
   const menuItems: PopMenuItem[] = !note
@@ -324,7 +327,7 @@ export default function NotePage() {
         <span className={`${styles.saveState} ${save === 'error' ? styles.saveErr : ''}`} aria-live="polite">
           {isNew && !dirty ? 'Gõ để bắt đầu, tự lưu' : save === 'saving' || dirty ? 'Đang lưu…' : save === 'error' ? 'Chưa lưu được' : '● Đã lưu'}
         </span>
-        {note && currentSpaceId && (
+        {note && currentSpaceId && reviewOn && (
           <button
             type="button"
             className={styles.crumbBtn}
@@ -401,7 +404,7 @@ export default function NotePage() {
 
       </div>
 
-      {note && currentSpaceId && cardsFrom !== null && (
+      {note && currentSpaceId && reviewOn && cardsFrom !== null && (
         <NoteCards noteId={note.id} noteTitle={effTitle === UNTITLED ? 'Thẻ ôn' : effTitle} spaceId={currentSpaceId} initialBack={cardsFrom} onClose={() => setCardsFrom(null)} />
       )}
 
