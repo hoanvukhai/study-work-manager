@@ -2327,3 +2327,28 @@ test('P70 Đọc ghi chú trong khung việc (G-2): ▸ ở chip ghi chú thả 
   await page.getByRole('button', { name: /Mở ghi chú để sửa/ }).click();
   await expect(page).toHaveURL(new RegExp(`/notes/${note.id}`));
 });
+
+test('P71 Mẫu ghi chú và «Hôm nay» (G-3, Y-04): chọn mẫu mở trang viết điền sẵn tiêu đề, nội dung; «Hôm nay» tạo ghi chú của ngày rồi lần sau mở lại đúng ghi chú đó', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án' });
+  await signIn(page, u);
+  await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
+
+  // Mẫu «Biên bản họp»
+  await page.getByRole('button', { name: 'Ghi chú từ mẫu' }).click();
+  await page.getByRole('menuitem', { name: 'Biên bản họp' }).click();
+  await expect(page).toHaveURL(/\/notes\/(new|[0-9a-f-]{36})/);
+  await expect(page.getByRole('textbox', { name: 'Tiêu đề' })).toHaveValue(/^Biên bản họp \d{2}\/\d{2}\/\d{4}$/);
+  await expect(page.getByRole('textbox', { name: 'Nội dung ghi chú' })).toContainText('Quyết định');
+
+  // «Hôm nay»: lần đầu tạo, lần sau mở lại cùng ghi chú
+  await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: /Hôm nay/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Tiêu đề' })).toHaveValue(/^Ghi chú ngày \d{2}\/\d{2}\/\d{4}$/);
+  await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}/, { timeout: 10_000 });
+  const first = page.url();
+  await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: /Hôm nay/ }).click();
+  await expect(page).toHaveURL(first);
+});

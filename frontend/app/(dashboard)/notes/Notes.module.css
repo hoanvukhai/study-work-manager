@@ -1,0 +1,17 @@
+.tplBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 10px;
+  color: var(--text-primary);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.tplBtn:hover,
+.tplBtn[aria-expanded='true'] {
+  background: var(--surface-hover);
+}

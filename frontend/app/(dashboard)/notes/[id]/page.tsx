@@ -17,6 +17,7 @@ import NoteSource from '@/components/knowledge/NoteSource';
 import NoteCards from '@/components/knowledge/NoteCards';
 import NoteVideo, { seekTargetOf, type NoteVideoHandle } from '@/components/knowledge/NoteVideo';
 import type { Editor } from '@tiptap/react';
+import { templateById, todayVN } from '@/lib/note-templates';
 import { fetchVideoTitle, formatTime, timeLink, youtubeId } from '@/lib/youtube';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { RELATIONS_QUERY_KEY, useCreateRelation } from '@/hooks/useRelations';
@@ -65,8 +66,10 @@ export default function NotePage() {
   const forId = useRef(isNew ? search.get('for') : null).current;
   const { data: forItem } = useObject(forId ?? '');
 
-  const [title, setTitle] = useState(() => (isNew ? (search.get('title') ?? '') : ''));
-  const [body, setBody] = useState('');
+  /** Mẫu chọn ở khu Ghi chú (G-3, Y-04): `/notes/new?tpl=…` điền sẵn tiêu đề và nội dung. */
+  const tpl = useRef(isNew ? templateById(search.get('tpl')) : undefined).current;
+  const [title, setTitle] = useState(() => (isNew ? (search.get('title') ?? tpl?.title(todayVN()) ?? '') : ''));
+  const [body, setBody] = useState(() => (isNew ? (tpl?.body ?? '') : ''));
   /** Trình soạn tạo một lần cho mỗi ghi chú nạp từ máy chủ (ghi chú mới vừa được tạo thì giữ nguyên, không mất con trỏ). */
   const [editorKey, setEditorKey] = useState<string | null>(isNew ? 'new' : null);
   /** Ghi chú mà chữ trong ô đã nạp xong (hoặc vừa tạo): chưa nạp thì không được lưu, kẻo ghi đè ghi chú bằng nội dung trống. */
