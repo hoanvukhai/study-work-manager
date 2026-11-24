@@ -11,6 +11,7 @@ import { fold } from '@/lib/text';
 import { recurrenceText } from '@/lib/recurrence-text';
 import { featureOn } from '@/lib/features';
 import StepsChip from './StepsChip';
+import TaskRowSteps from './TaskRowSteps';
 import RescheduleMenu from './RescheduleMenu';
 import BulkBar from './BulkBar';
 import { useColumns } from '@/hooks/useColumns';
@@ -113,6 +114,16 @@ export default function TaskList({
   // Dòng thêm việc nằm ngay đầu danh sách (plan/12 «Thêm theo khu»): gõ, Enter, gõ tiếp
   const adder = canAdd && spaceId ? <TaskAdd variant="row" spaceId={spaceId} /> : null;
 
+  /** Việc đang mở danh sách các bước ngay trên dòng. */
+  const [openSteps, setOpenSteps] = useState<Set<string>>(new Set());
+  const toggleSteps = (id: string) =>
+    setOpenSteps((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+
   if (isLoading) return <Skeleton height={260} />;
   if (tasks.length === 0) {
     return (
@@ -207,7 +218,6 @@ export default function TaskList({
             )}
             {pr && <span className={`${styles.chip} ${pr.cls}`}>{pr.label}</span>}
             {t.estimatedMinutes ? <span className={styles.muted}>{formatMinutes(t.estimatedMinutes)}</span> : null}
-            <StepsChip steps={t.steps} />
             {t.recurrence && (
               <span className={styles.recur} title={recurrenceText(t.recurrence)} aria-label={`Lặp lại: ${recurrenceText(t.recurrence)}`}>
                 <Repeat size={12} aria-hidden="true" />
@@ -216,6 +226,7 @@ export default function TaskList({
           </span>
         </button>
         <span className={styles.side}>
+          <StepsChip steps={t.steps} expanded={openSteps.has(t.id)} onClick={() => toggleSteps(t.id)} />
           {!selecting && !closed && dueGroup(t.dueDate) === 'late' && (
             <RescheduleMenu task={{ id: t.id, title: t.title, dueDate: t.dueDate, recurring: !!t.recurrence }} className={styles.moveBtn} />
           )}
@@ -226,6 +237,7 @@ export default function TaskList({
           )}
           {firstSpace && !spaceId && <span className={styles.space}>{spaceIcon.get(firstSpace) ?? '📁'}</span>}
         </span>
+        {openSteps.has(t.id) && (t.steps?.length ?? 0) > 0 && <TaskRowSteps task={t} />}
       </li>
     );
   };

@@ -2093,3 +2093,40 @@ test('P63 Ghi chú của việc (QD-78): «＋ Ghi chú mới» mở trang viế
   await expect(page.getByRole('button', { name: 'Ghi chú mới', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nối trên bản đồ' })).toHaveCount(0);
 });
+
+test('P64 các bước ngay trên Danh sách: bấm nhãn x/y mở danh sách bước, tick ngay, ✎ sửa cả khối, ↶ hoàn tác; gập lại', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Bước ngoài danh sách' });
+  const t = await api.post('/objects', {
+    type: 'TASK',
+    title: 'Viết chương 4',
+    spaceId: sp.id,
+    steps: [{ text: 'Mục 4.1', done: false }, { text: 'Mục 4.2', done: false }],
+  });
+  await signIn(page, u);
+  await page.goto(`/tasks?space=${sp.id}`, { waitUntil: 'networkidle' });
+  const row = page.locator('ul li', { hasText: 'Viết chương 4' });
+  const chip = row.getByRole('button', { name: '0 trên 2 bước đã xong' });
+  await expect(chip).toHaveAttribute('aria-expanded', 'false');
+  await expect(row.getByRole('checkbox', { name: 'Mục 4.1' })).toHaveCount(0);
+
+  // Mở: tick ngay trên dòng, máy chủ lưu
+  await chip.click();
+  await row.getByRole('checkbox', { name: 'Mục 4.1' }).check();
+  await expect(row.getByRole('button', { name: '1 trên 2 bước đã xong' })).toBeVisible();
+  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).steps[0].done).toBe(true);
+
+  // ✎: cả khối sang chế độ sửa (không tick được), sửa chữ một bước
+  await row.getByRole('button', { name: 'Sửa các bước' }).click();
+  await expect(row.getByRole('checkbox')).toHaveCount(0);
+  await row.getByLabel('Sửa bước Mục 4.2').fill('Mục 4.2 và 4.3');
+  await row.getByLabel('Sửa bước Mục 4.2 và 4.3').press('Enter');
+  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).steps[1].text).toBe('Mục 4.2 và 4.3');
+
+  // ↶ trả lại chữ cũ; gập lại
+  await page.getByRole('button', { name: 'Hoàn tác', exact: true }).first().click();
+  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).steps[1].text, { timeout: 8000 }).toBe('Mục 4.2');
+  await row.getByRole('button', { name: /bước đã xong/ }).click();
+  await expect(row.getByRole('button', { name: 'Sửa các bước' })).toHaveCount(0);
+});

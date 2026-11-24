@@ -31,6 +31,7 @@
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 9px 14px;
@@ -305,5 +306,17 @@
 .selHint {
   margin: 0 0 10px;
   font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* Các bước mở ngay dưới dòng việc ở Danh sách */
+.rowSteps {
+  flex-basis: 100%;
+  padding: 2px 0 4px 32px;
+}
+
+.rowStepsTitle {
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--text-secondary);
 }

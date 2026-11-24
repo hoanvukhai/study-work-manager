@@ -5,11 +5,29 @@ import { ListChecks } from 'lucide-react';
 import { countSteps, type StepItem } from '@/lib/steps';
 import styles from './StepsChip.module.css';
 
-/** Nhãn «các bước» trên dòng Danh sách và thẻ Bảng: biểu tượng + x/y, xanh khi xong hết. */
-export default function StepsChip({ steps }: { steps?: StepItem[] | null }) {
+/**
+ * Nhãn «các bước» trên dòng Danh sách và thẻ Bảng: biểu tượng + x/y, xanh khi xong hết.
+ * Có `onClick` (Danh sách) thì là nút bấm để mở, gập danh sách bước ngay trên dòng.
+ */
+export default function StepsChip({ steps, expanded, onClick }: { steps?: StepItem[] | null; expanded?: boolean; onClick?: () => void }) {
   const { done, total } = countSteps(steps);
   if (total === 0) return null;
   const full = done === total;
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        className={`${styles.chip} ${styles.btn} ${full ? styles.full : ''}`}
+        title={expanded ? 'Gập các bước' : 'Xem và tick các bước'}
+        aria-label={`${done} trên ${total} bước đã xong`}
+        aria-expanded={!!expanded}
+        onClick={onClick}
+      >
+        <ListChecks size={12} aria-hidden="true" />
+        {done}/{total}
+      </button>
+    );
+  }
   return (
     <span className={`${styles.chip} ${full ? styles.full : ''}`} title="Các bước" aria-label={`${done} trên ${total} bước đã xong`}>
       <ListChecks size={12} aria-hidden="true" />

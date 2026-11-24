@@ -14,3 +14,16 @@
   background: var(--success-subtle, rgba(16, 185, 129, 0.12));
   color: var(--success);
 }
+
+/* Dạng nút (Danh sách): bấm để mở các bước ngay trên dòng */
+.btn {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btn:hover,
+.btn[aria-expanded='true'] {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+}
