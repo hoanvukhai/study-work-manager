@@ -46,7 +46,7 @@ export default function SpaceTopBar() {
           </Link>
         )}
         {space && (
-          <button type="button" className={styles.add} onClick={() => capture.quick()} title="Thêm nhanh một việc, ghi chú, sự kiện hoặc tài liệu vào Không gian này">
+          <button type="button" className={styles.add} onClick={() => capture.quick()} title="Thêm nhanh một việc, ghi chú, sự kiện hoặc liên kết vào Không gian này">
             <Plus size={16} />
             <span>Thêm nhanh</span>
           </button>

@@ -151,7 +151,7 @@ export default function Sidebar() {
           <div className={styles.navSection}>
             {inside ? (
               canAdd && (
-                <button type="button" className={styles.addAction} onClick={() => capture.quick()} title="Thêm nhanh một việc, ghi chú, sự kiện hoặc tài liệu vào Không gian này">
+                <button type="button" className={styles.addAction} onClick={() => capture.quick()} title="Thêm nhanh một việc, ghi chú, sự kiện hoặc liên kết vào Không gian này">
                   <Plus size={18} />
                   <span>Thêm nhanh</span>
                 </button>

@@ -131,7 +131,7 @@ export default function SpaceSharePanel({ space }: { space: Space }) {
         )}
 
         <p className={page.hint}>
-          Người xem thấy tên, mục tiêu và các mục đang hoạt động của Không gian này (việc, sự kiện, ghi chú, tài liệu). Không bao giờ chia sẻ: bài học đúc kết, thẻ ôn, thông tin tài
+          Người xem thấy tên, mục tiêu và các mục đang hoạt động của Không gian này (việc, sự kiện, ghi chú, tên các bộ thẻ). Không bao giờ chia sẻ: nội dung thẻ ôn, thông tin tài
           khoản và các Không gian khác của bạn. Không gian bị lưu trữ hoặc xoá thì liên kết thôi hoạt động.
         </p>
       </section>

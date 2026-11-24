@@ -1575,6 +1575,10 @@ test('P21 trang Không gian dạng thẻ: tìm, lọc Đã ghim, ghim hiện ở
   await expect(page.getByRole('heading', { name: 'Freelance' })).toBeVisible();
   await page.getByLabel('Tìm Không gian').fill('free');
   await expect(page.getByRole('heading', { name: 'Đồ án tốt nghiệp' })).toHaveCount(0);
+  // Tìm không dấu (TQ-5)
+  await page.getByLabel('Tìm Không gian').fill('do an');
+  await expect(page.getByRole('heading', { name: 'Đồ án tốt nghiệp' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Freelance' })).toHaveCount(0);
   await page.getByLabel('Tìm Không gian').fill('');
   await page.getByRole('article').filter({ hasText: 'Freelance' }).getByRole('button', { name: 'Ghim lên menu' }).click();
   await expect(page.locator('aside').getByRole('button', { name: 'Freelance' })).toBeVisible();

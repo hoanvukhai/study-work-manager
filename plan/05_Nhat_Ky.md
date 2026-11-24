@@ -398,3 +398,4 @@
 - 24/11 22:58: TD-2 sửa e2e `reports` dùng `startOfLocalWeek(now) - 3 ngày` (rơi vào 00:00 thứ Sáu tuần trước, luôn nằm trọn trong tuần trước dù chạy vào bất kỳ thứ nào trong tuần). Đã chạy: tsc backend, e2e `reports` (7/7) xanh.
 - 24/11 23:01: TD-4 sửa P26 dùng 10:00 hôm nay (không phụ thuộc giờ/chủ nhật) và sửa `TimeCalendar.module.css` (`.space` không ép `.title` về 0px ở cột hẹp). Đã chạy: tsc frontend, Playwright P26 xanh.
 - 24/11 23:03: TQ-1 khối «Lịch ba ngày» ở Trang chủ ghi «Cả ngày» cho việc chỉ có ngày và sự kiện cả ngày, xếp lên đầu ngày. Đã chạy: tsc frontend, Playwright P32, P75 xanh.
+- 24/11 23:04: TQ-5 sửa chữ cũ («tài liệu», «bài học đúc kết») và tìm Không gian không dấu (`fold`). Trang chia sẻ công khai vẫn trả và hiện tên `DECK`, nên giữ cụm «tên các bộ thẻ». Đã chạy: tsc frontend, Playwright P21, Câu chuyện 5 xanh.

@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useScope } from '@/lib/scope-context';
 import { usePinnedSpaces } from '@/lib/pinned-spaces';
 import { TOOLS, toolOn } from '@/lib/features';
+import { fold } from '@/lib/text';
 import styles from '@/components/spaces/Spaces.module.css';
 import { spaceUrl } from '@/lib/space-url';
 
@@ -34,9 +35,9 @@ export default function SpacesPage() {
 
   const all = useMemo(() => spaces.filter((s) => !s.archivedAt), [spaces]);
   const list = useMemo(() => {
-    const t = q.trim().toLowerCase();
+    const t = fold(q.trim());
     return all.filter((s) => {
-      if (t && !s.name.toLowerCase().includes(t) && !(s.goal ?? '').toLowerCase().includes(t)) return false;
+      if (t && !fold(s.name).includes(t) && !fold(s.goal ?? '').includes(t)) return false;
       if (filter === 'pinned') return pins.ids.includes(s.id);
       if (filter === 'public') return !!s.isPublic;
       return true;
