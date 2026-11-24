@@ -391,7 +391,7 @@
 
 | # | Vấn đề | Hướng xử lý |
 |---|---|---|
-| V1 | Trang chủ, khối Lịch 3 ngày: việc chỉ có ngày hiện «23:59», sự kiện cả ngày hiện «00:00» | TQ-1 |
+| V1 | Trang chủ, khối Lịch 3 ngày: việc chỉ có ngày hiện «23:59», sự kiện cả ngày hiện «00:00» | ✅ sửa (TQ-1, 24/11) |
 | V2 | Tổng quan, khối Mốc: lấy 4 mốc bất kỳ, kể cả mốc đã xong; không ghi x/y việc, «còn N ngày» như tab Mốc (QD-82) | TQ-2 |
 | V3 | Tổng quan, khối Việc tiếp theo: bấm là mở khung, không tick được như Danh sách (QD-81); việc quá hạn không có nhãn | TQ-3 |
 | V4 | Tổng quan, khối Học tập: chỉ hiện khi có thẻ đến hạn; bật Học tập mà chưa có thẻ thì không có lối vào | TQ-4 |
@@ -403,7 +403,7 @@
 
 | Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
 |---|---|---|---|---|
-| TQ-1 | Lịch 3 ngày ghi «Cả ngày» thay cho giờ giả | **Nên làm** (sửa nhỏ) | rất nhỏ | |
+| TQ-1 | Lịch 3 ngày ghi «Cả ngày» thay cho giờ giả | ✅ sửa (TQ-1, 24/11) | rất nhỏ | |
 | TQ-2 | Khối Mốc: mốc chưa xong, theo ngày đích, x/y việc, «còn N ngày» | **Nên làm** | nhỏ | Dùng chung hàm với tab Mốc |
 | TQ-3 | Khối Việc tiếp theo: ô tick, nhãn «Quá hạn» | **Nên làm** | nhỏ | Như Danh sách |
 | TQ-4 | Khối Học tập luôn hiện khi bật | **Nên làm** | rất nhỏ | |

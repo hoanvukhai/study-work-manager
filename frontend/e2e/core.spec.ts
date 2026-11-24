@@ -2427,3 +2427,23 @@ test('P74 mở bộ thẻ trong Thùng rác (HC-1): hiện thông báo đang ở
   await expect(page.getByText(/Bộ thẻ này đang ở Thùng rác/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Dán nhiều thẻ' })).toHaveCount(0);
 });
+
+test('P75 Lịch ba ngày ở Trang chủ ghi «Cả ngày» (TQ-1): việc chỉ có ngày hiện «Cả ngày» và xếp lên đầu ngày, không hiện «23:59»', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Học tập' });
+  const dueOnly = new Date();
+  dueOnly.setHours(23, 59, 0, 0);
+  const evAt = new Date();
+  evAt.setHours(14, 0, 0, 0);
+  await api.post('/objects', { type: 'TASK', title: 'Nộp bài hôm nay', spaceId: sp.id, dueDate: dueOnly.toISOString() });
+  await api.post('/objects', { type: 'EVENT', title: 'Họp chiều', spaceId: sp.id, startAt: evAt.toISOString() });
+  await signIn(page, u);
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const cal = page.getByRole('region', { name: 'Lịch ba ngày' });
+  await expect(cal).toContainText('Cả ngày');
+  await expect(cal).toContainText('14:00');
+  await expect(cal).not.toContainText('23:59');
+  const text = await cal.innerText();
+  expect(text.indexOf('Nộp bài hôm nay')).toBeLessThan(text.indexOf('Họp chiều'));
+});

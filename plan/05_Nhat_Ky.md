@@ -397,3 +397,4 @@
 - 24/11 22:56: TG-5 sửa hộp «Thêm vào lịch» không đè giờ kết thúc (TD-3). Đã chạy: tsc hai phía, Playwright P12c, Câu chuyện 3 xanh.
 - 24/11 22:58: TD-2 sửa e2e `reports` dùng `startOfLocalWeek(now) - 3 ngày` (rơi vào 00:00 thứ Sáu tuần trước, luôn nằm trọn trong tuần trước dù chạy vào bất kỳ thứ nào trong tuần). Đã chạy: tsc backend, e2e `reports` (7/7) xanh.
 - 24/11 23:01: TD-4 sửa P26 dùng 10:00 hôm nay (không phụ thuộc giờ/chủ nhật) và sửa `TimeCalendar.module.css` (`.space` không ép `.title` về 0px ở cột hẹp). Đã chạy: tsc frontend, Playwright P26 xanh.
+- 24/11 23:03: TQ-1 khối «Lịch ba ngày» ở Trang chủ ghi «Cả ngày» cho việc chỉ có ngày và sự kiện cả ngày, xếp lên đầu ngày. Đã chạy: tsc frontend, Playwright P32, P75 xanh.

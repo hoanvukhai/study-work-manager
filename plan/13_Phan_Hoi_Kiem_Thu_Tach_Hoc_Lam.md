@@ -296,3 +296,4 @@ Xem khu Công việc lượt 2 (24/11, K22). Không có migration ở bước s�
 | CV25 | Không gian đang tắt Học tập: mở một ghi chú; vào Cài đặt Không gian → Tính năng bật Học tập rồi mở lại ghi chú đó | Khi tắt Học tập thì không có nút «Tạo thẻ»; bật lại thì nút hiện ở đầu trang ghi chú (GC-1) | |
 | CV26 | Đưa một bộ thẻ vào Thùng rác rồi mở lại trang bộ thẻ đó | Hiện dòng «Bộ thẻ này đang ở Thùng rác. Khôi phục ở Thùng rác để dùng tiếp.», không có nút «Dán nhiều thẻ» hay ô thêm thẻ (HC-1) | |
 | CV27 | Mở hộp «＋ Sự kiện»: gõ «Từ» thành 9:00; tự sửa «Đến» thành 11:30 rồi quay lại sửa «Từ» thành 10:00 | Lúc đầu «Đến» tự thành 10:00; sau khi tự sửa «Đến» rồi sửa «Từ» thì «Đến» vẫn giữ 11:30, không bị đè (TG-5) | |
+| CV28 | Tạo một việc hạn hôm nay chỉ chọn ngày (không giờ) và một sự kiện lúc 14:00 hôm nay; mở Trang chủ, xem khối «Lịch» | Việc chỉ có ngày hiện «Cả ngày» và nằm trên sự kiện «14:00», không còn hiện «23:59» hay «00:00» (TQ-1) | |

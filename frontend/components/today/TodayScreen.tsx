@@ -11,7 +11,7 @@ import { usePlanOverview } from '@/hooks/usePlanning';
 import { useSetStatusWithUndo } from '@/hooks/useObjects';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import PageHead from '@/components/layout/PageHead';
-import { localDateKey } from '@/lib/datetime';
+import { localDateKey, timeOfItem } from '@/lib/datetime';
 import type { AppObject, ObjectType } from '@/lib/objects-api';
 import WeekSummary from './WeekSummary';
 import RescheduleMenu from '@/components/tasks/RescheduleMenu';
@@ -79,13 +79,14 @@ export default function TodayScreen() {
     base.setHours(0, 0, 0, 0);
     return [-1, 0, 1].map((off) => {
       const key = localDateKey(new Date(base.getTime() + off * DAY));
-      const list: { o: AppObject; at: string }[] = [];
+      const list: { o: AppObject; at: string; time: string | null }[] = [];
       for (const o of items) {
         if (o.status === 'CANCELLED') continue;
         const at = o.type === 'EVENT' ? o.startAt : o.dueDate;
-        if (at && localDateKey(new Date(at)) === key) list.push({ o, at });
+        if (at && localDateKey(new Date(at)) === key) list.push({ o, at, time: timeOfItem(o) });
       }
-      list.sort((x, y) => x.at.localeCompare(y.at));
+      // Mục cả ngày (chỉ có ngày hoặc sự kiện cả ngày) xếp lên đầu ngày (TQ-1)
+      list.sort((x, y) => Number(x.time !== null) - Number(y.time !== null) || x.at.localeCompare(y.at));
       return { key, label: off === -1 ? 'Hôm qua' : off === 0 ? 'Hôm nay' : 'Ngày mai', today: off === 0, list };
     });
   }, [items]);
@@ -162,9 +163,9 @@ export default function TodayScreen() {
               <div key={d.key} className={`${styles.day} ${d.today ? styles.dayToday : ''}`}>
                 <div className={styles.dayHead}>{d.label}</div>
                 {d.list.length === 0 && <div className={styles.dayEmpty}>Trống</div>}
-                {d.list.slice(0, 3).map(({ o, at }) => (
+                {d.list.slice(0, 3).map(({ o, time }) => (
                   <button key={o.id} type="button" className={`${styles.dayItem} ${o.status === 'DONE' ? styles.done : ''}`} onClick={() => setOpenId(o.id)} title={o.spaceObjects?.[0]?.space?.name}>
-                    <span className={styles.dayTime}>{hhmm(at)}</span>
+                    <span className={styles.dayTime}>{time ?? 'Cả ngày'}</span>
                     <span className={styles.dayTitle}>{o.title}</span>
                   </button>
                 ))}

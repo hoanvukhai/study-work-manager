@@ -45,6 +45,26 @@ export function formatDue(iso?: string | null, withTime = true): string {
   return withTime && hasTime ? `${base} · ${pad(d.getHours())}:${pad(d.getMinutes())}` : base;
 }
 
+/**
+ * Giờ hiển thị «HH:MM» của việc hoặc sự kiện, hoặc `null` nếu là mục cả ngày / hạn chỉ có ngày (TQ-1).
+ * Cùng luật với `isDateOnly` và `allDay` ở `TimeCalendar`.
+ */
+export function timeOfItem(o: { type: string; dueDate?: string | null; startAt?: string | null; endAt?: string | null }): string | null {
+  if (o.type === 'EVENT') {
+    if (!o.startAt) return null;
+    const s = new Date(o.startAt);
+    if (Number.isNaN(s.getTime())) return null;
+    const e = o.endAt ? new Date(o.endAt) : null;
+    const allDay = s.getHours() === 0 && s.getMinutes() === 0 && (!e || (e.getHours() === 23 && e.getMinutes() === 59));
+    return allDay ? null : `${pad(s.getHours())}:${pad(s.getMinutes())}`;
+  }
+  if (!o.dueDate) return null;
+  const d = new Date(o.dueDate);
+  if (Number.isNaN(d.getTime())) return null;
+  const dateOnly = (d.getHours() === 23 && d.getMinutes() === 59) || (d.getHours() === 0 && d.getMinutes() === 0);
+  return dateOnly ? null : `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 /** Số ngày lệch so với hôm nay (âm = đã qua). */
 export function daysFromToday(iso?: string | null, now: Date = new Date()): number | null {
   if (!iso) return null;
