@@ -54,7 +54,7 @@
 | 5 | «Có nhắc tới»: gợi ý nối khi nội dung ghi chú có tên một mục khác | Ghi chú, Bản đồ | mới (thay TT-02, AI-03, Y-32) | nhỏ | Bản đồ có thêm đường nối mà không phải gõ `[[ ]]`, không cần AI; vẫn do mình bấm nối |
 | 6 | Dời việc quá hạn sang hôm nay hoặc mai bằng một chạm | Công việc, Trang chủ | Y-09 | nhỏ | Việc trễ dồn lại là chuyện hằng ngày; có Hoàn tác |
 
-> **24/11:** khu Ghi chú phân tích lại ở 4.2 (G-1 → #3 → #1 → #5, chờ bạn chọn); khu Công việc đã làm xong #6 và các mục «nếu kịp» 6, 7, 8 (QD-67 → QD-82).
+> **24/11:** khu Ghi chú đã làm hết các mục đề xuất ở 4.2 (QD-83); khu Công việc đã làm xong #6 và các mục «nếu kịp» 6, 7, 8 (QD-67 → QD-82).
 
 **Làm nếu kịp**, theo thứ tự (chi tiết ở mục 4):
 1. Tìm trong Không gian (Ctrl+K), tìm không dấu
@@ -112,7 +112,9 @@
 - ✅ (QD-71) **Thời gian thật của việc (nhỏ, Y-05).** Khung chi tiết ghi «Đã tập trung 2 giờ 15 phút (4 phiên)». Lấy từ các phiên Tập trung gắn với việc đó (đã có).
 - ✅ (QD-69) **Dòng thời gian các Mốc (vừa, bản đầu của Y-53).** Tab Mốc có thêm một dải ngang từ hôm nay tới hạn xa nhất, mỗi Mốc một chấm kèm x/y việc xong, quá hạn tô đỏ. Không đổi máy chủ.
 
-### 4.2 Ghi chú (phân tích lại 24/11, chờ bạn chọn)
+### 4.2 Ghi chú (phân tích lại 24/11; đã làm hết ở QD-83)
+
+> **Trạng thái 24/11 15:24:** bạn chọn làm hết. Đã làm: G-1, #3 + Y-25, #1, #5, G-2, G-3 + Y-04, G-4, G-5, G-6 (QD-83). Chờ bạn test rồi báo sửa, xoá.
 
 > Bạn giao (24/11 14:57): rà hết tính năng và vấn đề của khu Ghi chú, chia đã có, nên làm, làm nếu kịp, không làm, không nên làm; bạn chọn rồi mới làm.
 > Từ QD-76 ghi chú thay cho mô tả nên khu này nặng hơn trước: một việc có thể có vài ghi chú, cần tìm và đọc được nhanh. Bạn đã nói trước (24/11): «việc đọc các ghi chú thì thiết kế lọc… của trang ghi chú sau».

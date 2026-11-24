@@ -750,3 +750,19 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
   - **Khung chỉnh sửa của mốc** chỉ còn tên, «Ngày đích» (chỉ ngày), Trạng thái, Ghi chú, Việc trong mốc; bỏ ưu tiên, ngày bắt đầu, ước lượng, lặp lại (những thứ của việc, làm mốc trông như một việc).
 - **Vì sao:** bạn thấy Mốc «như không dùng được»: tắt mặc định, bật rồi vẫn không thấy gì cho tới khi có mốc, nút thêm mốc chỉ ở tab Mốc, Bảng không hiện, khung của mốc giống hệt việc; lại có hai «dòng thời gian».
 - **Ảnh hưởng:** chỉ giao diện: `MilestoneList` (bỏ `Timeline`), `Milestones.module.css`, `useNewMilestone` (mới), `CaptureProvider` (`onCreated`, `useCaptureOptional`), `TaskAdd`, `MilestoneField`, `BulkBar`, `TaskSheet`, `KanbanBoard`, `ObjectDetailDrawer`. Test: Playwright P56 sửa, P65 mới; chạy thử jsdom luồng «＋ Thêm mốc…».
+
+## QD-83 — Khu Ghi chú: tìm và lọc, video, tạo thẻ, mẫu… (24/11) ✅
+
+- **Chọn gì:** (bạn: «làm hết một thể, sau test thêm sửa xoá»; làm theo plan/15 mục 4.2, mỗi mục một commit)
+  - **G-1 Tìm và lọc:** tìm không dấu, không phân biệt hoa thường; lọc «Nối với» (việc, sự kiện, bộ thẻ, chưa nối); thẻ ghi mục đã nối (việc xong mờ đi); dạng danh sách gọn; «Xem tất cả» từ khung việc, sự kiện, bộ thẻ sang `/notes?task=<mã>` lọc theo mục đó. API `/library` thêm `link`, `linkedTo`, `links`, `linkCount`.
+  - **#3 + Y-25 Video:** ghi chú có nguồn YouTube hiện trình phát ngay trên trang viết; «Chèn mốc thời gian» chèn liên kết ⏱ m:ss, bấm liên kết đó thì video nhảy tới; lặp đoạn A–B; dán link YouTube vào ghi chú chưa đặt tên thì lấy tên video (oEmbed).
+  - **#1 Tạo thẻ:** nút «Tạo thẻ» ở trang ghi chú: chọn hoặc tạo bộ thẻ, bôi đen đoạn làm Mặt sau, gõ Mặt trước; thẻ gắn ghi chú nguồn. Chưa dùng AI.
+  - **#5 Có nhắc tới:** gợi ý nối với việc, sự kiện, ghi chú, bộ thẻ có tên xuất hiện trong nội dung (tên từ 4 ký tự).
+  - **G-2:** đọc ghi chú (chỉ xem) thả xuống ngay trong khung việc, sự kiện, bộ thẻ.
+  - **G-3, Y-04:** «Ghi chú từ mẫu» (Biên bản họp, Ghi chú bài giảng, Đề cương, Ghi chú hôm nay) và nút «Hôm nay» (mở ghi chú của ngày, chưa có thì tạo).
+  - **G-4, G-5:** «Mục lục» cho ghi chú từ 3 tiêu đề; tô màu khối mã bằng bộ tách từ tự viết, không thêm thư viện.
+  - **G-6:** ⋯ → «Tải về (.md)» và «In bản gọn».
+- **Vì sao:** từ QD-76 ghi chú thay cho mô tả, một việc có thể có vài ghi chú nên cần tìm, lọc và đọc nhanh; nhóm video, thẻ, mẫu làm khu Ghi chú dùng được cho việc học thật.
+- **Không làm (giữ nguyên mục «Không nên làm» của plan/15 4.2):** `[[ ]]`, lệnh «/», nhãn #tag và thư mục lồng nhau, cỡ chữ hay màu chữ tuỳ ý, tự biến dòng tick thành việc; các tính năng AI chờ QD-77.
+- **Ảnh hưởng:** backend `library.service`, `library-query.dto`; giao diện `LibraryScreen`, trang Ghi chú, trang một ghi chú, `NoteEditor` (`onEditor`, tô màu mã), `NoteLinks`, `TaskNotes`, `NoteVideo`, `NoteCards` (mới), `lib/youtube`, `lib/note-templates`, `lib/toc`, `lib/highlight`, `lib/note-export`. Test: backend E-LB-01c; Playwright P66 → P73.
+

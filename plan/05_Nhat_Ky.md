@@ -387,3 +387,5 @@
 - 24/11 12:56: bạn nói rõ ý: ở Danh sách bấm vào dòng là tick, sửa bằng nút riêng; các bước thả xuống rộng bằng cả khối. Bấm thử hai cách trong chat, bạn chọn A (13:19). Commit QD-81, bỏ khung nổi QD-80.
 - 24/11 14:57: bạn chọn phương án 1 cho Mốc và Dòng thời gian («làm theo ý bạn, test sau»). Commit QD-82: bỏ dải chấm ở tab Mốc, «＋ Thêm mốc…» trong các ô chọn mốc, Bảng ghi tên mốc, khung của mốc gọn lại (P56, P65).
 - Phân tích lại khu Ghi chú vào plan/15 mục 4.2 (đang có, 8 vấn đề, bảng đề xuất G-1 → G-12 cùng các mã cũ); chờ bạn chọn.
+- 24/11 15:24: bạn chọn làm hết khu Ghi chú. Commit theo thứ tự G-1, #3 + Y-25, #1, #5, G-2, G-3 + Y-04, G-4 + G-5, G-6 (QD-83). tsc sạch, jest 164/164; Playwright (P66 → P73) và e2e backend (E-LB-01c) chưa chạy được ở đây, bạn chạy.
+
