@@ -378,3 +378,4 @@
 - Commit QD-73: chọn nhiều việc ở Danh sách, thanh thao tác (PUT /objects/:id/milestone; E-SC-06, P60).
 - 24/11 09:37: bạn nhắn «tiếp tục». Commit QD-74: ngày bắt đầu của việc, tab Bảng tính (E-SC-07, P61).
 - Commit QD-75: tab Dòng thời gian (Gantt) của việc (P62).
+- Kiểm tra cuối khu Công việc lượt 2: tsc sạch hai phía; jest unit 160/160; nest build và dựng Swagger 79 đường dẫn (cả khi phá require của plugin); chạy thử jsdom chọn nhiều, Bảng tính, Dòng thời gian. Sửa test cũ bấm tab «Bảng» cho khớp đúng chữ (có thêm tab «Bảng tính»). Tóm tắt ở Project: `claude/khu-cong-viec-tom-tat.md`.

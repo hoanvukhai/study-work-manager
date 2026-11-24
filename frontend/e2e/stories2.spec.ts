@@ -78,7 +78,7 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
 
   await step(page, S, 'Phong đổi sang cách xem «Bảng» (Kanban): việc nằm ở cột «Cần làm»', async () => {
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
-    await page.getByRole('tab', { name: 'Bảng' }).click();
+    await page.getByRole('tab', { name: 'Bảng', exact: true }).click();
     await expect(page.getByText('Cần làm').first()).toBeVisible();
     await page.getByRole('tab', { name: 'Danh sách' }).click();
   });

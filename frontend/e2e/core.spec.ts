@@ -1369,7 +1369,7 @@ test('P14 trang Việc đổi cách xem bằng tab: Danh sách / Bảng; Lịch 
   await signIn(page, u);
   await page.goto(`/tasks?space=${s.id}`);
   await expect(page.getByText('Việc A').first()).toBeVisible();
-  await page.getByRole('tab', { name: 'Bảng' }).click();
+  await page.getByRole('tab', { name: 'Bảng', exact: true }).click();
   await expect(page).toHaveURL(/view=board/);
   await expect(page.getByText('Cần làm').first()).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Từ việc học' })).toHaveCount(0);
@@ -1474,7 +1474,7 @@ test('P19 bật tắt tính năng nhỏ: tab Mốc trong Công việc hiện ho�
   const features = `/space-settings?space=${s.id}&tab=features`;
   // Chưa bật: trang Công việc chỉ có Danh sách, Bảng
   await page.goto(`/tasks?space=${s.id}`, { waitUntil: 'networkidle' });
-  await expect(page.getByRole('tab', { name: 'Bảng' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Bảng', exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Mốc' })).toHaveCount(0);
   // Cài đặt → Tính năng xếp theo khu; Mốc thuộc khu Công việc
   await page.goto(features, { waitUntil: 'networkidle' });
