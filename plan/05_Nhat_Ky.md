@@ -382,3 +382,5 @@
 - 24/11: bạn chốt bỏ hẳn «mô tả», làm lại ghi chú, giải thích lại Mốc, để AI làm riêng sau. Commit QD-76: bỏ mô tả, các bước thành cột `steps`, `description` đổi thành `body` chỉ cho ghi chú (migration kiểm trên PostgreSQL thật; U-BD, E-BD, P36, P37, P57).
 - Commit QD-78: «＋ Ghi chú mới» mở trang viết nối sẵn, «Nối trên bản đồ» thành chế độ nối, bản đồ luôn kèm mục đang nối (`includeId`; P63).
 - Commit QD-79: viết lại giải thích Mốc. Ghi QD-77 (làm lại AI) để làm riêng.
+- 24/11 12:09: Gemini chạy kiểm thử (backend unit 164/164, e2e 223/225, `next build` đạt, Playwright 51/69). Đọc trace: sửa chế độ nối trên bản đồ phóng to làm mục khác ra ngoài khung (P42, P43), trang ghi chú lưu đè nội dung trống ngay khi mở (P3), test lệch (P50, P57, P63, câu chuyện 1). Commit `45a4f21`.
+- Bạn muốn tick các bước ngay ở Danh sách. Bản đầu mở ngay dưới dòng (`44de828`); bạn thấy chưa ổn, đổi sang khung nổi (QD-80, P64).

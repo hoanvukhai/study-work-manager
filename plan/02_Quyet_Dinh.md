@@ -718,3 +718,14 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Chọn gì:** (bạn hỏi «mốc là gì, có nên bỏ không»; phân tích xong giữ nguyên) Mốc là cột mốc có ngày đích của cả dự án (vd «Nộp chương 3», «Bảo vệ»), không phải việc để làm: gom việc và cho xem tiến độ x/y. Chỉ viết lại chữ giải thích ở Cài đặt → Tính năng, dòng giới thiệu tab Mốc, và tab trống có ví dụ. Không đổi cách hoạt động.
 - **Vì sao:** chữ cũ «các mốc lớn kèm tiến độ» không cho biết khác gì một việc lớn.
 - **Ảnh hưởng:** `lib/features.ts`, `MilestoneList`.
+
+## QD-80 — Các bước ngay ở Danh sách việc, dạng khung nổi (24/11) ✅
+
+- **Chọn gì:** (bạn đề xuất 24/11) ở Danh sách, nhãn «x/y bước» của một việc thành nút. Bấm thì mở khung nổi (dropdown) ngay dưới nhãn, danh sách không xê dịch. Trong khung là đúng khối «Các bước» của khung chi tiết:
+  - mở ra là chế độ tick: bấm đâu trên dòng cũng tick, để xem nhanh, tick nhanh;
+  - nút gạt ☑ | ✎ ở đầu khung để chuyển qua lại xem ⇄ sửa cả khối (sửa chữ, đổi thứ tự, xoá, thêm bước);
+  - bấm ra ngoài hoặc Esc thì đóng (đang sửa thì Esc về chế độ tick trước, chữ đang gõ được lưu); mở lại luôn về chế độ tick;
+  - xong mọi bước thì có «Đánh dấu xong việc»;
+  - mỗi lần đổi lưu ngay, hiện ngay không chờ máy chủ, có Hoàn tác (↶, Ctrl+Z). Đang «Chọn nhiều» thì nhãn chỉ để xem.
+- **Vì sao:** tick bước không cần mở khung chi tiết. Bản đầu mở các bước ngay dưới dòng (commit `44de828`) bị thay: đẩy các dòng khác xuống, mở vài việc là rối, bấm ra ngoài không đóng.
+- **Ảnh hưởng:** chỉ giao diện: `TaskStepsMenu` (mới), `StepsChip` (dạng nút), `TaskList`. Bảng (kanban) vẫn chỉ hiện nhãn. Test: Playwright P64; chạy thử jsdom 12 bước.

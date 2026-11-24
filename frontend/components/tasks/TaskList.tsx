@@ -10,8 +10,7 @@ import type { AppObject } from '@/lib/objects-api';
 import { fold } from '@/lib/text';
 import { recurrenceText } from '@/lib/recurrence-text';
 import { featureOn } from '@/lib/features';
-import StepsChip from './StepsChip';
-import TaskRowSteps from './TaskRowSteps';
+import TaskStepsMenu from './TaskStepsMenu';
 import RescheduleMenu from './RescheduleMenu';
 import BulkBar from './BulkBar';
 import { useColumns } from '@/hooks/useColumns';
@@ -113,16 +112,6 @@ export default function TaskList({
 
   // Dòng thêm việc nằm ngay đầu danh sách (plan/12 «Thêm theo khu»): gõ, Enter, gõ tiếp
   const adder = canAdd && spaceId ? <TaskAdd variant="row" spaceId={spaceId} /> : null;
-
-  /** Việc đang mở danh sách các bước ngay trên dòng. */
-  const [openSteps, setOpenSteps] = useState<Set<string>>(new Set());
-  const toggleSteps = (id: string) =>
-    setOpenSteps((s) => {
-      const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
 
   if (isLoading) return <Skeleton height={260} />;
   if (tasks.length === 0) {
@@ -226,7 +215,8 @@ export default function TaskList({
           </span>
         </button>
         <span className={styles.side}>
-          <StepsChip steps={t.steps} expanded={openSteps.has(t.id)} onClick={() => toggleSteps(t.id)} />
+          {/* Các bước: bấm nhãn x/y mở khung nổi để tick nhanh, ✎ để sửa (QD-80) */}
+          <TaskStepsMenu task={t} disabled={selecting} onFinish={closed ? undefined : () => void setStatus(t, 'DONE')} />
           {!selecting && !closed && dueGroup(t.dueDate) === 'late' && (
             <RescheduleMenu task={{ id: t.id, title: t.title, dueDate: t.dueDate, recurring: !!t.recurrence }} className={styles.moveBtn} />
           )}
@@ -237,7 +227,6 @@ export default function TaskList({
           )}
           {firstSpace && !spaceId && <span className={styles.space}>{spaceIcon.get(firstSpace) ?? '📁'}</span>}
         </span>
-        {openSteps.has(t.id) && (t.steps?.length ?? 0) > 0 && <TaskRowSteps task={t} />}
       </li>
     );
   };
