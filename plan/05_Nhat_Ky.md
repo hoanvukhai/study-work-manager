@@ -386,3 +386,4 @@
 - Bạn muốn tick các bước ngay ở Danh sách. Bản đầu mở ngay dưới dòng (`44de828`); bạn thấy chưa ổn, đổi sang khung nổi (QD-80, P64).
 - 24/11 12:56: bạn nói rõ ý: ở Danh sách bấm vào dòng là tick, sửa bằng nút riêng; các bước thả xuống rộng bằng cả khối. Bấm thử hai cách trong chat, bạn chọn A (13:19). Commit QD-81, bỏ khung nổi QD-80.
 - 24/11 14:57: bạn chọn phương án 1 cho Mốc và Dòng thời gian («làm theo ý bạn, test sau»). Commit QD-82: bỏ dải chấm ở tab Mốc, «＋ Thêm mốc…» trong các ô chọn mốc, Bảng ghi tên mốc, khung của mốc gọn lại (P56, P65).
+- Phân tích lại khu Ghi chú vào plan/15 mục 4.2 (đang có, 8 vấn đề, bảng đề xuất G-1 → G-12 cùng các mã cũ); chờ bạn chọn.

@@ -54,6 +54,8 @@
 | 5 | «Có nhắc tới»: gợi ý nối khi nội dung ghi chú có tên một mục khác | Ghi chú, Bản đồ | mới (thay TT-02, AI-03, Y-32) | nhỏ | Bản đồ có thêm đường nối mà không phải gõ `[[ ]]`, không cần AI; vẫn do mình bấm nối |
 | 6 | Dời việc quá hạn sang hôm nay hoặc mai bằng một chạm | Công việc, Trang chủ | Y-09 | nhỏ | Việc trễ dồn lại là chuyện hằng ngày; có Hoàn tác |
 
+> **24/11:** khu Ghi chú phân tích lại ở 4.2 (G-1 → #3 → #1 → #5, chờ bạn chọn); khu Công việc đã làm xong #6 và các mục «nếu kịp» 6, 7, 8 (QD-67 → QD-82).
+
 **Làm nếu kịp**, theo thứ tự (chi tiết ở mục 4):
 1. Tìm trong Không gian (Ctrl+K), tìm không dấu
 2. Đăng xuất mọi máy khi đổi mật khẩu, thanh độ mạnh mật khẩu
@@ -110,36 +112,95 @@
 - ✅ (QD-71) **Thời gian thật của việc (nhỏ, Y-05).** Khung chi tiết ghi «Đã tập trung 2 giờ 15 phút (4 phiên)». Lấy từ các phiên Tập trung gắn với việc đó (đã có).
 - ✅ (QD-69) **Dòng thời gian các Mốc (vừa, bản đầu của Y-53).** Tab Mốc có thêm một dải ngang từ hôm nay tới hạn xa nhất, mỗi Mốc một chấm kèm x/y việc xong, quá hạn tô đỏ. Không đổi máy chủ.
 
-### 4.2 Ghi chú
+### 4.2 Ghi chú (phân tích lại 24/11, chờ bạn chọn)
 
-Đang có:
-- Trình soạn trực quan (lưu Markdown).
-- Nguồn (liên kết, video) và tab Tất cả · Liên kết · Video.
-- Dòng «Liên kết»: ghi chú, việc, sự kiện, bộ thẻ.
-- Chuyển, sao; nhập .md.
+> Bạn giao (24/11 14:57): rà hết tính năng và vấn đề của khu Ghi chú, chia đã có, nên làm, làm nếu kịp, không làm, không nên làm; bạn chọn rồi mới làm.
+> Từ QD-76 ghi chú thay cho mô tả nên khu này nặng hơn trước: một việc có thể có vài ghi chú, cần tìm và đọc được nhanh. Bạn đã nói trước (24/11): «việc đọc các ghi chú thì thiết kế lọc… của trang ghi chú sau».
+> Nguồn đã rà: code trang Ghi chú, trang một ghi chú, `NoteEditor`, `NoteLinks`, `NoteSource`, `library.service`; plan/04 (Y-01 → Y-63, HT, AI, KC), plan/12 (5.1, 7.7, Phần 9 «9.A», «9.B»), plan/13 (K9 → K12, K16, N1 → N20), QD-53 → QD-61, QD-76, QD-78; mục 4.2 cũ (giữ phần chi tiết ở cuối).
 
-| Mã | Ý tưởng | Đề xuất | Ghi chú |
-|---|---|---|---|
-| Y-01 | Trình soạn dạng khối (bảng, công thức, kéo khối) | Hướng phát triển | Đã có kiểu đoạn, danh sách, tick, khối mã; thêm bảng phải đổi cách lưu Markdown, dễ mất chữ nếu làm sát đóng băng |
-| Y-04 | Ghi chú theo ngày | Làm nếu kịp | Dưới đây |
-| Y-11 | Bảng trắng, vẽ tự do | Hướng phát triển | Bạn muốn «vẽ vời», nhưng nặng. Phần đọc, bôi trên PDF: Bỏ (QD-45) |
-| Y-12 | Nhúng một khối vào nhiều trang; trang tổng hợp theo bộ lọc | Bỏ | Nặng, ít người dùng app học tập cần |
-| Y-13, Y-24 | Dán link tự lấy tên, kênh, ảnh bìa | **Làm #3** (chỉ YouTube) | Trang web thường: Hướng phát triển (máy chủ tải trang lạ phải chống tấn công SSRF). Tách link tài nguyên trong mô tả video: Bỏ (cần khoá YouTube Data API) |
-| Y-23 | Video bên này, ghi chú bên kia, mốc thời gian | **Làm #3** | Dưới đây |
-| Y-25 | Lặp đoạn A–B, chỉnh tốc độ | Tốc độ: có sẵn trong trình phát YouTube. A–B: Làm nếu kịp | Dưới đây |
-| Y-26 | Tóm tắt video từ phụ đề | Hướng phát triển | API chính thức chỉ cho phụ đề video của mình |
-| Y-27 | Video lý thuyết → thẻ ôn | Gộp vào Làm #1 | Gợi ý thẻ từ ghi chú bạn viết lúc xem |
-| Y-28 | Video hướng dẫn → việc | Hướng phát triển | |
-| Y-29 | «Giải thích đoạn này» tại giây đang xem | Hướng phát triển | |
-| Y-30 | Đọc sạch bài viết web, bôi, trích | Hướng phát triển | Cùng lý do SSRF như Y-13 |
-| Y-31, Y-39 | PDF, slide, chụp tài liệu lấy chữ | Bỏ | QD-45, K4: không tải tệp, không đọc chữ từ ảnh |
-| Y-32, AI-03 | Gợi ý liên kết | Bản không AI: **Làm #5**. Bản theo nghĩa (embedding, AI): Hướng phát triển | |
-| Y-38 | Bảng biểu, sơ đồ tư duy | Hướng phát triển | Cùng Y-01, Y-11 |
-| Y-47 | Nhập PDF, Word thành ghi chú | Hướng phát triển | QD-45 đã ghi |
-| TT-02 | `[[ ]]` | Bỏ | QD-53; Làm #5 thay phần «nhắc tới thì nối» |
-| — | Mẫu ghi chú (biên bản họp, bài học, đề cương) | Hướng phát triển | plan/12 Phần 9 có chừa chỗ |
-| — | Xuất ghi chú ra tệp Markdown | Hướng phát triển | Đã có xuất toàn bộ dữ liệu và nhập .md |
-| — | Tách lại Thư viện (QD-61 «sau xử lý riêng») | Giữ gộp | Chỉ tách khi có trình đọc tài liệu (Hướng phát triển) |
+**Đang có**
+- **Trang danh sách:** thẻ ghi chú (tên, đoạn trích, nhãn nguồn, ngày sửa); ô tìm trong tên và nội dung; sắp xếp Mới sửa · Theo tên; tab Tất cả · Liên kết · Video; 24 thẻ một trang. Ở ngoài Không gian thì gom mọi Không gian, thẻ ghi tên Không gian.
+- **Trang một ghi chú:**
+  - trình soạn trực quan, lưu Markdown (QD-55): kiểu đoạn, đậm, nghiêng, gạch, mã, ba kiểu danh sách, trích dẫn, khối mã, kẻ ngang, liên kết web, hoàn tác; tự lưu, có «● Đã lưu»;
+  - dòng «Nguồn»: liên kết, video, tệp ở Drive (QD-61);
+  - dòng «Liên kết»: ghi chú, việc (tick ngay trên ghi chú), sự kiện, bộ thẻ; «＋» chọn từ danh sách, «＋ Việc mới» (QD-54, 56, 63, 66); «Nối trên bản đồ»;
+  - ⋯: Chuyển sang Không gian, Tạo bản sao ở, Xoá (có Hoàn tác).
+- **Tạo ghi chú:** «＋ Ghi chú mới» (trang viết trống, chưa gõ thì không lưu); «＋ Từ liên kết»; «＋ Ghi chú mới» từ việc, sự kiện, bộ thẻ, nối sẵn (QD-78); Thêm nhanh; nhập .md, Obsidian (Cài đặt → Dữ liệu).
+- **Nơi khác:** Bản đồ; khối Ghi chú ở Tổng quan; trang chia sẻ chỉ xem; xuất toàn bộ dữ liệu; Thùng rác.
+
+**Vấn đề đang thấy**
+
+| # | Vấn đề | Hướng xử lý |
+|---|---|---|
+| V1 | Tìm ghi chú phải gõ đúng dấu: «giao trinh» không ra «Giáo trình» (máy chủ so `contains`), trong khi Danh sách việc tìm không dấu được (CV1) | Sửa trong G-1 (nhỏ) |
+| V2 | Từ QD-76 mỗi việc có thể có vài ghi chú, nhưng danh sách ghi chú không cho biết ghi chú nối với việc nào, không lọc được theo việc | G-1 |
+| V3 | Thẻ to, 24 thẻ một trang: nhiều ghi chú nhỏ của việc làm danh sách dài, khó dò | G-1 (dạng danh sách gọn) |
+| V4 | Ghi chú của việc đã xong vẫn nằm lẫn với ghi chú đang dùng | G-1 (lọc «Chưa nối», chip việc xong tô mờ) |
+| V5 | Muốn đọc ghi chú của việc thì phải rời khung việc sang trang ghi chú | G-2 |
+| V6 | Video YouTube chỉ là liên kết: mở tab khác để xem rồi quay lại ghi | #3 |
+| V7 | Lỗi lưu đè nội dung trống ngay khi mở một ghi chú (P3) | Đã sửa (`45a4f21`), cần test lại |
+| V8 | Chưa thử kỹ trên điện thoại: thanh công cụ, dòng «Liên kết» dài | Test trong đợt làm đẹp giao diện (mục 2) |
+
+**Đề xuất**
+
+| Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
+|---|---|---|---|---|
+| G-1 | Tìm và lọc ghi chú: «Nối với» (Tất cả · Việc · Sự kiện · Bộ thẻ · Chưa nối), lọc theo một việc; thẻ hiện các mục đã nối; dạng Thẻ hoặc Danh sách gọn; sắp xếp thêm «Mới tạo»; tìm không dấu | **Nên làm, ưu tiên 1** | vừa | Cách đọc ghi chú sau QD-76. Chi tiết dưới đây |
+| #3 | Video YouTube trên trang ghi chú, chèn mốc thời gian, tự lấy tên video (Y-23, Y-24, Y-13) | **Nên làm** | vừa | Giữ như mục cũ (chi tiết cuối mục) |
+| #1 | «Tạo thẻ» ngay trong trang ghi chú (Y-54, HT-02, Y-10, Y-27) | **Nên làm**, phần không AI | vừa | Chi tiết ở 4.5. ✨ gợi ý thẻ để QD-77 |
+| #5 | «Có nhắc tới»: gợi ý nối khi nội dung có tên một mục khác | **Nên làm** | nhỏ | Giữ như mục cũ |
+| G-2 | Đọc ghi chú ngay trong khung việc, sự kiện: bấm ▾ ở chip ghi chú thì nội dung thả xuống (chỉ đọc), «Mở trang» để sửa | Làm nếu kịp | nhỏ–vừa | Cùng kiểu thả xuống như các bước ở Danh sách (QD-81) |
+| G-3 | Mẫu ghi chú: Biên bản họp, Ghi chú bài giảng, Đề cương | Làm nếu kịp (trước: Hướng phát triển) | nhỏ | Chọn mẫu ở trang viết mới; ghi chú mới từ sự kiện gợi sẵn «Biên bản họp» |
+| Y-04 | Ghi chú hôm nay | Làm nếu kịp | nhỏ | Giữ như mục cũ |
+| G-4 | Mục lục cho ghi chú dài: các tiêu đề ở cột bên, bấm để nhảy tới | Làm nếu kịp | nhỏ | Đề cương, bài giảng dài |
+| G-5 | Tô màu khối mã theo ngôn ngữ | Làm nếu kịp | nhỏ | Sinh viên CNTT ghi code; Markdown giữ nguyên dạng ` ```js ` |
+| G-6 | Tải một ghi chú về tệp .md; bản in gọn (Ctrl+P) | Làm nếu kịp (trước: Hướng phát triển) | nhỏ | Làm trên trình duyệt, không đổi máy chủ |
+| Y-25 | Lặp đoạn A–B của video | Làm nếu kịp, sau #3 | nhỏ | Giữ như mục cũ |
+| Y-01 | Bảng, công thức, kéo khối | Hướng phát triển | | Bảng phải đổi cách lưu Markdown, dễ mất chữ nếu làm sát đóng băng |
+| Y-11, Y-38 | Bảng trắng, vẽ, sơ đồ tư duy | Hướng phát triển | | Nặng |
+| Y-26, Y-28, Y-29 | Tóm tắt video, video → việc, «giải thích đoạn này» | Hướng phát triển | | Cùng QD-77 |
+| Y-30, Y-13 (trang web thường) | Đọc sạch bài viết, lấy tên trang web | Hướng phát triển | | Máy chủ tải trang lạ phải chống SSRF |
+| Y-47 | Nhập PDF, Word thành ghi chú | Hướng phát triển | | QD-45 |
+| Y-32, AI-03 | Gợi ý liên kết theo nghĩa | Hướng phát triển | | Cùng QD-77; #5 lo phần không AI |
+| Y-16, AI-05 | Hỏi đáp trên ghi chú của mình | Hướng phát triển | | Cùng QD-77 |
+| G-7 | Lịch sử phiên bản, khôi phục bản cũ | Hướng phát triển | | Phải lưu thêm từng bản |
+| Y-45 | Chia sẻ một ghi chú (không lộ cả Không gian) | Hướng phát triển | | plan/12 «Thiết kế lại chia sẻ» |
+| D1 | Hai người cùng sửa một ghi chú | Hướng phát triển | | Phải sửa luồng tự lưu, rủi ro mất chữ |
+| G-8 | Ảnh trong ghi chú | Hướng phát triển | | QD-45 không lưu tệp; nhúng ảnh từ link ngoài thì ảnh chết, lộ địa chỉ người xem |
+| KC-02 | Xuất mọi ghi chú ra .md (một tệp nén) | Hướng phát triển | | G-6 lo phần một ghi chú |
+| TT-02 | `[[ ]]` và mọi kiểu gõ tắt | **Không nên** | | QD-53: liên kết do mình bấm đặt |
+| HT-02 | «Hỏi :: Đáp» tự thành thẻ | **Không nên** | | QD-53; #1 thay |
+| G-9 | Nhãn #tag, thư mục lồng nhau | **Không nên** | | Trùng vai Không gian và liên kết; thêm một cách xếp thứ ba làm rối; G-1 lọc theo liên kết thay |
+| G-10 | Lệnh «/» để chèn khối | **Không nên** | | Trùng thanh công cụ, lại là một kiểu gõ tắt |
+| G-11 | Cỡ chữ, màu chữ tuỳ ý | **Không nên** | | QD-55: Markdown không lưu được, ghi chú dễ rối |
+| G-12 | Tự biến dòng tick trong ghi chú thành việc | **Không nên** | | plan/12 5.1, QD-53; đã có «＋ Việc mới» ở dòng «Liên kết» |
+| Y-12 | Nhúng một khối vào nhiều trang, trang tổng hợp | Bỏ | | Nặng, ít cần |
+| Y-31, Y-39 | PDF, chụp tài liệu lấy chữ | Bỏ | | QD-45, K4 |
+| — | Tách lại Thư viện | Giữ gộp | | QD-61; chỉ tách khi có trình đọc tài liệu |
+
+**Thứ tự đề xuất** (nhớ đóng băng 30/11, mục 1–2):
+1. **Nên làm:** G-1 → #3 → #1 → #5.
+2. **Làm nếu kịp:** G-2, G-3, Y-04, G-6, G-4, G-5, Y-25.
+
+**G-1 — Tìm và lọc ghi chú (vừa).**
+- **Thanh lọc** trên danh sách:
+  - ô tìm không dấu («giao trinh» ra «Giáo trình»), như Danh sách việc;
+  - «Nối với ▾»: Tất cả · Việc · Sự kiện · Bộ thẻ · Chưa nối;
+  - sắp xếp: Mới sửa · Mới tạo · Theo tên;
+  - nút gạt Thẻ | Danh sách (danh sách: mỗi ghi chú một dòng gọn, đoạn trích ngắn); nhớ lựa chọn trên máy.
+- **Thẻ và dòng ghi chú hiện các mục đã nối**: chip việc, sự kiện, bộ thẻ (tối đa 2, còn lại «+N»); việc đã xong thì chip mờ.
+- **Lọc theo một việc**: `/notes?for=<mã>` hiện dòng «Ghi chú của việc «…»» kèm × để bỏ lọc. Khối «Ghi chú» trong khung việc, sự kiện, trang bộ thẻ có «Xem tất cả» khi có từ 2 ghi chú.
+- **Máy chủ**: `/library` nhận `linked` (`task`, `event`, `deck`, `none`) và `linkedTo=<mã>`, trả thêm `links` (tên, loại, đã xong chưa); tìm không dấu bằng cách so chữ đã bỏ dấu. Không đổi CSDL.
+- **Test**: e2e library (lọc, tìm không dấu, `links`); Playwright lọc theo việc, «Xem tất cả» từ khung việc.
+
+**G-2 — Đọc ghi chú ngay trong khung việc (nhỏ–vừa).**
+- Chip ghi chú trong khối «Ghi chú» có ▾: bấm thì nội dung ghi chú thả xuống ngay dưới (chỉ đọc, đúng định dạng), bấm lại để gập; «Mở trang» để sửa.
+- Đọc nội dung bằng `GET /objects/:id` khi mở, không tải sẵn.
+
+**G-3 — Mẫu ghi chú (nhỏ).**
+- Trang viết mới có hàng «Bắt đầu từ mẫu: Biên bản họp · Ghi chú bài giảng · Đề cương», bấm là điền khung (tiêu đề nhỏ, danh sách); gõ chữ là hàng mẫu ẩn đi.
+- Ghi chú mới từ một sự kiện (QD-78) gợi sẵn «Biên bản họp» có ngày giờ của sự kiện.
+- Mẫu cố định trong code (Markdown), chưa cho tự tạo mẫu (Hướng phát triển).
 
 **Làm #3 — Video YouTube trên trang ghi chú (vừa, Y-23, Y-24).**
 - **Trình phát.** Ghi chú có nguồn là video YouTube thì có trình phát (bản youtube-nocookie). Điện thoại: trình phát ở trên cùng. Màn hình rộng: video bên trái, ghi chú bên phải. Thu gọn được trình phát.
@@ -159,7 +220,7 @@
 - Không tự nối (giữ QD-53: liên kết do mình đặt), không AI.
 - Tính ngay trên trình duyệt từ danh sách đã tải sẵn, không đổi máy chủ.
 
-**Làm nếu kịp:**
+**Chi tiết các mục nhỏ đã có từ trước:**
 - **Lặp đoạn A–B (nhỏ, Y-25).** Đặt điểm A, điểm B trên thanh dưới trình phát rồi lặp. Làm sau #3.
 - **Ghi chú hôm nay (nhỏ, Y-04).** Nút «Ghi chú hôm nay» ở khu Ghi chú: mở ghi chú tên «Nhật ký 24/11/2026» của Không gian, chưa có thì tạo.
 
@@ -494,3 +555,4 @@ KT-1 gồm: `REFERENCE` trong loại mục, `LEARNING` trong phân loại việc
 2. **Đợt tính năng cuối** (mục 3): đồng ý 6 mục và thứ tự này không? Có mục nào ở «Làm nếu kịp» bạn muốn đưa lên? Ví dụ: Tìm trong Không gian, Xoá tài khoản cho chương bảo mật.
 3. **Nhóm Bỏ** (mục 6): có mục nào bạn muốn giữ lại thành hướng phát triển không?
 4. **Đưa app lên mạng có HTTPS** (C9 · P3) cho buổi bảo vệ, hay demo trên máy là đủ?
+5. **Khu Ghi chú** (4.2, thêm 24/11): chọn mục nào làm trong G-1, #3, #1, #5 và nhóm «Làm nếu kịp»; có mục «Không nên» hay «Hướng phát triển» nào bạn muốn đổi không?
