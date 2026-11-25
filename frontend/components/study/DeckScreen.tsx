@@ -283,6 +283,11 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
                 Ôn bộ này
               </Link>
             )}
+            {deck.total >= 2 && (
+              <Link href={href(`/review?view=quiz&deck=${deck.id}`)} className={styles.secondaryLink}>
+                Kiểm tra bộ này
+              </Link>
+            )}
             <Button variant="outline" size="sm" onClick={() => setBulk(true)}>
               <ClipboardList size={14} aria-hidden="true" /> Dán nhiều thẻ
             </Button>

@@ -803,3 +803,13 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Không làm:** đồng bộ đồng hồ giữa nhiều tab đang mở cùng lúc.
 - **Ảnh hưởng:** `FocusProvider.tsx`, `auth-context.tsx`, `Pomodoro.tsx`; Playwright `P78`.
 
+## QD-88 — Tab «Kiểm tra» trong khu Học tập (25/11) ✅
+
+- **Chọn gì:** (Hoàn chốt Đợt B, plan/16 HC-2) Thêm tab «Kiểm tra» (`?view=quiz`) trong khu Học tập để người dùng tự kiểm tra thẻ mà không chạm lịch ôn SM-2 và không lưu kết quả lên máy chủ.
+  - Bộ sinh đề thuần (`lib/quiz.ts`): `buildQuiz` trộn Fisher–Yates, xoay vòng các kiểu đã chọn (`mcq` trắc nghiệm 4 lựa chọn, `tf` đúng/sai ~50%, `type` gõ đáp án ≤ 200 ký tự) và tự lùi về kiểu khả thi khi không đủ 3 đáp án nhiễu khác nhau sau chuẩn hoá hoặc đáp án quá dài; `gradeTyped` phân biệt `right` / `near` (chỉ khác dấu tiếng Việt qua `fold`) / `wrong`.
+  - Giao diện (`QuizTab.tsx`): chọn một bộ (≥ 2 thẻ) hoặc «Mọi bộ thẻ» (gọi `useQueries` tối đa 20 bộ), 10/20/Tất cả câu, kiểu câu (khoá Trắc nghiệm khi `< 4` đáp án khác nhau), hỏi bằng Mặt trước/Mặt sau; chấm gõ gần đúng cho chọn «Tính là đúng» hoặc «Tính là sai»; màn kết quả liệt kê câu sai kèm «Làm lại câu sai», «Làm bài mới», «Ôn bộ này».
+  - `DeckScreen` thêm lối «Kiểm tra bộ này» (`/review?view=quiz&deck=<id>`) cho bộ có ≥ 2 thẻ.
+- **Vì sao:** chỉ ôn kiểu lật thẻ chưa giúp người học tự kiểm tra phản xạ nhớ chủ động và nhận diện nhầm lẫn; giữ thuần giao diện để không làm nhiễu lịch SM-2.
+- **Không làm:** chấm câu hỏi AI, lưu lịch sử điểm lên máy chủ.
+- **Ảnh hưởng:** `quiz.ts`, `QuizTab.tsx`, `Study.module.css`, `review/page.tsx`, `DeckScreen.tsx`; Playwright `P80`.
+

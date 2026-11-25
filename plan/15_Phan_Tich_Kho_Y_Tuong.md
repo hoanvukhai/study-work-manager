@@ -345,7 +345,7 @@
 |---|---|---|
 | V1 | Bộ thẻ trong Thùng rác mở ra «Không tìm thấy» thay vì dòng «Bộ thẻ này đang ở Thùng rác»: máy chủ tìm bộ với `deletedAt: null` (`ownDeck`), mà xoá vào Thùng rác có ghi `deletedAt`. Thêm thẻ vào bộ đó ra 404 thay vì 400, nên e2e `study` đỏ | ✅ sửa (HC-1, `14c1591`) |
 | V2 | Chưa chuyển hay sao bộ thẻ sang Không gian khác trên giao diện (máy chủ đã làm được) | HC-3 |
-| V3 | Chỉ có ôn kiểu lật thẻ, chưa tự kiểm tra được (Y-55) | HC-2 |
+| V3 | Chỉ có ôn kiểu lật thẻ, chưa tự kiểm tra được (Y-55) | ✅ (QD-88, 25/11) |
 | V4 | Nút «Tạo thẻ» ở trang ghi chú hiện cả khi Không gian tắt Học tập: tạo ra bộ thẻ mà không thấy ở đâu (lỗi của QD-83) | ✅ sửa (GC-1, `813008b`) |
 | V5 | Không lấy thẻ ra được để dán sang Quizlet, Anki, bảng tính (có «Dán nhiều thẻ» mà không có chiều ngược lại) | HC-4 (nếu kịp) |
 | V6 | Khối Học tập ở Tổng quan biến mất khi không có thẻ đến hạn | TQ-4 (4.6) |
@@ -355,7 +355,7 @@
 | Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
 |---|---|---|---|---|
 | HC-1 | Mở được bộ thẻ trong Thùng rác (chỉ xem); thêm thẻ vào đó báo «Bộ thẻ đang ở Thùng rác» | ✅ sửa (`14c1591`) | rất nhỏ | e2e `study` xanh lại |
-| HC-2 | Tab «Kiểm tra»: trắc nghiệm, đúng sai, gõ đáp án; chấm điểm; làm lại câu sai (Y-55) | **Nên làm, ưu tiên 1** | vừa | Chỉ sửa giao diện, không đổi lịch ôn. Thay «Làm #4» ở mục 3 |
+| HC-2 | Tab «Kiểm tra»: trắc nghiệm, đúng sai, gõ đáp án; chấm điểm; làm lại câu sai (Y-55) | ✅ (QD-88, 25/11) | vừa | Chỉ sửa giao diện, không đổi lịch ôn. Thay «Làm #4» ở mục 3 |
 | HC-3 | ⋯ trên trang bộ thẻ: Chuyển sang Không gian, Tạo bản sao ở (Y-63) | **Nên làm** | nhỏ | Như trang ghi chú |
 | HC-4 | «Sao chép các thẻ» (mỗi dòng «mặt trước ⇥ mặt sau») | Làm nếu kịp | rất nhỏ | Chiều ngược của «Dán nhiều thẻ» |
 | HC-5 | ✨ Gợi ý thẻ bằng AI trong hộp «Tạo thẻ» | Để QD-77 | | Không giao trong đợt này |

@@ -2582,3 +2582,73 @@ test('P79 Ô «Đang học / làm gì?» gom nhóm Việc, Ghi chú, Bộ thẻ 
   const taskTexts = await sel.locator('optgroup[label="Việc"] option').allTextContents();
   expect(taskTexts).toEqual(['Việc gấp', 'Việc hạn xa', 'Việc không hạn']);
 });
+
+test('P80 Tab Kiểm tra: trắc nghiệm không đổi lịch ôn, gõ gần đúng, khoá trắc nghiệm khi dưới 4 đáp án khác nhau (HC-2)', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Kiểm tra', settings: { enableReview: true } });
+
+  // Ca 1: bộ 4 thẻ Trắc nghiệm, lưu dueAt trước và sau để chắc không chạm lịch ôn SM-2
+  const d4 = await api.post('/objects', { type: 'DECK', title: 'Đếm số', spaceId: sp.id });
+  const pairs4 = [
+    { front: 'Một', back: '1' },
+    { front: 'Hai', back: '2' },
+    { front: 'Ba', back: '3' },
+    { front: 'Bốn', back: '4' },
+  ];
+  await api.post(`/study/decks/${d4.id}/cards`, { cards: pairs4 });
+  const before = (await api.get(`/study/decks/${d4.id}`)).cards.map((c: { id: string; dueAt: string }) => [c.id, c.dueAt]);
+
+  await signIn(page, u);
+  await page.goto(`/review?view=quiz&space=${sp.id}&deck=${d4.id}`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('region', { name: 'Thiết lập bài kiểm tra' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tất cả' }).click();
+  await page.getByLabel('Đúng / Sai').uncheck();
+  await page.getByLabel('Gõ đáp án').uncheck();
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+
+  const ansMap = new Map(pairs4.map((p) => [p.front, p.back]));
+  for (let i = 0; i < 4; i++) {
+    const region = page.getByRole('region', { name: 'Câu hỏi' });
+    const promptText = (await region.locator('div').first().innerText()).trim();
+    const expected = ansMap.get(promptText)!;
+    await region.getByRole('button', { name: expected, exact: true }).click();
+    await expect(page.getByRole('status')).toContainText('Đúng');
+    await page.getByRole('button', { name: i === 3 ? 'Xem kết quả' : 'Câu tiếp' }).click();
+  }
+  await expect(page.getByText(/Đúng 4\/4/)).toBeVisible();
+  const after = (await api.get(`/study/decks/${d4.id}`)).cards.map((c: { id: string; dueAt: string }) => [c.id, c.dueAt]);
+  expect(after).toEqual(before);
+
+  // Ca 2 & 3: bộ 2 thẻ khoá Trắc nghiệm; gõ gần đúng «ha noi» → Tính là sai → Làm lại câu sai
+  const d2 = await api.post('/objects', { type: 'DECK', title: 'Địa lý', spaceId: sp.id });
+  await api.post(`/study/decks/${d2.id}/cards`, {
+    cards: [
+      { front: 'Thủ đô', back: 'Hà Nội' },
+      { front: 'Thành phố lớn phía Nam', back: 'Hồ Chí Minh' },
+    ],
+  });
+  await page.goto(`/review?view=quiz&space=${sp.id}&deck=${d2.id}`, { waitUntil: 'networkidle' });
+  await expect(page.getByLabel('Trắc nghiệm')).toBeDisabled();
+  await page.getByLabel('Đúng / Sai').uncheck();
+  await page.getByRole('button', { name: 'Tất cả' }).click();
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+
+  for (let i = 0; i < 2; i++) {
+    const region = page.getByRole('region', { name: 'Câu hỏi' });
+    const prompt = (await region.locator('div').first().innerText()).trim();
+    if (prompt === 'Thủ đô') {
+      await region.getByLabel('Đáp án của bạn').fill('ha noi');
+      await region.getByRole('button', { name: 'Kiểm tra' }).click();
+      await expect(page.getByRole('status')).toContainText('Gần đúng');
+      await page.getByRole('button', { name: 'Tính là sai' }).click();
+    } else {
+      await region.getByLabel('Đáp án của bạn').fill('Hồ Chí Minh');
+      await region.getByRole('button', { name: 'Kiểm tra' }).click();
+      await expect(page.getByRole('status')).toContainText('Đúng');
+    }
+    await page.getByRole('button', { name: i === 1 ? 'Xem kết quả' : 'Câu tiếp' }).click();
+  }
+  await expect(page.getByText(/Đúng 1\/2/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Làm lại câu sai' })).toBeVisible();
+});
