@@ -13,9 +13,10 @@ export const graphQueryKey = (spaceId?: string, types?: ObjectType[], includeId?
   includeId ?? '',
 ];
 
-export function useKnowledgeGraph(spaceId?: string, types?: ObjectType[], includeId?: string) {
+export function useKnowledgeGraph(spaceId?: string, types?: ObjectType[], includeId?: string, opts?: { enabled?: boolean }) {
   return useQuery({
     queryKey: graphQueryKey(spaceId, types, includeId),
     queryFn: () => getKnowledgeGraph(spaceId, types, includeId),
+    enabled: opts?.enabled ?? true,
   });
 }

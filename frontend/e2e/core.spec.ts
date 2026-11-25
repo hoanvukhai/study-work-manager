@@ -2848,3 +2848,25 @@ test('P87 Sao chép các thẻ và dán vào bộ thẻ khác giữ đủ số t
   await expect(page.getByText(/3 thẻ ·/)).toBeVisible();
   await expect(page.getByText('Giao thức truyền siêu văn bản')).toBeVisible();
 });
+
+test('P88 Tổng quan: khối Bản đồ luôn hiện số mục đã nối, chưa nối khớp với Bản đồ (BD-3)', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Tri thức' });
+  const n1 = await api.post('/objects', { type: 'NOTE', title: 'Ghi chú A', spaceId: sp.id });
+  const n2 = await api.post('/objects', { type: 'NOTE', title: 'Ghi chú B', spaceId: sp.id });
+  await api.post('/objects', { type: 'TASK', title: 'Việc lẻ', spaceId: sp.id });
+  await api.post('/relations', { fromObjectId: n1.id, toObjectId: n2.id, relationType: 'RELATES_TO' });
+
+  await signIn(page, u);
+  await page.goto(`/?space=${sp.id}`, { waitUntil: 'networkidle' });
+  const card = page.getByRole('region', { name: 'Bản đồ' });
+  await expect(card).toContainText('2 mục đã nối');
+  await expect(card).toContainText('1 mục chưa nối với gì');
+
+  await card.getByRole('link', { name: 'Mở bản đồ →' }).click();
+  await expect(page).toHaveURL(new RegExp(`/map\\?space=${sp.id}`));
+  await expect(page.getByRole('button', { name: 'Đã nối', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('2 ghi chú · 0 việc · 1 liên kết')).toBeVisible();
+  await expect(page.getByText('· còn 1 mục chưa nối')).toBeVisible();
+});

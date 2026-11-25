@@ -308,7 +308,7 @@
 | V1 | Điện thoại không chụm hai ngón để phóng được: hai ngón thành kéo nền | ✅ (25/11) |
 | V2 | Dòng phụ của trang còn ghi «Ghi chú và việc của Không gian» (thiếu sự kiện, bộ thẻ) | ✅ sửa (BD-2, `1248a3b`) |
 | V3 | Đường dẫn cũ `/graph` chuyển tới `/notes?view=map` (không còn); đúng ra là `/map` | ✅ sửa (BD-2, `1248a3b`) |
-| V4 | Tổng quan không có khối Bản đồ, trong khi mỗi khu có một khối ở Tổng quan (plan/12 Phần 9) | BD-3 (nếu kịp) |
+| V4 | Tổng quan không có khối Bản đồ, trong khi mỗi khu có một khối ở Tổng quan (plan/12 Phần 9) | ✅ (25/11) |
 | V5 | Chưa có bản đồ mọi Không gian ở tầng ngoài | Hướng phát triển |
 
 **Đề xuất**
@@ -317,7 +317,7 @@
 |---|---|---|---|---|
 | BD-1 | Chụm hai ngón để phóng, giữ kéo một ngón như cũ | ✅ (25/11) | nhỏ | Dùng sự kiện con trỏ sẵn có, không thêm thư viện |
 | BD-2 | Sửa dòng phụ; `/graph` → `/map` | ✅ sửa (`1248a3b`) | rất nhỏ | |
-| BD-3 | Khối «Bản đồ» ở Tổng quan: số mục đã nối, chưa nối, «Mở bản đồ →» | Làm nếu kịp | nhỏ | Dùng `GET /knowledge/graph` sẵn có |
+| BD-3 | Khối «Bản đồ» ở Tổng quan: số mục đã nối, chưa nối, «Mở bản đồ →» | ✅ (25/11) | nhỏ | Dùng `GET /knowledge/graph` sẵn có |
 | — | Bản đồ mọi Không gian | Hướng phát triển | | Xem lại khi làm tầng ngoài |
 | — | Gom cụm theo chủ đề, tìm đường đi giữa hai mục | Hướng phát triển | | |
 | Y-32, AI-03 | Gợi ý nối theo nghĩa | Hướng phát triển | | Cùng QD-77; «Có nhắc tới» (QD-83) lo phần không AI |
@@ -409,7 +409,7 @@
 | TQ-4 | Khối Học tập luôn hiện khi bật | ✅ (25/11) | rất nhỏ | |
 | TQ-5 | Sửa chữ cũ; tìm Không gian không dấu | ✅ sửa (`0a4bd7a`) | rất nhỏ | |
 | TQ-6 | Kịch bản test tay Tổng quan, tầng ngoài, Cài đặt (plan/13, bảng CV) | ✅ (CV46 → CV55, 25/11) | nhỏ | Chỉ tài liệu |
-| BD-3 | Khối Bản đồ ở Tổng quan | Làm nếu kịp | nhỏ | 4.4 |
+| BD-3 | Khối Bản đồ ở Tổng quan | ✅ (25/11) | nhỏ | 4.4 |
 | Y-14 | Nghi thức đầu ngày (3 mục tiêu), cuối ngày (tổng kết) | Hướng phát triển | | |
 | — | Tự ghim, sắp xếp, ẩn công cụ trên thanh; nhớ trang mở gần nhất của từng Không gian; tạo Không gian bằng AI; Đã ghim đồng bộ giữa các máy | Hướng phát triển | | |
 | U9, — | Danh sách làm quen 4 bước; ảnh bìa Không gian; dải biểu tượng Không gian; đường dẫn `/s/<id>/` | **Không nên** (đã Bỏ) | | |

@@ -6,7 +6,9 @@ import { useObjects, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { useLibrary } from '@/hooks/useLibrary';
 import { useCalendar } from '@/hooks/useViews';
 import { useDecks, useStudyStats } from '@/hooks/useStudy';
+import { useKnowledgeGraph } from '@/hooks/useKnowledge';
 import { useSpace } from '@/hooks/useSpaces';
+import type { ObjectType } from '@/lib/objects-api';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import { useScope } from '@/lib/scope-context';
 import { featureOn } from '@/lib/features';
@@ -17,6 +19,9 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import WeekSummary from '@/components/today/WeekSummary';
 import { resourceLabel } from '@/lib/link-source';
 import styles from './SpaceOverview.module.css';
+
+const MAP_BASE_TYPES: ObjectType[] = ['NOTE', 'TASK', 'EVENT'];
+const MAP_WITH_DECKS: ObjectType[] = ['NOTE', 'TASK', 'EVENT', 'DECK'];
 
 /**
  * Tổng quan của một Không gian (spec/10 §7.2): mỗi khu một khối tóm tắt (khu và tính năng nhỏ đang bật), mỗi khối có
@@ -33,6 +38,22 @@ export default function SpaceOverview() {
   const { data: notes } = useLibrary({ spaceId, type: 'NOTE', sort: 'updated', limit: 3 });
   const { data: stats } = useStudyStats({ spaceId });
   const { data: decks = [] } = useDecks(spaceId, { enabled: !!space && featureOn(space.settings, 'enableReview') });
+  const mapTypes = React.useMemo(
+    () => (space && featureOn(space.settings, 'enableReview') ? MAP_WITH_DECKS : MAP_BASE_TYPES),
+    [space],
+  );
+  const { data: graph } = useKnowledgeGraph(spaceId, mapTypes, undefined, { enabled: !!space });
+  const mapStats = React.useMemo(() => {
+    const ids = new Set((graph?.nodes ?? []).filter((n) => mapTypes.includes(n.type as ObjectType)).map((n) => n.id));
+    const linked = new Set<string>();
+    for (const e of graph?.edges ?? []) {
+      if (e.relationType === 'RELATES_TO' && ids.has(e.from) && ids.has(e.to)) {
+        linked.add(e.from);
+        linked.add(e.to);
+      }
+    }
+    return { linked: linked.size, unlinked: ids.size - linked.size, total: ids.size };
+  }, [graph, mapTypes]);
   const range = React.useMemo(() => ({ from: new Date().toISOString(), to: new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString() }), []);
   const { data: events = [] } = useCalendar({ ...range, spaceId, expand: true });
   const setStatus = useSetStatusWithUndo();
@@ -240,6 +261,25 @@ export default function SpaceOverview() {
         )}
 
         <WeekSummary spaceId={spaceId} className={styles.card} />
+
+        <section className={styles.card} aria-label="Bản đồ">
+          <h2>Bản đồ</h2>
+          {mapStats.total === 0 ? (
+            <p className={styles.muted}>Chưa có mục nào trên bản đồ.</p>
+          ) : (
+            <>
+              <p className={styles.big}>
+                <strong>{mapStats.linked}</strong> mục đã nối
+              </p>
+              <p className={styles.muted}>{mapStats.unlinked} mục chưa nối với gì</p>
+            </>
+          )}
+          <div className={styles.cardFoot}>
+            <Link href={href('/map')} className={styles.link}>
+              Mở bản đồ →
+            </Link>
+          </div>
+        </section>
       </div>
       {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={setOpenId} />}
     </div>
