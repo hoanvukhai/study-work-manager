@@ -127,7 +127,7 @@
   transition: width 0.25s ease;
 }
 
-/* Lưới Bento 3 hàng */
+/* Lưới Bento 3 hàng (Hướng A: Chỉ huy dự án) */
 .bento {
   display: flex;
   flex-direction: column;
@@ -143,7 +143,7 @@
 
 .rowAnalytics {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 10px;
   align-items: stretch;
   flex-shrink: 0;
@@ -172,9 +172,14 @@
 
 .rowBottom {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 10px;
   align-items: stretch;
+  flex-shrink: 0;
+}
+
+.rowBottomSingle {
+  display: block;
   flex-shrink: 0;
 }
 
@@ -192,10 +197,6 @@
 
 .card:hover {
   border-color: var(--border-strong);
-}
-
-.weekCard {
-  height: 100%;
 }
 
 .cardHead {
@@ -221,12 +222,6 @@
   min-width: 0;
 }
 
-.badgeSub {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
 .link {
   font-size: 12.5px;
   font-weight: 500;
@@ -239,6 +234,258 @@
   text-decoration: underline;
 }
 
+/* Hàng 1A: Donut sức khỏe công việc + độ gấp */
+.healthCard {
+  justify-content: space-between;
+}
+
+.healthBody {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1;
+}
+
+.donutWrap {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+}
+
+.donutSvg {
+  width: 88px;
+  height: 88px;
+  transform: rotate(-90deg);
+}
+
+.donutSvg circle {
+  fill: none;
+  stroke-width: 9;
+}
+
+.donutTrack {
+  stroke: var(--surface-hover);
+}
+
+.donutDone {
+  stroke: var(--success);
+}
+
+.donutProg {
+  stroke: var(--space-accent, var(--primary-blue));
+}
+
+.donutOverdue {
+  stroke: var(--danger);
+}
+
+.donutCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+}
+
+.donutCenter strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.donutCenter span {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.healthDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.breakdownStats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.breakdownStats > span,
+.stackLegend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.breakdownStats i,
+.stackLegend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dotDone {
+  background: var(--success);
+}
+
+.dotProg {
+  background: var(--space-accent, var(--primary-blue));
+}
+
+.dotTodo {
+  background: var(--border-strong);
+}
+
+.dotNote {
+  background: var(--warning);
+}
+
+.dotReview {
+  background: var(--tag-deck-text, #8430ce);
+}
+
+.urgencyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.urgencyPill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--canvas-bg);
+  border: 1px solid var(--border-subtle);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.overdueChip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--danger-subtle);
+  color: var(--danger);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* Hàng 1B: Biểu đồ cột xếp chồng 14 ngày */
+.activityCard {
+  justify-content: space-between;
+}
+
+.streakPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.stackChart {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 6px;
+  align-items: end;
+  height: 92px;
+  padding-top: 4px;
+}
+
+.barCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  min-width: 0;
+}
+
+.barTrack {
+  flex: 1;
+  width: 100%;
+  max-width: 24px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: color-mix(in srgb, var(--surface-hover) 55%, transparent);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.barColToday .barTrack {
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+}
+
+.barStack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 4px 4px 0 0;
+  overflow: hidden;
+  min-height: 6px;
+}
+
+.barTasks {
+  background: var(--success);
+}
+
+.barNotes {
+  background: var(--warning);
+}
+
+.barFocus {
+  background: var(--space-accent, var(--primary-blue));
+}
+
+.barReviews {
+  background: var(--tag-deck-text, #8430ce);
+}
+
+.barIdle {
+  width: 100%;
+  height: 3px;
+  background: var(--border-subtle);
+  opacity: 0.6;
+}
+
+.barAxis {
+  font-size: 10px;
+  line-height: 1;
+  height: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.barColToday .barAxis {
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 700;
+}
+
+.stackLegend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+/* Hàng 2: Danh sách hành động */
 .listCard {
   min-height: 0;
 }
@@ -342,10 +589,38 @@
   color: var(--danger);
 }
 
-/* Hàng 3: phân tích & thẻ tóm tắt */
+/* Hàng 3: Bản đồ / Tập trung / Học tập */
 .statCard {
   justify-content: space-between;
   gap: 6px;
+}
+
+.stripCard {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 15px;
+}
+
+.stripLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.stripLeft h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.stripStat {
+  font-size: 13.5px;
+  color: var(--text-primary);
 }
 
 .big {
@@ -383,216 +658,6 @@
   background: var(--space-accent, var(--primary-blue));
 }
 
-.segBar {
-  display: flex;
-  width: 100%;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--surface-hover);
-  overflow: hidden;
-  gap: 1px;
-}
-
-.segBar span {
-  display: block;
-  height: 100%;
-  min-width: 4px;
-}
-
-.segDone {
-  background: var(--success);
-}
-
-.segProg {
-  background: var(--space-accent, var(--primary-blue));
-}
-
-.segOverdue {
-  background: var(--danger);
-}
-
-.segTodo {
-  background: var(--border-strong);
-}
-
-.breakdownStats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.breakdownStats > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.breakdownStats i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.dotDone {
-  background: var(--success);
-}
-
-.dotProg {
-  background: var(--space-accent, var(--primary-blue));
-}
-
-.dotTodo {
-  background: var(--border-strong);
-}
-
-.overdueChip {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--danger-subtle);
-  color: var(--danger);
-  font-weight: 600;
-}
-
-/* Biểu đồ hoạt động kiểu GitHub */
-.activityCard {
-  justify-content: space-between;
-}
-
-.activityPills {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.streakPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--space-accent-soft, var(--primary-blue-subtle));
-  color: var(--space-accent, var(--primary-blue));
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.hmScroll {
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.hmScroll::-webkit-scrollbar {
-  display: none;
-}
-
-.hmWrap {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 340px;
-}
-
-.hmMonths {
-  display: grid;
-  grid-template-columns: 20px repeat(20, minmax(11px, 1fr));
-  gap: 3px;
-  align-items: center;
-}
-
-.hmMonthLabel {
-  font-size: 10.5px;
-  color: var(--text-muted);
-  white-space: nowrap;
-  line-height: 1;
-}
-
-.hmGrid {
-  display: grid;
-  grid-template-columns: 20px repeat(20, minmax(11px, 1fr));
-  gap: 3px;
-  align-items: start;
-}
-
-.hmDaysCol {
-  display: grid;
-  grid-template-rows: repeat(7, 11px);
-  gap: 3px;
-}
-
-.hmDayLabel {
-  font-size: 10px;
-  line-height: 11px;
-  color: var(--text-muted);
-}
-
-.hmWeekCol {
-  display: grid;
-  grid-template-rows: repeat(7, 11px);
-  gap: 3px;
-  justify-items: center;
-}
-
-.hmCell {
-  width: 11px;
-  height: 11px;
-  border-radius: 3px;
-  display: block;
-  background: var(--surface-hover);
-  border: 1px solid color-mix(in srgb, var(--border-subtle) 55%, transparent);
-}
-
-.hmCell[data-level='1'] {
-  background: color-mix(in srgb, var(--space-color, var(--primary-blue)) 28%, var(--surface-hover));
-  border-color: transparent;
-}
-
-.hmCell[data-level='2'] {
-  background: color-mix(in srgb, var(--space-color, var(--primary-blue)) 52%, var(--surface-hover));
-  border-color: transparent;
-}
-
-.hmCell[data-level='3'] {
-  background: color-mix(in srgb, var(--space-color, var(--primary-blue)) 76%, var(--surface-hover));
-  border-color: transparent;
-}
-
-.hmCell[data-level='4'] {
-  background: var(--space-color, var(--primary-blue));
-  border-color: transparent;
-}
-
-.hmFuture {
-  opacity: 0.28;
-}
-
-.hmFoot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 6px;
-  flex-wrap: wrap;
-}
-
-.hmLegend {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.hmLegend .hmCell {
-  width: 10px;
-  height: 10px;
-}
-
-/* Màn hình vừa & điện thoại: đẩy các khối xuống, cuộn dọc tự nhiên */
 @media (max-width: 1023px) {
   .rowAnalytics {
     grid-template-columns: minmax(0, 1fr);
@@ -610,6 +675,10 @@
   .rowListsThree,
   .rowListsFour {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .healthBody {
+    flex-direction: column;
+    align-items: flex-start;
   }
   .title {
     font-size: 19px;

@@ -2959,7 +2959,7 @@ test('P91 Tổng quan Bento không cuộn trên màn hình máy tính, có biể
   await signIn(page, u);
   await page.goto(`/?space=${sp.id}`, { waitUntil: 'networkidle' });
 
-  await expect(page.getByRole('region', { name: 'Nhịp độ hoạt động' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Hoạt động 14 ngày' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Phân tích công việc' })).toBeVisible();
   await expect(page.getByRole('button', { name: '＋ Thêm việc' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '＋ Ghi chú mới' })).toHaveCount(0);

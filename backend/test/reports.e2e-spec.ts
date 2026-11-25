@@ -171,6 +171,7 @@ describe('Báo cáo tuần (e2e)', () => {
     const tProg = await create(u.token, { type: 'TASK', title: 'Đang làm', spaceId: s1 });
     await setStatus(u.token, tProg.id, 'IN_PROGRESS');
     await create(u.token, { type: 'TASK', title: 'Quá hạn', spaceId: s1, dueDate: new Date(Date.now() - D).toISOString() });
+    await create(u.token, { type: 'NOTE', title: 'Ghi chú hoạt động', spaceId: s1 });
     await create(u.token, { type: 'TASK', title: 'Việc bên khác', spaceId: s2 });
     await http.post('/api/v1/study/sessions').set(auth(u.token)).send({ minutes: 25, spaceId: s1 }).expect(201);
 
@@ -181,13 +182,13 @@ describe('Báo cáo tuần (e2e)', () => {
     expect(r.activeDays).toBe(1);
     expect(r.currentStreak).toBe(1);
     expect(r.longestStreak).toBe(1);
-    expect(r.totals).toEqual({ tasksCompleted: 1, reviews: 0, minutes: 25 });
-    expect(r.taskBreakdown).toEqual({ todo: 1, inProgress: 1, done: 1, overdue: 1, total: 3 });
+    expect(r.totals).toEqual({ tasksCompleted: 1, notesTouched: 1, reviews: 0, minutes: 25 });
+    expect(r.taskBreakdown).toMatchObject({ todo: 1, inProgress: 1, done: 1, overdue: 1, total: 3 });
 
     const rOther = (await http.get(`/api/v1/reports/activity?spaceId=${s2}`).set(auth(u.token)).expect(200)).body;
     expect(rOther.days).toHaveLength(16 * 7);
     expect(rOther.activeDays).toBe(0);
-    expect(rOther.taskBreakdown).toEqual({ todo: 1, inProgress: 0, done: 0, overdue: 0, total: 1 });
+    expect(rOther.taskBreakdown).toMatchObject({ todo: 1, inProgress: 0, done: 0, overdue: 0, total: 1 });
 
     await http.get('/api/v1/reports/activity?weeks=1').set(auth(u.token)).expect(400);
     await http.get('/api/v1/reports/activity').expect(401);

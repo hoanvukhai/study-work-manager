@@ -16,7 +16,6 @@ import { formatDue, relativeDue } from '@/lib/datetime';
 import { progressOf } from '@/lib/milestones';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { Skeleton } from '@/components/ui/Skeleton';
-import WeekSummary from '@/components/today/WeekSummary';
 import { resourceLabel } from '@/lib/link-source';
 import SpaceActivityCard, { useSpaceActivity } from './SpaceActivityCard';
 import styles from './SpaceOverview.module.css';
@@ -25,10 +24,10 @@ const MAP_BASE_TYPES: ObjectType[] = ['NOTE', 'TASK', 'EVENT'];
 const MAP_WITH_DECKS: ObjectType[] = ['NOTE', 'TASK', 'EVENT', 'DECK'];
 
 /**
- * Tổng quan của một Không gian kiểu Bento vừa khung nhìn máy tính (không cuộn dọc trang trên desktop, tự xếp chồng trên mobile):
- * - Hàng 1: Nhịp độ hoạt động kiểu GitHub (20 tuần) + Tuần này.
- * - Hàng 2: Việc tiếp theo, [Mốc], Lịch sắp tới, Ghi chú (chỉ xem & nhảy vào khu, không nhồi nút tạo ở đây).
- * - Hàng 3: Cơ cấu công việc, Bản đồ tri thức, [Tập trung], [Học tập].
+ * Tổng quan Không gian hướng «Chỉ huy dự án» (Bento vừa khung nhìn máy tính, không cuộn trang):
+ * - Hàng 1: Sức khỏe công việc (biểu đồ vòng tròn Donut + phân bố độ gấp) + Hoạt động 14 ngày (cột xếp chồng đủ Việc/Ghi chú/Tập trung/Thẻ).
+ * - Hàng 2: Việc tiếp theo, [Mốc], Lịch sắp tới, Ghi chú.
+ * - Hàng 3: Bản đồ tri thức + [Tập trung] + [Học tập].
  */
 export default function SpaceOverview() {
   const { spaceId, href } = useScope();
@@ -83,9 +82,15 @@ export default function SpaceOverview() {
 
   const bd = activity?.taskBreakdown;
   const bdTotal = bd?.total ?? 0;
-  const pct = (n: number) => (bdTotal > 0 ? Math.round((n / bdTotal) * 100) : 0);
-  const waitingCount = Math.max(0, (bd?.todo ?? 0) - (bd?.overdue ?? 0));
+  const donePct = bdTotal > 0 ? Math.round((bd!.done / bdTotal) * 100) : 0;
+  const radius = 34;
+  const circ = 2 * Math.PI * radius;
+  const segLen = (count: number) => (bdTotal > 0 ? (count / bdTotal) * circ : 0);
+  const doneLen = segLen(bd?.done ?? 0);
+  const progLen = segLen(bd?.inProgress ?? 0);
+  const overdueLen = segLen(bd?.overdue ?? 0);
   const mapLinkedPct = mapStats.total > 0 ? Math.round((mapStats.linked / mapStats.total) * 100) : 0;
+  const singleBottom = !showFocus && !showReview;
 
   return (
     <div className={styles.overviewRoot}>
@@ -129,8 +134,83 @@ export default function SpaceOverview() {
 
       <div className={styles.bento}>
         <div className={styles.rowAnalytics}>
+          <section className={`${styles.card} ${styles.healthCard}`} aria-label="Phân tích công việc">
+            <div className={styles.cardHead}>
+              <h2>Sức khỏe công việc</h2>
+              <Link href={href('/tasks')} className={styles.link}>
+                Chi tiết →
+              </Link>
+            </div>
+            <div className={styles.healthBody}>
+              <div className={styles.donutWrap} aria-hidden="true">
+                <svg viewBox="0 0 84 84" className={styles.donutSvg}>
+                  <circle cx="42" cy="42" r={radius} className={styles.donutTrack} />
+                  {doneLen > 0 && (
+                    <circle
+                      cx="42"
+                      cy="42"
+                      r={radius}
+                      className={styles.donutDone}
+                      strokeDasharray={`${doneLen} ${circ}`}
+                      strokeDashoffset={0}
+                    />
+                  )}
+                  {progLen > 0 && (
+                    <circle
+                      cx="42"
+                      cy="42"
+                      r={radius}
+                      className={styles.donutProg}
+                      strokeDasharray={`${progLen} ${circ}`}
+                      strokeDashoffset={-doneLen}
+                    />
+                  )}
+                  {overdueLen > 0 && (
+                    <circle
+                      cx="42"
+                      cy="42"
+                      r={radius}
+                      className={styles.donutOverdue}
+                      strokeDasharray={`${overdueLen} ${circ}`}
+                      strokeDashoffset={-(doneLen + progLen)}
+                    />
+                  )}
+                </svg>
+                <div className={styles.donutCenter}>
+                  <strong>{donePct}%</strong>
+                  <span>{bdTotal} việc</span>
+                </div>
+              </div>
+
+              <div className={styles.healthDetails}>
+                {bdTotal === 0 ? (
+                  <p className={styles.emptyText}>Chưa có công việc nào trong Không gian.</p>
+                ) : (
+                  <>
+                    <div className={styles.breakdownStats}>
+                      <span>
+                        <i className={styles.dotDone} /> {bd!.done} xong
+                      </span>
+                      <span>
+                        <i className={styles.dotProg} /> {bd!.inProgress} đang làm
+                      </span>
+                      <span>
+                        <i className={styles.dotTodo} /> {bd!.todo} cần làm
+                      </span>
+                    </div>
+                    <div className={styles.urgencyRow}>
+                      {bd!.overdue > 0 && <span className={styles.overdueChip}>{bd!.overdue} quá hạn</span>}
+                      <span className={styles.urgencyPill}>Hôm nay: {bd!.dueToday}</span>
+                      <span className={styles.urgencyPill}>7 ngày tới: {bd!.dueThisWeek}</span>
+                      <span className={styles.urgencyPill}>Để sau: {bd!.laterOrUnscheduled}</span>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </section>
+
           <SpaceActivityCard spaceId={space.id} />
-          <WeekSummary spaceId={space.id} className={`${styles.card} ${styles.weekCard}`} />
         </div>
 
         <div className={`${styles.rowLists} ${showMilestones ? styles.rowListsFour : styles.rowListsThree}`}>
@@ -254,60 +334,53 @@ export default function SpaceOverview() {
           </section>
         </div>
 
-        <div className={styles.rowBottom}>
-          <section className={`${styles.card} ${styles.statCard}`} aria-label="Phân tích công việc">
-            <div className={styles.cardHead}>
-              <h2>Phân tích công việc</h2>
-              <Link href={href('/tasks')} className={styles.link}>
-                Chi tiết →
-              </Link>
-            </div>
-            {bdTotal === 0 ? (
-              <p className={styles.emptyText}>Chưa có công việc để thống kê.</p>
-            ) : (
+        <div className={singleBottom ? styles.rowBottomSingle : styles.rowBottom}>
+          <section className={`${styles.card} ${singleBottom ? styles.stripCard : styles.statCard}`} aria-label="Bản đồ">
+            {singleBottom ? (
               <>
-                <div className={styles.segBar} aria-hidden="true">
-                  {bd!.done > 0 && <span className={styles.segDone} style={{ width: `${pct(bd!.done)}%` }} title={`Đã xong: ${bd!.done}`} />}
-                  {bd!.inProgress > 0 && <span className={styles.segProg} style={{ width: `${pct(bd!.inProgress)}%` }} title={`Đang làm: ${bd!.inProgress}`} />}
-                  {bd!.overdue > 0 && <span className={styles.segOverdue} style={{ width: `${pct(bd!.overdue)}%` }} title={`Quá hạn: ${bd!.overdue}`} />}
-                  {waitingCount > 0 && <span className={styles.segTodo} style={{ width: `${pct(waitingCount)}%` }} title={`Cần làm: ${waitingCount}`} />}
+                <div className={styles.stripLeft}>
+                  <h2>Bản đồ</h2>
+                  {mapStats.total === 0 ? (
+                    <span className={styles.muted}>Chưa có mục nào trên bản đồ.</span>
+                  ) : (
+                    <>
+                      <span className={styles.stripStat}>
+                        <strong>{mapStats.linked}</strong> mục đã nối
+                      </span>
+                      <span className={styles.muted}>· {mapStats.unlinked} mục chưa nối với gì</span>
+                      <span className={styles.miniMeter} aria-hidden="true">
+                        <i style={{ width: `${mapLinkedPct}%` }} />
+                      </span>
+                    </>
+                  )}
                 </div>
-                <div className={styles.breakdownStats}>
-                  <span>
-                    <i className={styles.dotDone} /> {bd!.done} xong
-                  </span>
-                  <span>
-                    <i className={styles.dotProg} /> {bd!.inProgress} đang làm
-                  </span>
-                  <span>
-                    <i className={styles.dotTodo} /> {bd!.todo} cần làm
-                  </span>
-                  {bd!.overdue > 0 && <span className={styles.overdueChip}>{bd!.overdue} quá hạn</span>}
-                </div>
+                <Link href={href('/map')} className={styles.link}>
+                  Mở bản đồ →
+                </Link>
               </>
-            )}
-          </section>
-
-          <section className={`${styles.card} ${styles.statCard}`} aria-label="Bản đồ">
-            <div className={styles.cardHead}>
-              <h2>Bản đồ</h2>
-              <Link href={href('/map')} className={styles.link}>
-                Mở bản đồ →
-              </Link>
-            </div>
-            {mapStats.total === 0 ? (
-              <p className={styles.emptyText}>Chưa có mục nào trên bản đồ.</p>
             ) : (
               <>
-                <p className={styles.big}>
-                  <strong>{mapStats.linked}</strong> mục đã nối
-                </p>
-                <div className={styles.statFootRow}>
-                  <span className={styles.muted}>{mapStats.unlinked} mục chưa nối với gì</span>
-                  <span className={styles.miniMeter} aria-hidden="true">
-                    <i style={{ width: `${mapLinkedPct}%` }} />
-                  </span>
+                <div className={styles.cardHead}>
+                  <h2>Bản đồ</h2>
+                  <Link href={href('/map')} className={styles.link}>
+                    Mở bản đồ →
+                  </Link>
                 </div>
+                {mapStats.total === 0 ? (
+                  <p className={styles.emptyText}>Chưa có mục nào trên bản đồ.</p>
+                ) : (
+                  <>
+                    <p className={styles.big}>
+                      <strong>{mapStats.linked}</strong> mục đã nối
+                    </p>
+                    <div className={styles.statFootRow}>
+                      <span className={styles.muted}>{mapStats.unlinked} mục chưa nối với gì</span>
+                      <span className={styles.miniMeter} aria-hidden="true">
+                        <i style={{ width: `${mapLinkedPct}%` }} />
+                      </span>
+                    </div>
+                  </>
+                )}
               </>
             )}
           </section>
@@ -323,7 +396,7 @@ export default function SpaceOverview() {
               <p className={styles.big}>
                 <strong>{stats?.minutesWeek ?? 0}</strong> phút trong 7 ngày qua
               </p>
-              <span className={styles.muted}>Tổng {WEEKS_LABEL}: {activity?.totals.minutes ?? 0} phút</span>
+              <span className={styles.muted}>Tổng 4 tuần: {activity?.totals.minutes ?? 0} phút</span>
             </section>
           )}
 
@@ -357,5 +430,3 @@ export default function SpaceOverview() {
     </div>
   );
 }
-
-const WEEKS_LABEL = '20 tuần';

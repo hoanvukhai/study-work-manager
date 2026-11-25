@@ -26,6 +26,7 @@ export interface WeeklyReport {
 export interface ActivityDay {
   date: string;
   tasksCompleted: number;
+  notesTouched: number;
   reviews: number;
   minutes: number;
   total: number;
@@ -42,6 +43,7 @@ export interface SpaceActivityReport {
   longestStreak: number;
   totals: {
     tasksCompleted: number;
+    notesTouched: number;
     reviews: number;
     minutes: number;
   };
@@ -50,6 +52,9 @@ export interface SpaceActivityReport {
     inProgress: number;
     done: number;
     overdue: number;
+    dueToday: number;
+    dueThisWeek: number;
+    laterOrUnscheduled: number;
     total: number;
   };
   days: ActivityDay[];

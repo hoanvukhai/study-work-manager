@@ -137,7 +137,7 @@ export class ReportsService {
       ...inSpace,
     };
 
-    const [doneInWindow, reviews, sessions, currentTasks] = await Promise.all([
+    const [doneInWindow, notesInWindow, reviews, sessions, currentTasks] = await Promise.all([
       this.prisma.object.findMany({
         where: {
           userId,
@@ -149,6 +149,17 @@ export class ReportsService {
           ...inSpace,
         },
         select: { completedAt: true },
+      }),
+      this.prisma.object.findMany({
+        where: {
+          userId,
+          type: ObjectType.NOTE,
+          lifecycle: { not: ObjectLifecycle.TRASH },
+          deletedAt: null,
+          updatedAt: { gte: start, lt: end },
+          ...inSpace,
+        },
+        select: { updatedAt: true },
       }),
       this.prisma.flashcardReview.findMany({
         where: { userId, reviewedAt: { gte: start, lt: end }, ...(spaceId && { card: { deck: inSpace } }) },
@@ -164,15 +175,19 @@ export class ReportsService {
       }),
     ]);
 
-    const dayMap = new Map<string, { date: string; tasksCompleted: number; reviews: number; minutes: number }>();
+    const dayMap = new Map<string, { date: string; tasksCompleted: number; notesTouched: number; reviews: number; minutes: number }>();
     for (let i = 0; i < totalDays; i += 1) {
       const date = toLocalDateKey(new Date(start.getTime() + i * DAY));
-      dayMap.set(date, { date, tasksCompleted: 0, reviews: 0, minutes: 0 });
+      dayMap.set(date, { date, tasksCompleted: 0, notesTouched: 0, reviews: 0, minutes: 0 });
     }
 
     for (const t of doneInWindow) {
       const slot = t.completedAt ? dayMap.get(toLocalDateKey(t.completedAt)) : undefined;
       if (slot) slot.tasksCompleted += 1;
+    }
+    for (const n of notesInWindow) {
+      const slot = dayMap.get(toLocalDateKey(n.updatedAt));
+      if (slot) slot.notesTouched += 1;
     }
     for (const r of reviews) {
       const slot = dayMap.get(toLocalDateKey(r.reviewedAt));
@@ -193,7 +208,7 @@ export class ReportsService {
 
     const days = [...dayMap.values()].map((d) => {
       const focusUnits = d.minutes > 0 ? Math.max(1, Math.round(d.minutes / 25)) : 0;
-      const total = d.tasksCompleted + d.reviews + focusUnits;
+      const total = d.tasksCompleted + d.notesTouched + d.reviews + focusUnits;
       return { ...d, total, level: toLevel(total) };
     });
 
@@ -223,16 +238,29 @@ export class ReportsService {
     }
 
     const nowMs = now.getTime();
+    const in7DaysMs = nowMs + 7 * DAY;
     let todo = 0;
     let inProgress = 0;
     let done = 0;
     let overdue = 0;
+    let dueToday = 0;
+    let dueThisWeek = 0;
+    let laterOrUnscheduled = 0;
     for (const t of currentTasks) {
-      if (t.status === TaskStatus.DONE) done += 1;
-      else {
+      if (t.status === TaskStatus.DONE) {
+        done += 1;
+      } else {
         if (t.status === TaskStatus.IN_PROGRESS) inProgress += 1;
         else todo += 1;
-        if (t.dueDate && t.dueDate.getTime() < nowMs) overdue += 1;
+        if (t.dueDate && t.dueDate.getTime() < nowMs) {
+          overdue += 1;
+        } else if (t.dueDate && toLocalDateKey(t.dueDate) === todayKey) {
+          dueToday += 1;
+        } else if (t.dueDate && t.dueDate.getTime() <= in7DaysMs) {
+          dueThisWeek += 1;
+        } else {
+          laterOrUnscheduled += 1;
+        }
       }
     }
 
@@ -246,6 +274,7 @@ export class ReportsService {
       longestStreak,
       totals: {
         tasksCompleted: doneInWindow.length,
+        notesTouched: notesInWindow.length,
         reviews: reviews.length,
         minutes: sessions.reduce((sum, s) => sum + s.minutes, 0),
       },
@@ -254,6 +283,9 @@ export class ReportsService {
         inProgress,
         done,
         overdue,
+        dueToday,
+        dueThisWeek,
+        laterOrUnscheduled,
         total: currentTasks.length,
       },
       days,
