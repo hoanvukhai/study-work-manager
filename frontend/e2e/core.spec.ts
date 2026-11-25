@@ -2859,7 +2859,7 @@ test('P87 Sao chép các thẻ và dán vào bộ thẻ khác giữ đủ số t
   await expect(page.getByText('Giao thức truyền siêu văn bản')).toBeVisible();
 });
 
-test('P88 Tổng quan: khối Bản đồ luôn hiện số mục đã nối, chưa nối khớp với Bản đồ (BD-3)', async ({ page, request }) => {
+test('P88 Khu Bản đồ hiện đúng số mục đã nối, chưa nối; Tổng quan bỏ thẻ Bản đồ cho gọn', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Tri thức' });
@@ -2870,11 +2870,9 @@ test('P88 Tổng quan: khối Bản đồ luôn hiện số mục đã nối, ch
 
   await signIn(page, u);
   await page.goto(`/?space=${sp.id}`, { waitUntil: 'networkidle' });
-  const card = page.getByRole('region', { name: 'Bản đồ' });
-  await expect(card).toContainText('2 mục đã nối');
-  await expect(card).toContainText('1 mục chưa nối với gì');
+  await expect(page.getByRole('region', { name: 'Bản đồ' })).toHaveCount(0);
 
-  await card.getByRole('link', { name: 'Mở bản đồ →' }).click();
+  await page.locator('aside').getByRole('link', { name: 'Bản đồ', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/map\\?space=${sp.id}`));
   await expect(page.getByRole('button', { name: 'Đã nối', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('2 ghi chú · 0 việc · 1 liên kết')).toBeVisible();
@@ -2964,6 +2962,9 @@ test('P91 Tổng quan Bento không cuộn trên màn hình máy tính, có biể
   await expect(page.getByRole('button', { name: '＋ Thêm việc' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '＋ Ghi chú mới' })).toHaveCount(0);
 
+  await page.getByRole('tab', { name: 'Ghi chú', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Ghi chú', exact: true })).toHaveAttribute('aria-selected', 'true');
+
   const noPageScroll = await page.evaluate(() => document.documentElement.scrollHeight <= document.documentElement.clientHeight);
   expect(noPageScroll).toBe(true);
 
@@ -2975,5 +2976,5 @@ test('P91 Tổng quan Bento không cuộn trên màn hình máy tính, có biể
   await expect(page.getByText('Đã lưu thay đổi')).toBeVisible();
 
   await page.locator('aside').getByRole('link', { name: 'Tổng quan', exact: true }).click();
-  await expect(page.locator('main')).toContainText('🎯');
+  await expect(page.getByRole('button', { name: 'Chọn Không gian', exact: true })).toContainText('🎯');
 });

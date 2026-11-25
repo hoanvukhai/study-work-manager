@@ -11,62 +11,54 @@
   }
 }
 
-.head {
+/* Dải ngữ cảnh mảnh (chỉ hiện khi Không gian có Mục tiêu / Hạn chót / Công khai) */
+.metaStrip {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  flex-shrink: 0;
-}
-
-.headLeft {
-  display: flex;
-  align-items: center;
   gap: 12px;
-  min-width: 0;
-  flex: 1;
-}
-
-.icon {
-  width: 40px;
-  height: 40px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
   border-radius: 10px;
-  border: 1px solid transparent;
-  display: grid;
-  place-items: center;
-  font-size: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
-.headText {
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text-secondary);
   min-width: 0;
   flex: 1;
 }
 
-.titleLine {
-  display: flex;
+.metaGoal {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metaRight {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
-}
-
-.title {
-  margin: 0;
-  font-size: 20px;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-  color: var(--text-primary);
+  flex-shrink: 0;
 }
 
 .dueChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
   font-weight: 500;
   color: var(--text-secondary);
-  background: var(--surface);
+  background: var(--canvas-bg);
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
-  padding: 1px 9px;
+  padding: 2px 9px;
 }
 
 .public {
@@ -82,52 +74,7 @@
   text-decoration: none;
 }
 
-.goal {
-  font-size: 13px;
-  color: var(--text-secondary);
-  margin-top: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.progressBox {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 210px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: var(--surface);
-  border: 1px solid var(--border-subtle);
-}
-
-.progressMeta {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  font-size: 12px;
-  color: var(--text-primary);
-}
-
-.bar {
-  width: 100%;
-  height: 6px;
-  background: var(--surface-hover);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.bar i {
-  display: block;
-  height: 100%;
-  background: var(--space-accent, var(--primary-blue));
-  border-radius: 999px;
-  transition: width 0.25s ease;
-}
-
-/* Lưới Bento 3 hàng (Hướng A: Chỉ huy dự án) */
+/* Lưới Bento thích ứng: không kéo phình dọc vô lý trên màn hình lớn, không cuộn trang trên 720p+ */
 .bento {
   display: flex;
   flex-direction: column;
@@ -149,24 +96,24 @@
   flex-shrink: 0;
 }
 
-.rowLists {
+.rowAnalyticsSingle {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex-shrink: 0;
+}
+
+.rowCore {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   align-items: stretch;
 }
 
-.rowListsThree {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.rowListsFour {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
 @media (min-width: 1024px) and (min-height: 640px) {
-  .rowLists {
-    flex: 1;
+  .rowCore {
+    flex: 1 1 0%;
     min-height: 0;
+    max-height: 360px;
   }
 }
 
@@ -178,16 +125,15 @@
   flex-shrink: 0;
 }
 
-.rowBottomSingle {
-  display: block;
-  flex-shrink: 0;
+.rowBottomWeighted {
+  grid-template-columns: minmax(0, 1.5fr) repeat(auto-fit, minmax(190px, 1fr));
 }
 
 .card {
   background: var(--surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg, 12px);
-  padding: 12px 15px;
+  padding: 13px 16px;
   box-shadow: var(--shadow-sm);
   min-width: 0;
   display: flex;
@@ -234,7 +180,7 @@
   text-decoration: underline;
 }
 
-/* Hàng 1A: Donut sức khỏe công việc + độ gấp */
+/* Hàng 1A: Donut Tiến độ công việc */
 .healthCard {
   justify-content: space-between;
 }
@@ -318,15 +264,13 @@
   color: var(--text-secondary);
 }
 
-.breakdownStats > span,
-.stackLegend > span {
+.breakdownStats > span {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
 
-.breakdownStats i,
-.stackLegend i {
+.breakdownStats i {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -344,14 +288,6 @@
 
 .dotTodo {
   background: var(--border-strong);
-}
-
-.dotNote {
-  background: var(--warning);
-}
-
-.dotReview {
-  background: var(--tag-deck-text, #8430ce);
 }
 
 .urgencyRow {
@@ -379,9 +315,49 @@
   font-weight: 600;
 }
 
-/* Hàng 1B: Biểu đồ cột xếp chồng 14 ngày */
+/* Hàng 1B: Hoạt động 14 ngày 1 tông màu + bộ lọc */
 .activityCard {
   justify-content: space-between;
+}
+
+.activityRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.filterPills {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--canvas-bg);
+  border: 1px solid var(--border-subtle);
+}
+
+.filterPill {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.filterPill:hover {
+  color: var(--text-primary);
+}
+
+.filterPillActive {
+  background: var(--surface);
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
 .streakPill {
@@ -396,70 +372,57 @@
   font-weight: 600;
 }
 
-.stackChart {
+.monoChart {
   display: grid;
   grid-template-columns: repeat(14, minmax(0, 1fr));
   gap: 6px;
   align-items: end;
-  height: 92px;
-  padding-top: 4px;
+  height: 84px;
+  padding-top: 6px;
 }
 
 .barCol {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   height: 100%;
   min-width: 0;
 }
 
-.barTrack {
+.barStage {
   flex: 1;
   width: 100%;
-  max-width: 24px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: color-mix(in srgb, var(--surface-hover) 55%, transparent);
-  border-radius: 5px;
-  overflow: hidden;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 3px;
 }
 
-.barColToday .barTrack {
-  background: var(--space-accent-soft, var(--primary-blue-subtle));
+.monoBar {
+  width: min(18px, 80%);
+  border-radius: 5px 5px 2px 2px;
+  background: color-mix(in srgb, var(--space-color, var(--primary-blue)) 72%, var(--surface));
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
-.barStack {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  border-radius: 4px 4px 0 0;
-  overflow: hidden;
-  min-height: 6px;
-}
-
-.barTasks {
-  background: var(--success);
-}
-
-.barNotes {
-  background: var(--warning);
-}
-
-.barFocus {
+.barCol:hover .monoBar,
+.barColToday .monoBar {
   background: var(--space-accent, var(--primary-blue));
 }
 
-.barReviews {
-  background: var(--tag-deck-text, #8430ce);
+.monoTick {
+  width: 8px;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--border-subtle);
+  opacity: 0.7;
 }
 
-.barIdle {
-  width: 100%;
-  height: 3px;
-  background: var(--border-subtle);
-  opacity: 0.6;
+.barColToday .monoTick {
+  background: var(--space-accent, var(--primary-blue));
+  opacity: 0.55;
 }
 
 .barAxis {
@@ -475,17 +438,17 @@
   font-weight: 700;
 }
 
-.stackLegend {
+.activitySummary {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  margin-top: 8px;
-  font-size: 11.5px;
-  color: var(--text-secondary);
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
-/* Hàng 2: Danh sách hành động */
+/* Hàng 2: 3 Bento cốt lõi (Việc tiếp theo · Lịch tháng · Thẻ Ghi chú) */
 .listCard {
   min-height: 0;
 }
@@ -503,13 +466,6 @@
 .emptyText {
   margin: 4px 0 0;
   font-size: 13px;
-  color: var(--text-muted);
-}
-
-.subNote {
-  margin-top: auto;
-  padding-top: 6px;
-  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -589,38 +545,241 @@
   color: var(--danger);
 }
 
-/* Hàng 3: Bản đồ / Tập trung / Học tập */
-.statCard {
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.stripCard {
-  flex-direction: row;
+/* Mini Calendar widget */
+.calHeadLeft {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 15px;
+  gap: 8px;
 }
 
-.stripLeft {
+.calNav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.calNavBtn {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+}
+
+.calNavBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.calMonth {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  min-width: 56px;
+  text-align: center;
+}
+
+.calGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.calWeekday {
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding-bottom: 2px;
+}
+
+.calPad {
+  height: 23px;
+}
+
+.calDay {
+  position: relative;
+  height: 23px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.calDay:hover {
+  background: var(--surface-hover);
+}
+
+.calDayToday {
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 700;
+}
+
+.calDaySelected {
+  background: var(--space-accent, var(--primary-blue)) !important;
+  color: var(--text-inverse) !important;
+  font-weight: 700;
+}
+
+.calDots {
+  position: absolute;
+  bottom: 1px;
+  display: inline-flex;
+  gap: 2px;
+}
+
+.calDotEvent,
+.calDotTask {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.calDotEvent {
+  background: var(--space-accent, var(--primary-blue));
+}
+
+.calDotTask {
+  background: var(--warning);
+}
+
+.calDaySelected .calDotEvent,
+.calDaySelected .calDotTask {
+  background: var(--text-inverse);
+}
+
+.calFeed {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.calFeedHead {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  min-width: 0;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 2px;
 }
 
-.stripLeft h2 {
-  margin: 0;
-  font-size: 14px;
+.calResetBtn {
+  font-size: 11.5px;
+  color: var(--space-accent, var(--primary-blue));
+}
+
+.calResetBtn:hover {
+  text-decoration: underline;
+}
+
+.calItem {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 4px 5px;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+
+.calItem:hover {
+  background: var(--surface-hover);
+}
+
+/* Thẻ xem trước Ghi chú */
+.noteCards {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.noteTile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: var(--canvas-bg);
+  border: 1px solid var(--border-subtle);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.noteTile:hover {
+  border-color: var(--space-accent, var(--primary-blue));
+  background: var(--surface-hover);
+}
+
+.noteTileHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.noteTileTitle {
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.stripStat {
-  font-size: 13.5px;
-  color: var(--text-primary);
+.noteTag {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--space-accent, var(--primary-blue));
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  padding: 1px 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.noteExcerpt {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Hàng 3: Dải tính năng mở rộng (Mốc / Tập trung / Học tập) */
+.milestoneCard {
+  justify-content: space-between;
+}
+
+.milestoneBody {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.statCard {
+  justify-content: space-between;
+  gap: 4px;
 }
 
 .big {
@@ -635,52 +794,25 @@
   margin-right: 4px;
 }
 
-.statFootRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.miniMeter {
-  width: 64px;
-  height: 5px;
-  border-radius: 999px;
-  background: var(--surface-hover);
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.miniMeter i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--space-accent, var(--primary-blue));
-}
-
 @media (max-width: 1023px) {
-  .rowAnalytics {
+  .rowAnalytics,
+  .rowBottomWeighted {
     grid-template-columns: minmax(0, 1fr);
   }
-  .rowListsThree,
-  .rowListsFour {
+  .rowCore {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .progressBox {
-    width: 100%;
   }
 }
 
 @media (max-width: 640px) {
-  .rowListsThree,
-  .rowListsFour {
+  .rowCore {
     grid-template-columns: minmax(0, 1fr);
   }
   .healthBody {
     flex-direction: column;
     align-items: flex-start;
   }
-  .title {
-    font-size: 19px;
+  .activityRight {
+    justify-content: flex-start;
   }
 }
