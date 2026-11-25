@@ -446,3 +446,4 @@
   | `GET /planning/overview` (Trang chủ) | 17.5 | 22.5 | 22.7 | 5 gợi ý |
   | `GET /study/due-by-space` (Trang chủ) | 9.4 | 10.5 | 10.5 | 1 Không gian |
   | `GET /search?spaceId&q=giao trinh` | 67.7 | 75.2 | 77.8 | 1500 kết quả |
+- 25/11 13:21: Kiểm chứng cuối Đợt C và hoàn tất đợt bàn giao `plan/16` (35/36 mục: Đợt A 11/11, Đợt B 17/17, Đợt C 7/8, bỏ `DC-2`): backend `tsc` sạch, unit 177/177 (23 bộ), e2e 248/248 (28 bộ xanh, `perf` tự động bỏ qua khi không đặt `PERF=1`), `build` + `check:build` (83 đường dẫn Swagger); frontend `tsc` sạch, `next build` (23/23 trang), Playwright `--workers=1` đạt **96/96** (0 hồi quy). Tự kiểm mục 9 sạch; cập nhật và commit mục 10 ở `plan/16_Ban_Giao_Dot_Cuoi.md`.

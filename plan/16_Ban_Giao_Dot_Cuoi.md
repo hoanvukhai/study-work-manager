@@ -264,7 +264,7 @@ Làm theo thứ tự. Cột «Chọn»: Hoàn ghi «Bỏ» ở mục không mu�
 | 33 | DC-1 | Tìm trong Không gian (Ctrl+K) | Dùng chung | vừa | | có (thay QD-34) | Làm |
 | 34 | KT-2 | GitHub Actions chạy test | Kỹ thuật | nhỏ | | | Làm |
 | 35 | KT-3 | Đo hiệu năng | Kỹ thuật | nhỏ | | | Làm |
-| 36 | DC-2 | Nhận «Chia sẻ» từ điện thoại | Dùng chung | nhỏ | | có | Làm |
+| 36 | DC-2 | Nhận «Chia sẻ» từ điện thoại | Dùng chung | nhỏ | | có | Bỏ |
 
 **Sau mục cuối:** chạy cả bộ test như bước 0, `npm run build` (frontend), `npm run check:build` (backend), rồi điền mục 10.
 
@@ -954,19 +954,51 @@ Chạy ngày 24/11/2026 (thứ Ba), lúc 22:30–22:47 (giờ Việt Nam), từ 
 | TD-6 | `f393a3c` | Xong | `E-LB-01c`, `tsc`, Playwright P66 → P73 (xanh) | — | `E-LB-01c`, `P67`, `P68`, `P70`, `P72`, `P73` xanh ngay; `P66` đỏ do `ObjectDetailDrawer` chưa gọi `onClose()` trước `router.push` (đã sửa); `P69` và `P71` đỏ do trùng selector thiếu `exact: true` (đã sửa) |
 | TD-5 | `bf07db2` | Xong | `tsc` sạch, Playwright 14 ca còn đỏ (xanh hết), cả bộ 81/81 (xanh) | — | Sửa 4 lỗi (`FocusProvider`, `notes/[id]`, `TaskAdd`, `GraphScreen`/`GraphView`) + cập nhật selector `P55`, `P59`, Câu chuyện 2, Câu chuyện 4 |
 | **Cuối đợt A** | — | **Xong** | Backend: `tsc` sạch, unit 164/164, e2e 226/226, `build` + `check:build` (79 đường dẫn); Frontend: `tsc` sạch, `next build` (23/23), Playwright **81/81** | — | 0 hồi quy so với điểm xuất phát 10.1 (e2e 224/226 → 226/226; Playwright 61/79 → 81/81, thêm P74, P75) |
+| KT-1 | `5b63e8b` | Xong | `migrate diff` rỗng, `git grep` sạch, `tsc` hai phía, unit 164/164, full e2e 226/226, `build` + `check:build` (79 đường dẫn), Playwright 11/11 (`P3`, `P12d`, `P33`, `P39`, `P46`, `P47`, `P50`, `P63`, `P66`, Câu chuyện 1 & 6) | — | ERD còn 17 bảng, v7. `git grep` chỉ còn ca test kiểm từ chối giá trị cũ (`templates.spec.ts`, `api`, `notifications`, `planning`, `space-modules`) và phần sơ đồ/tài liệu cũ ở `tools/gen_diagrams.py`, `tools/gen_docs.py` |
+| TG-1 | `e07e7f9` | Xong | `tsc` hai phía, unit 168/168 (`U-OC-01 → 04`), e2e `calendar` 3/3 (`E-CAL-01 → 03`), Playwright `P76`, `P48`, `P12c`, `P26`, `P32` (xanh) | — | QD-85; sửa `renderEvent` kiểm `obj?.recurrence` an toàn khi FullCalendar vẽ khung chọn tạm (`selectMirror`) |
+| TG-4 | `95d791d` | Xong | `tsc` hai phía, unit 168/168, e2e `study` + `reports` 19/19 (`E-FS-01 → 03`), Playwright `P77`, `P23`, Câu chuyện 4 (xanh) | — | QD-86; migration `20261125010000_phien_tap_trung_khong_gian` (`migrate diff` rỗng), lọc cả phiên cũ chưa có `space_id` |
+| TG-2 | `c97308b` | Xong | `tsc` frontend sạch, Playwright `P78`, `P23`, `P77` (xanh) | — | QD-87; dùng `hydratedUser` state để effect lưu không ghi đè trước khi đọc lại dưới StrictMode; ghi `savedEndAt` trước khi gọi API |
+| TG-3 | `9f96571` | Xong | `tsc` frontend sạch, Playwright `P79`, `P23`, `P77`, `P78` (xanh) | — | Tách `FocusTargetSelect` dùng chung ở `Pomodoro` và `FocusButton`; ẩn việc xong/Mốc, xếp hạn sớm trước |
+| HC-2 | `d695263` | Xong | `tsc` frontend sạch, Playwright `P80`, `P74` (xanh) | — | QD-88; `lib/quiz.ts` + `QuizTab.tsx`, không chạm lịch ôn SM-2, lối «Kiểm tra bộ này» |
+| HC-3 | `1e7eef5` | Xong | `tsc` hai phía, e2e `study` 12/12, Playwright `P81`, `P74`, `P80` (xanh) | — | Menu ⋯ trên `DeckScreen` (Chuyển, Tạo bản sao mở trang mới, Xoá); làm mới cache `['study']` |
+| TQ-2 | `bf3af91` | Xong | `tsc` frontend sạch, Playwright `P82`, `P56`, `P65` (xanh) | — | Tách `progressOf` vào `lib/milestones.ts`, khối Mốc Tổng quan lọc mốc mở và đếm mốc xong |
+| TQ-3 | `566825a` | Xong | `tsc` frontend sạch, Playwright `P83`, `P82` (xanh) | — | Khối Việc tiếp theo ở Tổng quan thêm ô tick «Xong «…»» có Hoàn tác và nhãn «Quá hạn» |
+| TQ-4 | `80e6e9b` | Xong | `tsc` frontend sạch, Playwright `P84`, `P83`, Câu chuyện 4 (xanh) | — | Khối Học tập ở Tổng quan luôn hiện khi bật dù chưa có thẻ đến hạn |
+| BD-1 | `efa7558` | Xong | `tsc` frontend sạch, Playwright `P42`, `P22`, `P63` (xanh) | Test cảm ứng thật (`CV41`) | Chụm hai ngón phóng quanh điểm giữa, bỏ kéo nền khi chụm/nhấc một ngón |
+| CD-4 | `23aa8bd` | Xong | `npm run build` (23/23), `curl -I /login` (5 header), Playwright `P67` (xanh) | — | QD-37 → ✅; thêm 5 header trong `next.config.js` |
+| CD-1 | `7e7f8c7` | Xong | `tsc` hai phía, e2e `auth-session` + `password-reset` 13/13 (`E-AUTH-01 → 05`), Playwright `P85`, `P1` (xanh) | — | QD-32 → ✅; migration `20261125020000_phien_ban_phien_dang_nhap` (`migrate diff` rỗng), `SessionsCard` |
+| CD-2 | `943f715` | Xong | `tsc` hai phía, unit 173/173, e2e 14/14, Playwright `P1`, `P85`, Câu chuyện 7 (xanh) | — | QD-89; `passwordProblem` (35 mật khẩu phổ biến) và `PasswordStrengthBar` |
+| CD-3 | `3055fa8` | Xong | `tsc` hai phía, e2e `account-delete` 3/3 (`E-ACC-01 → 03`), Playwright `P86`, `P85` (xanh) | — | QD-33 → ✅; `DELETE /account`, `DeleteAccountCard`, `logout('/login?deleted=1')` |
+| TN-1 | `dae88e2` | Xong | `tsc` hai phía, e2e `notifications` 19/19 (xanh) | Test mail SMTP thật | QD-90; `sendWeeklySummaries` sáng thứ Hai VN + `NotificationBell`/`NotificationItem` |
+| TQ-6 | `f332280` | Xong | — (chỉ tài liệu) | Test tay `CV46 → CV55` | Bổ sung 10 ca kiểm thử tay Tổng quan, tầng ngoài, Cài đặt (gồm cả CD-1..4, TN-1) |
+| **Cuối đợt B** | — | **Xong** | Backend: `tsc` sạch, unit 173/173 (22 bộ), e2e 241/241 (27 bộ), `build` + `check:build` (81 đường dẫn); Frontend: `tsc` sạch, `next build` (23/23 trang), Playwright 91/92 + sửa selector `P50` (xanh 1/1) | — | 0 hồi quy; `P50` đỏ do dòng 1012 chưa mở `⋯` («Thêm tuỳ chọn») theo `HC-3`, đã sửa selector và chạy lại `P50` xanh (`9979fb3`) |
+| TG-6 | `2a142f5` | Xong | `tsc` frontend sạch, Playwright `P23`, `P77`, `P78` (xanh) | Test âm thanh thật (`CV56`) | Âm báo 880 Hz (`orbit.focus.sound`), tiêu đề «⏰ Hết giờ · …» trả lại khi quay lại tab, `Notification` nếu đã cấp quyền |
+| HC-4 | `a97faba` | Xong | `tsc` frontend sạch, Playwright `P87`, `P74`, `P81` (xanh) | — | Chép `mặt trước ⇥ mặt sau`, hộp chọn sẵn khi chặn clipboard |
+| BD-3 | `ea0493c` | Xong | `tsc` frontend sạch, Playwright `P88`, `P82`, `P83`, `P84` (xanh) | — | Khối «Bản đồ» luôn hiện trên Tổng quan, khớp số mục Đã nối / Chưa nối của Bản đồ |
+| CD-5 | `aada355` | Xong | `tsc` hai phía, `admin.e2e-spec.ts` 26/26, Playwright `P89` & `Câu chuyện 6` (xanh) | — | `DELETE /admin/users/:id`, nhật ký `DELETE_USER` giữ email trước khi cascade xoá, hộp xác nhận nhập email |
+| DC-1 | `f5f0393` | Xong | `tsc` hai phía, unit `177/177` (`U-SR-01 → 04`), e2e `search` 3/3 (`E-SR-01 → 03`), `check:build` (83 đường dẫn), Playwright `P90` (xanh) | Test trên điện thoại (`CV60`) | QD-91 (thay QD-34); lọc không dấu trong bộ nhớ, `SearchProvider` bảo vệ `[contenteditable]` |
+| KT-2 | `c9ee1dc` | Xong | Kiểm cấu trúc YAML, chạy lại `search.e2e-spec.ts` cục bộ (3/3 xanh) | **Chưa chạy trên GitHub** | Chạy thật trên GitHub Actions sau khi Hoàn push; sửa `global-setup.js` bỏ `docker exec` khi `CI=true` |
+| KT-3 | `62ed170` | Xong | `tsc` sạch, e2e thường bỏ qua sạch (`1 skipped`), `PERF=1` đạt 10/10 API < 2.000 ms (trung vị 9,4–164,6 ms) | — | Số liệu 2.000 mục và cấu hình máy ghi trong `plan/05_Nhat_Ky.md` |
+| DC-2 | — | Bỏ | — | — | Hoàn chốt bỏ ngày 25/11 |
+| **Cuối đợt C (tổng kết)** | — | **Xong 35/36** | Backend: `tsc` sạch, unit **177/177** (23 bộ), e2e **248/248** (28 bộ xanh, `perf` tự động bỏ qua khi không đặt `PERF=1`), `build` + `check:build` (**83** đường dẫn); Frontend: `tsc` sạch, `next build` (**23/23** trang), Playwright **96/96** (`--workers=1`) | Kiểm tra thật: GitHub Actions CI (`KT-2`), SMTP (`TN-1`, `CD-1`), cảm ứng (`CV41`), âm báo (`CV56`), điện thoại (`CV60`), test tay (`CV25 → CV60`) | **0 hồi quy** so với 10.1 (e2e 224/226 → 248/248; Playwright 61/79 → 96/96; thêm `P74 → P90`) |
 
 ### 10.3 Chỗ làm khác đặc tả (và vì sao)
 
 - **TD-4:** ngoài sửa giờ của P26 sang 10:00 hôm nay, đã sửa thêm `TimeCalendar.module.css` (`.space` đổi sang `flex: 0 1 auto; max-width: 45%` và `.title` thêm `flex: 1 1 auto`), vì khi không gian có tên dài ở Lịch ngoài (chế độ Tuần), `.space { flex: none }` ép tiêu đề sự kiện ngắn về chiều rộng `0px` nên Playwright báo `hidden`.
 - **TD-5:** ngoài rà sửa các selector cũ trong test (`P55`, `P59`, Câu chuyện 2, Câu chuyện 4), đã sửa 4 lỗi thật phát hiện từ trace: (1) `FocusProvider` thêm trạng thái `started` để bấm «Tạm dừng» dưới 500ms không làm `pristine` đóng mất bảng (`P23`); (2) `notes/[id]/page.tsx` giữ `<Skeleton>` khi `scopeId !== ownSpaceId` trong lúc `router.replace` gắn `?space=` để không remount `HomeShell` → `SpaceShell` giữa lúc thao tác (`P3`, `P13`, `P39`, `P41`, `P46`); (3) `TaskAdd` hoãn thu gọn `variant="row"` 150ms khi rời ô để thao tác bấm dòng việc bên dưới không trượt giữa `mousedown` và `mouseup` (`P35`, `P65`); (4) `GraphScreen`/`GraphView` giữ sẵn `scope`/`selectedId` từ `?from=` và đo khung thực trong `fitSignal` (kèm đọc `v` mới nhất trong effect dịch `selectedId`) để các nút vừa khung có bảng bên phải (`P42`, `P63`).
+- **HC-3:** commit phụ `9979fb3` cập nhật selector dòng 1012 của `P50` (mở «Thêm tuỳ chọn» → `menuitem` «Xoá bộ thẻ») sau khi `HC-3` đưa nút «Xoá bộ thẻ» vào menu `⋯`.
+- **TN-1:** theo chốt ngày 25/11 của Hoàn, tạo thông báo `WEEKLY_SUMMARY` trong app kèm gửi `MailService` trỏ `/reports` (môi trường dev chưa cấu hình SMTP nên `MailService` ghi log, có SMTP sẽ gửi email thật).
+- **DC-2:** bỏ theo chốt ngày 25/11 của Hoàn.
 
 ### 10.4 Việc dừng giữa chừng, câu hỏi cho Hoàn hoặc Claude
 
-- **Đã xong Đợt A (mục 1 → 11) và kiểm chứng sạch toàn bộ.** Tạm dừng trước Đợt B chờ Hoàn chốt:
-  1. Cột «Chọn» ở mục 6 cho Đợt B (và Đợt C nếu làm).
-  2. Ba chỗ cần ý Hoàn nhất: **TN-1** (gửi thư tổng kết tuần thật qua `MailerService` hay chỉ ẩn công tắc), **DC-1** (có làm ô tìm chung `Ctrl+K`, đổi QD-34 không), **KT-1** (xác nhận bỏ bảng `reflections` và các loại liên kết cũ trong CSDL).
-  3. Xác nhận đã sao lưu CSDL dev trước khi áp migration của **KT-1** (có lệnh xoá bảng/dữ liệu cũ).
+- **Đã hoàn tất 35/36 mục** trước đóng băng trên nhánh `bo-cum-truong-hoc` (chưa push): Đợt A **11/11**, Đợt B **17/17**, Đợt C **7/8** (chỉ bỏ `DC-2` theo ý Hoàn). Tất cả commit đều đứng tên Hoan, không đụng `docs/README.md`, `report/README.md`, `docs/bao-cao/`, `spec/`, hay `.env`.
+- **Chờ Hoàn chạy / kiểm tra thực tế và Claude kiểm lại theo mục 9:**
+  1. `KT-2`: đẩy nhánh lên GitHub để kiểm chứng workflow `.github/workflows/ci.yml` chạy thật trên GitHub Actions.
+  2. Mail SMTP thật (`TN-1`, `CD-1`): thử bật SMTP ở môi trường triển khai để kiểm thư «Tổng kết tuần» và thư cảnh báo «Mật khẩu Tri Hành vừa được đổi».
+  3. Thiết bị thật / trình duyệt: chụm hai ngón cảm ứng trên Bản đồ (`CV41`), âm thanh báo hết giờ Web Audio và đổi tiêu đề tab khi chuyển sang tab khác (`CV56`), giao diện hộp tìm chung trên màn hình điện thoại (`CV60`), và rà lại toàn bộ kịch bản test tay `CV25 → CV60` trong `plan/13`.
+  4. Claude kiểm tra từng commit theo mục 9 của tệp này và chốt với Hoàn việc push nhánh.
 
 ### 10.5 Đề xuất thêm (không tự làm)
 
--
+- (Trống — đã giao đúng phạm vi 35/36 mục theo plan/16; các hướng phát triển tiếp theo giữ nguyên ở `plan/15` mục 5.)
