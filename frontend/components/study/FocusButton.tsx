@@ -4,18 +4,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Timer } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { useObjects } from '@/hooks/useObjects';
 import { featureOn } from '@/lib/features';
 import { useScope } from '@/lib/scope-context';
 import { formatClock, useFocus } from './FocusProvider';
+import FocusTargetSelect from './FocusTargetSelect';
 import styles from './FocusButton.module.css';
 
 /** Bảng nhỏ khi phiên đang chạy: tạm dừng, kết thúc, chọn việc đang làm, sang trang quản lý. Chỉ tải danh sách việc khi mở. */
 function FocusPanel({ onClose }: { onClose: () => void }) {
   const { spaceId, href } = useScope();
   const f = useFocus();
-  const { data: objects = [] } = useObjects({ lifecycle: 'ACTIVE', spaceId });
-  const targets = objects.filter((o) => o.type === 'TASK' || o.type === 'NOTE');
   const modeText = !f.running ? 'Đang tạm dừng' : f.mode === 'focus' ? 'Đang tập trung' : 'Nghỉ giải lao';
 
   return (
@@ -47,14 +45,7 @@ function FocusPanel({ onClose }: { onClose: () => void }) {
       </div>
       <label className={styles.field}>
         Đang học / làm gì? (không bắt buộc)
-        <select className={styles.select} value={f.objectId} onChange={(e) => f.setObjectId(e.target.value)} aria-label="Đang học hoặc làm gì">
-          <option value="">— Không chọn —</option>
-          {targets.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.title}
-            </option>
-          ))}
-        </select>
+        <FocusTargetSelect className={styles.select} value={f.objectId} onChange={f.setObjectId} ariaLabel="Đang học hoặc làm gì" />
       </label>
       <Link href={href('/calendar?view=focus', { spaceId: f.startedInSpace ?? spaceId })} className={styles.manage} onClick={onClose}>
         Quản lý →

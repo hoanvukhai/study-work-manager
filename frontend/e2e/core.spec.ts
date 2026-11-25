@@ -2555,3 +2555,30 @@ test('P78 Đồng hồ Tập trung giữ qua tải lại trang và tự ghi phi�
   expect(await api2.get(`/study/sessions?spaceId=${s2.id}`)).toHaveLength(1);
   await ctx.close();
 });
+
+test('P79 Ô «Đang học / làm gì?» gom nhóm Việc, Ghi chú, Bộ thẻ và ẩn việc đã xong, Mốc (TG-3)', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Ôn thi', settings: { enableFocus: true, enableReview: true } });
+  const dEarly = new Date(Date.now() + 2 * 3600 * 1000).toISOString();
+  const dLate = new Date(Date.now() + 48 * 3600 * 1000).toISOString();
+  await api.post('/objects', { type: 'TASK', title: 'Việc không hạn', spaceId: sp.id });
+  await api.post('/objects', { type: 'TASK', title: 'Việc hạn xa', spaceId: sp.id, dueDate: dLate });
+  await api.post('/objects', { type: 'TASK', title: 'Việc gấp', spaceId: sp.id, dueDate: dEarly });
+  const doneTask = await api.post('/objects', { type: 'TASK', title: 'Việc đã xong', spaceId: sp.id });
+  await request.patch(`${API}/objects/${doneTask.id}`, { headers: { Authorization: `Bearer ${u.token}` }, data: { status: 'DONE' } });
+  await api.post('/objects', { type: 'TASK', title: 'Mốc quan trọng', spaceId: sp.id, kind: 'MILESTONE' });
+  await api.post('/objects', { type: 'NOTE', title: 'Ghi chú ôn', spaceId: sp.id });
+  await api.post('/objects', { type: 'DECK', title: 'Bộ thẻ ôn', spaceId: sp.id });
+
+  await signIn(page, u);
+  await page.goto(`/calendar?space=${sp.id}&view=focus`, { waitUntil: 'networkidle' });
+  const sel = page.getByLabel('Đang học / làm gì? (không bắt buộc)');
+  await expect(sel.locator('optgroup[label="Việc"] option', { hasText: 'Việc gấp' })).toHaveCount(1);
+  await expect(sel.locator('optgroup[label="Ghi chú"] option', { hasText: 'Ghi chú ôn' })).toHaveCount(1);
+  await expect(sel.locator('optgroup[label="Bộ thẻ"] option', { hasText: 'Bộ thẻ ôn' })).toHaveCount(1);
+  await expect(sel.locator('option', { hasText: 'Việc đã xong' })).toHaveCount(0);
+  await expect(sel.locator('option', { hasText: 'Mốc quan trọng' })).toHaveCount(0);
+  const taskTexts = await sel.locator('optgroup[label="Việc"] option').allTextContents();
+  expect(taskTexts).toEqual(['Việc gấp', 'Việc hạn xa', 'Việc không hạn']);
+});

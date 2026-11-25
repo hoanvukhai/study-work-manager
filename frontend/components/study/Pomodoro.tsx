@@ -2,16 +2,14 @@
 
 import React from 'react';
 import { Timer } from 'lucide-react';
-import { useObjects } from '@/hooks/useObjects';
 import { Button } from '@/components/ui/Button';
 import { useScope } from '@/lib/scope-context';
 import { FOCUS_OPTIONS, formatClock as format, useFocus } from './FocusProvider';
+import FocusTargetSelect from './FocusTargetSelect';
 import styles from './Study.module.css';
 
 export default function Pomodoro() {
   const { spaceId } = useScope();
-  const { data: objects = [] } = useObjects({ lifecycle: 'ACTIVE', spaceId });
-  const targets = objects.filter((o) => o.type === 'TASK' || o.type === 'NOTE');
   const f = useFocus();
   const { mode, secondsLeft, running, focusMinutes, objectId, pristine } = f;
 
@@ -62,14 +60,7 @@ export default function Pomodoro() {
 
       <label className={styles.field}>
         Đang học / làm gì? (không bắt buộc)
-        <select className={styles.select} value={objectId} onChange={(e) => f.setObjectId(e.target.value)}>
-          <option value="">— Không chọn —</option>
-          {targets.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.type === 'TASK' ? '' : ''} {o.title}
-            </option>
-          ))}
-        </select>
+        <FocusTargetSelect className={styles.select} value={objectId} onChange={f.setObjectId} />
       </label>
 
       <div className={styles.hint}>Đồng hồ vẫn chạy khi bạn sang trang khác hoặc tải lại trang.</div>
