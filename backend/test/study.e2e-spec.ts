@@ -247,4 +247,44 @@ describe('Khu Học tập (e2e) — bộ thẻ, thẻ, SM-2, giới hạn thẻ 
       ),
     ).rejects.toThrow();
   });
+
+  it('E-FS-01..03 (TG-4): phiên tập trung ghi Không gian, chặn spaceId người khác, GET /study/sessions theo ngày và Không gian', async () => {
+    const tA = await register('study-fs1@test.local');
+    const tB = await register('study-fs2@test.local');
+    const s1 = (await http.post('/api/v1/spaces').set(auth(tA)).send({ name: 'KG 1' }).expect(201)).body;
+    const s2 = (await http.post('/api/v1/spaces').set(auth(tA)).send({ name: 'KG 2' }).expect(201)).body;
+    const sB = (await http.post('/api/v1/spaces').set(auth(tB)).send({ name: 'KG B' }).expect(201)).body;
+    const task = (await http.post('/api/v1/objects').set(auth(tA)).send({ type: 'TASK', title: 'Đọc tài liệu', spaceId: s1.id }).expect(201)).body;
+
+    // E-FS-01: phiên không gắn mục nhưng có spaceId vẫn được tính vào stats của s1, không vào s2
+    await http.post('/api/v1/study/sessions').set(auth(tA)).send({ minutes: 25, spaceId: s1.id }).expect(201);
+    const stats1 = (await http.get(`/api/v1/study/stats?spaceId=${s1.id}`).set(auth(tA)).expect(200)).body;
+    const stats2 = (await http.get(`/api/v1/study/stats?spaceId=${s2.id}`).set(auth(tA)).expect(200)).body;
+    expect(stats1.minutesToday).toBe(25);
+    expect(stats1.minutesWeek).toBe(25);
+    expect(stats2.minutesToday).toBe(0);
+
+    // E-FS-02: spaceId của người khác → 404
+    await http.post('/api/v1/study/sessions').set(auth(tA)).send({ minutes: 20, spaceId: sB.id }).expect(404);
+
+    // E-FS-03: GET /study/sessions chỉ trả phiên hôm nay của mình, đúng Không gian
+    await http.post('/api/v1/study/sessions').set(auth(tA)).send({ minutes: 15, objectId: task.id, spaceId: s1.id }).expect(201);
+    await http.post('/api/v1/study/sessions').set(auth(tA)).send({ minutes: 10, spaceId: s2.id }).expect(201);
+    await http.post('/api/v1/study/sessions').set(auth(tB)).send({ minutes: 30, spaceId: sB.id }).expect(201);
+
+    // Chèn một phiên hôm qua cho s1 để chắc lọc mặc định theo hôm nay
+    const userA = await prisma.user.findFirst({ where: { email: 'study-fs1@test.local' } });
+    await prisma.studySession.create({
+      data: { userId: userA!.id, spaceId: s1.id, minutes: 40, createdAt: new Date(Date.now() - 25 * 3600 * 1000) },
+    });
+
+    const list1 = (await http.get(`/api/v1/study/sessions?spaceId=${s1.id}`).set(auth(tA)).expect(200)).body;
+    expect(list1).toHaveLength(2);
+    expect(list1.map((x: { minutes: number }) => x.minutes)).toEqual([15, 25]);
+    expect(list1[0].object).toEqual({ id: task.id, type: 'TASK', title: 'Đọc tài liệu' });
+    expect(list1[1].object).toBeNull();
+
+    const listAllA = (await http.get('/api/v1/study/sessions').set(auth(tA)).expect(200)).body;
+    expect(listAllA).toHaveLength(3);
+  });
 });

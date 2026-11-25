@@ -28,6 +28,10 @@ function deckWhere(userId: string, scope: Scope = {}): Prisma.ObjectWhereInput {
   };
 }
 
+function sessionInSpace(spaceId: string): Prisma.StudySessionWhereInput {
+  return { OR: [{ spaceId }, { spaceId: null, object: { spaceObjects: { some: { spaceId } } } }] };
+}
+
 /** Thẻ còn dùng (chưa xoá) của các bộ trên. */
 function cardWhere(userId: string, scope: Scope = {}): Prisma.FlashcardWhereInput {
   return { userId, deletedAt: null, deck: deckWhere(userId, scope) };
@@ -330,15 +334,46 @@ export class StudyService {
     };
   }
 
-  async createSession(userId: string, minutes: number, objectId?: string) {
+  async createSession(userId: string, minutes: number, objectId?: string, spaceId?: string) {
+    if (spaceId) {
+      const space = await this.prisma.space.findFirst({ where: { id: spaceId, userId, deletedAt: null }, select: { id: true } });
+      if (!space) throw new NotFoundException('Không tìm thấy Không gian');
+    }
+    let resolvedSpaceId: string | null = spaceId ?? null;
     if (objectId) {
-      const obj = await this.prisma.object.findFirst({ where: { id: objectId, userId }, select: { id: true } });
+      const obj = await this.prisma.object.findFirst({
+        where: { id: objectId, userId },
+        select: { id: true, spaceObjects: { select: { spaceId: true }, take: 1 } },
+      });
       if (!obj) throw new NotFoundException('Không tìm thấy mục đã chọn');
+      if (!resolvedSpaceId) resolvedSpaceId = obj.spaceObjects[0]?.spaceId ?? null;
     }
     return this.prisma.studySession.create({
-      data: { userId, minutes, objectId: objectId ?? null },
-      select: { id: true, minutes: true, objectId: true, createdAt: true },
+      data: { userId, minutes, objectId: objectId ?? null, spaceId: resolvedSpaceId },
+      select: { id: true, minutes: true, objectId: true, spaceId: true, createdAt: true },
     });
+  }
+
+  /** Danh sách phiên tập trung trong khoảng thời gian (mặc định hôm nay theo giờ Việt Nam, mới nhất trước). */
+  async listSessions(userId: string, query: { spaceId?: string; from?: string; to?: string } = {}, now: Date = new Date()) {
+    const dayStart = startOfLocalDay(now);
+    const from = query.from ? new Date(query.from) : dayStart;
+    const to = query.to ? new Date(query.to) : new Date(dayStart.getTime() + DAY);
+    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) {
+      throw new BadRequestException('Khoảng thời gian không hợp lệ');
+    }
+    const rows = await this.prisma.studySession.findMany({
+      where: { userId, createdAt: { gte: from, lt: to }, ...(query.spaceId && sessionInSpace(query.spaceId)) },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      select: { id: true, minutes: true, createdAt: true, object: { select: { id: true, type: true, title: true } } },
+    });
+    return rows.map((s) => ({
+      id: s.id,
+      minutes: s.minutes,
+      createdAt: s.createdAt,
+      object: s.object ? { id: s.object.id, type: s.object.type, title: s.object.title } : null,
+    }));
   }
 
   /** Thời gian tập trung đã gắn với một mục (Y-05, 24/11): khung chi tiết của việc ghi «Đã tập trung …». */
@@ -362,9 +397,9 @@ export class StudyService {
         where: { userId, reviewedAt: { gte: since }, ...(scope.spaceId && { card: { deck: { spaceObjects: { some: { spaceId: scope.spaceId } } } } }) },
         select: { reviewedAt: true },
       }),
-      // Phiên không gắn mục nào chỉ tính ở ngoài (không biết thuộc Không gian nào)
+      // Phiên thuộc Không gian (phiên cũ chưa có spaceId thì suy từ Không gian của mục, QD-86)
       this.prisma.studySession.findMany({
-        where: { userId, createdAt: { gte: since }, ...(scope.spaceId && { object: { spaceObjects: { some: { spaceId: scope.spaceId } } } }) },
+        where: { userId, createdAt: { gte: since }, ...(scope.spaceId && sessionInSpace(scope.spaceId)) },
         select: { createdAt: true, minutes: true },
       }),
       this.countDue(userId, scope, now),

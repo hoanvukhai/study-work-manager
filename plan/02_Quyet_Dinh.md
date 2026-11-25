@@ -785,3 +785,12 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Ảnh hưởng:** `recurrence.ts` (`occurrencesBetween`), `calendar-query.dto.ts`, `views.controller.ts`, `views.service.ts`; `objects-api.ts`, `views-api.ts`, `useViews.ts`, `TimeCalendar.tsx`/`.module.css`, `CalendarScreen.tsx`, `TodayScreen.tsx`, `SpaceOverview.tsx`. Test: `U-OC-01 → 04`, `calendar.e2e-spec.ts` (`E-CAL-01 → 03`), Playwright `P76` (và `P48`, `P12c`, `P26`, `P32`).
 - **Hướng phát triển:** sửa/xoá riêng một lần trong chuỗi («chỉ lần này» / «từ lần này trở đi» với bảng ngoại lệ).
 
+## QD-86 — Phiên tập trung ghi Không gian và danh sách phiên hôm nay (25/11) ✅
+
+- **Chọn gì:** (Hoàn chốt Đợt B, plan/16 TG-4) Bảng `study_sessions` thêm cột `space_id` (`UUID?`, `ON DELETE SET NULL`, chỉ mục `[user_id, space_id, created_at]`); migration điền lại `space_id` cho các phiên cũ đã gắn mục thuộc Không gian.
+  - `POST /study/sessions` nhận thêm `spaceId?` (kiểm tra Không gian thuộc người dùng, chưa xoá; nếu không truyền `spaceId` mà có `objectId` thì suy từ Không gian của mục). `FocusProvider` truyền `startedInSpace` khi lưu phiên.
+  - `GET /study/stats?spaceId=` và Báo cáo tuần (`reports.service.ts`) lọc theo `spaceId` kèm điều kiện `OR { spaceId: null, object: inSpace }` cho phiên cũ chưa có `space_id`, nên phiên tập trung không gắn mục vẫn tính đúng vào Không gian.
+  - Bổ sung `GET /study/sessions?spaceId=&from=&to=` (mặc định hôm nay giờ Việt Nam, tối đa 100 phiên, mới nhất trước). Tab «Tập trung» thêm thẻ «Hôm nay» (tổng phút · số phiên) và danh sách «Phiên hôm nay» (giờ bắt đầu–kết thúc, tên mục bấm mở khung/trang hoặc «Không gắn mục»).
+- **Vì sao:** phiên tập trung không chọn việc cụ thể trước đây bị mất khỏi thống kê Không gian và Báo cáo tuần; người dùng cũng cần xem hôm nay mình đã tập trung những phiên nào.
+- **Ảnh hưởng:** `schema.prisma`, migration `20261125010000_phien_tap_trung_khong_gian`, `study.dto.ts`, `study.controller.ts`, `study.service.ts`, `reports.service.ts`, `study.e2e-spec.ts`, `reports.e2e-spec.ts`; `study-api.ts`, `useStudy.ts`, `FocusProvider.tsx`, `FocusTab.tsx`, `Study.module.css`, Playwright `P77`.
+

@@ -2490,3 +2490,21 @@ test('P76 Lịch hiện đủ các lần lặp (TG-1): sang tuần sau vẫn th�
   await nextOcc.click();
   await expect(page.getByLabel('Tiêu đề')).toHaveValue('Lớp tiếng Nhật');
 });
+
+test('P77 Phiên tập trung ghi Không gian và danh sách Phiên hôm nay (TG-4)', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Học tập', settings: { enableFocus: true } });
+  const task = await api.post('/objects', { type: 'TASK', title: 'Đọc chương 3', spaceId: sp.id });
+  await api.post('/study/sessions', { minutes: 25, spaceId: sp.id });
+  await api.post('/study/sessions', { minutes: 25, objectId: task.id, spaceId: sp.id });
+
+  await signIn(page, u);
+  await page.goto(`/calendar?space=${sp.id}&view=focus`, { waitUntil: 'networkidle' });
+  await expect(page.getByText('50 phút')).toBeVisible();
+  await expect(page.getByText(/2 phiên/)).toBeVisible();
+  const listPanel = page.getByRole('region', { name: 'Phiên hôm nay' });
+  await expect(listPanel).toContainText('Không gắn mục');
+  await listPanel.getByRole('button', { name: 'Đọc chương 3' }).click();
+  await expect(page.getByLabel('Tiêu đề')).toHaveValue('Đọc chương 3');
+});

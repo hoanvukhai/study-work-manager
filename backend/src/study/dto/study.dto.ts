@@ -1,4 +1,4 @@
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 
@@ -16,12 +16,26 @@ export class CreateSessionDto {
   @IsOptional()
   @IsUUID('4', { message: 'Mã mục không hợp lệ' })
   objectId?: string;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
+  spaceId?: string;
 }
 
 export class StudyScopeDto {
   @IsOptional()
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
+}
+
+export class SessionsQueryDto extends StudyScopeDto {
+  @IsOptional()
+  @IsDateString({}, { message: 'Mốc bắt đầu không hợp lệ' })
+  from?: string;
+
+  @IsOptional()
+  @IsDateString({}, { message: 'Mốc kết thúc không hợp lệ' })
+  to?: string;
 }
 
 export class DueQueryDto extends StudyScopeDto {

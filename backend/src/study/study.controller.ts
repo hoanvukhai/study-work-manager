@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { StudyService } from './study.service';
-import { AddCardsDto, CreateSessionDto, DueQueryDto, ReviewCardDto, StudyScopeDto, UpdateCardDto } from './dto/study.dto';
+import { AddCardsDto, CreateSessionDto, DueQueryDto, ReviewCardDto, SessionsQueryDto, StudyScopeDto, UpdateCardDto } from './dto/study.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
@@ -60,9 +60,14 @@ export class StudyController {
     return this.studyService.review(userId, id, dto.grade);
   }
 
+  @Get('sessions')
+  listSessions(@CurrentUser('id') userId: string, @Query() query: SessionsQueryDto) {
+    return this.studyService.listSessions(userId, query);
+  }
+
   @Post('sessions')
   createSession(@CurrentUser('id') userId: string, @Body() dto: CreateSessionDto) {
-    return this.studyService.createSession(userId, dto.minutes, dto.objectId);
+    return this.studyService.createSession(userId, dto.minutes, dto.objectId, dto.spaceId);
   }
 
   /** Tổng phút tập trung, số phiên của một mục (khung chi tiết của việc). */

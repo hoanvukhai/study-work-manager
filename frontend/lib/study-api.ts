@@ -104,11 +104,28 @@ export interface FocusOf {
   lastAt: string | null;
 }
 export const getFocusOf = (objectId: string) => apiRequest<FocusOf>(`/study/objects/${objectId}/focus`);
-export const createStudySession = (minutes: number, objectId?: string) =>
+export const createStudySession = (minutes: number, objectId?: string, spaceId?: string) =>
   apiRequest<{ id: string; minutes: number }>('/study/sessions', {
     method: 'POST',
-    body: JSON.stringify({ minutes, ...(objectId ? { objectId } : {}) }),
+    body: JSON.stringify({ minutes, ...(objectId ? { objectId } : {}), ...(spaceId ? { spaceId } : {}) }),
   });
+
+/** Phiên tập trung trong danh sách «Phiên hôm nay» (TG-4, QD-86). */
+export interface FocusSessionItem {
+  id: string;
+  minutes: number;
+  createdAt: string;
+  object: { id: string; type: string; title: string } | null;
+}
+
+export function getSessions(scope?: { spaceId?: string; from?: string; to?: string }) {
+  const sp = new URLSearchParams();
+  if (scope?.spaceId) sp.set('spaceId', scope.spaceId);
+  if (scope?.from) sp.set('from', scope.from);
+  if (scope?.to) sp.set('to', scope.to);
+  const q = sp.toString();
+  return apiRequest<FocusSessionItem[]>(`/study/sessions${q ? `?${q}` : ''}`);
+}
 
 /**
  * Dán nhiều dòng thành thẻ (QD-66): mỗi dòng một thẻ, hai mặt cách nhau bằng Tab (dán từ Excel, Google Sheets,

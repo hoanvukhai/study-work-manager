@@ -138,6 +138,17 @@ describe('Báo cáo tuần (e2e)', () => {
     expect(r.topSpaces).toEqual([expect.objectContaining({ name: 'Đồ án', completed: 2 })]);
   });
 
+  it('TG-4: báo cáo tuần theo Không gian tính cả phiên tập trung không gắn mục', async () => {
+    const u = await newUser();
+    const s1 = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Không gian 1' }).expect(201)).body.id;
+    const s2 = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Không gian 2' }).expect(201)).body.id;
+    await http.post('/api/v1/study/sessions').set(auth(u.token)).send({ minutes: 25, spaceId: s1 }).expect(201);
+    const r1 = (await http.get(`/api/v1/reports/weekly?spaceId=${s1}`).set(auth(u.token)).expect(200)).body;
+    const r2 = (await http.get(`/api/v1/reports/weekly?spaceId=${s2}`).set(auth(u.token)).expect(200)).body;
+    expect(r1.study.minutes).toBe(25);
+    expect(r2.study.minutes).toBe(0);
+  });
+
   it('cách ly dữ liệu giữa người dùng; kiểm tra tham số', async () => {
     const a = await newUser();
     const b = await newUser();

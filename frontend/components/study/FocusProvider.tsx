@@ -56,6 +56,8 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
   const objectIdRef = useRef('');
   objectIdRef.current = objectId;
   const [startedInSpace, setStartedInSpace] = useState<string | undefined>();
+  const startedInSpaceRef = useRef<string | undefined>(undefined);
+  startedInSpaceRef.current = startedInSpace;
 
   // Mốc kết thúc tuyệt đối → đồng hồ không bị trôi khi tab bị trình duyệt làm chậm
   const endAtRef = useRef<number>(0);
@@ -64,7 +66,11 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
     async (minutes: number) => {
       if (minutes < 1) return;
       try {
-        await sessionMutation.mutateAsync({ minutes, objectId: objectIdRef.current || undefined });
+        await sessionMutation.mutateAsync({
+          minutes,
+          objectId: objectIdRef.current || undefined,
+          spaceId: startedInSpaceRef.current,
+        });
         toast.success(`Đã ghi ${minutes} phút tập trung`);
       } catch {
         toast.error('Không lưu được phiên tập trung');

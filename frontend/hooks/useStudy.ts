@@ -11,6 +11,7 @@ import {
   getDecks,
   getDueBySpace,
   getDueCards,
+  getSessions,
   getStudyStats,
   restoreCard,
   reviewCard,
@@ -147,11 +148,19 @@ export function useReviewCard() {
 export function useCreateSession() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ minutes, objectId }: { minutes: number; objectId?: string }) => createStudySession(minutes, objectId),
+    mutationFn: ({ minutes, objectId, spaceId }: { minutes: number; objectId?: string; spaceId?: string }) =>
+      createStudySession(minutes, objectId, spaceId),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: [...STUDY_QUERY_KEY, 'stats'] });
-      void qc.invalidateQueries({ queryKey: [...STUDY_QUERY_KEY, 'focus'] });
+      void qc.invalidateQueries({ queryKey: STUDY_QUERY_KEY });
     },
+  });
+}
+
+/** Danh sách phiên tập trung hôm nay (hoặc theo khoảng from/to, TG-4). */
+export function useSessions(scope?: { spaceId?: string; from?: string; to?: string }) {
+  return useQuery({
+    queryKey: [...STUDY_QUERY_KEY, 'sessions', scope?.spaceId ?? 'all', scope?.from ?? '', scope?.to ?? ''],
+    queryFn: () => getSessions(scope),
   });
 }
 
