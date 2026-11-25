@@ -19,7 +19,8 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, fullName: string) => Promise<void>;
-  logout: () => void;
+  logout: (redirect?: string) => void;
+  logoutAll: () => Promise<void>;
   refreshUser: () => Promise<void>;
   updateProfile: (data: { fullName?: string; avatarUrl?: string }) => Promise<User>;
   changePassword: (data: { oldPassword: string; newPassword: string }) => Promise<void>;
@@ -86,14 +87,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const logout = () => {
+  const logout = (redirect = '/login') => {
     localStorage.removeItem('accessToken');
     localStorage.removeItem('user');
     for (const key of Object.keys(localStorage)) {
       if (key.startsWith('orbit.focus.')) localStorage.removeItem(key);
     }
     setUser(null);
-    router.push('/login');
+    router.push(redirect);
+  };
+
+  const logoutAll = async (): Promise<void> => {
+    await apiRequest('/auth/logout-all', { method: 'POST' });
+    logout();
   };
 
   const refreshUser = async () => {
@@ -122,14 +128,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Máy chủ nhận trường `oldPassword` (ChangePasswordDto); gửi sai tên trường thì API trả 400 (A13).
   const changePassword = async (data: { oldPassword: string; newPassword: string }): Promise<void> => {
-    await apiRequest<{ message: string }>('/auth/change-password', {
+    const res = await apiRequest<{ message: string; accessToken?: string }>('/auth/change-password', {
       method: 'POST',
       body: JSON.stringify(data),
     });
+    if (res.accessToken && typeof window !== 'undefined') {
+      localStorage.setItem('accessToken', res.accessToken);
+    }
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser, updateProfile, changePassword }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, logoutAll, refreshUser, updateProfile, changePassword }}>
       {children}
     </AuthContext.Provider>
   );

@@ -69,6 +69,7 @@ model User {
   failedLoginCount Int       @default(0) @map("failed_login_count")
   lockoutUntil     DateTime? @map("lockout_until") @db.Timestamptz
   lastLoginAt      DateTime? @map("last_login_at") @db.Timestamptz
+  tokenVersion     Int       @default(0) @map("token_version")
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 

@@ -8,8 +8,15 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { MailService } from '../mail/mail.service';
 import { APP_NAME } from '../common/brand';
+import { APP_TIMEZONE_OFFSET_MIN } from '../common/timezone';
 import { ensureDefaultSpace } from '../space/default-space';
 import { createHash, randomBytes } from 'crypto';
+
+function formatVnTime(d: Date): string {
+  const vn = new Date(d.getTime() + APP_TIMEZONE_OFFSET_MIN * 60_000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(vn.getUTCHours())}:${pad(vn.getUTCMinutes())} ${pad(vn.getUTCDate())}/${pad(vn.getUTCMonth() + 1)}/${vn.getUTCFullYear()}`;
+}
 
 /** Sai mật khẩu quá số lần này thì khoá đăng nhập tạm thời (FR-AUTH-10). */
 export const MAX_FAILED_LOGINS = 5;
@@ -63,7 +70,7 @@ export class AuthService {
     // Mỗi người có sẵn một Không gian trắng «Không gian của tôi» (plan/14 §3.10)
     await ensureDefaultSpace(this.prisma, user.id);
 
-    const accessToken = this.generateToken(user.id, user.email);
+    const accessToken = this.generateToken({ id: user.id, email: user.email, tokenVersion: 0 });
 
     return {
       message: 'Đăng ký tài khoản thành công',
@@ -120,7 +127,7 @@ export class AuthService {
       createdAt: user.createdAt,
     };
 
-    const accessToken = this.generateToken(safeUser.id, safeUser.email);
+    const accessToken = this.generateToken({ id: safeUser.id, email: safeUser.email, tokenVersion: user.tokenVersion });
 
     return {
       message: 'Đăng nhập thành công',
@@ -194,12 +201,16 @@ export class AuthService {
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(dto.newPassword, salt);
 
-    await this.prisma.user.update({
+    const updated = await this.prisma.user.update({
       where: { id: userId },
-      data: { passwordHash },
+      data: { passwordHash, tokenVersion: { increment: 1 } },
+      select: { id: true, email: true, fullName: true, tokenVersion: true },
     });
 
-    return { message: 'Đổi mật khẩu thành công' };
+    await this.notifyPasswordChanged(updated);
+    const accessToken = this.generateToken(updated);
+
+    return { message: 'Đổi mật khẩu thành công', accessToken };
   }
 
   /**
@@ -230,9 +241,12 @@ export class AuthService {
     return { message: FORGOT_PASSWORD_MESSAGE };
   }
 
-  /** Đặt mật khẩu mới bằng token: dùng được một lần, còn hạn; thành công thì huỷ mọi liên kết còn lại. */
+  /** Đặt mật khẩu mới bằng token: dùng được một lần, còn hạn; thành công thì huỷ mọi liên kết còn lại và thu hồi mọi phiên. */
   async resetPassword(token: string, newPassword: string) {
-    const record = await this.prisma.passwordReset.findUnique({ where: { tokenHash: hashToken(token) } });
+    const record = await this.prisma.passwordReset.findUnique({
+      where: { tokenHash: hashToken(token) },
+      include: { user: { select: { id: true, email: true, fullName: true } } },
+    });
     if (!record || record.usedAt || record.expiresAt.getTime() < Date.now()) {
       throw new BadRequestException('Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn');
     }
@@ -241,16 +255,42 @@ export class AuthService {
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: record.userId },
-        // Đặt lại cả bộ đếm đăng nhập sai và khoá tạm: người dùng vừa chứng minh sở hữu email
-        data: { passwordHash, failedLoginCount: 0, lockoutUntil: null },
+        // Đặt lại cả bộ đếm đăng nhập sai và khoá tạm; tăng tokenVersion để đăng xuất mọi thiết bị
+        data: { passwordHash, failedLoginCount: 0, lockoutUntil: null, tokenVersion: { increment: 1 } },
       }),
       this.prisma.passwordReset.updateMany({ where: { userId: record.userId, usedAt: null }, data: { usedAt: new Date() } }),
     ]);
+    await this.notifyPasswordChanged(record.user);
     return { message: 'Đặt lại mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới.' };
   }
 
-  private generateToken(userId: string, email: string): string {
-    const payload = { sub: userId, email };
+  /** Đăng xuất khỏi mọi thiết bị: tăng tokenVersion khiến mọi token cũ bị JwtStrategy từ chối (QD-32). */
+  async logoutAll(userId: string) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { tokenVersion: { increment: 1 } },
+    });
+    return { message: 'Đã đăng xuất khỏi mọi thiết bị' };
+  }
+
+  private async notifyPasswordChanged(user: { email: string; fullName: string }) {
+    try {
+      await this.mail.send({
+        to: user.email,
+        subject: `Mật khẩu ${APP_NAME} vừa được đổi`,
+        text:
+          `Xin chào ${user.fullName},\n\n` +
+          `Mật khẩu tài khoản ${APP_NAME} của bạn vừa được đổi lúc ${formatVnTime(new Date())} (giờ Việt Nam).\n` +
+          `Mọi phiên đăng nhập khác đã được đăng xuất.\n\n` +
+          `Nếu không phải bạn, hãy dùng Quên mật khẩu ngay.`,
+      });
+    } catch {
+      // Bỏ qua lỗi gửi email để không làm hỏng yêu cầu đã đổi mật khẩu thành công
+    }
+  }
+
+  private generateToken(user: { id: string; email: string; tokenVersion: number }): string {
+    const payload = { sub: user.id, email: user.email, tv: user.tokenVersion };
     return this.jwtService.sign(payload);
   }
 }

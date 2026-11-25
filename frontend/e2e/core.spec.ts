@@ -2734,3 +2734,32 @@ test('P84 Tổng quan: khối Học tập luôn hiện khi bật dù chưa có t
   await expect(card).toContainText('0 bộ thẻ');
   await expect(card.getByRole('link', { name: 'Bộ thẻ →' })).toBeVisible();
 });
+
+test('P85 Đổi mật khẩu ở Cài đặt → Bảo mật: giữ phiên hiện tại và đăng nhập lại bằng mật khẩu mới (CD-1)', async ({ page, request }) => {
+  const u = await newUser(request);
+  await page.goto('/login', { waitUntil: 'networkidle' });
+  await page.getByPlaceholder('ví dụ: demo@example.com').fill(u.email);
+  await page.getByPlaceholder('Nhập mật khẩu...').fill('Password123!');
+  await page.locator('form button[type="submit"]').click();
+  await expect(page).not.toHaveURL(/\/login/);
+
+  await page.goto('/settings?tab=security', { waitUntil: 'networkidle' });
+  const pwBoxes = page.getByPlaceholder('••••••••');
+  await pwBoxes.nth(0).fill('Password123!');
+  await pwBoxes.nth(1).fill('MatKhauMoi2026!');
+  await pwBoxes.nth(2).fill('MatKhauMoi2026!');
+  await page.getByRole('button', { name: 'Đổi mật khẩu' }).click();
+  await expect(page.getByText('Đã thay đổi mật khẩu thành công')).toBeVisible();
+  await expect(page).toHaveURL(/\/settings/);
+
+  const nav = page.locator('aside');
+  await nav.getByRole('button', { name: 'Menu tài khoản', exact: true }).click();
+  await nav.getByRole('region', { name: 'Tài khoản' }).getByRole('button', { name: 'Đăng xuất' }).click();
+  await expect(page).toHaveURL(/\/login/);
+
+  await page.getByPlaceholder('ví dụ: demo@example.com').fill(u.email);
+  await page.getByPlaceholder('Nhập mật khẩu...').fill('MatKhauMoi2026!');
+  await page.locator('form button[type="submit"]').click();
+  await expect(page).not.toHaveURL(/\/login/);
+  await expect(page.getByText('Orbit').first()).toBeVisible();
+});

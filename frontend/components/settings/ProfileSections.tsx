@@ -10,6 +10,7 @@ import NotificationSettingsCard from '@/components/notifications/NotificationSet
 import DataExportCard from '@/components/notifications/DataExportCard';
 import PushCard from '@/components/notifications/PushCard';
 import ImportCard from '@/components/notifications/ImportCard';
+import SessionsCard from './SessionsCard';
 
 export type SettingsTab = 'account' | 'notifications' | 'data' | 'security';
 
@@ -273,6 +274,8 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
         </form>
       </div>
       )}
+
+      {show('security') && <SessionsCard />}
     </div>
   );
 }

@@ -67,4 +67,11 @@ export class AuthController {
   ) {
     return this.authService.changePassword(userId, dto);
   }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('logout-all')
+  async logoutAll(@CurrentUser('id') userId: string) {
+    return this.authService.logoutAll(userId);
+  }
 }

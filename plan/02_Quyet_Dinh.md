@@ -41,7 +41,7 @@
 | QD-29 | Buổi học là từng Sự kiện tạo sẵn, không dùng luật lặp | ⛔ thay bằng QD-30 (08/11) |
 | QD-30 | Bỏ cụm trường học (Môn học, Thời khoá biểu, Điểm, Học hôm nay); gom điều hướng về một Sidebar | ✅ (08/11) |
 | QD-31 | Xác thực email kiểu «mềm»: chưa xác thực vẫn dùng app (phần lời mời bỏ theo QD-41) | 🟨 (13/11) — [plan/11](11_Ke_Hoach_Sua_Dot_2.md) |
-| QD-32 | Thu hồi phiên bằng `token_version` trong JWT; vẫn chỉ có access token | 🟨 (13/11) |
+| QD-32 | Thu hồi phiên bằng `token_version` trong JWT; vẫn chỉ có access token | ✅ (25/11) |
 | QD-33 | Xoá tài khoản là xoá hẳn, kèm mọi Không gian và liên kết công khai (không còn thành viên, QD-41) | 🟨 (13/11) |
 | QD-34 | Tìm không dấu bằng extension `unaccent`, không thêm cột | 🟨 (13/11) |
 | QD-35 | Một hộp tạo mục «＋ Thêm» cho cả Lịch và Kanban; bỏ `CreateObjectModal` | 🟨 (13/11) |
@@ -328,7 +328,7 @@ Môn học, Thời khoá biểu, Điểm và «Học hôm nay» chỉ phục v�
 
 ---
 
-## QD-32 — Thu hồi phiên bằng số phiên bản trong token (13/11) 🟨
+## QD-32 — Thu hồi phiên bằng số phiên bản trong token (13/11) ✅
 
 Bảng `users` thêm `token_version`; JWT mang `tv`; `JwtStrategy` so `tv` với cột này ở mỗi request.
 - Đổi mật khẩu: tăng `tv`, cấp token mới cho máy đang dùng, máy khác bị đăng xuất.
@@ -336,7 +336,7 @@ Bảng `users` thêm `token_version`; JWT mang `tv`; `JwtStrategy` so `tv` với
 - Vẫn chỉ có access token như QD-15; refresh token cùng cookie `HttpOnly` để hướng phát triển.
 
 - **Vì sao:** một cột, một phép so sánh, vì `JwtStrategy` vốn đã đọc bảng `users` ở mỗi request.
-- **Thi công:** plan/11 bước C3.
+- **Thi công:** 25/11 (CD-1, `tokenVersion` + `JwtStrategy` + `SessionsCard`; test `auth-session.e2e-spec.ts` `E-AUTH-01 → 05`, Playwright `P85`). Thay phần C3 cũ ở plan/11.
 
 ---
 
