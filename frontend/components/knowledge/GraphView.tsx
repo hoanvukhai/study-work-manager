@@ -331,12 +331,24 @@ export default function GraphView({
     return () => svg.removeEventListener('wheel', onWheel);
   }, [zoomAt]);
 
-  // Kéo nền để dịch chuyển; kéo nút để di chuyển nút (thả tay thì lưu vị trí)
+  // Kéo nền để dịch chuyển; hai ngón trên nền để chụm/mở phóng quanh điểm giữa (BD-1); kéo nút để di chuyển nút
   const drag = useRef<{ kind: 'pan' | 'node'; id?: string; sx: number; sy: number; moved: boolean; vx: number; vy: number; p?: Point } | null>(null);
+  const pointers = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchDist = useRef<number | null>(null);
 
   const onBackgroundDown = (e: React.PointerEvent) => {
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
-    drag.current = { kind: 'pan', sx: e.clientX, sy: e.clientY, moved: false, vx: view.x, vy: view.y };
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2) {
+      drag.current = null;
+      const [a, b] = Array.from(pointers.current.values());
+      pinchDist.current = Math.hypot(b.x - a.x, b.y - a.y);
+      return;
+    }
+    if (pointers.current.size === 1) {
+      pinchDist.current = null;
+      drag.current = { kind: 'pan', sx: e.clientX, sy: e.clientY, moved: false, vx: view.x, vy: view.y };
+    }
   };
   const onNodeDown = (e: React.PointerEvent, id: string) => {
     e.stopPropagation();
@@ -344,6 +356,20 @@ export default function GraphView({
     drag.current = { kind: 'node', id, sx: e.clientX, sy: e.clientY, moved: false, vx: 0, vy: 0 };
   };
   const onMove = (e: React.PointerEvent) => {
+    if (pointers.current.has(e.pointerId)) {
+      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (pointers.current.size === 2 && svgRef.current) {
+      const [a, b] = Array.from(pointers.current.values());
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      if (pinchDist.current && pinchDist.current > 0 && dist > 0) {
+        const mid = clientToBox(svgRef.current, boxRef.current, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        zoomAt(mid.x, mid.y, dist / pinchDist.current);
+      }
+      pinchDist.current = dist;
+      return;
+    }
+    if (pinchDist.current !== null) return;
     const d = drag.current;
     if (!d) return;
     const dxs = e.clientX - d.sx;
@@ -364,7 +390,15 @@ export default function GraphView({
       setDragPos({ id: d.id, p: d.p });
     }
   };
-  const onUp = () => {
+  const onUp = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    if (pinchDist.current !== null) {
+      if (pointers.current.size < 2) {
+        pinchDist.current = null;
+        drag.current = null;
+      }
+      return;
+    }
     const d = drag.current;
     drag.current = null;
     if (d && d.kind === 'node' && d.id) {
@@ -426,6 +460,7 @@ export default function GraphView({
       aria-label="Bản đồ"
       onPointerMove={onMove}
       onPointerUp={onUp}
+      onPointerCancel={onUp}
     >
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
