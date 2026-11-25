@@ -435,7 +435,7 @@
 | V2 | Mật khẩu chỉ cần 8 ký tự: «12345678», «password» vẫn được | ✅ (QD-89, 25/11) |
 | V3 | Chưa xoá được tài khoản | ✅ (QD-33, 25/11) |
 | V4 | Frontend chưa có header bảo mật (chống nhúng trang vào khung, đoán kiểu tệp) | ✅ (QD-37, 25/11) |
-| V5 | Công tắc «Gửi nhắc tổng kết tuần qua email» có trên giao diện nhưng máy chủ không gửi gì | TN-1 (4.8) |
+| V5 | Công tắc «Gửi nhắc tổng kết tuần qua email» có trên giao diện nhưng máy chủ không gửi gì | ✅ (QD-90, 25/11) |
 | V6 | Chưa có test nào cho đổi mật khẩu | ✅ (QD-32, 25/11) |
 
 **Đề xuất**
@@ -468,14 +468,14 @@
 
 | # | Vấn đề | Hướng xử lý |
 |---|---|---|
-| V1 | Công tắc «Gửi nhắc tổng kết tuần qua email» (`emailWeekly`) không làm gì: máy chủ chưa từng gửi thư tuần | TN-1 |
-| V2 | Kiểu thông báo cũ `UNBLOCKED`, cột `enable_unblocked`, `enable_reflect` còn trong CSDL | KT-1 (4.11) |
+| V1 | Công tắc «Gửi nhắc tổng kết tuần qua email» (`emailWeekly`) không làm gì: máy chủ chưa từng gửi thư tuần | ✅ (QD-90, 25/11) |
+| V2 | Kiểu thông báo cũ `UNBLOCKED`, cột `enable_unblocked`, `enable_reflect` còn trong CSDL | ✅ sửa (KT-1, `5b63e8b`) |
 
 **Đề xuất**
 
 | Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
 |---|---|---|---|---|
-| TN-1 | «Tổng kết tuần» gửi thật vào sáng thứ Hai (tuần trước: việc xong, đúng hạn, lượt ôn, phút tập trung), kèm thông báo trong app | **Nên làm** | nhỏ | Không muốn thì chỉ ẩn công tắc |
+| TN-1 | «Tổng kết tuần» gửi thật vào sáng thứ Hai (tuần trước: việc xong, đúng hạn, lượt ôn, phút tập trung), kèm thông báo trong app | ✅ (QD-90, 25/11) | nhỏ | Không muốn thì chỉ ẩn công tắc |
 | TB-01, TB-02, TB-03, TB-06 | Nhắc hạn, quá hạn, bản tin, đến lúc ôn | Đã có | | |
 | TB-K1, TB-K2, TB-K3 | Trong app, đẩy, email | Đã có | | |
 | TB-04 | Được mở khoá | Bỏ | | Không còn phụ thuộc; dọn ở KT-1 |

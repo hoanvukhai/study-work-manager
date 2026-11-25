@@ -3,11 +3,12 @@ import { Cron } from '@nestjs/schedule';
 import { NotificationSettings, ObjectLifecycle, ObjectType, Prisma, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_NAME } from '../common/brand';
-import { startOfLocalDay, toLocalDateKey } from '../common/timezone';
+import { startOfLocalDay, startOfLocalWeek, toLocalDateKey } from '../common/timezone';
 import { NEW_CARDS_PER_DAY } from '../study/limits';
 import { classifyDue, describeDistance, eventEndedAt, formatVn, isInQuietHours } from './rules';
 import { MailService } from '../mail/mail.service';
 import { PushService, urlForNotification } from '../push/push.service';
+import { ReportsService } from '../reports/reports.service';
 import { UpdateNotificationSettingsDto } from './dto/notifications.dto';
 
 export const NOTIFICATION_TYPES = {
@@ -15,6 +16,7 @@ export const NOTIFICATION_TYPES = {
   OVERDUE: 'OVERDUE',
   EVENT_SOON: 'EVENT_SOON',
   DAILY_DIGEST: 'DAILY_DIGEST',
+  WEEKLY_SUMMARY: 'WEEKLY_SUMMARY',
   STUDY_DUE: 'STUDY_DUE',
   SYSTEM: 'SYSTEM',
 } as const;
@@ -74,6 +76,7 @@ export class NotificationsService {
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
     private readonly push: PushService,
+    private readonly reports: ReportsService,
   ) {}
 
   // ---------- API người dùng ----------
@@ -204,11 +207,18 @@ export class NotificationsService {
   /** 00:00 UTC = 07:00 giờ Việt Nam. */
   @Cron('0 0 * * *', { timeZone: 'UTC' })
   async scheduledDigest() {
+    const now = new Date();
     try {
-      const created = await this.sendDailyDigest(new Date());
+      const created = await this.sendDailyDigest(now);
       if (created > 0) this.logger.log(`Đã gửi ${created} bản tin buổi sáng`);
     } catch (e) {
       this.logger.error('Gửi bản tin thất bại', e instanceof Error ? e.stack : String(e));
+    }
+    try {
+      const weekly = await this.sendWeeklySummaries(now);
+      if (weekly > 0) this.logger.log(`Đã gửi ${weekly} tổng kết tuần`);
+    } catch (e) {
+      this.logger.error('Gửi tổng kết tuần thất bại', e instanceof Error ? e.stack : String(e));
     }
   }
 
@@ -377,6 +387,38 @@ export class NotificationsService {
     return created;
   }
 
+  /** Tổng kết tuần (TN-1, QD-90): gửi sáng thứ Hai (giờ VN) cho người bật emailWeekly, chống trùng bằng dedupeKey. */
+  async sendWeeklySummaries(now: Date): Promise<number> {
+    if (startOfLocalDay(now).getTime() !== startOfLocalWeek(now).getTime()) return 0;
+
+    const users = await this.prisma.user.findMany({
+      where: { lockedAt: null, notificationSettings: { emailWeekly: true } },
+      select: { id: true, email: true },
+    });
+
+    const dm = (ymd: string) => `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}`;
+    let created = 0;
+    for (const u of users) {
+      const r = await this.reports.getWeekly(u.id, 1, now);
+      const onTime = r.tasks.onTimeRate !== null ? ` (đúng hạn ${r.tasks.onTimeRate} %)` : '';
+      const message = `Tuần ${dm(r.weekStart)} – ${dm(r.weekEnd)}: xong ${r.tasks.completed} việc${onTime}, ${r.study.reviews} lượt ôn thẻ, ${r.study.minutes} phút tập trung.`;
+
+      const isNew = await this.createOnce({
+        userId: u.id,
+        type: NOTIFICATION_TYPES.WEEKLY_SUMMARY,
+        title: 'Tổng kết tuần',
+        message,
+        dedupeKey: `WEEKLY_SUMMARY:${r.weekStart}`,
+        data: { action: 'open', href: '/reports' },
+      });
+      if (isNew) {
+        created += 1;
+        await this.sendEmail(u.email, 'Tổng kết tuần', message, '/reports');
+      }
+    }
+    return created;
+  }
+
   // ---------- Móc từ các thao tác khác ----------
 
   /** Xoá các nhắc hạn chưa đọc của một mục (khi mục xong/huỷ/vào Thùng rác). */
@@ -397,13 +439,13 @@ export class NotificationsService {
   }
 
   /** Gửi email thông báo; lỗi gửi không được làm hỏng cả đợt quét. */
-  private async sendEmail(to: string, title: string, message: string) {
+  private async sendEmail(to: string, title: string, message: string, path = '') {
     const base = (process.env.APP_URL ?? 'http://localhost:3000').replace(/\/$/, '');
     try {
       await this.mail.send({
         to,
         subject: `${APP_NAME} — ${title}`,
-        text: `${message}\n\nMở ứng dụng: ${base}\n\nMuốn tắt email này: ${base}/settings?tab=notifications`,
+        text: `${message}\n\nMở ứng dụng: ${base}${path}\n\nMuốn tắt email này: ${base}/settings?tab=notifications`,
       });
     } catch (e) {
       this.logger.error(`Gửi email tới ${to} thất bại`, e instanceof Error ? e.stack : String(e));

@@ -24,6 +24,7 @@ export function destinationOf(n: AppNotification): { objectId?: string; href?: s
   // Thẻ đến hạn có thể ở nhiều Không gian: Trang chủ có khối «Học tập» liệt kê từng Không gian
   if (n.type === 'STUDY_DUE') return { href: '/' };
   if (n.type === 'DAILY_DIGEST') return { href: '/' };
+  if (n.type === 'WEEKLY_SUMMARY') return { href: '/reports' };
   return {};
 }
 

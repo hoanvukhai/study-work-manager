@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { NotificationsService } from '../src/notifications/notifications.service';
+import { MailService } from '../src/mail/mail.service';
 import { localMinuteOfDay } from '../src/notifications/rules';
 
 const H = 3600 * 1000;
@@ -312,6 +313,38 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
       expect(n2).toBe(0);
       expect((await list(ok.token)).items.filter((i) => i.type === 'SYSTEM')).toHaveLength(1);
       expect(await prisma.notification.count({ where: { userId: locked.id } })).toBe(0);
+    });
+
+    it('TN-1: tổng kết tuần chỉ gửi vào sáng thứ Hai cho người bật emailWeekly và không gửi lặp', async () => {
+      const uOn = await newUser();
+      const uOff = await newUser();
+      await http.patch('/api/v1/notifications/settings').set(auth(uOn.token)).send({ emailWeekly: true }).expect(200);
+      await http.patch('/api/v1/notifications/settings').set(auth(uOff.token)).send({ emailWeekly: false }).expect(200);
+
+      const mondayVn = new Date('2026-11-23T00:00:00.000Z'); // 07:00 thứ Hai giờ VN
+      const tuesdayVn = new Date('2026-11-24T00:00:00.000Z'); // 07:00 thứ Ba giờ VN
+      const mailSpy = jest.spyOn(app.get(MailService), 'send').mockResolvedValue(undefined);
+      try {
+        expect(await service.sendWeeklySummaries(tuesdayVn)).toBe(0);
+        expect(mailSpy).not.toHaveBeenCalled();
+
+        const created = await service.sendWeeklySummaries(mondayVn);
+        expect(created).toBeGreaterThanOrEqual(1);
+        const onItems = (await list(uOn.token)).items.filter((i) => i.type === 'WEEKLY_SUMMARY');
+        const offItems = (await list(uOff.token)).items.filter((i) => i.type === 'WEEKLY_SUMMARY');
+        expect(onItems).toHaveLength(1);
+        expect(onItems[0].message).toContain('Tuần');
+        expect(offItems).toHaveLength(0);
+        expect(mailSpy.mock.calls.filter(([m]) => m.to === uOn.email)).toHaveLength(1);
+        expect(mailSpy.mock.calls.filter(([m]) => m.to === uOff.email)).toHaveLength(0);
+
+        // Chạy lại cùng thứ Hai → không gửi trùng
+        const mailCountBefore = mailSpy.mock.calls.length;
+        expect(await service.sendWeeklySummaries(mondayVn)).toBe(0);
+        expect(mailSpy.mock.calls).toHaveLength(mailCountBefore);
+      } finally {
+        mailSpy.mockRestore();
+      }
     });
   });
 });

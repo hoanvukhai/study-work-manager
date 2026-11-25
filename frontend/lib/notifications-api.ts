@@ -5,6 +5,7 @@ export type NotificationType =
   | 'OVERDUE'
   | 'EVENT_SOON'
   | 'DAILY_DIGEST'
+  | 'WEEKLY_SUMMARY'
   | 'STUDY_DUE'
   | 'SYSTEM'
   | string;

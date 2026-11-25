@@ -10,6 +10,7 @@ const ICON: Record<string, string> = {
   OVERDUE: '',
   EVENT_SOON: '',
   DAILY_DIGEST: '',
+  WEEKLY_SUMMARY: '📊',
   STUDY_DUE: '',
   REFLECT_EVENT: '',
   REFLECT_WEEKLY: '',

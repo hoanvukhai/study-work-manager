@@ -820,3 +820,12 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Vì sao:** trước đây mật khẩu chỉ kiểm độ dài tối thiểu 8 ký tự nên «12345678» hay «password» vẫn đăng ký được.
 - **Ảnh hưởng:** `password-policy.ts`, `password-policy.spec.ts`, `auth.service.ts`, `auth-session.e2e-spec.ts`; `password-strength.ts`, `PasswordStrengthBar.tsx`, `register/page.tsx`, `reset-password/page.tsx`, `ProfileSections.tsx`. Test: unit 173/173, e2e `auth-session` + `password-reset` 14/14, Playwright `P1`, `P85`, Câu chuyện 7.
 
+## QD-90 — Gửi thông báo và email tổng kết tuần vào sáng thứ Hai (25/11) ✅
+
+- **Chọn gì:** (Hoàn chốt Đợt B, plan/16 TN-1) Nối công tắc «Gửi nhắc tổng kết tuần qua email» (`emailWeekly`) với tác vụ 07:00 sáng thứ Hai (giờ Việt Nam):
+  - `NotificationsModule` import `ReportsModule`; `NotificationsService.sendWeeklySummaries(now)` chỉ chạy khi `startOfLocalDay(now)` trùng `startOfLocalWeek(now)` (thứ Hai giờ VN).
+  - Với mỗi người dùng không bị khoá bật `emailWeekly = true`: lấy số liệu tuần trước qua `ReportsService.getWeekly(userId, 1, now)`, tạo thông báo trong app `WEEKLY_SUMMARY` («Tổng kết tuần», `dedupeKey: 'WEEKLY_SUMMARY:<weekStart>'`, mở `/reports`); chỉ khi tạo mới mới gọi `MailService` (`sendEmail` trỏ tới `${APP_URL}/reports`; chưa cấu hình SMTP thì ghi dev log, có SMTP sẽ gửi email thật).
+  - Gọi trong `scheduledDigest` sau `sendDailyDigest`. Giao diện thêm loại `WEEKLY_SUMMARY` trong `notifications-api.ts`, biểu tượng `📊` trong `NotificationItem.tsx` và đích `/reports` trong `NotificationBell.tsx`.
+- **Vì sao:** công tắc `emailWeekly` đã có trên Cài đặt nhưng trước đây máy chủ chưa gửi gì.
+- **Ảnh hưởng:** `notifications.module.ts`, `notifications.service.ts`, `notifications.e2e-spec.ts`, `notifications-api.ts`, `NotificationItem.tsx`, `NotificationBell.tsx`. Test: `notifications.e2e-spec.ts` 19/19, `tsc` hai phía.
+
