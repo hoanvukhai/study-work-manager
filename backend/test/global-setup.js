@@ -8,11 +8,13 @@ module.exports = async () => {
   process.env.THROTTLE_LIMIT = process.env.THROTTLE_LIMIT || '100000';
   process.env.THROTTLE_AUTH_LIMIT = process.env.THROTTLE_AUTH_LIMIT || '100000';
   process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret-only-for-e2e';
-  try {
-    execSync('docker exec study_work_postgres psql -U postgres -c "DROP DATABASE IF EXISTS study_work_test WITH (FORCE)"', { stdio: 'ignore' });
-    execSync('docker exec study_work_postgres psql -U postgres -c "CREATE DATABASE study_work_test"', { stdio: 'ignore' });
-  } catch (e) {
-    throw new Error('Không tạo được CSDL test. Hãy chạy: docker compose up -d');
+  if (!process.env.CI) {
+    try {
+      execSync('docker exec study_work_postgres psql -U postgres -c "DROP DATABASE IF EXISTS study_work_test WITH (FORCE)"', { stdio: 'ignore' });
+      execSync('docker exec study_work_postgres psql -U postgres -c "CREATE DATABASE study_work_test"', { stdio: 'ignore' });
+    } catch (e) {
+      throw new Error('Không tạo được CSDL test. Hãy chạy: docker compose up -d');
+    }
   }
   execSync('npx prisma migrate deploy', { stdio: 'ignore', env: process.env });
 };
