@@ -4,6 +4,7 @@ import { ObjectType, TaskStatus, ObjectLifecycle, ObjectKind, Prisma } from '@pr
 import { AccessService } from '../access/access.service';
 import { NOT_MILESTONE } from '../common/kinds';
 import { ObjectsService } from '../object/objects.service';
+import { isValidRule, occurrencesBetween } from '../recurrence/recurrence';
 import { MoveCardDto } from './dto/move-card.dto';
 import { computeRank, renumber } from './rank';
 
@@ -65,7 +66,7 @@ export class ViewsService {
     };
   }
 
-  async getCalendar(userId: string, from?: string, to?: string, spaceId?: string) {
+  async getCalendar(userId: string, from?: string, to?: string, spaceId?: string, expand?: string) {
     const sid = spaceId;
     const fromDate = from ? new Date(from) : undefined;
     const toDate = to ? new Date(to) : undefined;
@@ -104,16 +105,60 @@ export class ViewsService {
       ...(sid && { spaceObjects: { some: { spaceId: sid } } }),
     };
 
+    const include = {
+      spaceObjects: {
+        include: { space: { select: spaceSelect } },
+      },
+    };
+
     const rows = await this.prisma.object.findMany({
       where,
       orderBy: [{ dueDate: 'asc' }, { startAt: 'asc' }],
-      include: {
-        spaceObjects: {
-          include: { space: { select: spaceSelect } },
-        },
-      },
+      include,
     });
-    return rows;
+
+    if ((expand !== '1' && expand !== 'true') || !fromDate || !toDate) return rows;
+
+    // TG-1 (QD-85): sinh các lần dự kiến của sự kiện lặp đang mở nằm trong [fromDate, toDate)
+    const heads = await this.prisma.object.findMany({
+      where: {
+        userId,
+        type: ObjectType.EVENT,
+        lifecycle: ObjectLifecycle.ACTIVE,
+        deletedAt: null,
+        recurrenceSpawned: false,
+        recurrence: { not: Prisma.DbNull },
+        startAt: { lt: toDate },
+        ...(sid && { spaceObjects: { some: { spaceId: sid } } }),
+      },
+      include,
+    });
+
+    const MAX_VIRTUALS = 300;
+    const virtuals: (typeof rows[number] & { virtual: true; seriesId: string })[] = [];
+    for (const head of heads) {
+      if (virtuals.length >= MAX_VIRTUALS) break;
+      if (!head.startAt || !isValidRule(head.recurrence)) continue;
+      if ((head.metadata as Record<string, unknown> | null)?.blockFor) continue;
+      const durationMs = head.endAt ? Math.max(0, head.endAt.getTime() - head.startAt.getTime()) : 0;
+      const occs = occurrencesBetween(head.startAt, head.recurrence, fromDate, toDate, {
+        durationMs,
+        max: Math.min(100, MAX_VIRTUALS - virtuals.length),
+      });
+      for (const occ of occs) {
+        virtuals.push({
+          ...head,
+          id: `${head.id}:${occ.toISOString()}`,
+          startAt: occ,
+          endAt: head.endAt ? new Date(occ.getTime() + durationMs) : null,
+          virtual: true,
+          seriesId: head.id,
+        });
+      }
+    }
+
+    const timeOf = (o: typeof rows[number]) => (o.type === ObjectType.EVENT ? o.startAt : o.dueDate)?.getTime() ?? 0;
+    return [...rows, ...virtuals].sort((a, b) => timeOf(a) - timeOf(b));
   }
 
   async getDashboardSummary(userId: string) {

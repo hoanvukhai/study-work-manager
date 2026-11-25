@@ -33,14 +33,15 @@ export default function CalendarScreen() {
   const toast = useToast();
   const qc = useQueryClient();
 
-  // Lấy theo khoảng ngày (−6 tháng, +1 năm) thay vì mọi mục: danh sách mục bị cắt ở 500, lấy hết thì có thể mất sự kiện
-  const range = React.useMemo(() => {
-    const day = 24 * 3600 * 1000;
-    const base = new Date();
-    base.setHours(0, 0, 0, 0);
-    return { from: new Date(base.getTime() - 180 * day).toISOString(), to: new Date(base.getTime() + 365 * day).toISOString() };
+  // Tải đúng khoảng ngày lịch đang xem kèm các lần dự kiến của sự kiện lặp (TG-1, QD-85)
+  const [range, setRange] = useState<{ from: string; to: string } | null>(null);
+  const handleRangeChange = React.useCallback((next: { from: string; to: string }) => {
+    setRange((cur) => (cur?.from === next.from && cur?.to === next.to ? cur : next));
   }, []);
-  const { data: objects = [] } = useCalendar({ ...range, spaceId: selectedSpaceId });
+  const { data: objects = [] } = useCalendar(
+    { ...(range ?? {}), spaceId: selectedSpaceId, expand: true },
+    { enabled: !!range },
+  );
 
   const toggleTask = (t: AppObject) => {
     const next: TaskStatus = t.status === 'DONE' ? 'TODO' : 'DONE';
@@ -82,6 +83,7 @@ export default function CalendarScreen() {
         onOpen={setOpenId}
         onToggleTask={toggleTask}
         onMove={move}
+        onRangeChange={handleRangeChange}
         tools={
           canAdd ? (
             <button type="button" className={styles.suggestBtn} onClick={() => setSuggest(true)}>

@@ -55,6 +55,9 @@ export interface AppObject {
   recurrence?: { freq: 'DAILY' | 'WEEKLY' | 'MONTHLY'; interval: number; until?: string | null } | null;
   /** Chỉ có trong phản hồi khi sửa: Task lặp lại vừa xong → id lần kế tiếp. */
   nextOccurrenceId?: string;
+  /** Lần dự kiến sinh từ sự kiện lặp (TG-1, không lưu CSDL); `seriesId` là id lần thật đầu chuỗi. */
+  virtual?: boolean;
+  seriesId?: string;
   /** Thứ tự trong cột Kanban (null = chưa được kéo thả). */
   boardRank?: number | null;
   /** Lúc đánh dấu xong (việc). */

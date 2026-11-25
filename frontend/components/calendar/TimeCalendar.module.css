@@ -263,6 +263,15 @@
   border-radius: 6px;
 }
 
+.evVirtual {
+  opacity: 0.78;
+}
+
+.repeatMark {
+  opacity: 0.85;
+  flex: none;
+}
+
 .evBlock {
   border: 1.5px dashed var(--cal-block-text) !important;
   border-radius: 6px;

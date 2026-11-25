@@ -61,6 +61,35 @@ export function nextOccurrence(base: Date, rule: RecurrenceRule, after: Date = b
   return null;
 }
 
+/**
+ * Các lần xuất hiện dự kiến SAU `base` (không gồm `base`) chạm khoảng [from, to),
+ * phục vụ vẽ trước sự kiện lặp trên Lịch (QD-85). Dừng khi vượt `until`, chạm `to`, đủ `max` hoặc quá MAX_STEPS.
+ */
+export function occurrencesBetween(
+  base: Date,
+  rule: RecurrenceRule,
+  from: Date,
+  to: Date,
+  opts?: { durationMs?: number; max?: number },
+): Date[] {
+  const durationMs = opts?.durationMs ?? 0;
+  const max = opts?.max ?? 100;
+  if (max <= 0 || from.getTime() >= to.getTime()) return [];
+  const until = rule.until ? new Date(rule.until).getTime() : Infinity;
+  const out: Date[] = [];
+  for (let i = 1; i <= MAX_STEPS; i++) {
+    const t = addOnce(base, { ...rule, interval: rule.interval * i });
+    const ms = t.getTime();
+    if (ms > until || ms >= to.getTime()) break;
+    const touches = durationMs > 0 ? ms + durationMs > from.getTime() : ms >= from.getTime();
+    if (touches) {
+      out.push(t);
+      if (out.length >= max) break;
+    }
+  }
+  return out;
+}
+
 export function describeRule(rule: RecurrenceRule): string {
   const unit = { DAILY: 'ngày', WEEKLY: 'tuần', MONTHLY: 'tháng' }[rule.freq];
   return rule.interval === 1 ? `Hằng ${unit}` : `Mỗi ${rule.interval} ${unit}`;

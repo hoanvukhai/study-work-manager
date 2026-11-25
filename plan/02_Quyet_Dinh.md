@@ -776,3 +776,12 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Vì sao:** đồng bộ hoàn toàn lược đồ CSDL với thiết kế hiện tại trước khi vẽ ERD và đóng băng tính năng (plan/15 4.11, plan/16 KT-1).
 - **Ảnh hưởng:** `schema.prisma`, migration `20261125000000_don_csdl`, `seed.ts`, `objects.service` & DTOs, `create-relation.dto`, `notifications.service` & DTO, `account.service` (v7), `spaces.service`, frontend API types & components (`CaptureProvider`, `ObjectDetailDrawer`, `GraphView`, `Trash`, `Admin`, `TodayScreen`, `SharedSpace`, `NoteLinks`, `TaskNotes`, `MilestoneField`, `NotificationItem`), `tools/gen_diagrams.py`. Test: unit 164/164, full e2e 226/226, Playwright 11 ca liên quan xanh.
 
+## QD-85 — Lịch hiện đủ các lần lặp (25/11) ✅
+
+- **Chọn gì:** (Hoàn chốt Đợt B, plan/16 TG-1) Sự kiện lặp hiển thị đầy đủ các «lần dự kiến» trong khoảng thời gian đang xem trên Lịch, Trang chủ («Lịch ba ngày») và Tổng quan («Lịch sắp tới»), không lưu thêm bản ghi vào CSDL.
+  - `GET /views/calendar` nhận thêm `expand=1|true` (`CalendarQueryDto`): lấy đầu chuỗi (`EVENT`, đang mở, `recurrenceSpawned = false`, có luật lặp, không phải khối giờ `blockFor`, `startAt < to`) và sinh các lần dự kiến chạm khoảng đang xem qua `occurrencesBetween` (tối đa 100 lần/chuỗi, tổng tối đa 300 lần/lượt), gắn `id: '<headId>:<iso>'`, `virtual: true`, `seriesId: <headId>`.
+  - `CalendarScreen` bỏ khoảng cứng −180/+365 ngày: cập nhật `range` theo `datesSet` của FullCalendar (`placeholderData: keepPreviousData` để chuyển tuần không nháy trắng). Lần dự kiến mờ nhẹ, có `↻`, không kéo/đổi giờ được; bấm vào lần dự kiến mở khung chi tiết của đầu chuỗi (`seriesId`).
+- **Vì sao:** trước đây sự kiện lặp chỉ tạo trước một lần kế tiếp nên xem tuần sau hay tháng sau không thấy lớp học hằng tuần; nếu tự sinh sẵn hết ra CSDL sẽ làm phình dữ liệu và hỏng logic `spawnNext`.
+- **Ảnh hưởng:** `recurrence.ts` (`occurrencesBetween`), `calendar-query.dto.ts`, `views.controller.ts`, `views.service.ts`; `objects-api.ts`, `views-api.ts`, `useViews.ts`, `TimeCalendar.tsx`/`.module.css`, `CalendarScreen.tsx`, `TodayScreen.tsx`, `SpaceOverview.tsx`. Test: `U-OC-01 → 04`, `calendar.e2e-spec.ts` (`E-CAL-01 → 03`), Playwright `P76` (và `P48`, `P12c`, `P26`, `P32`).
+- **Hướng phát triển:** sửa/xoá riêng một lần trong chuỗi («chỉ lần này» / «từ lần này trở đi» với bảng ngoại lệ).
+

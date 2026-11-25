@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import FullCalendar, {
   useCalendarController,
   type DateSelectInfo,
+  type DatesSetInfo,
   type EventChangeInfo,
   type EventClickInfo,
   type EventDisplayInfo,
@@ -58,6 +59,8 @@ interface Props {
   onToggleTask: (task: AppObject) => void;
   /** Kéo dời, kéo đổi thời lượng; trả false thì lịch trả mục về chỗ cũ. */
   onMove: (obj: AppObject, patch: TimePatch, what: 'move' | 'resize') => Promise<boolean>;
+  /** Khoảng ngày đang hiển thị đổi (khi chuyển Ngày/Tuần/Tháng, Lùi/Sau) để tải sự kiện đúng khoảng (TG-1). */
+  onRangeChange?: (r: { from: string; to: string }) => void;
   /** Nút thêm trên thanh (vd «Gợi ý xếp lịch»). */
   tools?: React.ReactNode;
 }
@@ -90,10 +93,10 @@ function toInput(o: AppObject): EventInput | null {
       start: allDay ? localDateKey(s) : o.startAt,
       end: allDay ? addDaysKey(localDateKey(e ?? s), 1) : (o.endAt ?? undefined),
       allDay,
-      className: block ? styles.evBlock : styles.evEvent,
+      className: `${block ? styles.evBlock : styles.evEvent}${o.virtual ? ` ${styles.evVirtual}` : ''}`,
       color: block ? 'var(--cal-block)' : 'var(--cal-event)',
       contrastColor: block ? 'var(--cal-block-text)' : 'var(--cal-event-text)',
-      durationEditable: true,
+      ...(o.virtual ? { editable: false, durationEditable: false } : { durationEditable: true }),
       extendedProps: { kind: (block ? 'block' : 'event') as Kind, obj: o },
     };
   }
@@ -149,7 +152,7 @@ function initialView(): ViewId {
  * giờ hiện tại. Bấm hoặc kéo chọn ô trống để thêm sự kiện đúng giờ đó; kéo để dời, kéo mép dưới để đổi thời lượng;
  * kéo việc sang ngày khác là đổi hạn. Dùng FullCalendar (bản chuẩn, MIT), màu chữ theo app.
  */
-export default function TimeCalendar({ items, showSpace, onAdd, onOpen, onToggleTask, onMove, tools }: Props) {
+export default function TimeCalendar({ items, showSpace, onAdd, onOpen, onToggleTask, onMove, onRangeChange, tools }: Props) {
   const controller = useCalendarController();
   // Chỉ vẽ sau khi gắn vào trang: cách xem đã lưu, cỡ màn hình chỉ có ở trình duyệt
   const [view, setView] = useState<ViewId | null>(null);
@@ -179,11 +182,11 @@ export default function TimeCalendar({ items, showSpace, onAdd, onOpen, onToggle
   };
 
   const renderEvent = (info: EventDisplayInfo) => {
-    const { kind, obj } = info.event.extendedProps as { kind: Kind; obj: AppObject };
-    const space = showSpace ? obj.spaceObjects?.[0]?.space : undefined;
+    const { kind, obj } = info.event.extendedProps as { kind?: Kind; obj?: AppObject };
+    const space = showSpace ? obj?.spaceObjects?.[0]?.space : undefined;
     // Giờ: FullCalendar chỉ đưa khi cần (mục cả ngày không có, trừ «Cả ngày» ở Lịch biểu)
     const time = info.timeText ? <span className={styles.time}>{info.timeText}</span> : null;
-    if (kind === 'task') {
+    if (kind === 'task' && obj) {
       const done = obj.status === 'DONE';
       // Ở Lịch biểu (danh sách) việc là một dòng như các mục khác, không viền thẻ
       const inList = info.view.type === 'agenda';
@@ -199,19 +202,31 @@ export default function TimeCalendar({ items, showSpace, onAdd, onOpen, onToggle
         </span>
       );
     }
-    // Sự kiện đủ cao trên lưới giờ (Ngày, Tuần): tên trên, giờ dưới
+    // Sự kiện đủ cao trên lưới giờ (Ngày, Tuần): tên trên, giờ dưới; sự kiện lặp hoặc lần dự kiến có ↻
     const stack = info.view.type.startsWith('timeGrid') && !info.event.allDay && !info.isShort;
+    const repeat =
+      obj?.recurrence || obj?.virtual ? (
+        <span className={styles.repeatMark} aria-hidden="true" title="Lặp lại">
+          ↻{' '}
+        </span>
+      ) : null;
+    const titleEl = (
+      <span className={styles.title}>
+        {repeat}
+        {info.event.title}
+      </span>
+    );
     return (
       <span className={`${styles.row} ${stack ? styles.stack : ''}`}>
         {stack ? (
           <>
-            <span className={styles.title}>{info.event.title}</span>
+            {titleEl}
             {time}
           </>
         ) : (
           <>
             {time}
-            <span className={styles.title}>{info.event.title}</span>
+            {titleEl}
           </>
         )}
         {space && <span className={styles.space}>{`${space.icon ?? ''} ${space.name}`.trim()}</span>}
@@ -224,7 +239,7 @@ export default function TimeCalendar({ items, showSpace, onAdd, onOpen, onToggle
     const obj = (info.event.extendedProps as { obj: AppObject }).obj;
     const target = info.jsEvent.target as HTMLElement | null;
     if (obj.type === 'TASK' && target?.closest('[data-tick]')) onToggleTask(obj);
-    else onOpen(obj.id);
+    else onOpen(obj.seriesId ?? obj.id);
   };
 
   const onSelect = (info: DateSelectInfo) => {
@@ -347,6 +362,7 @@ export default function TimeCalendar({ items, showSpace, onAdd, onOpen, onToggle
             eventContent={renderEvent}
             eventClick={onEventClick}
             select={onSelect}
+            datesSet={(info: DatesSetInfo) => onRangeChange?.({ from: info.start.toISOString(), to: info.end.toISOString() })}
             eventDrop={(info) => void onChange(info, 'move')}
             eventResize={(info) => void onChange(info, 'resize')}
           />

@@ -53,11 +53,13 @@ export async function getCalendarView(params?: {
   from?: string;
   to?: string;
   spaceId?: string;
+  expand?: boolean;
 }): Promise<AppObject[]> {
   const query = new URLSearchParams();
   if (params?.from) query.set('from', params.from);
   if (params?.to) query.set('to', params.to);
   if (params?.spaceId) query.set('spaceId', params.spaceId);
+  if (params?.expand) query.set('expand', '1');
 
   const qs = query.toString();
   return apiRequest<AppObject[]>(`/views/calendar${qs ? `?${qs}` : ''}`);

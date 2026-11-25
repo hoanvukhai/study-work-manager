@@ -72,7 +72,7 @@ export default function TodayScreen() {
     s.setHours(0, 0, 0, 0);
     return { from: new Date(s.getTime() - DAY).toISOString(), to: new Date(s.getTime() + 2 * DAY - 1).toISOString() };
   }, []);
-  const { data: items = [] } = useCalendar(range);
+  const { data: items = [] } = useCalendar({ ...range, expand: true });
   const days = useMemo(() => {
     const base = new Date();
     base.setHours(0, 0, 0, 0);
@@ -163,7 +163,7 @@ export default function TodayScreen() {
                 <div className={styles.dayHead}>{d.label}</div>
                 {d.list.length === 0 && <div className={styles.dayEmpty}>Trống</div>}
                 {d.list.slice(0, 3).map(({ o, time }) => (
-                  <button key={o.id} type="button" className={`${styles.dayItem} ${o.status === 'DONE' ? styles.done : ''}`} onClick={() => setOpenId(o.id)} title={o.spaceObjects?.[0]?.space?.name}>
+                  <button key={o.id} type="button" className={`${styles.dayItem} ${o.status === 'DONE' ? styles.done : ''}`} onClick={() => setOpenId(o.seriesId ?? o.id)} title={o.spaceObjects?.[0]?.space?.name}>
                     <span className={styles.dayTime}>{time ?? 'Cả ngày'}</span>
                     <span className={styles.dayTitle}>{o.title}</span>
                   </button>

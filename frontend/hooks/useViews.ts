@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getKanbanView,
   getCalendarView,
@@ -15,10 +15,15 @@ export function useKanban(spaceId?: string) {
   });
 }
 
-export function useCalendar(params?: { from?: string; to?: string; spaceId?: string }) {
+export function useCalendar(
+  params?: { from?: string; to?: string; spaceId?: string; expand?: boolean },
+  opts?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: ['calendar', params],
     queryFn: () => getCalendarView(params),
+    placeholderData: keepPreviousData,
+    enabled: opts?.enabled ?? true,
   });
 }
 

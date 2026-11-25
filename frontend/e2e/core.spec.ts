@@ -2460,3 +2460,33 @@ test('P75 Lịch ba ngày ở Trang chủ ghi «Cả ngày» (TQ-1): việc ch�
   const text = await cal.innerText();
   expect(text.indexOf('Nộp bài hôm nay')).toBeLessThan(text.indexOf('Họp chiều'));
 });
+
+test('P76 Lịch hiện đủ các lần lặp (TG-1): sang tuần sau vẫn thấy sự kiện lặp kèm ↻, bấm mở đúng chuỗi', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Lớp học' });
+  const start = new Date();
+  start.setHours(10, 0, 0, 0);
+  const end = new Date();
+  end.setHours(11, 0, 0, 0);
+  await api.post('/objects', {
+    type: 'EVENT',
+    title: 'Lớp tiếng Nhật',
+    spaceId: sp.id,
+    startAt: start.toISOString(),
+    endAt: end.toISOString(),
+    recurrence: { freq: 'WEEKLY', interval: 1 },
+  });
+  await signIn(page, u);
+  await page.addInitScript(() => {
+    localStorage.setItem('orbit.calendar.view', 'timeGridWeek');
+  });
+  await page.goto(`/calendar?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await expect(page.getByText('Lớp tiếng Nhật').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Sau', exact: true }).click();
+  const nextOcc = page.getByText(/↻\s*Lớp tiếng Nhật/).first();
+  await expect(nextOcc).toBeVisible();
+  await nextOcc.click();
+  await expect(page.getByLabel('Tiêu đề')).toHaveValue('Lớp tiếng Nhật');
+});

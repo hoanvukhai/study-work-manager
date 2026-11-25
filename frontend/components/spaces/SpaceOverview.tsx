@@ -32,7 +32,7 @@ export default function SpaceOverview() {
   const { data: notes } = useLibrary({ spaceId, type: 'NOTE', sort: 'updated', limit: 3 });
   const { data: stats } = useStudyStats({ spaceId });
   const range = React.useMemo(() => ({ from: new Date().toISOString(), to: new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString() }), []);
-  const { data: events = [] } = useCalendar({ ...range, spaceId });
+  const { data: events = [] } = useCalendar({ ...range, spaceId, expand: true });
 
   if (isLoading || !space) return <Skeleton height={300} />;
   const on = (k: Parameters<typeof featureOn>[1]) => featureOn(space.settings, k);
@@ -124,7 +124,7 @@ export default function SpaceOverview() {
               <p className={styles.muted}>Hai tuần tới chưa có lịch.</p>
             ) : (
               upcoming.map((e) => (
-                <button key={e.id} type="button" className={styles.row} onClick={() => setOpenId(e.id)}>
+                <button key={e.id} type="button" className={styles.row} onClick={() => setOpenId(e.seriesId ?? e.id)}>
                   <span>{e.title}</span>
                   <span className={styles.muted}>{formatDue(e.startAt)}</span>
                 </button>
