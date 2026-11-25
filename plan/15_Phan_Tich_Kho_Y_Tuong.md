@@ -511,14 +511,14 @@
 
 | # | Vấn đề | Hướng xử lý |
 |---|---|---|
-| V1 | Muốn tìm phải vào từng khu (Danh sách việc, Ghi chú, Bản đồ); không tìm chung được. plan/12 7.9 bỏ ô tìm cũ vì phím tắt một chữ cái bắt nhầm khi gõ, không phải vì không cần tìm | DC-1 (nếu kịp) |
+| V1 | Muốn tìm phải vào từng khu (Danh sách việc, Ghi chú, Bản đồ); không tìm chung được. plan/12 7.9 bỏ ô tìm cũ vì phím tắt một chữ cái bắt nhầm khi gõ, không phải vì không cần tìm | ✅ (QD-91, 25/11) |
 | V2 | App cài trên điện thoại (PWA) chưa nhận «Chia sẻ» từ YouTube, trình duyệt | DC-2 (nếu kịp) |
 
 **Đề xuất**
 
 | Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
 |---|---|---|---|---|
-| DC-1 | Tìm trong Không gian: nút «Tìm» trên thanh trên, Ctrl+K; kết quả gom theo Việc · Ghi chú · Sự kiện · Bộ thẻ · Thẻ; tìm không dấu (TT-03, Y-03, C7) | Làm nếu kịp | vừa | Lọc trong bộ nhớ như `/library` (QD-83) thay cho `unaccent` (QD-34 đổi khi làm) |
+| DC-1 | Tìm trong Không gian: nút «Tìm» trên thanh trên, Ctrl+K; kết quả gom theo Việc · Ghi chú · Sự kiện · Bộ thẻ · Thẻ; tìm không dấu (TT-03, Y-03, C7) | ✅ (QD-91, 25/11) | vừa | Lọc trong bộ nhớ như `/library` (QD-83) thay cho `unaccent` (QD-34 đổi khi làm) |
 | DC-2 | Nhận «Chia sẻ» từ điện thoại (Y-41) | Làm nếu kịp, để cuối | nhỏ | Khó thử trên máy tính |
 | NH-01 → NH-05 | Mời, giao việc, bình luận, lịch sử, cập nhật tức thì | Bỏ | | QD-41. Cùng sửa thời gian thực: Hướng phát triển |
 | Y-45 | Chia sẻ theo mục đích (trang tiến độ cho thầy, một ghi chú, sao chép Không gian mẫu, lịch chỉ xem) | Hướng phát triển | | plan/12 «Thiết kế lại chia sẻ» |

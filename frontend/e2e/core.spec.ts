@@ -2899,3 +2899,41 @@ test('P89 Quản trị viên xoá tài khoản thường phải gõ đúng email
   await page.getByRole('tab', { name: 'Nhật ký' }).click();
   await expect(page.getByText(`Xoá tài khoản — ${victim.email}`).first()).toBeVisible();
 });
+
+test('P90 Tìm trong Không gian (DC-1, QD-91): Ctrl+K tìm không dấu, Enter mở ghi chú, bỏ qua khi đang gõ trong trình soạn', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Giải tích', settings: { enableReview: true } });
+  const note = await api.post('/objects', {
+    type: 'NOTE',
+    title: 'Giáo trình Giải tích',
+    body: 'Nội dung ôn tập đạo hàm và tích phân.',
+    spaceId: sp.id,
+  });
+  await api.post('/objects', { type: 'TASK', title: 'Đồ án cuối kỳ', spaceId: sp.id });
+
+  await signIn(page, u);
+  await page.goto(`/?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('button', { name: 'Tìm trong Không gian (Ctrl+K)' })).toBeVisible();
+
+  await page.keyboard.press('Control+k');
+  const box = page.getByLabel('Tìm trong Không gian', { exact: true });
+  await expect(box).toBeVisible();
+  await box.fill('giao trinh');
+
+  const listbox = page.getByRole('listbox', { name: 'Kết quả tìm trong Không gian' });
+  await expect(listbox.getByRole('option', { name: /Giáo trình Giải tích/ })).toBeVisible();
+  await box.press('Enter');
+
+  await expect(page).toHaveURL(new RegExp(`/notes/${note.id}`));
+  const ed = page.getByRole('textbox', { name: 'Nội dung ghi chú' });
+  await ed.click();
+  await page.keyboard.press('Control+k');
+  await expect(page.getByLabel('Tìm trong Không gian', { exact: true })).toHaveCount(0);
+
+  // Kiểm tra trường hợp không có kết quả và nút «Tìm» trên thanh trên
+  await page.getByRole('button', { name: 'Tìm trong Không gian (Ctrl+K)' }).click();
+  await expect(box).toBeVisible();
+  await box.fill('zzzzzz');
+  await expect(page.getByText('Không tìm thấy gì cho «zzzzzz»')).toBeVisible();
+});

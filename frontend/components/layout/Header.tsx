@@ -2,10 +2,11 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Menu, Settings as SettingsIcon } from 'lucide-react';
+import { ArrowLeft, Menu, Search, Settings as SettingsIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useLayout } from '@/lib/layout-context';
 import { useScope } from '@/lib/scope-context';
+import { useSearch } from '@/components/search/SearchDialog';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import FocusButton from '@/components/study/FocusButton';
 import UndoButtons from '@/components/undo/UndoButtons';
@@ -16,12 +17,12 @@ import { spaceUrl } from '@/lib/space-url';
 
 /**
  * Thanh trên (chỉ điện thoại; máy tính dùng thanh trái ở ngoài, thanh biểu tượng + thanh trên ở trong).
- * Ngoài: ☰ · Trang chủ · Thông báo. Trong: ← · «Đồ án ▾» · ↶ ↷ · đồng hồ Tập trung (khi bật) · Thông báo · ⚙ (plan/14 §3.13).
- * Không có ô tìm kiếm, giống máy tính (plan/12 7.9): tìm trong từng khu (ô «Tìm việc», «Tìm trong kho ghi chú»…).
+ * Ngoài: ☰ · Trang chủ · Thông báo. Trong: ← · «Đồ án ▾» · 🔍 · ↶ ↷ · đồng hồ Tập trung (khi bật) · Thông báo · ⚙ (plan/14 §3.13, QD-91).
  */
 export default function Header() {
   const { toggleSidebar } = useLayout();
   const { level, space, href, leave } = useScope();
+  const { openSearch } = useSearch();
   const router = useRouter();
   const [createSpace, setCreateSpace] = useState(false);
   const inside = level === 'inside' && !!space;
@@ -44,6 +45,17 @@ export default function Header() {
       </div>
 
       <div className={styles.rightSection}>
+        {inside && (
+          <button
+            type="button"
+            className={styles.iconBtn}
+            onClick={openSearch}
+            aria-label="Tìm trong Không gian (Ctrl+K)"
+            title="Tìm trong Không gian (Ctrl+K)"
+          >
+            <Search size={18} aria-hidden="true" />
+          </button>
+        )}
         {inside && <UndoButtons className={styles.iconBtn} />}
         <FocusButton className={styles.iconBtn} />
         <NotificationBell />

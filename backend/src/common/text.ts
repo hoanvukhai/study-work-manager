@@ -25,10 +25,10 @@ export function stripLessonSection(body: string | null | undefined): string | nu
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() || null;
 }
 
-/** Trích đoạn thuần chữ của ghi chú: bỏ ký hiệu Markdown, gộp khoảng trắng, cắt `max` ký tự. */
-export function plainExcerpt(body: string | null | undefined, max = 200): string {
+/** Bỏ ký hiệu Markdown và mục bài học cũ, gộp khoảng trắng thành văn bản thuần. */
+export function stripMarkdown(body: string | null | undefined): string {
   if (!body) return '';
-  const text = (stripLessonSection(body) ?? '')
+  return (stripLessonSection(body) ?? '')
     .replace(/\[\[([^\]]+)\]\]/g, '$1')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^[ \t]*#{1,6}[ \t]+/gm, '')
@@ -37,6 +37,12 @@ export function plainExcerpt(body: string | null | undefined, max = 200): string
     .replace(/(^|\s)[-+][ \t]+(\[[ xX]\][ \t]+)?/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/** Trích đoạn thuần chữ của ghi chú: bỏ ký hiệu Markdown, gộp khoảng trắng, cắt `max` ký tự. */
+export function plainExcerpt(body: string | null | undefined, max = 200): string {
+  const text = stripMarkdown(body);
+  if (!text) return '';
   const chars = Array.from(text);
   return chars.length <= max ? text : chars.slice(0, max - 1).join('').trimEnd() + '…';
 }

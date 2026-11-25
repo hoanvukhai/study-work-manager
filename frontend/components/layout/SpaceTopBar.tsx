@@ -3,8 +3,9 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Bell, Globe, Plus, Share2 } from 'lucide-react';
+import { Bell, Globe, Plus, Search, Share2 } from 'lucide-react';
 import { useCapture } from '@/components/capture/CaptureProvider';
+import { useSearch } from '@/components/search/SearchDialog';
 import CreateSpaceModal from '@/components/spaces/CreateSpaceModal';
 import { useUnreadCount } from '@/hooks/useNotifications';
 import { useScope } from '@/lib/scope-context';
@@ -23,6 +24,7 @@ import styles from './SpaceTopBar.module.css';
 export default function SpaceTopBar() {
   const router = useRouter();
   const capture = useCapture();
+  const { openSearch } = useSearch();
   const { space, href } = useScope();
   const [creating, setCreating] = useState(false);
   const { data: unread } = useUnreadCount();
@@ -35,6 +37,18 @@ export default function SpaceTopBar() {
       </div>
       <div className={styles.right}>
         <UndoButtons className={styles.iconBtn} />
+        {space && (
+          <button
+            type="button"
+            className={styles.searchBtn}
+            onClick={openSearch}
+            aria-label="Tìm trong Không gian (Ctrl+K)"
+            title="Tìm trong Không gian (Ctrl+K)"
+          >
+            <Search size={16} aria-hidden="true" />
+            <span>Tìm</span>
+          </button>
+        )}
         {space && (
           <Link
             href={href('/space-settings?tab=share')}

@@ -11,6 +11,7 @@ import { LayoutProvider, useLayout } from '@/lib/layout-context';
 import { useTheme } from '@/lib/theme-context';
 import { spaceThemeVars } from '@/lib/space-theme';
 import { CaptureProvider } from '@/components/capture/CaptureProvider';
+import { SearchProvider } from '@/components/search/SearchDialog';
 import { ItemOpenerProvider } from '@/components/objects/ItemOpener';
 import { UndoProvider } from '@/components/undo/UndoProvider';
 
@@ -29,7 +30,9 @@ function Shell({ children }: { children: React.ReactNode }) {
       {/* Khung chi tiết dùng chung và hộp ＋ Thêm nằm trong khung để nhận màu và vị trí của tầng đang đứng */}
       <UndoProvider>
         <ItemOpenerProvider>
-          <CaptureProvider>{inside && isDesktop ? <SpaceShell>{children}</SpaceShell> : <HomeShell>{children}</HomeShell>}</CaptureProvider>
+          <CaptureProvider>
+            <SearchProvider>{inside && isDesktop ? <SpaceShell>{children}</SpaceShell> : <HomeShell>{children}</HomeShell>}</SearchProvider>
+          </CaptureProvider>
         </ItemOpenerProvider>
       </UndoProvider>
     </div>

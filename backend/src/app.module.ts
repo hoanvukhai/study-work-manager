@@ -23,6 +23,7 @@ import { ImportModule } from './import/import.module';
 import { AiModule } from './ai/ai.module';
 import { PushModule } from './push/push.module';
 import { ShareModule } from './share/share.module';
+import { SearchModule } from './search/search.module';
 
 
 @Module({
@@ -51,6 +52,7 @@ import { ShareModule } from './share/share.module';
     AiModule,
     PushModule,
     ShareModule,
+    SearchModule,
   ],
   controllers: [],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

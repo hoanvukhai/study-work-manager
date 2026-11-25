@@ -43,7 +43,7 @@
 | QD-31 | Xác thực email kiểu «mềm»: chưa xác thực vẫn dùng app (phần lời mời bỏ theo QD-41) | 🟨 (13/11) — [plan/11](11_Ke_Hoach_Sua_Dot_2.md) |
 | QD-32 | Thu hồi phiên bằng `token_version` trong JWT; vẫn chỉ có access token | ✅ (25/11) |
 | QD-33 | Xoá tài khoản là xoá hẳn, kèm mọi Không gian và liên kết công khai (không còn thành viên, QD-41) | ✅ (25/11) |
-| QD-34 | Tìm không dấu bằng extension `unaccent`, không thêm cột | 🟨 (13/11) |
+| QD-34 | Tìm không dấu bằng extension `unaccent`, không thêm cột | ⛔ thay bằng QD-91 (25/11) |
 | QD-35 | Một hộp tạo mục «＋ Thêm» cho cả Lịch và Kanban; bỏ `CreateObjectModal` | 🟨 (13/11) |
 | QD-36 | Thùng rác tự dọn sau 30 ngày | ✅ (làm 22/11) |
 | QD-37 | Header bảo mật cho frontend, chưa giới hạn script | ✅ (25/11) |
@@ -351,13 +351,12 @@ Người dùng nhập lại mật khẩu để xoá; mọi Không gian, liên k�
 
 ---
 
-## QD-34 — Tìm không dấu bằng `unaccent` (13/11) 🟨
+## QD-34 — Tìm không dấu bằng `unaccent` (13/11) ⛔ thay bằng QD-91 (25/11)
 
 Bật extension `unaccent` của PostgreSQL. Tìm bằng một truy vấn lấy id so khớp `unaccent(lower(...))`, rồi đưa danh sách id vào bộ lọc Prisma. Không thêm cột, không thêm trigger.
 
 - **Vì sao:** dữ liệu mỗi người nhỏ; thêm cột chữ không dấu thì phản hồi API nặng gấp đôi vì Prisma 5.10 chưa có `omit`.
-- **Hướng phát triển:** chỉ mục `pg_trgm` khi dữ liệu lớn.
-- **Thi công:** plan/11 bước C7.
+- **Thay bằng QD-91:** chuyển sang nạp theo Không gian và so khớp không dấu trong bộ nhớ (giống `/library`, QD-83) để không cần bật extension PostgreSQL và tránh lệch ngữ nghĩa trích đoạn có dấu.
 
 ---
 
@@ -828,4 +827,15 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
   - Gọi trong `scheduledDigest` sau `sendDailyDigest`. Giao diện thêm loại `WEEKLY_SUMMARY` trong `notifications-api.ts`, biểu tượng `📊` trong `NotificationItem.tsx` và đích `/reports` trong `NotificationBell.tsx`.
 - **Vì sao:** công tắc `emailWeekly` đã có trên Cài đặt nhưng trước đây máy chủ chưa gửi gì.
 - **Ảnh hưởng:** `notifications.module.ts`, `notifications.service.ts`, `notifications.e2e-spec.ts`, `notifications-api.ts`, `NotificationItem.tsx`, `NotificationBell.tsx`. Test: `notifications.e2e-spec.ts` 19/19, `tsc` hai phía.
+
+## QD-91 — Tìm chung toàn Không gian trong bộ nhớ (thay QD-34) (25/11) ✅
+
+- **Chọn gì:** (Hoàn chốt Đợt C, plan/16 DC-1) Thêm chức năng tìm chung trong một Không gian (thay cách dùng extension `unaccent` PostgreSQL của QD-34):
+  - `GET /search?q=&spaceId=` (`backend/src/search/`): `q` 2–100 ký tự, `spaceId` bắt buộc (404 nếu Không gian không thuộc người dùng); nạp tối đa 3.000 mục đang dùng và 3.000 thẻ của các bộ đang dùng trong Không gian, mới sửa trước.
+  - So khớp không dấu bằng hàm thuần `match.ts` (bỏ dấu giống `/library` QD-83, bảng đổi vị trí ký tự về văn bản thuần đã bỏ ký hiệu Markdown `stripMarkdown` để cắt đoạn trích ~60 ký tự mỗi bên nguyên dấu). Chấm điểm: tên bắt đầu > từ trong tên bắt đầu > tên chứa > nội dung chứa; gom nhóm theo thứ tự Việc (gồm Mốc kèm `kind`) · Ghi chú · Sự kiện · Bộ thẻ · Thẻ, tối đa 8 mục mỗi nhóm.
+  - Giao diện (`SearchDialog.tsx`, `SearchProvider` đặt trong `app/(dashboard)/layout.tsx` bên trong `ItemOpenerProvider`): mở bằng Ctrl+K / ⌘K (bỏ qua khi con trỏ đang trong `input`, `textarea`, `select`, `[contenteditable]`), nút «Tìm» trên `SpaceTopBar` hoặc kính lúp trên `Header` điện thoại; debounce 250 ms; ↑ ↓ Enter mở đúng khung chi tiết việc/sự kiện, trang ghi chú hoặc trang bộ thẻ.
+- **Vì sao:** dữ liệu mỗi người nhỏ, lọc trong bộ nhớ cùng một cơ chế với `/library` (QD-83) giúp không phụ thuộc extension `unaccent` khi triển khai hay chạy CI/CSDL sạch.
+- **Ảnh hưởng:** `backend/src/common/text.ts` (`stripMarkdown`), `backend/src/search/*`, `app.module.ts`, `test/search.e2e-spec.ts`; `search-api.ts`, `SearchDialog.tsx`/`.module.css`, `app/(dashboard)/layout.tsx`, `SpaceTopBar.tsx`/`.module.css`, `Header.tsx`. Test: `match.spec.ts` (`U-SR-01 → 04`), `search.e2e-spec.ts` (`E-SR-01 → 03`), Playwright `P90`.
+- **Hướng phát triển:** dùng chỉ mục tìm kiếm toàn văn PostgreSQL / `pg_trgm` nếu số mục mỗi người dùng vượt ngưỡng vài nghìn mục.
+
 
