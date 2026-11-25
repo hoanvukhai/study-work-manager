@@ -397,7 +397,7 @@
 | V4 | Tổng quan, khối Học tập: chỉ hiện khi có thẻ đến hạn; bật Học tập mà chưa có thẻ thì không có lối vào | ✅ (25/11) |
 | V5 | Chữ cũ còn sót: «Thêm nhanh … hoặc tài liệu» (thanh trên, thanh trái); «tài liệu» ở Cài đặt → Dữ liệu; «tài liệu», «bài học đúc kết» ở tab Chia sẻ | ✅ sửa (TQ-5, `0a4bd7a`) |
 | V6 | Trang Không gian: tìm phải gõ đúng dấu | ✅ sửa (TQ-5, `0a4bd7a`) |
-| V7 | Chưa test tay Tổng quan, tầng ngoài, Cài đặt (K21) | TQ-6: viết sẵn kịch bản để bạn test |
+| V7 | Chưa test tay Tổng quan, tầng ngoài, Cài đặt (K21) | ✅ (CV46 → CV55, 25/11) |
 
 **Đề xuất**
 
@@ -408,7 +408,7 @@
 | TQ-3 | Khối Việc tiếp theo: ô tick, nhãn «Quá hạn» | ✅ (25/11) | nhỏ | Như Danh sách |
 | TQ-4 | Khối Học tập luôn hiện khi bật | ✅ (25/11) | rất nhỏ | |
 | TQ-5 | Sửa chữ cũ; tìm Không gian không dấu | ✅ sửa (`0a4bd7a`) | rất nhỏ | |
-| TQ-6 | Kịch bản test tay Tổng quan, tầng ngoài, Cài đặt (plan/13, bảng CV) | **Nên làm** | nhỏ | Chỉ tài liệu |
+| TQ-6 | Kịch bản test tay Tổng quan, tầng ngoài, Cài đặt (plan/13, bảng CV) | ✅ (CV46 → CV55, 25/11) | nhỏ | Chỉ tài liệu |
 | BD-3 | Khối Bản đồ ở Tổng quan | Làm nếu kịp | nhỏ | 4.4 |
 | Y-14 | Nghi thức đầu ngày (3 mục tiêu), cuối ngày (tổng kết) | Hướng phát triển | | |
 | — | Tự ghim, sắp xếp, ẩn công cụ trên thanh; nhớ trang mở gần nhất của từng Không gian; tạo Không gian bằng AI; Đã ghim đồng bộ giữa các máy | Hướng phát triển | | |
