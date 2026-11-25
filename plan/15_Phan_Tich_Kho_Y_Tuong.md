@@ -393,7 +393,7 @@
 |---|---|---|
 | V1 | Trang chủ, khối Lịch 3 ngày: việc chỉ có ngày hiện «23:59», sự kiện cả ngày hiện «00:00» | ✅ sửa (TQ-1, `cef67a8`) |
 | V2 | Tổng quan, khối Mốc: lấy 4 mốc bất kỳ, kể cả mốc đã xong; không ghi x/y việc, «còn N ngày» như tab Mốc (QD-82) | ✅ (25/11) |
-| V3 | Tổng quan, khối Việc tiếp theo: bấm là mở khung, không tick được như Danh sách (QD-81); việc quá hạn không có nhãn | TQ-3 |
+| V3 | Tổng quan, khối Việc tiếp theo: bấm là mở khung, không tick được như Danh sách (QD-81); việc quá hạn không có nhãn | ✅ (25/11) |
 | V4 | Tổng quan, khối Học tập: chỉ hiện khi có thẻ đến hạn; bật Học tập mà chưa có thẻ thì không có lối vào | TQ-4 |
 | V5 | Chữ cũ còn sót: «Thêm nhanh … hoặc tài liệu» (thanh trên, thanh trái); «tài liệu» ở Cài đặt → Dữ liệu; «tài liệu», «bài học đúc kết» ở tab Chia sẻ | ✅ sửa (TQ-5, `0a4bd7a`) |
 | V6 | Trang Không gian: tìm phải gõ đúng dấu | ✅ sửa (TQ-5, `0a4bd7a`) |
@@ -405,7 +405,7 @@
 |---|---|---|---|---|
 | TQ-1 | Lịch 3 ngày ghi «Cả ngày» thay cho giờ giả | ✅ sửa (`cef67a8`) | rất nhỏ | |
 | TQ-2 | Khối Mốc: mốc chưa xong, theo ngày đích, x/y việc, «còn N ngày» | ✅ (25/11) | nhỏ | Dùng chung hàm với tab Mốc |
-| TQ-3 | Khối Việc tiếp theo: ô tick, nhãn «Quá hạn» | **Nên làm** | nhỏ | Như Danh sách |
+| TQ-3 | Khối Việc tiếp theo: ô tick, nhãn «Quá hạn» | ✅ (25/11) | nhỏ | Như Danh sách |
 | TQ-4 | Khối Học tập luôn hiện khi bật | **Nên làm** | rất nhỏ | |
 | TQ-5 | Sửa chữ cũ; tìm Không gian không dấu | ✅ sửa (`0a4bd7a`) | rất nhỏ | |
 | TQ-6 | Kịch bản test tay Tổng quan, tầng ngoài, Cài đặt (plan/13, bảng CV) | **Nên làm** | nhỏ | Chỉ tài liệu |

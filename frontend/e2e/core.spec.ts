@@ -2700,3 +2700,24 @@ test('P82 Tổng quan khối Mốc: chỉ hiện mốc chưa xong kèm x/y việ
   await expect(card).toContainText('1 mốc đã xong');
   await expect(card).not.toContainText('Chốt đề tài xong');
 });
+
+test('P83 Tổng quan khối Việc tiếp theo: ô tick xong kèm Hoàn tác và nhãn Quá hạn (TQ-3)', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Công việc' });
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
+  await api.post('/objects', { type: 'TASK', title: 'Nộp báo cáo trễ', spaceId: sp.id, dueDate: yesterday });
+  await api.post('/objects', { type: 'TASK', title: 'Việc sắp tới', spaceId: sp.id, dueDate: tomorrow });
+
+  await signIn(page, u);
+  await page.goto(`/?space=${sp.id}`, { waitUntil: 'networkidle' });
+  const card = page.getByRole('region', { name: 'Việc tiếp theo' });
+  await expect(card).toContainText('Quá hạn');
+  await expect(card).toContainText('Nộp báo cáo trễ');
+
+  await card.getByRole('button', { name: 'Xong «Nộp báo cáo trễ»' }).click();
+  await expect(card).not.toContainText('Nộp báo cáo trễ');
+  await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
+  await expect(card).toContainText('Nộp báo cáo trễ');
+});

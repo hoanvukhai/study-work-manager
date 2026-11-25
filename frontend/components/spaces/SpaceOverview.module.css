@@ -200,3 +200,43 @@
   margin: 4px 0;
   font-size: 15px;
 }
+
+.taskRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.taskRow .row {
+  flex: 1;
+  min-width: 0;
+}
+
+.check {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-muted);
+  background: none;
+  padding: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.check:hover {
+  border-color: var(--primary-blue);
+  background: var(--primary-blue-subtle);
+}
+
+.rowMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.overdue {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--danger);
+}

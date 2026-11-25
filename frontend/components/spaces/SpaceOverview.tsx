@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useObjects } from '@/hooks/useObjects';
+import { useObjects, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { useLibrary } from '@/hooks/useLibrary';
 import { useCalendar } from '@/hooks/useViews';
 import { useStudyStats } from '@/hooks/useStudy';
@@ -34,6 +34,8 @@ export default function SpaceOverview() {
   const { data: stats } = useStudyStats({ spaceId });
   const range = React.useMemo(() => ({ from: new Date().toISOString(), to: new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString() }), []);
   const { data: events = [] } = useCalendar({ ...range, spaceId, expand: true });
+  const setStatus = useSetStatusWithUndo();
+  const now = Date.now();
 
   if (isLoading || !space) return <Skeleton height={300} />;
   const on = (k: Parameters<typeof featureOn>[1]) => featureOn(space.settings, k);
@@ -82,12 +84,26 @@ export default function SpaceOverview() {
           {next.length === 0 ? (
             <p className={styles.muted}>Không còn việc đang chờ.</p>
           ) : (
-            next.map((t) => (
-              <button key={t.id} type="button" className={styles.row} onClick={() => setOpenId(t.id)}>
-                <span>{t.title}</span>
-                <span className={styles.muted}>{formatDue(t.dueDate)}</span>
-              </button>
-            ))
+            next.map((t) => {
+              const overdue = !!t.dueDate && new Date(t.dueDate).getTime() < now;
+              return (
+                <div key={t.id} className={styles.taskRow}>
+                  <button
+                    type="button"
+                    className={styles.check}
+                    aria-label={`Xong «${t.title}»`}
+                    onClick={() => void setStatus(t, 'DONE', { toast: true })}
+                  />
+                  <button type="button" className={styles.row} onClick={() => setOpenId(t.id)}>
+                    <span>{t.title}</span>
+                    <span className={styles.rowMeta}>
+                      {overdue && <span className={styles.overdue}>Quá hạn</span>}
+                      <span className={styles.muted}>{formatDue(t.dueDate)}</span>
+                    </span>
+                  </button>
+                </div>
+              );
+            })
           )}
           <div className={styles.cardFoot}>
             <button type="button" className={styles.textBtn} onClick={() => capture.open({ type: 'TASK', spaceId })}>
