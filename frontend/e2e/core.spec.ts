@@ -1008,8 +1008,9 @@ test('P50 Học tập (QD-66): tab «Bộ thẻ» tạo bộ; thêm thẻ bằng
   await page.getByRole('group', { name: 'Liên kết', exact: true }).getByRole('button', { name: 'Docker', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/review/decks/${deckId}`));
 
-  // Xoá bộ thẻ: vào Thùng rác, về danh sách bộ; Hoàn tác thì bộ trở lại đủ thẻ
-  await page.getByRole('button', { name: 'Xoá bộ thẻ' }).click();
+  // Xoá bộ thẻ: vào Thùng rác (qua menu ⋯, HC-3), về danh sách bộ; Hoàn tác thì bộ trở lại đủ thẻ
+  await page.getByRole('button', { name: 'Thêm tuỳ chọn' }).click();
+  await page.getByRole('menuitem', { name: 'Xoá bộ thẻ' }).click();
   await expect(page).toHaveURL(/\/review\?.*view=decks/);
   await expect(page.getByText(/Chưa có bộ thẻ nào/)).toBeVisible();
   await toasts.locator('div', { hasText: 'Đã xoá «Docker»' }).getByRole('button', { name: 'Hoàn tác' }).click();
