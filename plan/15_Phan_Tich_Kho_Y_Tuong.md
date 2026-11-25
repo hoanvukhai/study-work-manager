@@ -347,7 +347,7 @@
 | V2 | Chưa chuyển hay sao bộ thẻ sang Không gian khác trên giao diện (máy chủ đã làm được) | ✅ (25/11) |
 | V3 | Chỉ có ôn kiểu lật thẻ, chưa tự kiểm tra được (Y-55) | ✅ (QD-88, 25/11) |
 | V4 | Nút «Tạo thẻ» ở trang ghi chú hiện cả khi Không gian tắt Học tập: tạo ra bộ thẻ mà không thấy ở đâu (lỗi của QD-83) | ✅ sửa (GC-1, `813008b`) |
-| V5 | Không lấy thẻ ra được để dán sang Quizlet, Anki, bảng tính (có «Dán nhiều thẻ» mà không có chiều ngược lại) | HC-4 (nếu kịp) |
+| V5 | Không lấy thẻ ra được để dán sang Quizlet, Anki, bảng tính (có «Dán nhiều thẻ» mà không có chiều ngược lại) | ✅ (25/11) |
 | V6 | Khối Học tập ở Tổng quan biến mất khi không có thẻ đến hạn | ✅ (25/11) |
 
 **Đề xuất**
@@ -357,7 +357,7 @@
 | HC-1 | Mở được bộ thẻ trong Thùng rác (chỉ xem); thêm thẻ vào đó báo «Bộ thẻ đang ở Thùng rác» | ✅ sửa (`14c1591`) | rất nhỏ | e2e `study` xanh lại |
 | HC-2 | Tab «Kiểm tra»: trắc nghiệm, đúng sai, gõ đáp án; chấm điểm; làm lại câu sai (Y-55) | ✅ (QD-88, 25/11) | vừa | Chỉ sửa giao diện, không đổi lịch ôn. Thay «Làm #4» ở mục 3 |
 | HC-3 | ⋯ trên trang bộ thẻ: Chuyển sang Không gian, Tạo bản sao ở (Y-63) | ✅ (25/11) | nhỏ | Như trang ghi chú |
-| HC-4 | «Sao chép các thẻ» (mỗi dòng «mặt trước ⇥ mặt sau») | Làm nếu kịp | rất nhỏ | Chiều ngược của «Dán nhiều thẻ» |
+| HC-4 | «Sao chép các thẻ» (mỗi dòng «mặt trước ⇥ mặt sau») | ✅ (25/11) | rất nhỏ | Chiều ngược của «Dán nhiều thẻ» |
 | HC-5 | ✨ Gợi ý thẻ bằng AI trong hộp «Tạo thẻ» | Để QD-77 | | Không giao trong đợt này |
 | Y-56 | Ngày thi, lịch ôn dồn trước ngày thi | Hướng phát triển | | |
 | Y-57 | FSRS | Hướng phát triển | | |

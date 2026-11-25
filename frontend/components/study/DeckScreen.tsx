@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowLeftRight, ClipboardList, FileText, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, ClipboardList, Copy, FileText, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useAddCards, useDeck, useDeleteCard, useUpdateCard } from '@/hooks/useStudy';
 import { useCopyWithUndo, useMoveToSpaceWithUndo, useTrashWithUndo, useUpdateObject } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
@@ -160,9 +160,15 @@ function BulkAddDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (cards:
   );
 }
 
+/** Đổi danh sách thẻ thành các dòng «mặt trước ⇥ mặt sau» (bỏ xuống dòng/tab bên trong thẻ) để dán vào Quizlet, Anki, bảng tính. */
+function formatCardsForCopy(cards: DeckCard[]): string {
+  const clean = (s: string) => s.replace(/[\r\n\t]+/g, ' ').trim();
+  return cards.map((c) => `${clean(c.front)}\t${clean(c.back)}`).join('\n');
+}
+
 /**
  * Trang một bộ thẻ (QD-66): tên (bấm để đổi), số thẻ, % đã thuộc, «Ôn bộ này»; mục «Ghi chú» nối bộ với ghi chú (như
- * việc, sự kiện); dòng thêm thẻ (Tab sang mặt sau, Enter là thêm và gõ tiếp), «Dán nhiều thẻ»; danh sách thẻ mới thêm
+ * việc, sự kiện); dòng thêm thẻ (Tab sang mặt sau, Enter là thêm và gõ tiếp), «Dán nhiều thẻ», «Sao chép các thẻ»; danh sách thẻ mới thêm
  * ở trên: sửa, đảo mặt, xoá (có Hoàn tác). Xoá bộ thì vào Thùng rác.
  */
 export default function DeckScreen({ deckId }: { deckId: string }) {
@@ -183,13 +189,19 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
   const [front, setFront] = useState('');
   const [back, setBack] = useState('');
   const [bulk, setBulk] = useState(false);
+  const [copyFallback, setCopyFallback] = useState<string | null>(null);
   const frontRef = useRef<HTMLTextAreaElement>(null);
   const backRef = useRef<HTMLTextAreaElement>(null);
+  const copyAreaRef = useRef<HTMLTextAreaElement>(null);
 
   // Mở từ ngoài hoặc từ Không gian khác thì vào trong Không gian của chính bộ thẻ (như trang ghi chú)
   useEffect(() => {
     if (deck?.spaceId && deck.spaceId !== spaceId) router.replace(spaceUrl(deck.spaceId, `/review/decks/${deck.id}`));
   }, [deck?.spaceId, deck?.id, spaceId, router]);
+
+  useEffect(() => {
+    if (copyFallback !== null) copyAreaRef.current?.select();
+  }, [copyFallback]);
 
   if (isLoading) return <Skeleton height={300} />;
   if (isError || !deck) return <div className={styles.done}>Không tìm thấy bộ thẻ này (có thể đã bị xoá).</div>;
@@ -261,6 +273,18 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
     e.preventDefault();
     if (side === 'front' && !back.trim()) backRef.current?.focus();
     else void addOne();
+  };
+
+  const copyCards = async () => {
+    if (!deck || deck.cards.length === 0) return;
+    const text = formatCardsForCopy(deck.cards);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('no-clipboard');
+      await navigator.clipboard.writeText(text);
+      toast.success(`Đã chép ${deck.cards.length} thẻ. Dán được vào Quizlet, Anki hay bảng tính.`);
+    } catch {
+      setCopyFallback(text);
+    }
   };
 
   return (
@@ -336,6 +360,11 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
             <Button variant="outline" size="sm" onClick={() => setBulk(true)}>
               <ClipboardList size={14} aria-hidden="true" /> Dán nhiều thẻ
             </Button>
+            {deck.total > 0 && (
+              <Button variant="outline" size="sm" onClick={() => void copyCards()}>
+                <Copy size={14} aria-hidden="true" /> Sao chép các thẻ
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -390,6 +419,28 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
       </section>
 
       {bulk && <BulkAddDialog onClose={() => setBulk(false)} onAdd={async (cards) => !!(await addCards(cards))} />}
+      <Dialog
+        open={copyFallback !== null}
+        onClose={() => setCopyFallback(null)}
+        title="Sao chép các thẻ"
+        description="Trình duyệt không cho ghi thẳng vào bộ nhớ tạm. Bấm Ctrl+C để chép danh sách thẻ bên dưới."
+        maxWidth={620}
+        footer={
+          <Button variant="primary" onClick={() => setCopyFallback(null)}>
+            Đóng
+          </Button>
+        }
+      >
+        <textarea
+          ref={copyAreaRef}
+          className={styles.bulkInput}
+          rows={10}
+          readOnly
+          value={copyFallback ?? ''}
+          aria-label="Nội dung các thẻ để sao chép"
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      </Dialog>
     </div>
   );
 }

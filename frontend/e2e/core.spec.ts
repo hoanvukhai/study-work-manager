@@ -2817,3 +2817,34 @@ test('P86 Tự xoá tài khoản vĩnh viễn ở Cài đặt → Bảo mật (C
   await expect(page).toHaveURL(/\/login\?deleted=1/);
   await expect(page.getByText('Tài khoản đã được xoá.')).toBeVisible();
 });
+
+test('P87 Sao chép các thẻ và dán vào bộ thẻ khác giữ đủ số thẻ kể cả mặt sau nhiều dòng (HC-4)', async ({ context, page, request }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Học tập', settings: { enableReview: true } });
+  const d1 = await api.post('/objects', { type: 'DECK', title: 'Bộ nguồn', spaceId: sp.id });
+  const d2 = await api.post('/objects', { type: 'DECK', title: 'Bộ đích', spaceId: sp.id });
+  await api.post(`/study/decks/${d1.id}/cards`, {
+    cards: [
+      { front: 'HTTP là gì?', back: 'Giao thức truyền\nsiêu văn bản' },
+      { front: 'DNS', back: 'Phân giải tên miền' },
+      { front: 'TLS', back: 'Bảo mật lớp truyền tải' },
+    ],
+  });
+
+  await signIn(page, u);
+  await page.goto(`/review/decks/${d1.id}?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Sao chép các thẻ' }).click();
+  await expect(page.getByText('Đã chép 3 thẻ. Dán được vào Quizlet, Anki hay bảng tính.')).toBeVisible();
+
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain('HTTP là gì?\tGiao thức truyền siêu văn bản');
+
+  await page.goto(`/review/decks/${d2.id}?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Dán nhiều thẻ' }).click();
+  await page.getByLabel('Các thẻ, mỗi dòng một thẻ').fill(copied);
+  await page.getByRole('button', { name: 'Thêm 3 thẻ' }).click();
+  await expect(page.getByText(/3 thẻ ·/)).toBeVisible();
+  await expect(page.getByText('Giao thức truyền siêu văn bản')).toBeVisible();
+});
