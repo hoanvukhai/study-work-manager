@@ -240,6 +240,15 @@
   width: 100%;
 }
 
+.soundToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
 /* ---- Biểu đồ 7 ngày ---- */
 .bars {
   display: grid;

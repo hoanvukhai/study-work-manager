@@ -10,7 +10,43 @@ type Mode = 'focus' | 'break';
 export const FOCUS_OPTIONS = [15, 25, 45, 60];
 const BREAK_MINUTES = 5;
 const STORAGE_PREFIX = 'orbit.focus.';
+const SOUND_KEY = 'orbit.focus.sound';
+const DONE_TITLE_PREFIX = '⏰ Hết giờ · ';
 const storageKey = (userId: string) => `${STORAGE_PREFIX}${userId}`;
+
+/** Đọc tuỳ chọn âm báo hết giờ (mặc định bật). */
+function readSoundPref(): boolean {
+  try {
+    const v = localStorage.getItem(SOUND_KEY);
+    return v !== '0' && v !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+/** Tiếng «ting» ngắn (880 Hz, ~0,2s) bằng Web Audio, bỏ qua nếu trình duyệt chặn phát tự động. */
+function playChime() {
+  try {
+    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.onended = () => {
+      void ctx.close().catch(() => undefined);
+    };
+    osc.start();
+    osc.stop(ctx.currentTime + 0.22);
+  } catch {
+    // Trình duyệt có thể chặn AudioContext khi chưa tương tác
+  }
+}
 
 interface PersistedFocus {
   v: 1;
@@ -70,6 +106,7 @@ interface FocusValue {
   secondsLeft: number;
   running: boolean;
   objectId: string;
+  soundEnabled: boolean;
   /** Không gian đã bấm «Bắt đầu» (để nút đồng hồ dẫn về đúng chỗ). */
   startedInSpace?: string;
   /** Có phiên đang chạy hoặc tạm dừng giữa chừng (để nút đồng hồ hiện số phút). */
@@ -80,6 +117,7 @@ interface FocusValue {
   finishEarly: () => Promise<void>;
   changeFocus: (m: number) => void;
   setObjectId: (id: string) => void;
+  setSoundEnabled: (enabled: boolean) => void;
 }
 
 const Ctx = createContext<FocusValue | null>(null);
@@ -124,6 +162,65 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
   const endAtRef = useRef<number>(0);
   // Dùng state thay ref để effect lưu không chạy với state cũ trước khi commit kết quả đọc từ localStorage (kể cả StrictMode)
   const [hydratedUser, setHydratedUser] = useState<string | null>(null);
+  const [soundEnabled, setSoundEnabledState] = useState(true);
+  const soundEnabledRef = useRef(true);
+  soundEnabledRef.current = soundEnabled;
+  const origTitleRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const pref = readSoundPref();
+    soundEnabledRef.current = pref;
+    setSoundEnabledState(pref);
+  }, []);
+
+  const setSoundEnabled = useCallback((enabled: boolean) => {
+    soundEnabledRef.current = enabled;
+    setSoundEnabledState(enabled);
+    try {
+      localStorage.setItem(SOUND_KEY, enabled ? '1' : '0');
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn lưu cục bộ
+    }
+  }, []);
+
+  const restoreTitle = useCallback(() => {
+    if (origTitleRef.current === null) return;
+    if (typeof document !== 'undefined' && document.title.startsWith(DONE_TITLE_PREFIX)) {
+      document.title = origTitleRef.current;
+    }
+    origTitleRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (!document.hidden) restoreTitle();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      restoreTitle();
+    };
+  }, [restoreTitle]);
+
+  const notifyTimerDone = useCallback((finishedMode: Mode) => {
+    if (soundEnabledRef.current) playChime();
+    if (typeof document !== 'undefined' && !document.title.startsWith(DONE_TITLE_PREFIX)) {
+      origTitleRef.current = document.title;
+      document.title = `${DONE_TITLE_PREFIX}${origTitleRef.current}`;
+    }
+    // Chỉ dùng quyền đã được cấp sẵn ở Cài đặt (không gọi requestPermission mới)
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      try {
+        if (finishedMode === 'focus') {
+          new Notification('Hết giờ tập trung', { body: 'Nghỉ 5 phút nhé.' });
+        } else {
+          new Notification('Hết giờ nghỉ', { body: 'Sẵn sàng phiên mới.' });
+        }
+      } catch {
+        // Trình duyệt có thể chặn Notification khởi tạo trực tiếp
+      }
+    }
+  }, []);
 
   const saveSession = useCallback(
     async (minutes: number, override?: { objectId?: string; spaceId?: string }) => {
@@ -336,6 +433,7 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
         setSecondsLeft(BREAK_MINUTES * 60);
         setPausedSeconds(BREAK_MINUTES * 60);
         toast.info('Hết giờ tập trung. Nghỉ 5 phút nhé!');
+        notifyTimerDone('focus');
       } else {
         setMode('focus');
         setSecondsLeft(focusMinutes * 60);
@@ -343,6 +441,7 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
         setStarted(false);
         setStartedInSpace(undefined);
         toast.info('Hết giờ nghỉ. Sẵn sàng phiên mới!');
+        notifyTimerDone('break');
       }
     }, 500);
     return () => window.clearInterval(id);
@@ -351,6 +450,7 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
 
   const start = useCallback(
     (spaceId?: string) => {
+      restoreTitle();
       const target = Date.now() + secondsLeft * 1000;
       endAtRef.current = target;
       savedEndAtRef.current = undefined;
@@ -361,7 +461,7 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
       setStarted(true);
       setRunning(true);
     },
-    [secondsLeft, focusMinutes, mode],
+    [secondsLeft, focusMinutes, mode, restoreTitle],
   );
 
   const pause = useCallback(() => {
@@ -403,8 +503,24 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
   const pristine = !running && !started && mode === 'focus' && secondsLeft === focusMinutes * 60;
 
   const value = useMemo<FocusValue>(
-    () => ({ focusMinutes, mode, secondsLeft, running, objectId, startedInSpace, active: running || !pristine, pristine, start, pause, finishEarly, changeFocus, setObjectId }),
-    [focusMinutes, mode, secondsLeft, running, objectId, startedInSpace, pristine, start, pause, finishEarly, changeFocus],
+    () => ({
+      focusMinutes,
+      mode,
+      secondsLeft,
+      running,
+      objectId,
+      soundEnabled,
+      startedInSpace,
+      active: running || !pristine,
+      pristine,
+      start,
+      pause,
+      finishEarly,
+      changeFocus,
+      setObjectId,
+      setSoundEnabled,
+    }),
+    [focusMinutes, mode, secondsLeft, running, objectId, soundEnabled, startedInSpace, pristine, start, pause, finishEarly, changeFocus, setSoundEnabled],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

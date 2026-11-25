@@ -63,6 +63,11 @@ export default function Pomodoro() {
         <FocusTargetSelect className={styles.select} value={objectId} onChange={f.setObjectId} />
       </label>
 
+      <label className={styles.soundToggle}>
+        <input type="checkbox" checked={f.soundEnabled} onChange={(e) => f.setSoundEnabled(e.target.checked)} />
+        <span>Âm báo</span>
+      </label>
+
       <div className={styles.hint}>Đồng hồ vẫn chạy khi bạn sang trang khác hoặc tải lại trang.</div>
     </section>
   );

@@ -260,7 +260,7 @@
 | V5 | Tab Tập trung chỉ có một con số: không xem được hôm nay đã làm những phiên nào, cho việc gì | ✅ (QD-86, 25/11) |
 | V6 | Ô «Đang học / làm gì?» liệt kê mọi việc và ghi chú của Không gian, cả việc đã xong, đã huỷ, Mốc; không nhóm, không xếp; tên có khoảng trắng thừa ở đầu | ✅ (25/11) |
 | V7 | Hộp «Thêm vào lịch»: gõ ô «Từ» rồi sang ngay ô «Đến» thì ô «Đến» có thể bị tự đổi đè lên chữ đang gõ (đổi lúc rời ô «Từ»). Làm đỏ Playwright P12c và câu chuyện 3 («15:0015:0») | ✅ sửa (TG-5, `c13a3ca`) |
-| V8 | Hết giờ khi đang ở tab khác: chỉ có thông báo nhỏ trong trang, dễ không biết | TG-6 (nếu kịp) |
+| V8 | Hết giờ khi đang ở tab khác: chỉ có thông báo nhỏ trong trang, dễ không biết | ✅ (25/11) |
 | V9 | Playwright P26 phụ thuộc giờ chạy: sự kiện đặt lúc «bây giờ + 1 giờ», chạy tối Chủ nhật thì sang tuần sau | ✅ sửa (TD-4, `f40dc14`) |
 
 **Đề xuất**
@@ -272,7 +272,7 @@
 | TG-3 | Ô «Đang học / làm gì?» gọn: việc chưa xong (không có Mốc), ghi chú, bộ thẻ; có nhóm, có thứ tự | ✅ (25/11) | nhỏ | Chỉ sửa giao diện |
 | TG-4 | Phiên tập trung ghi Không gian; tab Tập trung có «Hôm nay: N phút · M phiên» và danh sách phiên | ✅ (QD-86, 25/11) | nhỏ–vừa | Thêm cột `space_id` cho `study_sessions`, thêm `GET /study/sessions` |
 | TG-5 | Sửa hộp «Thêm vào lịch» tự đổi giờ kết thúc đè lên chữ đang gõ | ✅ sửa (`c13a3ca`) | rất nhỏ | P12c, câu chuyện 3 |
-| TG-6 | Báo hết giờ rõ hơn: tiếng «ting» ngắn, tiêu đề tab «⏰ Hết giờ», thông báo của trình duyệt nếu đã cho phép | Làm nếu kịp | nhỏ | Không cần tệp âm thanh; không xin quyền mới |
+| TG-6 | Báo hết giờ rõ hơn: tiếng «ting» ngắn, tiêu đề tab «⏰ Hết giờ», thông báo của trình duyệt nếu đã cho phép | ✅ (25/11) | nhỏ | Không cần tệp âm thanh; không xin quyền mới |
 | Y-06 | Thói quen, biểu đồ nhiệt | Hướng phát triển | | Khu mới (luật câu 1 ở plan/12 Phần 9) |
 | Y-15 | Chế độ đơn nhiệm, âm thanh nền | Hướng phát triển | | |
 | Y-08 | Kéo việc từ danh sách bên cạnh vào lịch | Hướng phát triển | | Đã kéo được việc có hạn trên lưới giờ |

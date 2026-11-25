@@ -2522,6 +2522,42 @@ test('P78 Đồng hồ Tập trung giữ qua tải lại trang và tự ghi phi�
   await page.reload({ waitUntil: 'networkidle' });
   await expect(bar.getByRole('button', { name: /Đồng hồ tập trung \d\d:\d\d/ })).toBeVisible();
 
+  // Ca 3 (TG-6): tuỳ chọn «Âm báo» mặc định bật, bỏ tick thì nhớ trong localStorage; hết giờ đổi tiêu đề tab
+  const soundChk = page.getByLabel('Âm báo');
+  await expect(soundChk).toBeChecked();
+  await soundChk.uncheck();
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.getByLabel('Âm báo')).not.toBeChecked();
+  expect(await page.evaluate(() => localStorage.getItem('orbit.focus.sound'))).toBe('0');
+
+  const u3 = await newUser(request);
+  const api3 = client(request, u3);
+  const s3 = await api3.post('/spaces', { name: 'Tập trung 3', settings: { enableFocus: true } });
+  const ctx3 = await browser.newContext();
+  const page3 = await ctx3.newPage();
+  await signIn(page3, u3);
+  await page3.addInitScript(([uid, sid]) => {
+    const key = `orbit.focus.${uid}`;
+    if (!localStorage.getItem(key)) {
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          v: 1,
+          focusMinutes: 25,
+          mode: 'focus',
+          running: true,
+          endAt: Date.now() + 900,
+          secondsLeft: 1,
+          objectId: '',
+          startedInSpace: sid,
+        }),
+      );
+    }
+  }, [u3.user.id, s3.id]);
+  await page3.goto(`/?space=${s3.id}`, { waitUntil: 'networkidle' });
+  await expect(page3).toHaveTitle(/^⏰ Hết giờ · /, { timeout: 6000 });
+  await ctx3.close();
+
   // Ca 2: phiên đã hết giờ khi trang đóng → tự ghi đúng một lần dù tải lại tiếp
   const u2 = await newUser(request);
   const api2 = client(request, u2);
