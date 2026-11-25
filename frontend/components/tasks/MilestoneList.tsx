@@ -10,26 +10,20 @@ import { useScope } from '@/lib/scope-context';
 import { formatDue, relativeDue } from '@/lib/datetime';
 import { recurrenceText } from '@/lib/recurrence-text';
 import type { AppObject } from '@/lib/objects-api';
+import { progressOf, type MilestoneProgress } from '@/lib/milestones';
 import { Skeleton } from '@/components/ui/Skeleton';
 import page from '@/components/ui/Page.module.css';
 import tl from './Tasks.module.css';
 import styles from './Milestones.module.css';
 
-type Prog = { done: number; total: number };
-
 const isClosed = (o: AppObject) => o.status === 'DONE' || o.status === 'CANCELLED';
 const lateAt = (o: AppObject, now: number) => !isClosed(o) && !!o.dueDate && new Date(o.dueDate).getTime() < now;
-/** Tiến độ mốc = việc đã xong trên số việc trong mốc, không tính việc đã huỷ (spec/10 §9.4). */
-const progressOf = (kids: AppObject[]): Prog => {
-  const live = kids.filter((k) => k.status !== 'CANCELLED');
-  return { done: live.filter((k) => k.status === 'DONE').length, total: live.length };
-};
 /** Trong mốc: việc đang chờ (hạn sớm trước), rồi việc xong, cuối cùng việc huỷ. */
 const order = (a: AppObject, b: AppObject) => {
   const g = (o: AppObject) => (o.status === 'CANCELLED' ? 2 : o.status === 'DONE' ? 1 : 0);
   return g(a) - g(b) || (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9') || (a.createdAt ?? '').localeCompare(b.createdAt ?? '');
 };
-function Bar({ p }: { p: Prog }) {
+function Bar({ p }: { p: MilestoneProgress }) {
   if (p.total === 0) return <span className={page.muted}>Chưa có việc nào</span>;
   return (
     <span className={page.muted}>

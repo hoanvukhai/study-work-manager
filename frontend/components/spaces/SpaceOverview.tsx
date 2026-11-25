@@ -10,7 +10,8 @@ import { useSpace } from '@/hooks/useSpaces';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import { useScope } from '@/lib/scope-context';
 import { featureOn } from '@/lib/features';
-import { formatDue } from '@/lib/datetime';
+import { formatDue, relativeDue } from '@/lib/datetime';
+import { progressOf } from '@/lib/milestones';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { Skeleton } from '@/components/ui/Skeleton';
 import WeekSummary from '@/components/today/WeekSummary';
@@ -38,6 +39,11 @@ export default function SpaceOverview() {
   const on = (k: Parameters<typeof featureOn>[1]) => featureOn(space.settings, k);
   const progress = space.progress && space.progress.total > 0 ? Math.round((space.progress.done / space.progress.total) * 100) : 0;
   const next = tasks.filter((t) => t.status !== 'DONE' && t.status !== 'CANCELLED').sort((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9')).slice(0, 4);
+  const openMilestones = milestones
+    .filter((m) => m.status !== 'DONE' && m.status !== 'CANCELLED')
+    .sort((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9'))
+    .slice(0, 4);
+  const doneMilestonesCount = milestones.filter((m) => m.status === 'DONE').length;
   const upcoming = events.filter((e) => e.type === 'EVENT' && e.startAt).slice(0, 4);
 
   return (
@@ -96,16 +102,25 @@ export default function SpaceOverview() {
         {on('enableMilestones') && (
           <section className={styles.card} aria-label="Mốc">
             <h2>Mốc</h2>
-            {milestones.length === 0 ? (
-              <p className={styles.muted}>Chưa có mốc nào.</p>
+            {openMilestones.length === 0 ? (
+              <p className={styles.muted}>{doneMilestonesCount > 0 ? 'Không còn mốc đang mở.' : 'Chưa có mốc nào.'}</p>
             ) : (
-              milestones.slice(0, 4).map((m) => (
-                <button key={m.id} type="button" className={styles.row} onClick={() => setOpenId(m.id)}>
-                  <span>{m.title}</span>
-                  <span className={styles.muted}>{formatDue(m.dueDate)}</span>
-                </button>
-              ))
+              openMilestones.map((m) => {
+                const p = progressOf(tasks.filter((t) => t.milestone?.id === m.id));
+                const rel = relativeDue(m.dueDate);
+                const dueText = m.dueDate ? `Ngày đích ${formatDue(m.dueDate, false)}${rel ? ` · ${rel.text}` : ''}` : '';
+                return (
+                  <button key={m.id} type="button" className={styles.row} onClick={() => setOpenId(m.id)}>
+                    <span>{m.title}</span>
+                    <span className={styles.muted}>
+                      {dueText ? `${dueText} · ` : ''}
+                      {p.done}/{p.total} việc
+                    </span>
+                  </button>
+                );
+              })
             )}
+            {doneMilestonesCount > 0 && <div className={styles.muted}>{doneMilestonesCount} mốc đã xong</div>}
             <div className={styles.cardFoot}>
               <button type="button" className={styles.textBtn} onClick={() => capture.open({ type: 'TASK', kind: 'MILESTONE', spaceId })}>
                 ＋ Thêm mốc

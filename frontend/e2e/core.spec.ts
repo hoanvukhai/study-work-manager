@@ -2680,3 +2680,23 @@ test('P81 Chuyển và tạo bản sao bộ thẻ sang Không gian khác qua men
   await expect(page).not.toHaveURL(new RegExp(deck.id));
   await expect(page.getByText(/2 thẻ/)).toBeVisible();
 });
+
+test('P82 Tổng quan khối Mốc: chỉ hiện mốc chưa xong kèm x/y việc, ngày đích và «N mốc đã xong» (TQ-2)', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Đồ án', settings: { enableMilestones: true } });
+  const in5d = new Date(Date.now() + 5 * 86_400_000).toISOString();
+  const mOpen = await api.post('/objects', { type: 'TASK', kind: 'MILESTONE', title: 'Bảo vệ giữa kỳ', spaceId: sp.id, dueDate: in5d });
+  await api.post('/objects', { type: 'TASK', kind: 'MILESTONE', title: 'Chốt đề tài xong', spaceId: sp.id, status: 'DONE' });
+  const t1 = await api.post('/objects', { type: 'TASK', title: 'Làm slide', spaceId: sp.id });
+  await api.post('/relations', { fromObjectId: mOpen.id, toObjectId: t1.id, relationType: 'PARENT_OF' });
+
+  await signIn(page, u);
+  await page.goto(`/?space=${sp.id}`, { waitUntil: 'networkidle' });
+  const card = page.getByRole('region', { name: 'Mốc' });
+  await expect(card).toContainText('Bảo vệ giữa kỳ');
+  await expect(card).toContainText('0/1 việc');
+  await expect(card).toContainText('còn 5 ngày');
+  await expect(card).toContainText('1 mốc đã xong');
+  await expect(card).not.toContainText('Chốt đề tài xong');
+});
