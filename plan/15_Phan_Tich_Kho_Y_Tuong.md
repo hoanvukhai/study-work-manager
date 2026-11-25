@@ -538,7 +538,7 @@
 |---|---|---|---|---|
 | KT-1 | Dọn phần còn sót trong CSDL (danh sách ngay dưới bảng) | ✅ (QD-84, 25/11) | vừa | plan/16 |
 | KT-2 | GitHub Actions chạy test | ✅ (25/11) | nhỏ | Như C9 · T6 |
-| KT-3 | Đo hiệu năng (chạy khi cần, in bảng thời gian) | Làm nếu kịp (cho báo cáo) | nhỏ | |
+| KT-3 | Đo hiệu năng (chạy khi cần, in bảng thời gian) | ✅ (25/11) | nhỏ | |
 | KT-4 | Màu tô khối mã (QD-83, G-5) dễ đọc ở nền tối | ✅ sửa (`90df730`) | rất nhỏ | Biến màu tương phản ≥ 4.5:1 cả hai nền |
 | TD-1 → TD-6 | Test đỏ đã biết và test chưa chạy lần nào (danh sách dưới) | ✅ sửa (`14c1591`, `c13a3ca`, `21020e3`, `f40dc14`, `f393a3c`, `bf07db2`) | | |
 | — | Tách bộ quét nền (cron) khỏi API; lưu tệp lên dịch vụ lưu trữ | Hướng phát triển | | docs/12 đã ghi |

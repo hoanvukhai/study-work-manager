@@ -431,3 +431,18 @@
 - 25/11 12:55: CD-5 thêm `DELETE /admin/users/:id` (`AdminService.deleteUser` chặn tự xoá/xoá ADMIN khác, ghi nhật ký `DELETE_USER` kèm email trước khi `prisma.user.delete` cascade để `detail` giữ email khi `target_user_id` về NULL); trang `/admin` thêm nút «Xoá» và hộp bắt gõ lại email cho tài khoản thường. Đã chạy: `tsc` hai phía, `admin.e2e-spec.ts` 26/26, Playwright `P89` và `Câu chuyện 6` xanh.
 - 25/11 13:01: DC-1 thêm Tìm chung trong Không gian (QD-91, thay `unaccent` của QD-34 bằng lọc trong bộ nhớ như `/library`): backend `SearchModule` (`GET /search?q=&spaceId=`, `match.ts` ánh xạ vị trí cắt trích đoạn có dấu), frontend `SearchProvider`/`SearchDialog` (Ctrl+K, nút «Tìm» trên `SpaceTopBar`, kính lúp trên `Header` điện thoại, bỏ qua khi đang gõ trong `input`/`textarea`/`select`/`[contenteditable]`). Đã chạy: `tsc` hai phía, unit `177/177` (23 bộ, gồm `U-SR-01 → 04`), `search.e2e-spec.ts` (`E-SR-01 → 03`) 3/3, `build` + `check:build` (83 đường dẫn), Playwright `P90` xanh.
 - 25/11 13:03: KT-2 thêm `.github/workflows/ci.yml` (`backend` dùng `postgres:16` cổng 5435, `CI=true`, tsc + unit + e2e; `frontend` tsc + `next build`) và cập nhật `backend/test/global-setup.js` bỏ `docker exec` khi `process.env.CI` bật. Đã chạy: kiểm tra cấu trúc YAML và chạy lại `search.e2e-spec.ts` cục bộ (3/3 xanh); chưa chạy thật trên GitHub.
+- 25/11 13:09: KT-3 thêm `backend/test/perf.e2e-spec.ts` đo độ trễ 20 lần/API (sau 1 lần làm nóng) trên ~2.000 mục (1.200 việc, 500 ghi chú, 200 sự kiện gồm 10 chuỗi lặp, 100 bộ thẻ × 10 thẻ = 1.000 thẻ ôn, 1.000 liên kết), chỉ chạy khi `PERF=1` (e2e thường bỏ qua sạch). Ngưỡng kiểm < 2.000 ms đều đạt:
+  - **Cấu hình máy đo:** Windows 11 Home Single Language · Intel Core i5-11400H @ 2.70GHz · 15.8 GB RAM · Node v22.21.0 · PostgreSQL 16.14 (Docker).
+
+  | API | Trung vị (ms) | p95 (ms) | Tối đa (ms) | Kết quả |
+  |---|---|---|---|---|
+  | `GET /objects?spaceId` | 62.4 | 112.5 | 393 | 500 mục |
+  | `GET /library?spaceId` | 164.6 | 175.8 | 176.5 | 500 ghi chú |
+  | `GET /views/calendar (1 tháng, expand=1)` | 67.4 | 75.1 | 79.8 | 742 mục lịch |
+  | `GET /knowledge/graph?spaceId` | 76.1 | 79.8 | 80 | 400 nút, 399 cạnh |
+  | `GET /study/due?spaceId` | 26.6 | 30.2 | 34 | 20 đến hạn |
+  | `GET /reports/weekly` | 14.6 | 24.1 | 24.3 | 172 việc xong |
+  | `GET /views/summary` (Trang chủ) | 29.8 | 34.5 | 36.5 | 2 Không gian |
+  | `GET /planning/overview` (Trang chủ) | 17.5 | 22.5 | 22.7 | 5 gợi ý |
+  | `GET /study/due-by-space` (Trang chủ) | 9.4 | 10.5 | 10.5 | 1 Không gian |
+  | `GET /search?spaceId&q=giao trinh` | 67.7 | 75.2 | 77.8 | 1500 kết quả |
