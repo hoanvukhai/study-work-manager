@@ -72,7 +72,7 @@ export default function Pomodoro() {
         </select>
       </label>
 
-      <div className={styles.hint}>Đồng hồ vẫn chạy khi bạn sang trang khác, nhưng sẽ mất nếu tải lại trang.</div>
+      <div className={styles.hint}>Đồng hồ vẫn chạy khi bạn sang trang khác hoặc tải lại trang.</div>
     </section>
   );
 }

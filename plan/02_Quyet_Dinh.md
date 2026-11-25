@@ -794,3 +794,12 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Vì sao:** phiên tập trung không chọn việc cụ thể trước đây bị mất khỏi thống kê Không gian và Báo cáo tuần; người dùng cũng cần xem hôm nay mình đã tập trung những phiên nào.
 - **Ảnh hưởng:** `schema.prisma`, migration `20261125010000_phien_tap_trung_khong_gian`, `study.dto.ts`, `study.controller.ts`, `study.service.ts`, `reports.service.ts`, `study.e2e-spec.ts`, `reports.e2e-spec.ts`; `study-api.ts`, `useStudy.ts`, `FocusProvider.tsx`, `FocusTab.tsx`, `Study.module.css`, Playwright `P77`.
 
+## QD-87 — Đồng hồ Tập trung giữ qua tải lại trang (25/11) ✅
+
+- **Chọn gì:** (Hoàn chốt Đợt B, plan/16 TG-2) Lưu trạng thái đồng hồ Tập trung vào `localStorage` theo khoá `orbit.focus.<mã người dùng>` (`{ v: 1, focusMinutes, mode, running, endAt, secondsLeft, objectId, startedInSpace, savedEndAt? }`); không lưu khi chưa đăng nhập và chỉ ghi khi cấu hình/trạng thái đổi, không ghi mỗi giây.
+  - Khi tải lại hoặc đổi người dùng: nếu đang chạy và `endAt > bây giờ` thì chạy tiếp đúng thời gian; nếu đã quá `endAt` trong lúc tập trung thì ghi `savedEndAt = endAt` xuống bộ nhớ **trước** khi gọi `POST /study/sessions` (để tải lại nhanh hay React StrictMode chỉ ghi đúng một lần), báo «Đã ghi N phút tập trung», chuyển sang nghỉ với thời gian còn lại `max(0, endAt + 5 phút − bây giờ)` hoặc về trạng thái đầu nếu giờ nghỉ cũng hết; nếu quá `endAt` lúc đang nghỉ thì về trạng thái đầu.
+  - Đăng xuất (`logout` trong `auth-context.tsx`) xoá mọi khoá `orbit.focus.*`.
+- **Vì sao:** người dùng tải lại trang khi đang tập trung bị mất đồng hồ và mất luôn phiên tập trung vừa xong.
+- **Không làm:** đồng bộ đồng hồ giữa nhiều tab đang mở cùng lúc.
+- **Ảnh hưởng:** `FocusProvider.tsx`, `auth-context.tsx`, `Pomodoro.tsx`; Playwright `P78`.
+

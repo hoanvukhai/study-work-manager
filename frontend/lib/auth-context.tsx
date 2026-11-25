@@ -89,6 +89,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = () => {
     localStorage.removeItem('accessToken');
     localStorage.removeItem('user');
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith('orbit.focus.')) localStorage.removeItem(key);
+    }
     setUser(null);
     router.push('/login');
   };

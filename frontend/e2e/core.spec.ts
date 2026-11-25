@@ -2508,3 +2508,50 @@ test('P77 Phiên tập trung ghi Không gian và danh sách Phiên hôm nay (TG-
   await listPanel.getByRole('button', { name: 'Đọc chương 3' }).click();
   await expect(page.getByLabel('Tiêu đề')).toHaveValue('Đọc chương 3');
 });
+
+test('P78 Đồng hồ Tập trung giữ qua tải lại trang và tự ghi phiên hết giờ khi đóng trang đúng một lần (TG-2)', async ({ browser, page, request }) => {
+  const u1 = await newUser(request);
+  const api1 = client(request, u1);
+  const s1 = await api1.post('/spaces', { name: 'Tập trung 1', settings: { enableFocus: true } });
+  await signIn(page, u1);
+  await page.goto(`/calendar?space=${s1.id}&view=focus`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
+  const bar = page.getByRole('banner', { name: 'Thanh Không gian' });
+  await expect(bar.getByRole('button', { name: /Đồng hồ tập trung \d\d:\d\d/ })).toBeVisible();
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(bar.getByRole('button', { name: /Đồng hồ tập trung \d\d:\d\d/ })).toBeVisible();
+
+  // Ca 2: phiên đã hết giờ khi trang đóng → tự ghi đúng một lần dù tải lại tiếp
+  const u2 = await newUser(request);
+  const api2 = client(request, u2);
+  const s2 = await api2.post('/spaces', { name: 'Tập trung 2', settings: { enableFocus: true } });
+  const ctx = await browser.newContext();
+  const page2 = await ctx.newPage();
+  await signIn(page2, u2);
+  await page2.addInitScript(([uid, sid]) => {
+    const key = `orbit.focus.${uid}`;
+    if (!localStorage.getItem(key)) {
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          v: 1,
+          focusMinutes: 25,
+          mode: 'focus',
+          running: true,
+          endAt: Date.now() - 60_000,
+          secondsLeft: 0,
+          objectId: '',
+          startedInSpace: sid,
+        }),
+      );
+    }
+  }, [u2.user.id, s2.id]);
+  await page2.goto(`/?space=${s2.id}`, { waitUntil: 'networkidle' });
+  await expect(page2.getByText('Đã ghi 25 phút tập trung')).toBeVisible();
+  expect(await api2.get(`/study/sessions?spaceId=${s2.id}`)).toHaveLength(1);
+  const meAfterReload = page2.waitForResponse((r) => r.url().includes('/auth/me') && r.ok());
+  await page2.reload({ waitUntil: 'networkidle' });
+  await meAfterReload;
+  expect(await api2.get(`/study/sessions?spaceId=${s2.id}`)).toHaveLength(1);
+  await ctx.close();
+});

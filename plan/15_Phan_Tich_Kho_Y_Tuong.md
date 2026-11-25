@@ -255,7 +255,7 @@
 |---|---|---|
 | V1 | Sự kiện lặp chỉ hiện lần kế tiếp: lớp học hằng tuần không có ở tuần sau, trông như mất lịch (KH-05) | ✅ (QD-85, 25/11) |
 | V2 | Lịch tải một lần khoảng −6 tháng → +1 năm tính từ lúc mở trang: lùi, tiến xa hơn thì trống. Nếu vẽ thêm lần lặp mà vẫn tải cả 18 tháng thì một sự kiện hằng ngày đã hơn 500 lần | ✅ (QD-85, 25/11) |
-| V3 | Đồng hồ Tập trung mất khi tải lại trang (chính trang ghi «sẽ mất nếu tải lại trang»), phiên đang chạy không được ghi | TG-2 |
+| V3 | Đồng hồ Tập trung mất khi tải lại trang (chính trang ghi «sẽ mất nếu tải lại trang»), phiên đang chạy không được ghi | ✅ (QD-87, 25/11) |
 | V4 | Phiên tập trung không chọn việc nào thì không thuộc Không gian nào: tab Tập trung, khối Tập trung ở Tổng quan, Báo cáo tuần lọc theo Không gian đều không tính (máy chủ chỉ lọc theo Không gian của mục gắn với phiên) | ✅ (QD-86, 25/11) |
 | V5 | Tab Tập trung chỉ có một con số: không xem được hôm nay đã làm những phiên nào, cho việc gì | ✅ (QD-86, 25/11) |
 | V6 | Ô «Đang học / làm gì?» liệt kê mọi việc và ghi chú của Không gian, cả việc đã xong, đã huỷ, Mốc; không nhóm, không xếp; tên có khoảng trắng thừa ở đầu | TG-3 |
@@ -268,7 +268,7 @@
 | Mã | Ý tưởng | Đề xuất | Cỡ | Ghi chú |
 |---|---|---|---|---|
 | TG-1 | Lịch hiện đủ các lần lặp («lần dự kiến» có ↻), tải theo khoảng đang xem (KH-05) | ✅ (QD-85, 25/11) | vừa | Lần dự kiến không lưu vào CSDL; bấm là mở chuỗi; không kéo được |
-| TG-2 | Đồng hồ Tập trung giữ qua tải lại trang | **Nên làm** | nhỏ | Lưu trên máy theo từng tài khoản; hết giờ lúc trang đang đóng thì vẫn ghi phiên, đúng một lần |
+| TG-2 | Đồng hồ Tập trung giữ qua tải lại trang | ✅ (QD-87, 25/11) | nhỏ | Lưu trên máy theo từng tài khoản; hết giờ lúc trang đang đóng thì vẫn ghi phiên, đúng một lần |
 | TG-3 | Ô «Đang học / làm gì?» gọn: việc chưa xong (không có Mốc), ghi chú, bộ thẻ; có nhóm, có thứ tự | **Nên làm** | nhỏ | Chỉ sửa giao diện |
 | TG-4 | Phiên tập trung ghi Không gian; tab Tập trung có «Hôm nay: N phút · M phiên» và danh sách phiên | ✅ (QD-86, 25/11) | nhỏ–vừa | Thêm cột `space_id` cho `study_sessions`, thêm `GET /study/sessions` |
 | TG-5 | Sửa hộp «Thêm vào lịch» tự đổi giờ kết thúc đè lên chữ đang gõ | ✅ sửa (`c13a3ca`) | rất nhỏ | P12c, câu chuyện 3 |
