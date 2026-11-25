@@ -7,11 +7,9 @@ import {
   CheckSquare,
   FileText,
   Calendar,
-  Link2,
   Layers,
   Trash2,
   Plus,
-  ExternalLink,
   MoreHorizontal,
   Timer,
 } from 'lucide-react';
@@ -42,7 +40,7 @@ import {
   useUpdateRelationLabel,
 } from '@/hooks/useRelations';
 import MilestoneField from './MilestoneField';
-import { RELATION_LABELS, ObjectRelationItem } from '@/lib/relations-api';
+import type { ObjectRelationItem } from '@/lib/relations-api';
 import TaskNotes from './TaskNotes';
 import RecurrenceField, { RecurrenceValue } from '@/components/objects/RecurrenceField';
 import { useLayout } from '@/lib/layout-context';
@@ -88,12 +86,6 @@ const TYPE_CONFIG: Record<
     icon: <Calendar size={16} />,
     color: 'var(--tag-event-text)',
     bg: 'var(--tag-event-bg)',
-  },
-  REFERENCE: {
-    label: 'Tài liệu',
-    icon: <Link2 size={16} />,
-    color: 'var(--tag-ref-text)',
-    bg: 'var(--tag-ref-bg)',
   },
   DECK: {
     label: 'Bộ thẻ',
@@ -230,7 +222,6 @@ export default function ObjectDetailDrawer({
   const [dueDate, setDueDate] = useState('');
   const [startAt, setStartAt] = useState('');
   const [endAt, setEndAt] = useState('');
-  const [url, setUrl] = useState('');
   const [estimated, setEstimated] = useState('');
   const [recurrence, setRecurrence] = useState<RecurrenceValue | null>(null);
 
@@ -261,7 +252,6 @@ export default function ObjectDetailDrawer({
       setDueDate(isoToLocalInput(object.dueDate));
       setStartAt(isoToLocalInput(object.startAt));
       setEndAt(isoToLocalInput(object.endAt));
-      setUrl(object.url || '');
       setEstimated(shortMinutes(object.estimatedMinutes));
       setRecurrence(object.recurrence ?? null);
       setIsDirty(false);
@@ -305,7 +295,7 @@ export default function ObjectDetailDrawer({
     if (!isDirty || !title.trim()) return;
     const t = setTimeout(() => void saveRef.current(true), 800);
     return () => clearTimeout(t);
-  }, [isDirty, title, stepItems, status, columnId, priority, dueDate, startAt, endAt, url, estimated, recurrence]);
+  }, [isDirty, title, stepItems, status, columnId, priority, dueDate, startAt, endAt, estimated, recurrence]);
 
   if (!objectId) return null;
 
@@ -345,9 +335,6 @@ export default function ObjectDetailDrawer({
           priority,
           startAt: localInputToIso(startAt),
           endAt: localInputToIso(endAt),
-        }),
-        ...(object.type === 'REFERENCE' && {
-          url: url.trim() || null,
         }),
       };
 
@@ -503,15 +490,14 @@ export default function ObjectDetailDrawer({
     router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/notes?task=${object.id}`));
   };
 
-  /** Mục liên quan: loại liên kết tự chọn theo mục đích (Tài liệu → tham chiếu, còn lại → liên quan). */
+  /** Mục liên quan: chỉ còn liên kết thường `RELATES_TO` (QD-84). */
   const handleCreateRelation = async (targetId: string) => {
     if (!object) return;
-    const target = allObjects.find((o) => o.id === targetId);
     try {
       await createRelationMutation.mutateAsync({
         fromObjectId: object.id,
         toObjectId: targetId,
-        relationType: target?.type === 'REFERENCE' ? 'REFERENCES' : 'RELATES_TO',
+        relationType: 'RELATES_TO',
       });
       setShowAddRelation(false);
     } catch (err) {
@@ -549,18 +535,13 @@ export default function ObjectDetailDrawer({
 
   // Mục liên quan: mọi liên kết trừ Mốc
   const PLAN_TYPES = ['PARENT_OF'];
-  const relKind = (rel: ObjectRelationItem, dir: 'out' | 'in') => {
-    if (rel.relationType === 'SPAWNED_FROM' || rel.relationType === 'LEARNED_FROM' || rel.relationType === 'LEARN_FOR') return RELATION_LABELS[rel.relationType];
-    if (rel.relationType === 'REFERENCES') return dir === 'out' ? 'Tài liệu' : 'Dùng làm tài liệu ở';
-    return 'Liên quan';
-  };
   const related = [
     ...(relations?.outgoing ?? [])
       .filter((r) => !PLAN_TYPES.includes(r.relationType))
-      .map((r) => ({ rel: r, otherId: r.toObjectId, title: r.toObject?.title, type: r.toObject?.type, kind: relKind(r, 'out') })),
+      .map((r) => ({ rel: r, otherId: r.toObjectId, title: r.toObject?.title, type: r.toObject?.type, kind: 'Liên quan' })),
     ...(relations?.incoming ?? [])
       .filter((r) => !PLAN_TYPES.includes(r.relationType))
-      .map((r) => ({ rel: r, otherId: r.fromObjectId, title: r.fromObject?.title, type: r.fromObject?.type, kind: relKind(r, 'in') })),
+      .map((r) => ({ rel: r, otherId: r.fromObjectId, title: r.fromObject?.title, type: r.fromObject?.type, kind: 'Liên quan' })),
   ];
   const relatedIds = new Set(related.map((r) => r.otherId));
   // Việc (QD-56) và sự kiện (QD-63): ghi chú nối ở mục «Ghi chú»; liên kết khác (vd khối giờ ↔ việc) hiện ở «Liên kết khác»
@@ -900,41 +881,6 @@ export default function ObjectDetailDrawer({
                     </select>
                   </div>
                 </>
-              )}
-
-              {object.type === 'REFERENCE' && (
-                <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
-                  <label className={styles.propLabel}>Đường dẫn URL</label>
-                  <input
-                    type="url"
-                    className={styles.propInput}
-                    placeholder="https://example.com"
-                    value={url}
-                    onChange={(e) => {
-                      setUrl(e.target.value);
-                      setIsDirty(true);
-                    }}
-                  />
-                  {url && (
-                    <div className={styles.urlPreview}>
-                      <a
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={styles.urlLink}
-                      >
-                        <ExternalLink size={12} />
-                        Mở liên kết ({(() => {
-                          try {
-                            return new URL(url).hostname;
-                          } catch {
-                            return url;
-                          }
-                        })()})
-                      </a>
-                    </div>
-                  )}
-                </div>
               )}
             </div>
 

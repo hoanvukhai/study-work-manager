@@ -65,7 +65,7 @@ export interface SharedSpaceView {
   sharedBy: string;
   objects: {
     id: string;
-    type: 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE' | 'DECK';
+    type: 'TASK' | 'NOTE' | 'EVENT' | 'DECK';
     title: string;
     body: string | null;
     steps: { text: string; done: boolean }[];

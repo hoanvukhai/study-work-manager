@@ -12,8 +12,8 @@ import TaskAdd from './TaskAdd';
 import { EventAdd, MilestoneAdd, NoteQuickAdd, LinkNoteAdd } from './AddForms';
 import styles from './Capture.module.css';
 
-/** Loại thêm được ở hộp thêm. Bộ thẻ tạo ở tab «Bộ thẻ» của khu Học tập (QD-66). */
-export type CaptureType = Exclude<ObjectType, 'DECK'>;
+/** Loại thêm được ở hộp thêm (LINK: ghi chú có nguồn, QD-61). Bộ thẻ tạo ở tab «Bộ thẻ» của khu Học tập (QD-66). */
+export type CaptureType = Exclude<ObjectType, 'DECK'> | 'LINK';
 
 export interface CaptureOptions {
   type?: CaptureType;
@@ -65,8 +65,8 @@ const TYPES: { value: CaptureType; label: string }[] = [
   { value: 'TASK', label: 'Việc' },
   { value: 'NOTE', label: 'Ghi chú' },
   { value: 'EVENT', label: 'Sự kiện' },
-  // «Liên kết»: ghi chú có nguồn (QD-61, Thư viện gộp vào Ghi chú); giữ mã REFERENCE của hộp thêm
-  { value: 'REFERENCE', label: 'Liên kết' },
+  // «Liên kết»: ghi chú có nguồn (QD-61, Thư viện gộp vào Ghi chú)
+  { value: 'LINK', label: 'Liên kết' },
 ];
 
 /** Khu chứa từng loại: để báo «Đã thêm vào …» khi mục nằm ở khu khác chỗ đang đứng. */
@@ -74,7 +74,6 @@ const KHU_OF: Record<ObjectType, { label: string; path: string }> = {
   TASK: { label: 'Công việc', path: '/tasks' },
   NOTE: { label: 'Ghi chú', path: '/notes' },
   EVENT: { label: 'Thời gian', path: '/calendar' },
-  REFERENCE: { label: 'Ghi chú', path: '/notes' },
   DECK: { label: 'Học tập', path: '/review' },
 };
 
@@ -159,7 +158,7 @@ function AddDialog({ mode, initial, onClose }: { mode: 'quick' | 'single'; initi
   const [draft, setDraft] = useState(initial.text ?? '');
   const milestone = mode === 'single' && initial.kind === 'MILESTONE';
 
-  const form: 'TASK' | 'MILESTONE' | 'NOTE' | 'EVENT' | 'REFERENCE' =
+  const form: 'TASK' | 'MILESTONE' | 'NOTE' | 'EVENT' | 'LINK' =
     mode === 'quick' ? type : milestone ? 'MILESTONE' : initial.fromCalendar ? calTab : (initial.type ?? 'TASK');
 
   const added = (created: AppObject) => {
@@ -181,7 +180,7 @@ function AddDialog({ mode, initial, onClose }: { mode: 'quick' | 'single'; initi
           ? 'Thêm vào lịch'
           : form === 'EVENT'
             ? 'Sự kiện mới'
-            : form === 'REFERENCE'
+            : form === 'LINK'
               ? 'Ghi chú từ liên kết'
               : 'Việc mới';
   const common = { spaceId, initialText: draft, onTextChange: setDraft };
@@ -239,7 +238,7 @@ function AddDialog({ mode, initial, onClose }: { mode: 'quick' | 'single'; initi
       {form === 'EVENT' && (
         <EventAdd key="event" {...common} date={initial.date} startTime={initial.startTime} endTime={initial.endTime} allDay={initial.allDay} onAdded={added} onCancel={onClose} />
       )}
-      {form === 'REFERENCE' && <LinkNoteAdd key="link-note" {...common} onAdded={added} onCancel={onClose} />}
+      {form === 'LINK' && <LinkNoteAdd key="link-note" {...common} onAdded={added} onCancel={onClose} />}
     </Dialog>
   );
 }

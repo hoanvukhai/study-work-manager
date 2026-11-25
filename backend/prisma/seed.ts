@@ -72,8 +72,6 @@ async function main() {
       goal: 'Bảo vệ thành công xuất sắc đồ án tốt nghiệp',
       dueDate: new Date(Date.now() + 86400000 * 60), // Hạn 60 ngày tới
       settings: {
-        enableKanban: true,
-        enableCalendar: true,
         enableProgress: true,
       },
     },
@@ -86,15 +84,12 @@ async function main() {
       icon: '💼',
       color: '#f59e0b',
       goal: 'Bàn giao 2 dự án đúng tiến độ trong quý 4',
-      settings: {
-        enableKanban: true,
-        enableCalendar: false,
-      },
+      settings: {},
     },
   });
   console.log(`[Seed] Đã tạo 2 Không gian: "${thesisSpace.name}", "${freelanceSpace.name}"`);
 
-  // 4. Tạo đầy đủ 4 loại đối tượng (Task, Note, Event, Reference)
+  // 4. Tạo các đối tượng (Task, Note, Event)
   const now = Date.now();
 
   // (a) NOTE
@@ -199,18 +194,18 @@ async function main() {
       {
         fromObjectId: taskSeed.id,
         toObjectId: noteThesis.id,
-        relationType: RelationType.REFERENCES,
+        relationType: RelationType.RELATES_TO,
       },
       // Hai việc liên quan nhau (làm sau khi khởi tạo Prisma)
       { fromObjectId: taskModule.id, toObjectId: taskSeed.id, relationType: RelationType.RELATES_TO },
       {
         fromObjectId: taskApi.id,
         toObjectId: refNest.id,
-        relationType: RelationType.REFERENCES,
+        relationType: RelationType.RELATES_TO,
       },
     ],
   });
-  console.log('[Seed] Đã tạo liên kết REFERENCES và RELATES_TO');
+  console.log('[Seed] Đã tạo liên kết RELATES_TO');
 
   // 6b. Demo Học tập: bộ thẻ nối với ghi chú, ghi chú liên kết với việc sắp đến hạn → được ưu tiên ôn
   /** Bộ thẻ (QD-66) trong Không gian, nối với ghi chú; thẻ ghi ghi chú đó làm nguồn, giữ thứ tự. */
@@ -240,7 +235,7 @@ async function main() {
   });
   await prisma.spaceObject.create({ data: { spaceId: thesisSpace.id, objectId: noteJwt.id, position: 8 } });
   await prisma.objectRelation.create({
-    data: { fromObjectId: taskSeed.id, toObjectId: noteJwt.id, relationType: RelationType.REFERENCES },
+    data: { fromObjectId: taskSeed.id, toObjectId: noteJwt.id, relationType: RelationType.RELATES_TO },
   });
   await deckFor('JWT và bảo mật', noteJwt, thesisSpace.id, 9, [
     { front: 'JWT gồm mấy phần?', back: '3 phần: header, payload, signature' },
@@ -272,7 +267,7 @@ async function main() {
       icon: '🐳',
       color: '#0ea5e9',
       goal: 'Chạy được cả hệ thống đồ án bằng docker compose',
-      settings: { enableKanban: true, enableCalendar: false, enableProgress: true },
+      settings: { enableProgress: true },
     },
   });
   const lessonDay = now - 2 * DAYMS;

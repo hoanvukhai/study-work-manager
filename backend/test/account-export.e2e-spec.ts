@@ -34,7 +34,7 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     const task = await create(tokenA, { type: 'TASK', title: 'Việc A' });
     const trashed = await create(tokenA, { type: 'NOTE', title: 'Trong rác của A' });
     await http.patch(`/api/v1/objects/${trashed.id}/lifecycle`).set(auth(tokenA)).send({ action: 'TRASH' }).expect(200);
-    await http.post('/api/v1/relations').set(auth(tokenA)).send({ fromObjectId: task.id, toObjectId: note.id, relationType: 'REFERENCES' }).expect(201);
+    await http.post('/api/v1/relations').set(auth(tokenA)).send({ fromObjectId: task.id, toObjectId: note.id, relationType: 'RELATES_TO' }).expect(201);
     const deck = await create(tokenA, { type: 'DECK', title: 'Bộ thẻ A', spaceId: space });
     await http.post(`/api/v1/study/decks/${deck.id}/cards`).set(auth(tokenA)).send({ cards: [{ front: 'Q', back: 'A', noteId: note.id }] }).expect(201);
     await http.post('/api/v1/study/sessions').set(auth(tokenA)).send({ minutes: 25 }).expect(201);
@@ -52,13 +52,14 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     expect(res.headers['content-disposition']).toMatch(/^attachment; filename="orbit-export-\d{4}-\d{2}-\d{2}\.json"$/);
     const d = res.body;
     expect(d.format).toBe('study-work-manager-export');
-    expect(d.version).toBe(6);
+    expect(d.version).toBe(7);
     // Cột trạng thái của các Không gian (QD-49): mỗi Không gian ít nhất 4 cột mặc định
     expect(d.taskColumns.length).toBeGreaterThanOrEqual(8);
     const spaceIds = new Set(d.spaces.map((s: { id: string }) => s.id));
     expect(d.taskColumns.every((c: { spaceId: string }) => spaceIds.has(c.spaceId))).toBe(true);
     expect(d.user.email).toBe('exp1@test.local');
-    expect(d.counts).toEqual({ spaces: 2, objects: 4, relations: 1, flashcards: 1, reflections: 0 });
+    expect(d.counts).toEqual({ spaces: 2, objects: 4, relations: 1, flashcards: 1 });
+    expect(d.reflections).toBeUndefined();
     expect(d.attachments).toBeUndefined(); // không còn tải tệp lên (QD-45)
     expect(d.comments).toBeUndefined();
     expect(d.memberships).toBeUndefined();
@@ -78,7 +79,8 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     expect(text).not.toContain('exp2@test.local');
 
     const b = (await http.get('/api/v1/account/export').set(auth(tokenB)).expect(200)).body;
-    expect(b.counts).toEqual({ spaces: 1, objects: 1, relations: 0, flashcards: 0, reflections: 0 });
+    expect(b.counts).toEqual({ spaces: 1, objects: 1, relations: 0, flashcards: 0 });
+    expect(b.reflections).toBeUndefined();
     expect(JSON.stringify(b)).not.toContain('Ghi chú A');
   });
 

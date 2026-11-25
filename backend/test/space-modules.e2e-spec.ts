@@ -58,13 +58,14 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
       await api.get(u.token, '/objects?spawned=true').expect(400);
     });
 
-    it('E-LK-04 khoá enableReflect/enableLearning bị bỏ', async () => {
+    it('E-LK-04 khoá enableReflect/enableLearning/enableKanban bị bỏ', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'S');
-      const sp = (await api.patch(u.token, `/spaces/${s.id}`, { settings: { enableReflect: true, enableLearning: true, enableKanban: true } }).expect(200)).body;
+      const sp = (await api.patch(u.token, `/spaces/${s.id}`, { settings: { enableReflect: true, enableLearning: true, enableKanban: true, enableMilestones: true } }).expect(200)).body;
       expect(sp.settings.enableReflect).toBeUndefined();
       expect(sp.settings.enableLearning).toBeUndefined();
-      expect(sp.settings.enableKanban).toBe(true);
+      expect(sp.settings.enableKanban).toBeUndefined();
+      expect(sp.settings.enableMilestones).toBe(true);
     });
   });
 
@@ -133,20 +134,19 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
       await api.get(u.token, '/library?linkedTo=abc').expect(400);
     });
 
-    it('E-LB-01b QD-61 ghi chú có nguồn: lọc theo nguồn video, liên kết; ghi chú không có nguồn thì loại nguồn rỗng', async () => {
+    it('E-LB-01b QD-61 ghi chú có nguồn: lọc theo nguồn video, liên kết; ghi chú không có nguồn thì loại nguồn rỗng; kiểu cũ REFERENCE bị từ chối (QD-84)', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'S');
       const video = (await api.post(u.token, '/objects', { type: 'NOTE', title: 'Bài giảng', url: 'https://www.youtube.com/watch?v=abc', spaceId: s.id }).expect(201)).body;
       const link = (await api.post(u.token, '/objects', { type: 'NOTE', title: 'Bài viết', url: 'https://example.com/a', spaceId: s.id }).expect(201)).body;
-      // Mục tạo theo kiểu cũ (REFERENCE) cũng thành ghi chú có nguồn
-      const old = (await api.post(u.token, '/objects', { type: 'REFERENCE', title: 'Giáo trình', url: 'https://drive.google.com/file/d/abc/view', spaceId: s.id }).expect(201)).body;
+      await api.post(u.token, '/objects', { type: 'REFERENCE', title: 'Giáo trình', url: 'https://drive.google.com/file/d/abc/view', spaceId: s.id }).expect(400);
       const plain = await api.note(u.token, 'Ghi chú', 'x', s.id);
 
       const ids = (r: { body: { items: { id: string }[] } }) => r.body.items.map((x) => x.id).sort();
       expect(ids(await api.get(u.token, `/library?spaceId=${s.id}&kind=video`).expect(200))).toEqual([video.id]);
-      expect(ids(await api.get(u.token, `/library?spaceId=${s.id}&kind=link`).expect(200))).toEqual([link.id, old.id].sort());
+      expect(ids(await api.get(u.token, `/library?spaceId=${s.id}&kind=link`).expect(200))).toEqual([link.id]);
       const all = (await api.get(u.token, `/library?spaceId=${s.id}`).expect(200)).body.items;
-      expect(all).toHaveLength(4);
+      expect(all).toHaveLength(3);
       expect(all.find((x: { id: string }) => x.id === video.id)).toMatchObject({ type: 'NOTE', kind: 'video', url: 'https://www.youtube.com/watch?v=abc' });
       expect(all.find((x: { id: string }) => x.id === plain.id)).toMatchObject({ kind: null, url: null });
       expect(all[0].attachments).toBeUndefined();
@@ -250,11 +250,12 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
       expect(sug.blocks.map((b: { title: string }) => b.title)).toEqual(['Việc']);
     });
 
-    it('E-SC-03 bật tắt công cụ: khoá mới được lưu, khoá lạ và khoá trường học cũ bị bỏ', async () => {
+    it('E-SC-03 bật tắt công cụ: khoá mới được lưu, khoá lạ và khoá cũ bị bỏ', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'S');
-      const r = (await api.patch(u.token, `/spaces/${s.id}`, { settings: { enableMilestones: true, enableNotes: true, enableGrades: true, enableCourses: true, bogus: true } }).expect(200)).body;
-      expect(r.settings).toMatchObject({ enableMilestones: true, enableNotes: true });
+      const r = (await api.patch(u.token, `/spaces/${s.id}`, { settings: { enableMilestones: true, enableReview: true, enableNotes: true, enableGrades: true, enableCourses: true, bogus: true } }).expect(200)).body;
+      expect(r.settings).toMatchObject({ enableMilestones: true, enableReview: true });
+      expect(r.settings.enableNotes).toBeUndefined();
       expect(r.settings.bogus).toBeUndefined();
       expect(r.settings.enableGrades).toBeUndefined();
       expect(r.settings.enableCourses).toBeUndefined();
@@ -336,14 +337,15 @@ describe('Không gian, công cụ bật/tắt, Mốc, tách học – làm (e2e)
   });
 
   describe('dữ liệu đi kèm', () => {
-    it('E-MG-01 bản lặp của việc giữ phân loại', async () => {
+    it('E-MG-01 bản lặp của việc giữ phân loại; LEARNING cũ bị từ chối (QD-84)', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'S');
-      const t = await api.create(u.token, { type: 'TASK', title: 'Bài tuần', kind: 'LEARNING', spaceId: s.id, dueDate: new Date(Date.now() + D).toISOString(), recurrence: { freq: 'WEEKLY', interval: 1 } });
+      await api.post(u.token, '/objects', { type: 'TASK', title: 'Cũ', kind: 'LEARNING', spaceId: s.id }).expect(400);
+      const t = await api.create(u.token, { type: 'TASK', title: 'Bài tuần', kind: 'MILESTONE', spaceId: s.id, dueDate: new Date(Date.now() + D).toISOString(), recurrence: { freq: 'WEEKLY', interval: 1 } });
       await api.patch(u.token, `/objects/${t.id}`, { status: 'DONE' }).expect(200);
-      const all = (await api.get(u.token, '/objects?kind=LEARNING').expect(200)).body;
+      const all = (await api.get(u.token, '/objects?kind=MILESTONE').expect(200)).body;
       expect(all.length).toBe(2);
-      expect(all.every((x: { kind: string }) => x.kind === 'LEARNING')).toBe(true);
+      expect(all.every((x: { kind: string }) => x.kind === 'MILESTONE')).toBe(true);
     });
 
     it('E-MG-02 xuất dữ liệu không còn môn/điểm; trang chia sẻ công khai hiện ghi chú', async () => {

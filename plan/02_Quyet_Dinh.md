@@ -766,3 +766,13 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Không làm (giữ nguyên mục «Không nên làm» của plan/15 4.2):** `[[ ]]`, lệnh «/», nhãn #tag và thư mục lồng nhau, cỡ chữ hay màu chữ tuỳ ý, tự biến dòng tick thành việc; các tính năng AI chờ QD-77.
 - **Ảnh hưởng:** backend `library.service`, `library-query.dto`; giao diện `LibraryScreen`, trang Ghi chú, trang một ghi chú, `NoteEditor` (`onEditor`, tô màu mã), `NoteLinks`, `TaskNotes`, `NoteVideo`, `NoteCards` (mới), `lib/youtube`, `lib/note-templates`, `lib/toc`, `lib/highlight`, `lib/note-export`. Test: backend E-LB-01c; Playwright P66 → P73.
 
+## QD-84 — Dọn phần còn sót trong CSDL (25/11) ✅
+
+- **Chọn gì:** (Hoàn chốt Đợt B 25/11) Dọn dẹp triệt để bảng, cột, enum và mã nguồn còn sót lại từ các bản thiết kế cũ (vòng Tri–Hành, Thư viện tách riêng, «Đang chờ»):
+  - Bỏ bảng `reflections`, 3 enum `ReflectPref`, `ReflectionKind`, `ReflectionSource`, cột `objects.reflect_pref` (kèm CHECK `objects_reflect_pref_type`), hai cột `notification_settings.enable_unblocked` và `enable_reflect`.
+  - Bỏ giá trị cũ trong enum: `ObjectType.REFERENCE`, `ObjectKind.LEARNING`, và 5 giá trị `RelationType` (`DEPENDS_ON`, `REFERENCES`, `SPAWNED_FROM`, `LEARNED_FROM`, `LEARN_FOR` — chỉ còn `RELATES_TO`, `PARENT_OF`).
+  - Migration `20261125000000_don_csdl` chuyển dữ liệu cũ (`REFERENCE` → `NOTE`, `LEARNING` → NULL, `REFERENCES`/`SPAWNED_FROM`/`LEARNED_FROM` → `RELATES_TO` sau khi khử trùng, xoá `DEPENDS_ON`/`LEARN_FOR` và thông báo `UNBLOCKED`, bỏ khoá cũ `enableKanban`/`enableCalendar`/`enableNotes`), bỏ tạm rồi khôi phục 8 CHECK của `objects` và các chỉ mục. ERD còn đúng **17 bảng**.
+  - `EXPORT_FORMAT_VERSION` nâng `6 → 7` (bỏ `reflections`); `SPACE_TOOL_KEYS` bỏ `enableKanban`, `enableCalendar`, `enableNotes`; `CaptureProvider` đổi mã hộp «Liên kết» từ `'REFERENCE'` sang `'LINK'`; cập nhật `seed.ts`, DTO/service/test hai phía và `tools/gen_diagrams.py`.
+- **Vì sao:** đồng bộ hoàn toàn lược đồ CSDL với thiết kế hiện tại trước khi vẽ ERD và đóng băng tính năng (plan/15 4.11, plan/16 KT-1).
+- **Ảnh hưởng:** `schema.prisma`, migration `20261125000000_don_csdl`, `seed.ts`, `objects.service` & DTOs, `create-relation.dto`, `notifications.service` & DTO, `account.service` (v7), `spaces.service`, frontend API types & components (`CaptureProvider`, `ObjectDetailDrawer`, `GraphView`, `Trash`, `Admin`, `TodayScreen`, `SharedSpace`, `NoteLinks`, `TaskNotes`, `MilestoneField`, `NotificationItem`), `tools/gen_diagrams.py`. Test: unit 164/164, full e2e 226/226, Playwright 11 ca liên quan xanh.
+

@@ -536,7 +536,7 @@
 
 | Mã | Việc | Đề xuất | Cỡ | Ghi chú |
 |---|---|---|---|---|
-| KT-1 | Dọn phần còn sót trong CSDL (danh sách ngay dưới bảng) | **Bắt buộc** trước khi vẽ ERD (mục 2) | vừa | plan/16 |
+| KT-1 | Dọn phần còn sót trong CSDL (danh sách ngay dưới bảng) | ✅ (QD-84, 25/11) | vừa | plan/16 |
 | KT-2 | GitHub Actions chạy test | Làm nếu kịp | nhỏ | Như C9 · T6 |
 | KT-3 | Đo hiệu năng (chạy khi cần, in bảng thời gian) | Làm nếu kịp (cho báo cáo) | nhỏ | |
 | KT-4 | Màu tô khối mã (QD-83, G-5) dễ đọc ở nền tối | ✅ sửa (`90df730`) | rất nhỏ | Biến màu tương phản ≥ 4.5:1 cả hai nền |

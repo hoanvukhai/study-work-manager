@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Trash2, RotateCcw, CheckSquare, FileText, Calendar, Link2, Layers } from 'lucide-react';
+import { Trash2, RotateCcw, CheckSquare, FileText, Calendar, Layers } from 'lucide-react';
 import styles from './Trash.module.css';
 import { useObjects, useUpdateObjectLifecycle, useDeleteObject, useEmptyTrash } from '@/hooks/useObjects';
 import { type AppObject, type ObjectType, TRASH_KEEP_DAYS, trashDaysLeft } from '@/lib/objects-api';
@@ -17,7 +17,6 @@ const TYPE_CONFIG: Record<ObjectType, { label: string; icon: React.ReactNode; co
   TASK: { label: 'Việc', icon: <CheckSquare size={16} />, color: 'var(--tag-task-text)' },
   NOTE: { label: 'Ghi chú', icon: <FileText size={16} />, color: 'var(--tag-note-text)' },
   EVENT: { label: 'Sự kiện', icon: <Calendar size={16} />, color: 'var(--tag-event-text)' },
-  REFERENCE: { label: 'Tài liệu', icon: <Link2 size={16} />, color: 'var(--tag-ref-text)' },
   DECK: { label: 'Bộ thẻ', icon: <Layers size={16} />, color: 'var(--tag-deck-text)' },
 };
 

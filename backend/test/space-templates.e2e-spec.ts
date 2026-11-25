@@ -52,7 +52,7 @@ describe('Mẫu Không gian (e2e)', () => {
     expect(objects.filter((o: { type: string }) => o.type === 'NOTE')).toHaveLength(tpl.items.filter((i) => i.type === 'NOTE').length);
 
     const ids = objects.map((o: { id: string }) => o.id);
-    expect(await prisma.objectRelation.count({ where: { fromObjectId: { in: ids }, relationType: 'DEPENDS_ON' } })).toBe(0);
+    expect(await prisma.objectRelation.count({ where: { fromObjectId: { in: ids } } })).toBe(0);
   });
 
   it('việc trong mẫu đều được gợi ý ngay (không còn chuỗi «Đang chờ»)', async () => {

@@ -1,8 +1,8 @@
 import { apiRequest } from './api';
 import type { StepItem } from './steps';
 
-/** DECK: bộ thẻ ôn của khu Học tập (QD-66). REFERENCE: cũ, đã gộp vào ghi chú (QD-61). */
-export type ObjectType = 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE' | 'DECK';
+/** DECK: bộ thẻ ôn của khu Học tập (QD-66). */
+export type ObjectType = 'TASK' | 'NOTE' | 'EVENT' | 'DECK';
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 /** Lưu trữ từng mục đã bỏ 22/11 (chỉ còn Lưu trữ cả Không gian). */
@@ -16,8 +16,8 @@ export function trashDaysLeft(deletedAt: string | null | undefined, now = Date.n
   const passed = (now - new Date(deletedAt).getTime()) / (24 * 3600 * 1000);
   return Math.max(0, Math.ceil(TRASH_KEEP_DAYS - passed));
 }
-/** Phân loại thêm của Việc: MILESTONE (Mốc). LEARNING là giá trị cũ, không còn dùng trên giao diện. */
-export type ObjectKind = 'LEARNING' | 'MILESTONE';
+/** Phân loại thêm của Việc: MILESTONE (Mốc). */
+export type ObjectKind = 'MILESTONE';
 
 export interface SpaceBadge {
   id: string;

@@ -30,7 +30,7 @@ import { featureOn } from '@/lib/features';
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 /** Trang của khu chứa từng loại mục (mở bằng `?open=`). */
-const KHU_PAGE: Record<string, string> = { TASK: '/tasks', EVENT: '/calendar', REFERENCE: '/notes' };
+const KHU_PAGE: Record<string, string> = { TASK: '/tasks', EVENT: '/calendar' };
 
 /** Tên lưu cho ghi chú chưa đặt tiêu đề; ô tiêu đề vẫn để trống. */
 const UNTITLED = 'Ghi chú chưa đặt tên';

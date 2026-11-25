@@ -1794,7 +1794,7 @@ test('P32 Trang chủ là các khối tóm tắt: Hôm nay, Lịch 3 ngày, Khô
 test('P33 xoá không hỏi lại: khung chi tiết và Bảng xoá ngay, thông báo «Đã xoá …» có Hoàn tác; bấm Hoàn tác thì mục trở lại', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
-  const sp = await api.post('/spaces', { name: 'Xoá nhanh', settings: { enableKanban: true } });
+  const sp = await api.post('/spaces', { name: 'Xoá nhanh' });
   const a = await api.post('/objects', { type: 'TASK', title: 'Việc xoá ở khung', spaceId: sp.id });
   await api.post('/objects', { type: 'TASK', title: 'Việc xoá ở Bảng', spaceId: sp.id });
   await signIn(page, u);

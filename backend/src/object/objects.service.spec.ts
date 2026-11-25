@@ -79,14 +79,14 @@ describe('ObjectsService (Unit Tests)', () => {
       await expect(service.create(userId, invalidEventDto)).rejects.toThrow(BadRequestException);
     });
 
-    it('2. Nên ném lỗi BadRequestException nếu tạo ghi chú có nguồn (hoặc REFERENCE cũ, QD-61) có URL sai định dạng (SEC-06, QD-07)', async () => {
-      const invalidRefDto = {
-        type: ObjectType.REFERENCE,
-        title: 'Tài liệu không có link hợp lệ',
+    it('2. Nên ném lỗi BadRequestException nếu tạo ghi chú có nguồn với URL sai định dạng (SEC-06, QD-07)', async () => {
+      const invalidNoteDto = {
+        type: ObjectType.NOTE,
+        title: 'Ghi chú có nguồn sai URL',
         url: 'invalid-url-string',
       };
 
-      await expect(service.create(userId, invalidRefDto)).rejects.toThrow(BadRequestException);
+      await expect(service.create(userId, invalidNoteDto)).rejects.toThrow(BadRequestException);
     });
 
     it('3. Nên tạo thành công TASK với status mặc định là TODO và priority là MEDIUM (BUG-07 Transaction)', async () => {

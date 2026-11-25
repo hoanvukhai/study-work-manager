@@ -60,7 +60,7 @@ function NotesInner() {
       <PageHead title="Ghi chú" sub="Thứ bạn tự viết, kèm liên kết và video bạn lưu về. Tệp thì để ở Google Drive, OneDrive… rồi dán liên kết.">
         <ViewTabs options={VIEWS} value={view} onChange={setView} label="Lọc theo nguồn" />
         {canAdd && (
-          <Button variant="secondary" onClick={() => capture.open({ type: 'REFERENCE', spaceId })}>
+          <Button variant="secondary" onClick={() => capture.open({ type: 'LINK', spaceId })}>
             ＋ Từ liên kết
           </Button>
         )}

@@ -21,7 +21,7 @@ export const MAX_PAGE_SIZE = 500;
 /** Mục và Không gian nằm trong Thùng rác quá ngần này ngày thì tự xoá hẳn (QD-36). */
 export const TRASH_KEEP_DAYS = 30;
 
-/** `kind` (Mốc; LEARNING là cũ) chỉ dùng cho Việc (CHECK objects_kind_type); báo lỗi tiếng Việt thay vì lỗi CSDL. */
+/** `kind` (Mốc) chỉ dùng cho Việc (CHECK objects_kind_type); báo lỗi tiếng Việt thay vì lỗi CSDL. */
 export function assertKindFits(type: ObjectType, kind: ObjectKind | null | undefined) {
   if (!kind) return;
   if (type !== ObjectType.TASK) throw new BadRequestException('Phân loại này không dùng được cho loại mục đã chọn');
@@ -40,8 +40,6 @@ export class ObjectsService {
   ) {}
 
   async create(userId: string, dto: CreateObjectDto) {
-    // Thư viện đã gộp vào Ghi chú (QD-61): «Tài liệu» là ghi chú có nguồn. Nhận REFERENCE (cũ) như NOTE.
-    if (dto.type === ObjectType.REFERENCE) dto.type = ObjectType.NOTE;
     const spaceIds = dto.spaceId ? [dto.spaceId] : [];
     assertKindFits(dto.type, dto.kind);
     if (spaceIds.length > 0) {
@@ -312,7 +310,7 @@ export class ObjectsService {
       throw new BadRequestException('Ngày bắt đầu phải trước hoặc cùng ngày với hạn');
     }
 
-    if ((existing.type === ObjectType.NOTE || existing.type === ObjectType.REFERENCE) && dto.url !== undefined && dto.url) {
+    if (existing.type === ObjectType.NOTE && dto.url !== undefined && dto.url) {
       try {
         new URL(dto.url);
       } catch {

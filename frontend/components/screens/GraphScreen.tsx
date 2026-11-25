@@ -22,7 +22,7 @@ import type { ObjectType } from '@/lib/objects-api';
 import styles from '@/components/knowledge/Knowledge.module.css';
 
 /** Liên kết người dùng tự đặt (dòng «Liên kết» trên trang ghi chú, mục «Ghi chú» của việc, hoặc nối trên bản đồ). */
-const LINK_TYPES = new Set(['RELATES_TO', 'REFERENCES']);
+const LINK_TYPES = new Set(['RELATES_TO']);
 /**
  * Loại mục lên bản đồ: ghi chú, việc (QD-58), sự kiện (QD-63, QD-65), bộ thẻ khi Không gian bật Học tập (QD-66).
  * Liên kết, video là ghi chú có nguồn (QD-61).

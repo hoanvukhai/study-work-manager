@@ -140,19 +140,19 @@ describe('Space (e2e) — tiến độ, ghim, sắp xếp, công cụ', () => {
 
   describe('Công cụ bật/tắt (settings)', () => {
     it('lưu cờ công cụ hợp lệ, gộp với giá trị cũ, bỏ khoá lạ và giá trị không phải boolean', async () => {
-      const space = await mkSpace('Công cụ', token, { settings: { enableKanban: false, haha: true } });
+      const space = await mkSpace('Công cụ', token, { settings: { enableMilestones: false, haha: true } });
       let s = (await http.get(`/api/v1/spaces/${space}`).set(auth(token)).expect(200)).body;
-      expect(s.settings).toEqual({ enableKanban: false });
+      expect(s.settings).toEqual({ enableMilestones: false });
 
-      await http.patch(`/api/v1/spaces/${space}`).set(auth(token)).send({ settings: { enableCalendar: false, enableProgress: 'yes' } }).expect(200);
+      await http.patch(`/api/v1/spaces/${space}`).set(auth(token)).send({ settings: { enableReview: false, enableProgress: 'yes' } }).expect(200);
       s = (await http.get(`/api/v1/spaces/${space}`).set(auth(token)).expect(200)).body;
-      expect(s.settings).toEqual({ enableKanban: false, enableCalendar: false });
+      expect(s.settings).toEqual({ enableMilestones: false, enableReview: false });
     });
 
     it('sanitizeSettings: mặc định rỗng, không nhận giá trị lạ', () => {
       expect(sanitizeSettings(undefined)).toEqual({});
-      expect(sanitizeSettings(null, { enableKanban: true })).toEqual({ enableKanban: true });
-      expect(sanitizeSettings({ enableKanban: 1, x: 1 }, {})).toEqual({});
+      expect(sanitizeSettings(null, { enableMilestones: true })).toEqual({ enableMilestones: true });
+      expect(sanitizeSettings({ enableMilestones: 1, x: 1 }, {})).toEqual({});
       expect(sanitizeSettings({ enableFocus: true }, {})).toEqual({ enableFocus: true });
     });
   });

@@ -10,7 +10,7 @@ import { useToast } from '@/components/ui/Toast';
 import styles from '@/components/ui/Page.module.css';
 import { NEW_MILESTONE, useNewMilestone } from '@/components/capture/useNewMilestone';
 
-const KIND_LABEL: Record<string, string> = { LEARNING: 'Cần học (cũ)', MILESTONE: 'Mốc' };
+const KIND_LABEL: Record<string, string> = { MILESTONE: 'Mốc' };
 
 /**
  * Phân loại và «Thuộc mốc» trong khung chỉnh sửa của Việc. Chỉ hiện khi có nghĩa với mục đang mở.

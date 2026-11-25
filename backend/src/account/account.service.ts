@@ -7,8 +7,9 @@ import { PrismaService } from '../prisma/prisma.service';
  * 4: bỏ thông tin tệp đính kèm vì app không còn nhận tải tệp lên (QD-45, 22/11).
  * 5: thêm cột trạng thái tự đặt của các Không gian (`taskColumns`); mục có `columnId` (QD-49, 22/11).
  * 6: bỏ mô tả (QD-76, 24/11): mục có `body` (nội dung ghi chú) và `steps` (các bước của việc); Không gian không còn `description`.
+ * 7: bỏ bảng `reflections` và các giá trị cũ đã dọn ở KT-1 (QD-84, 25/11).
  */
-export const EXPORT_FORMAT_VERSION = 6;
+export const EXPORT_FORMAT_VERSION = 7;
 
 /** Xuất TOÀN BỘ dữ liệu của chính người dùng (quyền sở hữu và mang dữ liệu đi). Không bao giờ chứa mật khẩu hay token. */
 @Injectable()
@@ -16,7 +17,7 @@ export class AccountService {
   constructor(private readonly prisma: PrismaService) {}
 
   async exportData(userId: string) {
-    const [user, spaces, objects, spaceObjects, relations, flashcards, reviews, sessions, notifications, settings, reflections, taskColumns] = await Promise.all([
+    const [user, spaces, objects, spaceObjects, relations, flashcards, reviews, sessions, notifications, settings, taskColumns] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: { email: true, fullName: true, avatarUrl: true, createdAt: true },
@@ -30,7 +31,6 @@ export class AccountService {
       this.prisma.studySession.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
       this.prisma.notification.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
       this.prisma.notificationSettings.findUnique({ where: { userId } }),
-      this.prisma.reflection.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
       this.prisma.taskColumn.findMany({ where: { space: { userId } }, orderBy: [{ spaceId: 'asc' }, { group: 'asc' }, { position: 'asc' }] }),
     ]);
 
@@ -44,7 +44,6 @@ export class AccountService {
         objects: objects.length,
         relations: relations.length,
         flashcards: flashcards.length,
-        reflections: reflections.length,
       },
       spaces,
       taskColumns,
@@ -52,7 +51,6 @@ export class AccountService {
       placements: spaceObjects,
       relations,
       flashcards,
-      reflections,
       flashcardReviews: reviews,
       studySessions: sessions,
       notifications,

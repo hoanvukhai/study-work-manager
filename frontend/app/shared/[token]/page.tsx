@@ -6,7 +6,7 @@ import { getSharedSpace, SharedSpaceView } from '@/lib/extras-api';
 import MarkdownView from '@/components/knowledge/MarkdownView';
 import { APP_NAME } from '@/lib/brand';
 
-const ICON = { TASK: '✓', NOTE: '≡', EVENT: '◷', REFERENCE: '↗', DECK: '▤' } as const;
+const ICON = { TASK: '✓', NOTE: '≡', EVENT: '◷', DECK: '▤' } as const;
 const STATUS: Record<string, string> = { TODO: 'Cần làm', IN_PROGRESS: 'Đang làm', DONE: 'Xong', CANCELLED: 'Đã huỷ' };
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : '');
 

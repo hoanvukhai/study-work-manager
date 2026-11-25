@@ -9,7 +9,6 @@ export const TYPE_COLOR: Record<string, string> = {
   TASK: '#1a73e8',
   NOTE: '#e37400',
   EVENT: '#188038',
-  REFERENCE: '#9334e6',
   // Bộ thẻ của khu Học tập (QD-66)
   DECK: '#8430ce',
 };
@@ -65,7 +64,7 @@ function clientToBox(svg: SVGSVGElement, box: Box, clientX: number, clientY: num
 }
 
 /** Tên loại mục trong chú giải. */
-const TYPE_LABEL: Record<string, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện', DECK: 'Bộ thẻ', REFERENCE: 'Tài liệu' };
+const TYPE_LABEL: Record<string, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện', DECK: 'Bộ thẻ' };
 
 /**
  * Hình của một mục: ghi chú chấm tròn, việc ô vuông bo góc (QD-58), sự kiện hình thoi (QD-63), bộ thẻ lục giác (QD-66). Khác cả hình lẫn màu,
@@ -401,7 +400,7 @@ export default function GraphView({
     return { x: x2 - (dx / len) * cut, y: y2 - (dy / len) * cut };
   };
 
-  const typesShown = useMemo(() => ['NOTE', 'TASK', 'EVENT', 'DECK', 'REFERENCE'].filter((t) => shown.some((n) => n.type === t)), [shown]);
+  const typesShown = useMemo(() => ['NOTE', 'TASK', 'EVENT', 'DECK'].filter((t) => shown.some((n) => n.type === t)), [shown]);
   const hasHighlight = !!highlightIds && highlightIds.size > 0;
   const showAllLabels = view.k >= LABEL_ZOOM && (view.k >= 0.9 || shown.length <= 40);
   /** Nhãn hiện khi rê chuột lúc thu nhỏ dưới 60%: phóng chữ lên để trên màn hình vẫn cỡ 12. */

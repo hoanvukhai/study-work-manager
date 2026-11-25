@@ -6,9 +6,6 @@ export type NotificationType =
   | 'EVENT_SOON'
   | 'DAILY_DIGEST'
   | 'STUDY_DUE'
-  | 'UNBLOCKED'
-  | 'REFLECT_EVENT'
-  | 'REFLECT_WEEKLY'
   | 'SYSTEM'
   | string;
 
@@ -41,8 +38,6 @@ export interface NotificationSettings {
   enableEvent: boolean;
   enableDigest: boolean;
   enableStudy: boolean;
-  /** Cờ cũ (thông báo «việc được mở khoá» đã bỏ, QD-48). */
-  enableUnblocked?: boolean;
   emailDigest: boolean;
   emailWeekly: boolean;
 }

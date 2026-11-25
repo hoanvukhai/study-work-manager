@@ -1,21 +1,16 @@
 import { apiRequest } from './api';
 
-/** Ba loại cuối là liên kết cũ của phiên bản trước: vẫn hiển thị nếu dữ liệu còn, nhưng không tạo mới được. */
-/** «Đang chờ» (DEPENDS_ON) đã bỏ (QD-48). */
-export type RelationType = 'RELATES_TO' | 'REFERENCES' | 'PARENT_OF' | 'SPAWNED_FROM' | 'LEARNED_FROM' | 'LEARN_FOR';
+/** Các loại liên kết cũ đã bỏ ở QD-48 và QD-84; chỉ còn RELATES_TO và PARENT_OF. */
+export type RelationType = 'RELATES_TO' | 'PARENT_OF';
 
 export const RELATION_LABELS: Record<RelationType, string> = {
   RELATES_TO: 'Liên quan đến',
-  REFERENCES: 'Tham chiếu tài liệu',
   PARENT_OF: 'Mốc của', // chỉ còn từ Mốc tới việc (QD-46)
-  SPAWNED_FROM: 'Sinh từ (cũ)',
-  LEARNED_FROM: 'Rút ra từ (cũ)',
-  LEARN_FOR: 'Học để làm (cũ)',
 };
 
 export interface RelatedObjectSummary {
   id: string;
-  type: 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE' | 'DECK';
+  type: 'TASK' | 'NOTE' | 'EVENT' | 'DECK';
   title: string;
   status: string;
   priority: string;

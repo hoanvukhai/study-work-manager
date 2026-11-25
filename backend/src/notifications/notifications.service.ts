@@ -16,8 +16,6 @@ export const NOTIFICATION_TYPES = {
   EVENT_SOON: 'EVENT_SOON',
   DAILY_DIGEST: 'DAILY_DIGEST',
   STUDY_DUE: 'STUDY_DUE',
-  /** Cũ: «việc được mở khoá» (bỏ cùng «Đang chờ», QD-48); giữ để thông báo cũ còn hiện đúng. */
-  UNBLOCKED: 'UNBLOCKED',
   SYSTEM: 'SYSTEM',
 } as const;
 
@@ -31,7 +29,6 @@ const DEFAULT_SETTINGS = {
   enableEvent: true,
   enableDigest: true,
   enableStudy: true,
-  enableUnblocked: true,
   emailDigest: false,
   emailWeekly: false,
 };

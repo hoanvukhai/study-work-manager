@@ -69,7 +69,7 @@ export class UpdateObjectDto {
   @ApiPropertyOptional({ type: () => RecurrenceDto, nullable: true })
   recurrence?: RecurrenceDto | null;
 
-  /** Đổi phân loại của Việc (LEARNING, MILESTONE); null = bỏ. */
+  /** Đổi phân loại của Việc (MILESTONE); null = bỏ. */
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
   @IsEnum(ObjectKind, { message: 'Phân loại không hợp lệ' })

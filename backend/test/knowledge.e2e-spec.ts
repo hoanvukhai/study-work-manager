@@ -71,7 +71,7 @@ describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đ
       const a = await create({ type: 'TASK', title: 'G-Task' });
       const b = await create({ type: 'NOTE', title: 'G-Note' });
       const gone = await create({ type: 'NOTE', title: 'G-Gone' });
-      await http.post('/api/v1/relations').set(auth(token)).send({ fromObjectId: a.id, toObjectId: b.id, relationType: 'REFERENCES' }).expect(201);
+      await http.post('/api/v1/relations').set(auth(token)).send({ fromObjectId: a.id, toObjectId: b.id, relationType: 'RELATES_TO' }).expect(201);
       await http.post('/api/v1/relations').set(auth(token)).send({ fromObjectId: a.id, toObjectId: gone.id, relationType: 'RELATES_TO' }).expect(201);
       await http.patch(`/api/v1/objects/${gone.id}/lifecycle`).set(auth(token)).send({ action: 'TRASH' }).expect(200);
 

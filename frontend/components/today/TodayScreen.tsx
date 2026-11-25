@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Calendar as CalendarIcon, CheckSquare, FileText, Layers, Link2 } from 'lucide-react';
+import { AlertTriangle, Calendar as CalendarIcon, CheckSquare, FileText, Layers } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useScope } from '@/lib/scope-context';
 import { useCalendar, useDashboardSummary } from '@/hooks/useViews';
@@ -28,7 +28,6 @@ const TYPE_ICON: Record<ObjectType, React.ReactNode> = {
   TASK: <CheckSquare size={15} />,
   NOTE: <FileText size={15} />,
   EVENT: <CalendarIcon size={15} />,
-  REFERENCE: <Link2 size={15} />,
   DECK: <Layers size={15} />,
 };
 

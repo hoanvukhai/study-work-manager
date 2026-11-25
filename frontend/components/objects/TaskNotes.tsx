@@ -9,7 +9,7 @@ import { useToast } from '@/components/ui/Toast';
 import type { RelatedObjectSummary } from '@/lib/relations-api';
 import styles from './TaskNotes.module.css';
 
-const LINK_TYPES = new Set(['RELATES_TO', 'REFERENCES']);
+const LINK_TYPES = new Set(['RELATES_TO']);
 
 /** Nội dung một ghi chú đọc ngay dưới chip (G-2), chỉ xem; sửa thì «Mở ghi chú». */
 function NotePreview({ id, onOpen }: { id: string; onOpen: () => void }) {

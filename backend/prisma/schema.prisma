@@ -17,7 +17,6 @@ enum ObjectType {
   TASK
   NOTE
   EVENT
-  REFERENCE
   // Bộ thẻ ôn của khu Học tập (QD-66): chứa thẻ (bảng flashcards), nối với ghi chú như việc, sự kiện
   DECK
 }
@@ -51,39 +50,12 @@ enum ReviewGrade {
 
 enum RelationType {
   RELATES_TO
-  DEPENDS_ON
-  REFERENCES
   PARENT_OF
-  SPAWNED_FROM // from = Việc/Sự kiện mới; to = Ghi chú/Tài liệu nguồn ("được tạo từ")
-  LEARNED_FROM // from = Ghi chú chứa bài học; to = Việc/Sự kiện/Tài liệu ("rút ra từ")
-  LEARN_FOR // from = Việc cần học (kind LEARNING); to = Việc cần nó ("học để làm")
 }
 
-/// Phân loại thêm cho Việc: LEARNING (mục Cần học), MILESTONE (Mốc)
+/// Phân loại thêm cho Việc: MILESTONE (Mốc)
 enum ObjectKind {
-  LEARNING
   MILESTONE
-}
-
-/// Nhắc đúc kết khi xong (chỉ Việc / Sự kiện; loại khác luôn AUTO)
-enum ReflectPref {
-  AUTO
-  ALWAYS
-  NEVER
-}
-
-enum ReflectionKind {
-  APPEND_SOURCE
-  APPEND_OTHER
-  NEW_NOTE
-  SKIPPED
-}
-
-enum ReflectionSource {
-  PROMPT
-  QUEUE
-  MANUAL
-  REMINDER
 }
 
 model User {
@@ -106,7 +78,6 @@ model User {
   flashcards           Flashcard[]
   flashcardReviews     FlashcardReview[]
   studySessions        StudySession[]
-  reflections          Reflection[]
   pushSubscriptions    PushSubscription[]
   aiUsage              AiUsage[]
   notificationSettings NotificationSettings?
@@ -181,12 +152,11 @@ model Object {
   recurrenceSpawned Boolean         @default(false) @map("recurrence_spawned")
   completedAt       DateTime?       @map("completed_at") @db.Timestamptz
   estimatedMinutes  Int?            @map("estimated_minutes")
-  reflectPref       ReflectPref     @default(AUTO) @map("reflect_pref")
   // Thứ tự trong cột Kanban (số thực để chèn giữa hai thẻ); null = chưa sắp
   boardRank         Float?          @map("board_rank")
   // Cột tự đặt (QD-49); null = cột đầu tiên của nhóm `status` trong Không gian của việc
   columnId          String?         @map("column_id") @db.Uuid
-  // Phân loại thêm cho Việc (Cần học, Mốc)
+  // Phân loại thêm cho Việc (Mốc)
   kind              ObjectKind?
   metadata          Json            @default("{}")
   deletedAt         DateTime?       @map("deleted_at") @db.Timestamptz
@@ -203,8 +173,6 @@ model Object {
   deckCards     Flashcard[]      @relation("DeckCards")
   noteCards     Flashcard[]      @relation("NoteCards")
   studySessions StudySession[]
-  reflections   Reflection[]     @relation("ReflectionOfObject")
-  lessonEntries Reflection[]     @relation("ReflectionIntoNote")
   mapPosition   MapPosition?
 
   @@index([userId, lifecycle])
@@ -242,7 +210,7 @@ model ObjectRelation {
   relationType RelationType @default(RELATES_TO) @map("relation_type")
   // Cũ: true = tự sinh từ [[Tiêu đề]]. Từ QD-53 (22/11) liên kết chỉ do người dùng tự đặt, luôn false
   auto         Boolean      @default(false)
-  // Đoạn trích nguồn (SPAWNED_FROM) hoặc nhãn tay; tối đa 300 ký tự
+  // Nhãn tay của liên kết; tối đa 300 ký tự
   label        String?      @db.VarChar(300)
   createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz
 
@@ -367,8 +335,6 @@ model NotificationSettings {
   enableEvent         Boolean @default(true) @map("enable_event")
   enableDigest        Boolean @default(true) @map("enable_digest")
   enableStudy         Boolean @default(true) @map("enable_study")
-  enableUnblocked     Boolean @default(true) @map("enable_unblocked")
-  enableReflect       Boolean @default(true) @map("enable_reflect")
   emailDigest         Boolean @default(false) @map("email_digest")
   emailWeekly         Boolean @default(false) @map("email_weekly")
 
@@ -410,27 +376,6 @@ model PasswordReset {
 
   @@index([userId])
   @@map("password_resets")
-}
-
-/// Nhật ký đúc kết. Một mục có thể được đúc kết nhiều lần (giữa chừng, khi xong, cuối tuần).
-model Reflection {
-  id        String           @id @default(uuid()) @db.Uuid
-  userId    String           @map("user_id") @db.Uuid
-  objectId  String           @map("object_id") @db.Uuid
-  noteId    String?          @map("note_id") @db.Uuid
-  kind      ReflectionKind
-  source    ReflectionSource @default(PROMPT)
-  content   String?
-  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz
-
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  object Object  @relation("ReflectionOfObject", fields: [objectId], references: [id], onDelete: Cascade)
-  note   Object? @relation("ReflectionIntoNote", fields: [noteId], references: [id], onDelete: SetNull)
-
-  @@index([userId, createdAt])
-  @@index([objectId])
-  @@index([noteId])
-  @@map("reflections")
 }
 
 /// B2: đăng ký nhận thông báo đẩy (Web Push)

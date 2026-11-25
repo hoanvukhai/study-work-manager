@@ -10,9 +10,9 @@ export class CreateRelationDto {
   @IsNotEmpty({ message: 'Đối tượng đích không được để trống' })
   toObjectId: string;
 
-  /** DEPENDS_ON («Đang chờ») đã bỏ (QD-48); PARENT_OF chỉ còn để gắn việc vào Mốc (QD-46). */
-  @IsEnum(RelationType, { message: 'Loại quan hệ phải là RELATES_TO, REFERENCES hoặc PARENT_OF' })
-  @IsIn(['RELATES_TO', 'REFERENCES', 'PARENT_OF'], { message: 'Loại quan hệ phải là RELATES_TO, REFERENCES hoặc PARENT_OF' })
+  /** Đã bỏ các loại cũ (QD-48, QD-84): chỉ còn RELATES_TO và PARENT_OF (gắn việc vào Mốc, QD-46). */
+  @IsEnum(RelationType, { message: 'Loại quan hệ phải là RELATES_TO hoặc PARENT_OF' })
+  @IsIn(['RELATES_TO', 'PARENT_OF'], { message: 'Loại quan hệ phải là RELATES_TO hoặc PARENT_OF' })
   relationType: RelationType;
 
   /** Nhãn / đoạn trích (tối đa 300 ký tự). */

@@ -21,11 +21,7 @@ function withPublic<T extends { _count: { spaceObjects: number; shareLinks: numb
 
 /** Công cụ bật/tắt theo từng Không gian (QD-03). Khoá lạ bị bỏ, giá trị không phải boolean bị bỏ. */
 export const SPACE_TOOL_KEYS = [
-  'enableKanban',
-  'enableCalendar',
   'enableProgress',
-  // spec/10 §5
-  'enableNotes',
   'enableMilestones',
   'enableReview',
   // plan/14: Tập trung là tính năng của Không gian

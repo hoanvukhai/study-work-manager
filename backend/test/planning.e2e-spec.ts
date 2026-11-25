@@ -43,15 +43,16 @@ describe('Trụ Kế hoạch (e2e) — mốc, gợi ý hôm nay', () => {
     await app.close();
   });
 
-  describe('«Đang chờ» (DEPENDS_ON) đã bỏ (QD-48)', () => {
-    it('E-PL-12 API không nhận DEPENDS_ON nữa; các loại khác giữa Việc và Ghi chú vẫn được', async () => {
+  describe('«Đang chờ» (DEPENDS_ON) đã bỏ (QD-48, QD-84)', () => {
+    it('E-PL-12 API không nhận DEPENDS_ON và REFERENCES nữa; chỉ còn RELATES_TO và PARENT_OF', async () => {
       const a = (await createObj({ type: 'TASK', title: 'A' })).id;
       const b = (await createObj({ type: 'TASK', title: 'B' })).id;
       const n = (await createObj({ type: 'NOTE', title: 'N' })).id;
       const r = await link(a, b, 'DEPENDS_ON').expect(400);
-      expect(String(r.body.message)).toContain('RELATES_TO, REFERENCES hoặc PARENT_OF');
+      expect(String(r.body.message)).toContain('RELATES_TO hoặc PARENT_OF');
       await link(n, a, 'PARENT_OF').expect(400);
-      await link(a, n, 'REFERENCES').expect(201);
+      await link(a, n, 'REFERENCES').expect(400);
+      await link(a, n, 'RELATES_TO').expect(201);
     });
   });
 

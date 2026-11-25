@@ -17,8 +17,8 @@ import type { TaskStatus } from '@/lib/objects-api';
 import LinkPicker, { type PickItem } from './LinkPicker';
 import styles from './NoteLinks.module.css';
 
-/** Liên kết người dùng tự đặt (không tính Mốc → việc hay liên kết cũ kiểu «sinh từ»). */
-const LINK_TYPES = new Set(['RELATES_TO', 'REFERENCES']);
+/** Liên kết người dùng tự đặt (không tính Mốc → việc). */
+const LINK_TYPES = new Set(['RELATES_TO']);
 const time = (iso?: string | null) => (iso ? new Date(iso).getTime() : 0);
 
 /**

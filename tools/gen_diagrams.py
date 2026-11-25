@@ -39,17 +39,17 @@ GROUPS = [
      ['spaces', 'space_objects', 'space_members', 'space_invites', 'space_share_links', 'activities']),
     ('3_Muc', 'Mục và liên kết', '#188038',
      ['objects', 'object_relations', 'attachments', 'comments', 'notifications']),
-    ('4_Vong_Tri_Hanh', 'Vòng Tri–Hành và ôn tập', '#b05a00',
-     ['reflections', 'flashcards', 'flashcard_reviews', 'study_sessions']),
+    ('4_Vong_Tri_Hanh', 'Ôn tập và tập trung', '#b05a00',
+     ['flashcards', 'flashcard_reviews', 'study_sessions']),
 ]
 CAPTION = {
     'users': 'Người dùng', 'password_resets': 'Mã đặt lại mật khẩu', 'notification_settings': 'Cài đặt thông báo',
     'push_subscriptions': 'Đăng ký thông báo đẩy', 'ai_usage': 'Lượt dùng trợ lý AI', 'admin_audit_logs': 'Nhật ký thao tác quản trị',
     'spaces': 'Không gian', 'space_objects': 'Mục nằm trong Không gian', 'space_members': 'Thành viên Không gian',
     'space_invites': 'Lời mời cùng làm', 'space_share_links': 'Liên kết chỉ xem', 'activities': 'Hoạt động trong Không gian',
-    'objects': 'Mục: Việc, Ghi chú, Sự kiện, Tài liệu', 'object_relations': 'Liên kết giữa hai mục',
+    'objects': 'Mục: Việc, Ghi chú, Sự kiện, Bộ thẻ', 'object_relations': 'Liên kết giữa hai mục',
     'attachments': 'Tệp đính kèm', 'comments': 'Bình luận', 'notifications': 'Thông báo',
-    'reflections': 'Bài học đúc kết', 'flashcards': 'Thẻ ôn', 'flashcard_reviews': 'Lượt ôn (SM-2)',
+    'flashcards': 'Thẻ ôn', 'flashcard_reviews': 'Lượt ôn (SM-2)',
     'study_sessions': 'Phiên tập trung',
 }
 
@@ -286,15 +286,12 @@ def loop_diagram():
          f'  edge [fontname="{FONT}", fontsize=9, color="#3c4043", penwidth=1.3, arrowsize=0.9];\n')
     d += box('nho', 'NHỚ — Thẻ ôn', 'flashcards, flashcard_reviews', '#9334e6', '#f3e8fd')
     d += box('hoc', 'Cần học', 'objects (TASK, kind = LEARNING)', '#b05a00', '#fef7e0')
-    d += box('tri', 'TRI — Ghi chú, Tài liệu', 'objects (NOTE, REFERENCE)', '#188038', '#e6f4ea')
+    d += box('tri', 'TRI — Ghi chú', 'objects (NOTE)', '#188038', '#e6f4ea')
     d += box('hanh', 'HÀNH — Việc, Sự kiện', 'objects (TASK, EVENT)', '#1a73e8', '#e8f0fe')
-    d += box('dk', 'Bài học đúc kết', 'reflections', '#b05a00', '#fef7e0')
     d += '  { rank=same; nho; hoc; }\n  { rank=same; tri; hanh; }\n'
     # Viết cạnh theo chiều trên → dưới để giữ bố cục; dir=back đảo mũi tên khi cần đi lên.
     for a, b, lab, extra in [
         ('tri', 'hanh', '<B>Áp dụng</B> (L2): chọn một đoạn ghi chú → tạo việc<BR/>liên kết SPAWNED_FROM', ''),
-        ('hanh', 'dk', '<B>Đúc kết</B> (L1): xong việc đáng đúc kết<BR/>→ hỏi «Bạn rút ra gì?»<BR/>Để sau → hàng chờ, có nhắc (L3, L6)', ''),
-        ('tri', 'dk', 'Chèn bài học vào ghi chú gốc<BR/>liên kết LEARNED_FROM', ', dir=back'),
         ('nho', 'tri', 'Dòng «Hỏi :: Đáp» trong ghi chú<BR/>thành thẻ ôn', ', dir=back'),
         ('nho', 'hanh', '<B>Ôn nhanh</B> trước khi làm (L5)', ''),
         ('hoc', 'hanh', 'LEARN_FOR: việc chờ<BR/>tới khi học xong', ''),

@@ -7,7 +7,7 @@ import { MAX_STEPS } from '../steps';
 import { ObjectType, TaskStatus, Priority, ObjectKind } from '@prisma/client';
 
 export class CreateObjectDto {
-  @IsEnum(ObjectType, { message: 'Loại đối tượng phải là TASK, NOTE, EVENT, DECK hoặc REFERENCE' })
+  @IsEnum(ObjectType, { message: 'Loại đối tượng phải là TASK, NOTE, EVENT hoặc DECK' })
   type: ObjectType;
 
   @IsString()
@@ -69,7 +69,7 @@ export class CreateObjectDto {
   @IsUUID('4', { message: 'Mã cột không hợp lệ' })
   columnId?: string;
 
-  /** Phân loại thêm, chỉ dùng cho Việc: LEARNING (cũ, không còn dùng) hoặc MILESTONE (Mốc). */
+  /** Phân loại thêm, chỉ dùng cho Việc: MILESTONE (Mốc). */
   @IsOptional()
   @IsEnum(ObjectKind, { message: 'Phân loại không hợp lệ' })
   kind?: ObjectKind;
