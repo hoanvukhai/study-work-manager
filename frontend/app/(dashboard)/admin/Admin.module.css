@@ -242,6 +242,13 @@
   font-size: 14px;
 }
 
+.rowActions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
 /* Bảng người dùng → dạng thẻ trên màn hình hẹp */
 @media (max-width: 720px) {
   .table thead {

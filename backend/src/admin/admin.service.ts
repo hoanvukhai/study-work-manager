@@ -83,6 +83,22 @@ export class AdminService {
     return { id: targetId, locked };
   }
 
+  /** Xoá tài khoản thường (ghi nhật ký kèm email trước khi xoá để sau cascade vẫn còn email trong detail, CD-5). */
+  async deleteUser(adminId: string, targetId: string) {
+    if (adminId === targetId) {
+      throw new BadRequestException('Bạn không thể tự xoá tài khoản của chính mình');
+    }
+    const target = await this.prisma.user.findUnique({ where: { id: targetId }, select: { id: true, email: true, role: true } });
+    if (!target) throw new NotFoundException('Không tìm thấy tài khoản');
+    if (target.role === Role.ADMIN) {
+      throw new BadRequestException('Không thể xoá tài khoản quản trị viên khác');
+    }
+
+    await this.audit(adminId, 'DELETE_USER', targetId, target.email);
+    await this.prisma.user.delete({ where: { id: targetId } });
+    return { deleted: true, id: targetId };
+  }
+
   async getStats(now: Date = new Date()) {
     const weekAgo = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
 

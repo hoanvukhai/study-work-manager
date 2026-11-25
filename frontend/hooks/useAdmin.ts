@@ -1,7 +1,7 @@
 'use client';
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getAdminStats, getAdminUsers, getAuditLogs, lockUser, sendBroadcast, unlockUser } from '@/lib/admin-api';
+import { deleteAdminUser, getAdminStats, getAdminUsers, getAuditLogs, lockUser, sendBroadcast, unlockUser } from '@/lib/admin-api';
 
 const KEY = ['admin'];
 
@@ -25,6 +25,14 @@ export function useSetLocked() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, locked }: { id: string; locked: boolean }) => (locked ? lockUser(id) : unlockUser(id)),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+export function useDeleteAdminUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminUser(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 }

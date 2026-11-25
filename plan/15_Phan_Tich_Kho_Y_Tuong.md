@@ -446,7 +446,7 @@
 | CD-2 | Luật mật khẩu: có chữ và số, chặn mật khẩu quá phổ biến, không chứa email; thanh độ mạnh | ✅ (QD-89, 25/11) | nhỏ | plan/11 C3 (A11) |
 | CD-3 | Xoá tài khoản: nhập lại mật khẩu; quản trị viên không tự xoá | ✅ (QD-33, 25/11) | nhỏ–vừa | QD-33; plan/11 C5 (bỏ phần tệp, thành viên) |
 | CD-4 | Header bảo mật | ✅ (QD-37, 25/11) | rất nhỏ | QD-37 |
-| CD-5 | Quản trị viên xoá tài khoản người dùng | Làm nếu kịp | nhỏ | QD-33 |
+| CD-5 | Quản trị viên xoá tài khoản người dùng | ✅ (25/11) | nhỏ | QD-33 |
 | C4 | Xác thực email | Hướng phát triển | | Cần máy gửi thư thật |
 | C6 | Lý do khoá, gửi link đặt lại từ trang Quản trị, tình trạng hệ thống | Hướng phát triển | | |
 | TODO-01, Q4 | 2FA, đăng nhập Google, cookie HttpOnly kèm refresh token, danh sách thiết bị, nhật ký bảo mật | Hướng phát triển | | |

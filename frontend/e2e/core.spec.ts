@@ -2870,3 +2870,32 @@ test('P88 Tổng quan: khối Bản đồ luôn hiện số mục đã nối, ch
   await expect(page.getByText('2 ghi chú · 0 việc · 1 liên kết')).toBeVisible();
   await expect(page.getByText('· còn 1 mục chưa nối')).toBeVisible();
 });
+
+test('P89 Quản trị viên xoá tài khoản thường phải gõ đúng email và ghi nhật ký DELETE_USER (CD-5)', async ({ page, request }) => {
+  const victim = await newUser(request);
+  await page.goto('/login', { waitUntil: 'networkidle' });
+  await page.getByPlaceholder('ví dụ: demo@example.com').fill('admin@example.com');
+  await page.getByPlaceholder('Nhập mật khẩu...').fill('Admin12345!');
+  await page.locator('form button[type="submit"]').click();
+  await expect(page).not.toHaveURL(/\/login/);
+
+  await page.goto('/admin', { waitUntil: 'networkidle' });
+  await page.getByPlaceholder('Tìm theo tên hoặc email...').fill(victim.email);
+  const row = page.locator('tr', { hasText: victim.email });
+  await expect(row).toBeVisible();
+
+  await row.getByRole('button', { name: `Xoá tài khoản ${victim.email}` }).click();
+  const confirmBtn = page.getByRole('button', { name: 'Xoá vĩnh viễn' });
+  await expect(confirmBtn).toBeDisabled();
+  await page.getByLabel('Xác nhận email tài khoản cần xoá').fill('sai@example.com');
+  await expect(confirmBtn).toBeDisabled();
+  await page.getByLabel('Xác nhận email tài khoản cần xoá').fill(victim.email);
+  await expect(confirmBtn).toBeEnabled();
+  await confirmBtn.click();
+
+  await expect(page.getByText(`Đã xoá ${victim.email}`)).toBeVisible();
+  await expect(row).toHaveCount(0);
+
+  await page.getByRole('tab', { name: 'Nhật ký' }).click();
+  await expect(page.getByText(`Xoá tài khoản — ${victim.email}`).first()).toBeVisible();
+});

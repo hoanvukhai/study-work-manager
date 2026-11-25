@@ -4,10 +4,11 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Shield } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
-import { useAdminStats, useAdminUsers, useAuditLogs, useBroadcast, useSetLocked } from '@/hooks/useAdmin';
+import { useAdminStats, useAdminUsers, useAuditLogs, useBroadcast, useDeleteAdminUser, useSetLocked } from '@/hooks/useAdmin';
 import type { AdminUser } from '@/lib/admin-api';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { Dialog } from '@/components/ui/Dialog';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import styles from './Admin.module.css';
@@ -25,6 +26,7 @@ const ACTION_LABEL: Record<string, string> = {
   LOCK_USER: 'Khoá tài khoản',
   UNLOCK_USER: 'Mở khoá tài khoản',
   BROADCAST: 'Gửi thông báo hệ thống',
+  DELETE_USER: 'Xoá tài khoản',
 };
 
 const TYPE_LABEL: Record<string, string> = { TASK: 'Việc', NOTE: 'Ghi chú', EVENT: 'Sự kiện', DECK: 'Bộ thẻ' };
@@ -38,6 +40,8 @@ function UsersTab() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [target, setTarget] = useState<AdminUser | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
+  const [confirmEmail, setConfirmEmail] = useState('');
 
   // Chờ người dùng gõ xong 300ms mới tìm
   useEffect(() => {
@@ -50,6 +54,7 @@ function UsersTab() {
 
   const { data, isLoading, isError } = useAdminUsers(search, page);
   const setLocked = useSetLocked();
+  const deleteUser = useDeleteAdminUser();
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
@@ -64,6 +69,20 @@ function UsersTab() {
         onSettled: () => setTarget(null),
       },
     );
+  };
+
+  const emailMatches = !!deleteTarget && confirmEmail.trim().toLowerCase() === deleteTarget.email.toLowerCase();
+  const confirmDelete = () => {
+    if (!deleteTarget || !emailMatches) return;
+    const victimEmail = deleteTarget.email;
+    deleteUser.mutate(deleteTarget.id, {
+      onSuccess: () => {
+        toast.success(`Đã xoá ${victimEmail}`);
+        setDeleteTarget(null);
+        setConfirmEmail('');
+      },
+      onError: (e) => toast.error(e instanceof Error ? e.message : 'Không xoá được tài khoản'),
+    });
   };
 
   return (
@@ -112,11 +131,26 @@ function UsersTab() {
                 <td data-label="Không gian">{u.spacesCount}</td>
                 <td data-label="Mục">{u.objectsCount}</td>
                 <td>
-                  {u.id !== me?.id && (u.lockedAt || u.role !== 'ADMIN') && (
-                    <Button variant={u.lockedAt ? 'outline' : 'danger'} size="sm" onClick={() => setTarget(u)}>
-                      {u.lockedAt ? 'Mở khoá' : 'Khoá'}
-                    </Button>
-                  )}
+                  <div className={styles.rowActions}>
+                    {u.id !== me?.id && (u.lockedAt || u.role !== 'ADMIN') && (
+                      <Button variant={u.lockedAt ? 'outline' : 'danger'} size="sm" onClick={() => setTarget(u)}>
+                        {u.lockedAt ? 'Mở khoá' : 'Khoá'}
+                      </Button>
+                    )}
+                    {u.id !== me?.id && u.role !== 'ADMIN' && (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        aria-label={`Xoá tài khoản ${u.email}`}
+                        onClick={() => {
+                          setDeleteTarget(u);
+                          setConfirmEmail('');
+                        }}
+                      >
+                        Xoá
+                      </Button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -153,6 +187,53 @@ function UsersTab() {
         onConfirm={confirm}
         onCancel={() => setTarget(null)}
       />
+
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onClose={() => {
+          setDeleteTarget(null);
+          setConfirmEmail('');
+        }}
+        title="Xoá tài khoản vĩnh viễn?"
+        description={
+          deleteTarget
+            ? `Tài khoản ${deleteTarget.email} cùng toàn bộ Không gian và dữ liệu sẽ bị xoá ngay, không thể khôi phục.`
+            : undefined
+        }
+        maxWidth={460}
+        footer={
+          <>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setDeleteTarget(null);
+                setConfirmEmail('');
+              }}
+            >
+              Huỷ
+            </Button>
+            <Button variant="danger" disabled={!emailMatches} loading={deleteUser.isPending} onClick={confirmDelete}>
+              Xoá vĩnh viễn
+            </Button>
+          </>
+        }
+      >
+        <label className={styles.field}>
+          Gõ lại đúng email «{deleteTarget?.email}» để xác nhận
+          <input
+            className={styles.input}
+            autoFocus
+            type="email"
+            value={confirmEmail}
+            placeholder={deleteTarget?.email}
+            aria-label="Xác nhận email tài khoản cần xoá"
+            onChange={(e) => setConfirmEmail(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && emailMatches && !deleteUser.isPending) confirmDelete();
+            }}
+          />
+        </label>
+      </Dialog>
     </div>
   );
 }

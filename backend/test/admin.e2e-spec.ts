@@ -73,6 +73,7 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
       ['post', '/api/v1/admin/broadcast'],
       ['patch', '/api/v1/admin/users/00000000-0000-4000-8000-000000000000/lock'],
       ['patch', '/api/v1/admin/users/00000000-0000-4000-8000-000000000000/unlock'],
+      ['delete', '/api/v1/admin/users/00000000-0000-4000-8000-000000000000'],
     ];
 
     it.each(routes)('người dùng thường gọi %s %s → 403', async (method, url) => {
@@ -205,6 +206,36 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
       await http.get('/api/v1/admin/audit-logs').set(auth(userToken)).expect(403);
       expect(userId).toBeTruthy();
       expect(victimId).toBeTruthy();
+    });
+  });
+
+  describe('Xoá tài khoản (CD-5)', () => {
+    it('không tự xoá chính mình, không xoá Admin khác, id lạ → 404, id sai định dạng → 400', async () => {
+      await http.delete(`/api/v1/admin/users/${adminId}`).set(auth(adminToken)).expect(400);
+
+      const other = await register('admin-del-check@test.local');
+      await prisma.user.update({ where: { id: other.id }, data: { role: 'ADMIN' } });
+      await http.delete(`/api/v1/admin/users/${other.id}`).set(auth(adminToken)).expect(400);
+
+      await http.delete('/api/v1/admin/users/00000000-0000-4000-8000-000000000000').set(auth(adminToken)).expect(404);
+      await http.delete('/api/v1/admin/users/abc').set(auth(adminToken)).expect(400);
+    });
+
+    it('xoá tài khoản thường → 200, dữ liệu và phiên bị xoá, nhật ký DELETE_USER vẫn giữ email', async () => {
+      const target = await register('to-delete@test.local');
+      await http.delete(`/api/v1/admin/users/${target.id}`).set(auth(adminToken)).expect(200);
+
+      await http.get('/api/v1/objects').set(auth(target.token)).expect(401);
+      expect(await prisma.user.findUnique({ where: { id: target.id } })).toBeNull();
+
+      const logs = (await http.get('/api/v1/admin/audit-logs').set(auth(adminToken)).expect(200)).body as {
+        action: string;
+        detail: string;
+        targetEmail: string | null;
+      }[];
+      const delLog = logs.find((l) => l.action === 'DELETE_USER' && l.detail === 'to-delete@test.local');
+      expect(delLog).toBeDefined();
+      expect(delLog?.targetEmail).toBeNull();
     });
   });
 });

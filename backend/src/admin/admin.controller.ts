@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AdminService } from './admin.service';
 import { BroadcastDto, ListUsersDto } from './dto/admin.dto';
 import { Roles, RolesGuard } from './roles.guard';
@@ -26,6 +26,11 @@ export class AdminController {
   @Patch('users/:id/unlock')
   unlock(@CurrentUser('id') adminId: string, @Param('id', ParseUUIDPipe) id: string) {
     return this.adminService.setLocked(adminId, id, false);
+  }
+
+  @Delete('users/:id')
+  deleteUser(@CurrentUser('id') adminId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.adminService.deleteUser(adminId, id);
   }
 
   @Get('stats')

@@ -45,6 +45,7 @@ export const getAdminUsers = (search: string, page: number, pageSize = 15) => {
 };
 export const lockUser = (id: string) => apiRequest(`/admin/users/${id}/lock`, { method: 'PATCH' });
 export const unlockUser = (id: string) => apiRequest(`/admin/users/${id}/unlock`, { method: 'PATCH' });
+export const deleteAdminUser = (id: string) => apiRequest<{ deleted: boolean; id: string }>(`/admin/users/${id}`, { method: 'DELETE' });
 export const getAdminStats = () => apiRequest<AdminStats>('/admin/stats');
 export const getAuditLogs = () => apiRequest<AuditLog[]>('/admin/audit-logs');
 export const sendBroadcast = (title: string, message: string) =>
