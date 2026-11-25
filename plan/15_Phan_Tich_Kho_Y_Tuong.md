@@ -433,7 +433,7 @@
 |---|---|---|
 | V1 | Đổi mật khẩu mà máy khác vẫn đăng nhập (token cũ còn hạn 7 ngày); không có «Đăng xuất khỏi mọi thiết bị» | ✅ (QD-32, 25/11) |
 | V2 | Mật khẩu chỉ cần 8 ký tự: «12345678», «password» vẫn được | ✅ (QD-89, 25/11) |
-| V3 | Chưa xoá được tài khoản | CD-3 (QD-33) |
+| V3 | Chưa xoá được tài khoản | ✅ (QD-33, 25/11) |
 | V4 | Frontend chưa có header bảo mật (chống nhúng trang vào khung, đoán kiểu tệp) | ✅ (QD-37, 25/11) |
 | V5 | Công tắc «Gửi nhắc tổng kết tuần qua email» có trên giao diện nhưng máy chủ không gửi gì | TN-1 (4.8) |
 | V6 | Chưa có test nào cho đổi mật khẩu | ✅ (QD-32, 25/11) |
@@ -444,7 +444,7 @@
 |---|---|---|---|---|
 | CD-1 | Đổi mật khẩu thì máy khác bị đăng xuất; «Đăng xuất khỏi mọi thiết bị»; đặt lại mật khẩu thì mọi máy bị đăng xuất; thư báo vừa đổi mật khẩu | ✅ (QD-32, 25/11) | vừa | QD-32; plan/11 C3 (đã cũ một phần) |
 | CD-2 | Luật mật khẩu: có chữ và số, chặn mật khẩu quá phổ biến, không chứa email; thanh độ mạnh | ✅ (QD-89, 25/11) | nhỏ | plan/11 C3 (A11) |
-| CD-3 | Xoá tài khoản: nhập lại mật khẩu; quản trị viên không tự xoá | **Nên làm** | nhỏ–vừa | QD-33; plan/11 C5 (bỏ phần tệp, thành viên) |
+| CD-3 | Xoá tài khoản: nhập lại mật khẩu; quản trị viên không tự xoá | ✅ (QD-33, 25/11) | nhỏ–vừa | QD-33; plan/11 C5 (bỏ phần tệp, thành viên) |
 | CD-4 | Header bảo mật | ✅ (QD-37, 25/11) | rất nhỏ | QD-37 |
 | CD-5 | Quản trị viên xoá tài khoản người dùng | Làm nếu kịp | nhỏ | QD-33 |
 | C4 | Xác thực email | Hướng phát triển | | Cần máy gửi thư thật |

@@ -2763,3 +2763,20 @@ test('P85 Đổi mật khẩu ở Cài đặt → Bảo mật: giữ phiên hi�
   await expect(page).not.toHaveURL(/\/login/);
   await expect(page.getByText('Orbit').first()).toBeVisible();
 });
+
+test('P86 Tự xoá tài khoản vĩnh viễn ở Cài đặt → Bảo mật (CD-3)', async ({ page, request }) => {
+  const u = await newUser(request);
+  await page.goto('/login', { waitUntil: 'networkidle' });
+  await page.getByPlaceholder('ví dụ: demo@example.com').fill(u.email);
+  await page.getByPlaceholder('Nhập mật khẩu...').fill('Password123!');
+  await page.locator('form button[type="submit"]').click();
+  await expect(page).not.toHaveURL(/\/login/);
+
+  await page.goto('/settings?tab=security', { waitUntil: 'networkidle' });
+  await page.getByLabel('Mật khẩu xác nhận xoá tài khoản').fill('Password123!');
+  await page.getByLabel('Tôi hiểu sẽ mất toàn bộ dữ liệu').check();
+  await page.getByRole('button', { name: 'Xoá tài khoản' }).click();
+  await page.getByRole('button', { name: 'Xoá vĩnh viễn' }).click();
+  await expect(page).toHaveURL(/\/login\?deleted=1/);
+  await expect(page.getByText('Tài khoản đã được xoá.')).toBeVisible();
+});

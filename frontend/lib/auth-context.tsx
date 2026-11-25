@@ -93,8 +93,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     for (const key of Object.keys(localStorage)) {
       if (key.startsWith('orbit.focus.')) localStorage.removeItem(key);
     }
+    if (redirect !== '/login' && typeof window !== 'undefined') {
+      window.location.replace(redirect);
+      return;
+    }
     setUser(null);
-    router.push(redirect);
+    router.push('/login');
   };
 
   const logoutAll = async (): Promise<void> => {

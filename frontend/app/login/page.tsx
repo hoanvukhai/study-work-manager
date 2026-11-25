@@ -17,6 +17,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
   // Nếu đã đăng nhập thì tự động chuyển vào Dashboard
   useEffect(() => {
@@ -25,16 +26,20 @@ export default function LoginPage() {
     }
   }, [user, router]);
 
-  // Bị đưa về đây do phiên hết hạn (xem lib/api.ts)
+  // Bị đưa về đây do phiên hết hạn (lib/api.ts) hoặc vừa tự xoá tài khoản (CD-3)
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('expired')) {
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('expired')) {
       setError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+    } else if (sp.get('deleted')) {
+      setNotice('Tài khoản đã được xoá.');
     }
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setNotice('');
     setLoading(true);
 
     try {
@@ -56,6 +61,11 @@ export default function LoginPage() {
           <p className={styles.brandSubtitle}>{APP_TAGLINE}</p>
         </div>
 
+        {notice && (
+          <div className={styles.errorBox} style={{ background: 'var(--primary-blue-subtle)', color: 'var(--primary-blue)', borderColor: 'var(--primary-blue)' }}>
+            {notice}
+          </div>
+        )}
         {error && <div className={styles.errorBox}>{error}</div>}
 
         <form onSubmit={handleSubmit} className={styles.form}>

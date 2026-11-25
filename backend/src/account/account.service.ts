@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Role } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -56,5 +58,23 @@ export class AccountService {
       notifications,
       notificationSettings: settings,
     };
+  }
+
+  /** Xoá vĩnh viễn tài khoản và toàn bộ dữ liệu của người dùng (QD-33, CD-3). */
+  async deleteAccount(userId: string, password: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, passwordHash: true, role: true },
+    });
+    if (!user) throw new UnauthorizedException('Không tìm thấy tài khoản');
+    if (user.role === Role.ADMIN) {
+      throw new BadRequestException('Tài khoản quản trị không tự xoá được');
+    }
+    const ok = await bcrypt.compare(password, user.passwordHash);
+    if (!ok) {
+      throw new BadRequestException('Mật khẩu không đúng');
+    }
+    await this.prisma.user.delete({ where: { id: userId } });
+    return { message: 'Đã xoá tài khoản và toàn bộ dữ liệu' };
   }
 }

@@ -12,6 +12,7 @@ import DataExportCard from '@/components/notifications/DataExportCard';
 import PushCard from '@/components/notifications/PushCard';
 import ImportCard from '@/components/notifications/ImportCard';
 import SessionsCard from './SessionsCard';
+import DeleteAccountCard from './DeleteAccountCard';
 
 export type SettingsTab = 'account' | 'notifications' | 'data' | 'security';
 
@@ -277,7 +278,12 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
       </div>
       )}
 
-      {show('security') && <SessionsCard />}
+      {show('security') && (
+        <>
+          <SessionsCard />
+          <DeleteAccountCard />
+        </>
+      )}
     </div>
   );
 }

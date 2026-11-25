@@ -42,7 +42,7 @@
 | QD-30 | Bỏ cụm trường học (Môn học, Thời khoá biểu, Điểm, Học hôm nay); gom điều hướng về một Sidebar | ✅ (08/11) |
 | QD-31 | Xác thực email kiểu «mềm»: chưa xác thực vẫn dùng app (phần lời mời bỏ theo QD-41) | 🟨 (13/11) — [plan/11](11_Ke_Hoach_Sua_Dot_2.md) |
 | QD-32 | Thu hồi phiên bằng `token_version` trong JWT; vẫn chỉ có access token | ✅ (25/11) |
-| QD-33 | Xoá tài khoản là xoá hẳn, kèm mọi Không gian và liên kết công khai (không còn thành viên, QD-41) | 🟨 (13/11) |
+| QD-33 | Xoá tài khoản là xoá hẳn, kèm mọi Không gian và liên kết công khai (không còn thành viên, QD-41) | ✅ (25/11) |
 | QD-34 | Tìm không dấu bằng extension `unaccent`, không thêm cột | 🟨 (13/11) |
 | QD-35 | Một hộp tạo mục «＋ Thêm» cho cả Lịch và Kanban; bỏ `CreateObjectModal` | 🟨 (13/11) |
 | QD-36 | Thùng rác tự dọn sau 30 ngày | ✅ (làm 22/11) |
@@ -340,15 +340,14 @@ Bảng `users` thêm `token_version`; JWT mang `tv`; `JwtStrategy` so `tv` với
 
 ---
 
-## QD-33 — Xoá tài khoản là xoá hẳn (13/11) 🟨
+## QD-33 — Xoá tài khoản là xoá hẳn (13/11) ✅
 
-Người dùng nhập lại mật khẩu để xoá; dữ liệu và tệp xoá ngay, không có thời gian chờ.
-- Không gian chung do người đó tạo bị xoá theo; thành viên giữ các mục của mình.
-- Bình luận và hoạt động của người đó ở Không gian người khác cũng mất (khoá ngoại `Cascade`); việc của người khác giao cho người đó thì thành chưa giao (`SetNull`).
-- Tài khoản quản trị không tự xoá được. Quản trị viên xoá được tài khoản thường, nhật ký ghi email vì bản ghi người dùng không còn.
+Người dùng nhập lại mật khẩu để xoá; mọi Không gian, liên kết chia sẻ công khai, mục, thẻ và lịch sử học tập xoá ngay (cascade), không có thời gian chờ.
+- Không còn thành viên, bình luận hay tệp đính kèm theo QD-41, QD-45; nhật ký quản trị có nhắc người dùng này giữ lại và đặt `target_user_id` về `NULL`.
+- Tài khoản quản trị không tự xoá được. (Quản trị viên xoá tài khoản thường: làm ở CD-5.)
 
-- **Vì sao:** đơn giản, đáp ứng quyền yêu cầu xoá dữ liệu (Luật 91/2025/QH15). Giao diện khuyên tải dữ liệu trước khi xoá.
-- **Thi công:** plan/11 bước C5.
+- **Vì sao:** đơn giản, đáp ứng quyền yêu cầu xoá dữ liệu (Luật 91/2025/QH15). Giao diện có lối tải dữ liệu trước khi xoá.
+- **Thi công:** 25/11 (CD-3: `DELETE /account`, `DeleteAccountCard`, `account-delete.e2e-spec.ts` `E-ACC-01 → 03`, Playwright `P86`). Thay phần C5 cũ ở plan/11 (bỏ phần tệp, thành viên).
 
 ---
 

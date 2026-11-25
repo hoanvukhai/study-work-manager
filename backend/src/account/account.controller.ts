@@ -1,7 +1,8 @@
-import { Controller, Get, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Res, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { AccountService } from './account.service';
+import { DeleteAccountDto } from './dto/delete-account.dto';
 import { APP_SLUG } from '../common/brand';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -19,5 +20,13 @@ export class AccountController {
     const day = new Date().toISOString().slice(0, 10);
     res.setHeader('Content-Disposition', `attachment; filename="${APP_SLUG}-export-${day}.json"`);
     return data;
+  }
+
+  /** Xoá vĩnh viễn tài khoản và toàn bộ dữ liệu thuộc về người đó (QD-33, CD-3). */
+  @Throttle({ default: { limit: Number(process.env.THROTTLE_AUTH_LIMIT ?? 10), ttl: 60000 } })
+  @HttpCode(HttpStatus.OK)
+  @Delete()
+  remove(@CurrentUser('id') userId: string, @Body() dto: DeleteAccountDto) {
+    return this.accountService.deleteAccount(userId, dto.password);
   }
 }
