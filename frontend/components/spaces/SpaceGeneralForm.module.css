@@ -1,6 +1,66 @@
-.form {
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg, 12px);
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
+  gap: 18px;
+}
+
+.preview {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--canvas-bg);
+  overflow: hidden;
+}
+
+.previewBar {
+  height: 4px;
+  width: 100%;
+}
+
+.previewBody {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.previewIcon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.previewText {
+  min-width: 0;
+  flex: 1;
+}
+
+.previewName {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.previewSub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gridTwo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -9,62 +69,158 @@
   flex-direction: column;
   gap: 6px;
   font-size: 13px;
+  font-weight: 500;
   color: var(--text-secondary);
 }
 
 .input,
 .textarea {
-  padding: 8px 12px;
+  width: 100%;
+  padding: 9px 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
   background: var(--surface);
   color: var(--text-primary);
   font-size: 14px;
   font-family: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--space-accent, var(--primary-blue));
+  box-shadow: 0 0 0 1px var(--space-accent, var(--primary-blue));
 }
 
 .textarea {
-  min-height: 70px;
+  min-height: 76px;
   resize: vertical;
 }
 
-.tools {
-  border: 1px solid var(--border-subtle);
+.dateRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.clearDate {
+  padding: 8px 10px;
   border-radius: var(--radius-md);
-  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.clearDate:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.pickerRow {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
-.tools legend {
-  font-size: 13px;
-  color: var(--text-secondary);
-  padding: 0 6px;
+.emojiGrid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
 }
 
-.check {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  font-size: 14px;
+.emojiBtn {
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  font-size: 17px;
+  display: grid;
+  place-items: center;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.emojiBtn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.emojiBtnActive {
+  font-weight: 600;
+}
+
+.customMini {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.miniInput {
+  width: 62px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
   color: var(--text-primary);
+  font-size: 14px;
+  text-align: center;
+}
+
+.swatchGrid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.swatch:hover:not(:disabled) {
+  transform: scale(1.08);
+}
+
+.colorWheel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px dashed var(--border-strong);
+  overflow: hidden;
   cursor: pointer;
 }
 
-.check small {
-  display: block;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.note {
-  font-size: 12px;
-  color: var(--text-secondary);
+.nativeColor {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
 }
 
 .actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 720px) {
+  .gridTwo {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

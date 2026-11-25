@@ -20,6 +20,21 @@ class WeeklyQueryDto {
   spaceId?: string;
 }
 
+class ActivityQueryDto {
+  /** Số tuần gần nhất cần thống kê (mặc định 16 tuần). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(4)
+  @Max(52)
+  weeks?: number;
+
+  /** Chỉ tính hoạt động và cơ cấu việc của một Không gian. */
+  @IsOptional()
+  @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
+  spaceId?: string;
+}
+
 @Controller('reports')
 @UseGuards(JwtAuthGuard)
 export class ReportsController {
@@ -28,5 +43,10 @@ export class ReportsController {
   @Get('weekly')
   weekly(@CurrentUser('id') userId: string, @Query() q: WeeklyQueryDto) {
     return this.reportsService.getWeekly(userId, q.offset ?? 0, new Date(), q.spaceId);
+  }
+
+  @Get('activity')
+  activity(@CurrentUser('id') userId: string, @Query() q: ActivityQueryDto) {
+    return this.reportsService.getActivity(userId, q.weeks ?? 16, new Date(), q.spaceId);
   }
 }

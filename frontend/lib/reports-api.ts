@@ -23,5 +23,40 @@ export interface WeeklyReport {
   vsPreviousWeek: { tasksCompleted: number; reviews: number; minutes: number };
 }
 
+export interface ActivityDay {
+  date: string;
+  tasksCompleted: number;
+  reviews: number;
+  minutes: number;
+  total: number;
+  level: 0 | 1 | 2 | 3 | 4;
+}
+
+export interface SpaceActivityReport {
+  startDate: string;
+  endDate: string;
+  today: string;
+  weeks: number;
+  activeDays: number;
+  currentStreak: number;
+  longestStreak: number;
+  totals: {
+    tasksCompleted: number;
+    reviews: number;
+    minutes: number;
+  };
+  taskBreakdown: {
+    todo: number;
+    inProgress: number;
+    done: number;
+    overdue: number;
+    total: number;
+  };
+  days: ActivityDay[];
+}
+
 export const getWeeklyReport = (offset: number, spaceId?: string) =>
   apiRequest<WeeklyReport>(`/reports/weekly?offset=${offset}${spaceId ? `&spaceId=${spaceId}` : ''}`);
+
+export const getActivityReport = (weeks = 22, spaceId?: string) =>
+  apiRequest<SpaceActivityReport>(`/reports/activity?weeks=${weeks}${spaceId ? `&spaceId=${spaceId}` : ''}`);

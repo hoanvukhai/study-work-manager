@@ -6,13 +6,7 @@ import { useToast } from '@/components/ui/Toast';
 import { X, Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { TOOLS, TOOL_DEFAULTS, toolOn, type ToolKey } from '@/lib/features';
-
-const PRESET_ICONS = ['📁', '📚', '💼', '🎯', '🚀', '🏠', '🎓', '💡', '📝', '🔬', '🎨', '🌿', '⚡', '🏗️', '🎮', '🔧'];
-const PRESET_COLORS = [
-  '#1a73e8', '#6366f1', '#8b5cf6', '#ec4899', '#ef4444',
-  '#f59e0b', '#10b981', '#06b6d4', '#3b82f6', '#64748b',
-  '#a855f7', '#f97316',
-];
+import { SPACE_PRESET_COLORS, SPACE_PRESET_ICONS } from '@/lib/space-theme';
 
 interface Props {
   onClose: () => void;
@@ -281,7 +275,7 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
               Biểu tượng
             </label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-              {PRESET_ICONS.map((ic) => (
+              {SPACE_PRESET_ICONS.map((ic) => (
                 <button
                   key={ic}
                   type="button"
@@ -310,7 +304,7 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
               Màu chủ đạo
             </label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              {PRESET_COLORS.map((c) => (
+              {SPACE_PRESET_COLORS.map((c) => (
                 <button
                   key={c}
                   type="button"

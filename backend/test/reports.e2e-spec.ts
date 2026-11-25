@@ -160,4 +160,36 @@ describe('Báo cáo tuần (e2e)', () => {
     await http.get('/api/v1/reports/weekly?offset=9999').set(auth(a.token)).expect(400);
     await http.get('/api/v1/reports/weekly').expect(401);
   });
+
+  it('biểu đồ hoạt động 16 tuần & cơ cấu công việc theo Không gian', async () => {
+    const u = await newUser();
+    const s1 = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Bento 1' }).expect(201)).body.id;
+    const s2 = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Bento 2' }).expect(201)).body.id;
+
+    const tDone = await create(u.token, { type: 'TASK', title: 'Đã xong', spaceId: s1 });
+    await setStatus(u.token, tDone.id, 'DONE');
+    const tProg = await create(u.token, { type: 'TASK', title: 'Đang làm', spaceId: s1 });
+    await setStatus(u.token, tProg.id, 'IN_PROGRESS');
+    await create(u.token, { type: 'TASK', title: 'Quá hạn', spaceId: s1, dueDate: new Date(Date.now() - D).toISOString() });
+    await create(u.token, { type: 'TASK', title: 'Việc bên khác', spaceId: s2 });
+    await http.post('/api/v1/study/sessions').set(auth(u.token)).send({ minutes: 25, spaceId: s1 }).expect(201);
+
+    const r = (await http.get(`/api/v1/reports/activity?spaceId=${s1}&weeks=12`).set(auth(u.token)).expect(200)).body;
+    expect(r.weeks).toBe(12);
+    expect(r.days).toHaveLength(12 * 7);
+    expect(new Date(`${r.startDate}T12:00:00Z`).getUTCDay()).toBe(1);
+    expect(r.activeDays).toBe(1);
+    expect(r.currentStreak).toBe(1);
+    expect(r.longestStreak).toBe(1);
+    expect(r.totals).toEqual({ tasksCompleted: 1, reviews: 0, minutes: 25 });
+    expect(r.taskBreakdown).toEqual({ todo: 1, inProgress: 1, done: 1, overdue: 1, total: 3 });
+
+    const rOther = (await http.get(`/api/v1/reports/activity?spaceId=${s2}`).set(auth(u.token)).expect(200)).body;
+    expect(rOther.days).toHaveLength(16 * 7);
+    expect(rOther.activeDays).toBe(0);
+    expect(rOther.taskBreakdown).toEqual({ todo: 1, inProgress: 0, done: 0, overdue: 0, total: 1 });
+
+    await http.get('/api/v1/reports/activity?weeks=1').set(auth(u.token)).expect(400);
+    await http.get('/api/v1/reports/activity').expect(401);
+  });
 });

@@ -56,15 +56,15 @@ function FocusPanel({ onClose }: { onClose: () => void }) {
 
 /**
  * Nút đồng hồ Tập trung trên thanh trên (plan/12 9.A). Chỉ hiện ở trong Không gian đã bật Tập trung.
- * Bấm lần đầu: đồng hồ chạy ngay, số phút hiện trên nút. Bấm lần nữa: mở bảng nhỏ. Phần quản lý nằm ở tab Tập trung của khu Thời gian.
- * `className` là kiểu nút tròn của thanh chứa nó.
+ * Khi `onlyWhenActive` bật (trên `SpaceTopBar`): chỉ hiện viên thuốc đếm ngược khi phiên đang chạy;
+ * nút bắt đầu khi nghỉ nằm ở cuối `SpaceRail`.
  */
-export default function FocusButton({ className }: { className: string }) {
+export default function FocusButton({ className, onlyWhenActive = false }: { className: string; onlyWhenActive?: boolean }) {
   const { space, spaceId, level } = useScope();
   const f = useFocus();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const shown = level === 'inside' && !!space && featureOn(space.settings, 'enableFocus');
+  const shown = level === 'inside' && !!space && featureOn(space.settings, 'enableFocus') && (!onlyWhenActive || f.active);
 
   useEffect(() => {
     if (!open) return;

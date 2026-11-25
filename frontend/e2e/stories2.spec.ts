@@ -45,6 +45,7 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
   });
 
   await step(page, S, 'Phong gõ câu thường «Gọi khách xác nhận báo giá mai 9h !cao ~30p»: hạn, ưu tiên, ước lượng tự điền', async () => {
+    await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
     await spaceBar(page).getByRole('button', { name: 'Thêm nhanh', exact: true }).click();
     const dlg = page.getByRole('dialog');
     await dlg.getByRole('tab', { name: 'Việc', exact: true }).click();

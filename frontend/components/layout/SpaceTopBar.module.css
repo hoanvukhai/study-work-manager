@@ -1,4 +1,4 @@
-/* Thanh trên của Không gian (plan/12 8.2); dải màu Không gian ở mép trên (8.3) */
+/* Thanh trên của Không gian; dải màu Không gian ở mép trên */
 .bar {
   height: var(--header-height);
   flex-shrink: 0;
@@ -41,10 +41,22 @@
   font-weight: 500;
   color: var(--text-primary);
   white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .share:hover {
   background: var(--surface-hover);
+}
+
+.sharePublic {
+  border-color: var(--space-accent-strong, var(--border-subtle));
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 600;
+}
+
+.sharePublic:hover {
+  background: var(--space-accent-strong, var(--primary-blue-subtle));
 }
 
 .searchBtn {
@@ -62,10 +74,33 @@
   color: var(--text-primary);
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .searchBtn:hover {
   background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.searchPill {
+  background: var(--canvas-bg);
+  color: var(--text-secondary);
+  padding: 0 8px 0 12px;
+  gap: 8px;
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  line-height: 1.4;
 }
 
 .add {
@@ -102,20 +137,4 @@
 .iconBtn:hover {
   background: var(--surface-hover);
   color: var(--text-primary);
-}
-
-.badge {
-  position: absolute;
-  top: 0;
-  right: -2px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: #ea4335;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
 }

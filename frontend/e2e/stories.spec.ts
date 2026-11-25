@@ -194,6 +194,7 @@ test('Câu chuyện 2 · Minh làm đồ án: mốc, việc, rồi chia sẻ ch�
   });
 
   await step(page, S, 'Minh thêm việc «Thiết kế giao diện đăng nhập»; Hà tải lại trang liên kết là thấy ngay', async () => {
+    await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
     await quickAdd(page, 'Việc', 'Thiết kế giao diện đăng nhập');
     await ha.reload();
     await expect(ha.getByText('Thiết kế giao diện đăng nhập').first()).toBeVisible();

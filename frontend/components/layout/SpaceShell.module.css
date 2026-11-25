@@ -1,0 +1,11 @@
+/* Trang Tổng quan vừa khít khung nhìn máy tính (không cuộn dọc trang); màn nhỏ tự xếp chồng và cuộn */
+@media (min-width: 1024px) and (min-height: 640px) {
+  .overviewMain {
+    height: calc(100dvh - var(--header-height));
+    max-height: calc(100dvh - var(--header-height));
+    padding: 12px 24px 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+}

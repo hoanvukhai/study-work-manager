@@ -2,12 +2,11 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { Bell, Globe, Plus, Search, Share2 } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Globe, Plus, Search, Share2 } from 'lucide-react';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import { useSearch } from '@/components/search/SearchDialog';
 import CreateSpaceModal from '@/components/spaces/CreateSpaceModal';
-import { useUnreadCount } from '@/hooks/useNotifications';
 import { useScope } from '@/lib/scope-context';
 import { spaceUrl } from '@/lib/space-url';
 import FocusButton from '@/components/study/FocusButton';
@@ -17,18 +16,23 @@ import SpaceSwitcher from './SpaceSwitcher';
 import styles from './SpaceTopBar.module.css';
 
 /**
- * Thanh trên của Không gian (plan/12 8.2): ô biểu tượng màu Không gian + tên ▾ để đổi Không gian.
- * Bên phải: ↶ ↷ (hoàn tác, làm lại trong phiên), Chia sẻ (Riêng tư / Công khai), «Thêm nhanh» (mỗi khu còn có cách
- * thêm riêng ngay trong trang), đồng hồ Tập trung (khi bật), chuông Thông báo, tài khoản.
+ * Thanh trên của Không gian (thích ứng theo từng trang):
+ * - Cài đặt Không gian (`/space-settings`): ẩn Hoàn tác/Tìm/Thêm nhanh; chỉ hiện huy hiệu Công khai (nếu có),
+ *   đồng hồ Tập trung đang chạy (nếu bật & đang đếm) và Avatar.
+ * - Tổng quan (`/`): ẩn Hoàn tác & Thêm nhanh để trang sạch thoáng; giữ Tìm kiếm (Ctrl+K), Chia sẻ, đồng hồ đang chạy và Avatar.
+ * - Các khu làm việc (`/tasks`, `/notes`, `/calendar`, `/map`, `/review`): hiện đầy đủ Hoàn tác/Làm lại, Tìm, Chia sẻ, Thêm nhanh, đồng hồ đang chạy và Avatar.
  */
 export default function SpaceTopBar() {
+  const pathname = usePathname();
   const router = useRouter();
   const capture = useCapture();
   const { openSearch } = useSearch();
   const { space, href } = useScope();
   const [creating, setCreating] = useState(false);
-  const { data: unread } = useUnreadCount();
-  const unreadCount = unread?.unreadCount ?? 0;
+
+  const isOverview = pathname === '/';
+  const isSettings = pathname === '/space-settings' || pathname.startsWith('/space-settings/');
+  const isWorkZone = !isOverview && !isSettings;
 
   return (
     <header className={styles.bar} aria-label="Thanh Không gian">
@@ -36,40 +40,37 @@ export default function SpaceTopBar() {
         <SpaceSwitcher variant="title" onCreate={() => setCreating(true)} />
       </div>
       <div className={styles.right}>
-        <UndoButtons className={styles.iconBtn} />
-        {space && (
+        {isWorkZone && <UndoButtons className={styles.iconBtn} />}
+        {space && !isSettings && (
           <button
             type="button"
-            className={styles.searchBtn}
+            className={isOverview ? `${styles.searchBtn} ${styles.searchPill}` : styles.searchBtn}
             onClick={openSearch}
             aria-label="Tìm trong Không gian (Ctrl+K)"
             title="Tìm trong Không gian (Ctrl+K)"
           >
-            <Search size={16} aria-hidden="true" />
-            <span>Tìm</span>
+            <Search size={15} aria-hidden="true" />
+            <span>{isOverview ? 'Tìm trong Không gian…' : 'Tìm'}</span>
+            {isOverview && <kbd className={styles.kbd}>Ctrl K</kbd>}
           </button>
         )}
-        {space && (
+        {space && (!isSettings || space.isPublic) && (
           <Link
             href={href('/space-settings?tab=share')}
-            className={styles.share}
+            className={`${styles.share} ${space.isPublic ? styles.sharePublic : ''}`}
             title={space.isPublic ? 'Đang công khai: ai có liên kết đều xem được (chỉ xem)' : 'Riêng tư. Bấm để công khai bằng liên kết (chỉ xem)'}
           >
-            {space.isPublic ? <Globe size={16} /> : <Share2 size={16} />}
+            {space.isPublic ? <Globe size={15} /> : <Share2 size={15} />}
             <span>{space.isPublic ? 'Công khai' : 'Chia sẻ'}</span>
           </Link>
         )}
-        {space && (
+        {space && isWorkZone && (
           <button type="button" className={styles.add} onClick={() => capture.quick()} title="Thêm nhanh một việc, ghi chú, sự kiện hoặc liên kết vào Không gian này">
             <Plus size={16} />
             <span>Thêm nhanh</span>
           </button>
         )}
-        <FocusButton className={styles.iconBtn} />
-        <Link href="/notifications" className={styles.iconBtn} aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'} title="Thông báo">
-          <Bell size={18} />
-          {unreadCount > 0 && <span className={styles.badge}>{unreadCount > 99 ? '99+' : unreadCount}</span>}
-        </Link>
+        <FocusButton className={styles.iconBtn} onlyWhenActive />
         <AccountMenu compact placement="down-end" />
       </div>
       {creating && (

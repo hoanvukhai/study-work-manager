@@ -6,6 +6,12 @@ import type { CSSProperties } from 'react';
  * Màu nhấn được pha dần về đen (nền sáng) hoặc trắng (nền tối) cho tới khi đủ tương phản.
  */
 export const DEFAULT_SPACE_COLOR = '#6366f1';
+export const SPACE_PRESET_ICONS = ['📁', '📚', '💼', '🎯', '🚀', '🏠', '🎓', '💡', '📝', '🔬', '🎨', '🌿', '⚡', '🏗️', '🎮', '🔧'];
+export const SPACE_PRESET_COLORS = [
+  '#1a73e8', '#6366f1', '#8b5cf6', '#ec4899', '#ef4444',
+  '#f59e0b', '#10b981', '#06b6d4', '#3b82f6', '#64748b',
+  '#a855f7', '#f97316',
+];
 /** Khớp --surface ở app/globals.css */
 const SURFACE = { light: '#ffffff', dark: '#202124' } as const;
 

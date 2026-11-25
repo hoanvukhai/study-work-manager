@@ -1163,14 +1163,23 @@ test('P10 ngoài là thanh trái (dưới logo: tài khoản, Thông báo); vào
   }
   for (const name of ['Việc', 'Lịch', 'Mốc', 'Tập trung', 'Học tập', 'Thư viện']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
   for (const name of ['Không gian', 'Báo cáo tuần', 'Tất cả việc', 'Lưu trữ', 'Thùng rác']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
-  // Khung riêng (plan/12 phần 8): thanh trên mang tên Không gian, nút Thêm nhanh, Thông báo, tài khoản; thanh biểu tượng có Cài đặt Không gian
+  // Khung riêng (thanh trái có Thông báo, Tập trung khi nghỉ & Cài đặt; thanh trên thích ứng theo từng trang)
   const bar = page.getByRole('banner', { name: 'Thanh Không gian' });
   await expect(bar.getByRole('button', { name: 'Chọn Không gian', exact: true })).toContainText('Đồ án');
-  await expect(bar.getByRole('button', { name: 'Thêm nhanh', exact: true })).toBeVisible();
-  await expect(bar.getByRole('link', { name: 'Thông báo', exact: true })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Tìm trong Không gian (Ctrl+K)' })).toBeVisible();
   await expect(bar.getByRole('button', { name: 'Menu tài khoản', exact: true })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Thêm nhanh', exact: true })).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: 'Hoàn tác thao tác trước' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: /^Thông báo/ })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Cài đặt Không gian' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Không gian mới', exact: true })).toHaveCount(0);
+  // Sang khu làm việc (Công việc): thanh trên hiện Thêm nhanh & Hoàn tác; sang Cài đặt thì ẩn công cụ thao tác
+  await nav.getByRole('link', { name: 'Công việc', exact: true }).click();
+  await expect(bar.getByRole('button', { name: 'Thêm nhanh', exact: true })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Hoàn tác thao tác trước' })).toBeVisible();
+  await nav.getByRole('link', { name: 'Cài đặt Không gian' }).click();
+  await expect(bar.getByRole('button', { name: 'Thêm nhanh', exact: true })).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: 'Tìm trong Không gian (Ctrl+K)' })).toHaveCount(0);
   // «Trang chủ» đưa ra ngoài
   await nav.getByRole('link', { name: 'Trang chủ', exact: true }).click();
   await expect(picker).toHaveCount(0);
@@ -1559,8 +1568,9 @@ test('P20 tạo Không gian: chọn tính năng ngay lúc tạo; vào trong th�
   await expect(nav.getByRole('link', { name: 'Thời gian', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Mốc' })).toHaveCount(0);
   await expect(nav.getByRole('link', { name: 'Tập trung' })).toHaveCount(0);
-  // Tính năng nhỏ đã bật thì hiện trong khu: nút đồng hồ trên thanh trên; tab Mốc trong Công việc
-  await expect(page.getByRole('banner', { name: 'Thanh Không gian' }).getByRole('button', { name: 'Bắt đầu tập trung' })).toBeVisible();
+  // Tính năng nhỏ đã bật thì hiện đúng chỗ: nút bắt đầu tập trung ở thanh trái, thanh trên chưa hiện khi chưa bấm chạy; tab Mốc trong Công việc
+  await expect(nav.getByRole('button', { name: 'Bắt đầu tập trung' })).toBeVisible();
+  await expect(page.getByRole('banner', { name: 'Thanh Không gian' }).getByRole('button', { name: /Đồng hồ tập trung/ })).toHaveCount(0);
   await nav.getByRole('link', { name: 'Công việc', exact: true }).click();
   await expect(page.getByRole('tab', { name: 'Mốc' })).toBeVisible();
 });
@@ -1625,8 +1635,8 @@ test('P23 Tập trung là tính năng nhỏ của khu Thời gian: nút đồng 
   await page.getByRole('tab', { name: 'Tập trung' }).click();
   await expect(page).toHaveURL(/view=focus/);
   await expect(page.getByRole('region', { name: 'Đồng hồ tập trung' })).toBeVisible();
-  // Nút đồng hồ: bấm lần đầu chạy ngay, bấm lần nữa mở bảng nhỏ
-  await bar.getByRole('button', { name: 'Bắt đầu tập trung' }).click();
+  // Nút đồng hồ ở thanh trái: bấm để chạy ngay, đồng hồ đếm ngược hiện ở thanh trên, bấm tiếp để mở bảng nhỏ
+  await nav.getByRole('button', { name: 'Bắt đầu tập trung' }).click();
   const running = bar.getByRole('button', { name: /Đồng hồ tập trung \d\d:\d\d/ });
   await expect(running).toBeVisible();
   await running.click();
@@ -1756,7 +1766,7 @@ test('P31 trong một Không gian: nút Thêm nhanh luôn thêm vào Không gian
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Đồ án' });
   await signIn(page, u);
-  await page.goto(`/?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await page.goto(`/tasks?space=${sp.id}`, { waitUntil: 'networkidle' });
   await page.getByRole('banner', { name: 'Thanh Không gian' }).getByRole('button', { name: 'Thêm nhanh', exact: true }).click();
   const dlg = page.getByRole('dialog');
   await expect(dlg.getByText(/^Vào /)).toContainText('Đồ án');
@@ -2936,4 +2946,34 @@ test('P90 Tìm trong Không gian (DC-1, QD-91): Ctrl+K tìm không dấu, Enter 
   await expect(box).toBeVisible();
   await box.fill('zzzzzz');
   await expect(page.getByText('Không tìm thấy gì cho «zzzzzz»')).toBeVisible();
+});
+
+test('P91 Tổng quan Bento không cuộn trên màn hình máy tính, có biểu đồ hoạt động & Cài đặt Không gian chọn nhanh icon/màu', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Bento Space', settings: { enableMilestones: true, enableFocus: true, enableReview: true } });
+  await api.post('/objects', { type: 'TASK', title: 'Việc đã xong', spaceId: sp.id, status: 'DONE' });
+  await api.post('/objects', { type: 'TASK', title: 'Việc đang mở', spaceId: sp.id });
+
+  await signIn(page, u);
+  await page.goto(`/?space=${sp.id}`, { waitUntil: 'networkidle' });
+
+  await expect(page.getByRole('region', { name: 'Nhịp độ hoạt động' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Phân tích công việc' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '＋ Thêm việc' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '＋ Ghi chú mới' })).toHaveCount(0);
+
+  const noPageScroll = await page.evaluate(() => document.documentElement.scrollHeight <= document.documentElement.clientHeight);
+  expect(noPageScroll).toBe(true);
+
+  await page.locator('aside').getByRole('link', { name: 'Cài đặt Không gian' }).click();
+  await expect(page).toHaveURL(new RegExp(`/space-settings\\?space=${sp.id}`));
+  await page.getByRole('button', { name: 'Chọn biểu tượng 🎯' }).click();
+  await page.getByRole('button', { name: 'Chọn màu #10b981' }).click();
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(page.getByText('Đã lưu thay đổi')).toBeVisible();
+
+  await page.locator('aside').getByRole('link', { name: 'Tổng quan', exact: true }).click();
+  await expect(page.locator('main')).toContainText('🎯');
 });

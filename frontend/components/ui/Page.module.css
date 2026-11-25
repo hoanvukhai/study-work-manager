@@ -331,7 +331,7 @@ a.row:hover {
   transition: transform 0.15s;
 }
 .switch:checked {
-  background: var(--primary-blue);
+  background: var(--space-accent, var(--primary-blue));
 }
 .switch:checked::after {
   transform: translateX(18px);

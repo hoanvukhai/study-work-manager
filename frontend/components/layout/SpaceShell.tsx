@@ -1,20 +1,25 @@
 'use client';
 
 import React from 'react';
+import { usePathname } from 'next/navigation';
 import SpaceRail from './SpaceRail';
 import SpaceTopBar from './SpaceTopBar';
+import styles from './SpaceShell.module.css';
 
 /**
- * Khung bên trong một Không gian trên máy tính (plan/12 8.5): thanh biểu tượng + thanh trên. Các trang con
- * không biết mình nằm trong khung nào; đổi giao diện khung chỉ sửa ở đây. Màu Không gian (8.7) do layout gắn ở gốc.
+ * Khung bên trong một Không gian trên máy tính: thanh biểu tượng + thanh trên.
+ * Trang Tổng quan (`/`) căn vừa khít màn hình máy tính để hiển thị Bento không cần cuộn dọc trang.
  */
 export default function SpaceShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isOverview = pathname === '/';
+
   return (
     <>
       <SpaceRail />
       <div className="main-wrapper">
         <SpaceTopBar />
-        <main className="content-container">{children}</main>
+        <main className={`content-container${isOverview ? ` ${styles.overviewMain}` : ''}`}>{children}</main>
       </div>
     </>
   );

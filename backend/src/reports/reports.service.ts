@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ObjectLifecycle, ObjectType, ReviewGrade, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { NOT_MILESTONE } from '../common/kinds';
 import { startOfLocalWeek, toLocalDateKey } from '../common/timezone';
 
 const DAY = 24 * 3600 * 1000;
@@ -113,5 +114,149 @@ export class ReportsService {
       }),
     ]);
     return { tasksCompleted, reviews, minutes: sessions._sum.minutes ?? 0 };
+  }
+
+  /**
+   * Ma trận hoạt động theo ngày kiểu GitHub trong `weeks` tuần gần nhất (mặc định 16 tuần) và cơ cấu trạng thái việc.
+   * Giờ tính theo múi giờ Việt Nam, cột tuần bắt đầu từ thứ Hai.
+   */
+  async getActivity(userId: string, weeks = 16, now: Date = new Date(), spaceId?: string) {
+    const currentWeekStart = startOfLocalWeek(now);
+    const end = new Date(currentWeekStart.getTime() + WEEK);
+    const start = new Date(currentWeekStart.getTime() - (weeks - 1) * WEEK);
+    const totalDays = weeks * 7;
+
+    const inSpace = spaceId ? { spaceObjects: { some: { spaceId } } } : {};
+    const activePlainTasks = {
+      userId,
+      type: ObjectType.TASK,
+      lifecycle: ObjectLifecycle.ACTIVE,
+      deletedAt: null,
+      status: { not: TaskStatus.CANCELLED },
+      ...NOT_MILESTONE,
+      ...inSpace,
+    };
+
+    const [doneInWindow, reviews, sessions, currentTasks] = await Promise.all([
+      this.prisma.object.findMany({
+        where: {
+          userId,
+          type: ObjectType.TASK,
+          lifecycle: { not: ObjectLifecycle.TRASH },
+          deletedAt: null,
+          status: TaskStatus.DONE,
+          completedAt: { gte: start, lt: end },
+          ...inSpace,
+        },
+        select: { completedAt: true },
+      }),
+      this.prisma.flashcardReview.findMany({
+        where: { userId, reviewedAt: { gte: start, lt: end }, ...(spaceId && { card: { deck: inSpace } }) },
+        select: { reviewedAt: true },
+      }),
+      this.prisma.studySession.findMany({
+        where: { userId, createdAt: { gte: start, lt: end }, ...(spaceId && { OR: [{ spaceId }, { spaceId: null, object: inSpace }] }) },
+        select: { createdAt: true, minutes: true },
+      }),
+      this.prisma.object.findMany({
+        where: activePlainTasks,
+        select: { status: true, dueDate: true },
+      }),
+    ]);
+
+    const dayMap = new Map<string, { date: string; tasksCompleted: number; reviews: number; minutes: number }>();
+    for (let i = 0; i < totalDays; i += 1) {
+      const date = toLocalDateKey(new Date(start.getTime() + i * DAY));
+      dayMap.set(date, { date, tasksCompleted: 0, reviews: 0, minutes: 0 });
+    }
+
+    for (const t of doneInWindow) {
+      const slot = t.completedAt ? dayMap.get(toLocalDateKey(t.completedAt)) : undefined;
+      if (slot) slot.tasksCompleted += 1;
+    }
+    for (const r of reviews) {
+      const slot = dayMap.get(toLocalDateKey(r.reviewedAt));
+      if (slot) slot.reviews += 1;
+    }
+    for (const s of sessions) {
+      const slot = dayMap.get(toLocalDateKey(s.createdAt));
+      if (slot) slot.minutes += s.minutes;
+    }
+
+    const toLevel = (score: number): 0 | 1 | 2 | 3 | 4 => {
+      if (score <= 0) return 0;
+      if (score === 1) return 1;
+      if (score <= 3) return 2;
+      if (score <= 6) return 3;
+      return 4;
+    };
+
+    const days = [...dayMap.values()].map((d) => {
+      const focusUnits = d.minutes > 0 ? Math.max(1, Math.round(d.minutes / 25)) : 0;
+      const total = d.tasksCompleted + d.reviews + focusUnits;
+      return { ...d, total, level: toLevel(total) };
+    });
+
+    const todayKey = toLocalDateKey(now);
+    const todayIdx = days.findIndex((d) => d.date === todayKey);
+    const effectiveTodayIdx = todayIdx >= 0 ? todayIdx : days.length - 1;
+
+    let activeDays = 0;
+    let longestStreak = 0;
+    let run = 0;
+    for (let i = 0; i <= effectiveTodayIdx; i += 1) {
+      if (days[i].total > 0) {
+        activeDays += 1;
+        run += 1;
+        if (run > longestStreak) longestStreak = run;
+      } else {
+        run = 0;
+      }
+    }
+
+    let currentStreak = 0;
+    let idx = effectiveTodayIdx;
+    if (idx > 0 && days[idx].total === 0 && days[idx - 1].total > 0) idx -= 1;
+    while (idx >= 0 && days[idx].total > 0) {
+      currentStreak += 1;
+      idx -= 1;
+    }
+
+    const nowMs = now.getTime();
+    let todo = 0;
+    let inProgress = 0;
+    let done = 0;
+    let overdue = 0;
+    for (const t of currentTasks) {
+      if (t.status === TaskStatus.DONE) done += 1;
+      else {
+        if (t.status === TaskStatus.IN_PROGRESS) inProgress += 1;
+        else todo += 1;
+        if (t.dueDate && t.dueDate.getTime() < nowMs) overdue += 1;
+      }
+    }
+
+    return {
+      startDate: days[0]?.date ?? todayKey,
+      endDate: days[days.length - 1]?.date ?? todayKey,
+      today: todayKey,
+      weeks,
+      activeDays,
+      currentStreak,
+      longestStreak,
+      totals: {
+        tasksCompleted: doneInWindow.length,
+        reviews: reviews.length,
+        minutes: sessions.reduce((sum, s) => sum + s.minutes, 0),
+      },
+      taskBreakdown: {
+        todo,
+        inProgress,
+        done,
+        overdue,
+        total: currentTasks.length,
+      },
+      days,
+    };
   }
 }

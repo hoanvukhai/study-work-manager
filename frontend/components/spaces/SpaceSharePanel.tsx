@@ -7,12 +7,11 @@ import { SPACES_QUERY_KEY } from '@/hooks/useSpaces';
 import { createShareLink, getShareStatus, revokeShareLink } from '@/lib/extras-api';
 import type { Space } from '@/lib/spaces-api';
 import page from '@/components/ui/Page.module.css';
+import settingsStyles from './SpaceSettings.module.css';
 import styles from './Share.module.css';
 
 /**
- * Tab «Chia sẻ» của Cài đặt Không gian (plan/12 «Bỏ phần mời», 22/11): chỉ hai chế độ.
- * Riêng tư — chỉ chủ xem và sửa. Công khai — ai có liên kết đều xem được, không cần tài khoản, không sửa được.
- * Liên kết chỉ hiện một lần lúc tạo (máy chủ chỉ giữ bản băm), nên muốn gửi lại thì tạo liên kết mới.
+ * Tab «Chia sẻ» của Cài đặt Không gian: hai chế độ Riêng tư / Công khai bằng liên kết (chỉ xem).
  */
 export default function SpaceSharePanel({ space }: { space: Space }) {
   const toast = useToast();
@@ -21,7 +20,6 @@ export default function SpaceSharePanel({ space }: { space: Space }) {
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // Trạng thái thật lấy từ máy chủ (cờ isPublic trong danh sách có thể chưa kịp làm mới)
   useEffect(() => {
     let alive = true;
     setUrl('');
@@ -72,9 +70,9 @@ export default function SpaceSharePanel({ space }: { space: Space }) {
   const loading = shared === null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 640 }}>
-      <section className={page.card} aria-label="Chia sẻ">
-        <h2>Ai xem được «{space.name}»?</h2>
+    <div className={settingsStyles.tabPanel}>
+      <section className={settingsStyles.panelCard} aria-label="Chia sẻ">
+        <h2 className={styles.title}>Ai xem được «{space.name}»?</h2>
         <div role="radiogroup" aria-label="Chế độ chia sẻ" className={styles.options}>
           <button
             type="button"
@@ -115,12 +113,14 @@ export default function SpaceSharePanel({ space }: { space: Space }) {
             {url ? (
               <div className={styles.row}>
                 <input className={styles.input} readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Liên kết chia sẻ" />
-                <Button size="sm" variant="outline" onClick={copy}>
+                <Button size="sm" variant="primary" onClick={copy}>
                   Sao chép
                 </Button>
               </div>
             ) : (
-              <p className={page.hint}>Đang công khai. Liên kết chỉ hiện một lần lúc tạo; cần gửi lại thì tạo liên kết mới (liên kết cũ sẽ không mở được nữa).</p>
+              <p className={page.hint} style={{ margin: 0 }}>
+                Đang công khai. Liên kết chỉ hiện một lần lúc tạo; cần gửi lại thì tạo liên kết mới (liên kết cũ sẽ không mở được nữa).
+              </p>
             )}
             <div className={styles.row}>
               <Button size="sm" variant="outline" onClick={() => void makePublic(true)} loading={busy}>
@@ -130,10 +130,16 @@ export default function SpaceSharePanel({ space }: { space: Space }) {
           </div>
         )}
 
-        <p className={page.hint}>
-          Người xem thấy tên, mục tiêu và các mục đang hoạt động của Không gian này (việc, sự kiện, ghi chú, tên các bộ thẻ). Không bao giờ chia sẻ: nội dung thẻ ôn, thông tin tài
-          khoản và các Không gian khác của bạn. Không gian bị lưu trữ hoặc xoá thì liên kết thôi hoạt động.
-        </p>
+        <div className={styles.privacyGrid}>
+          <div className={styles.privacyBox}>
+            <div className={styles.privacyLabel}>Người xem thấy được</div>
+            <div className={styles.privacyText}>Tên, mục tiêu và các mục đang hoạt động của Không gian này (việc, sự kiện, ghi chú, tên các bộ thẻ).</div>
+          </div>
+          <div className={styles.privacyBox}>
+            <div className={styles.privacyLabel}>Luôn được giữ riêng tư</div>
+            <div className={styles.privacyText}>Nội dung thẻ ôn, thông tin tài khoản và mọi Không gian khác. Nếu lưu trữ hoặc xoá, liên kết lập tức vô hiệu.</div>
+          </div>
+        </div>
       </section>
     </div>
   );

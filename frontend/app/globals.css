@@ -160,6 +160,18 @@ button {
   background: none;
 }
 
+/* Chỉ hiện viền focus khi điều hướng bằng bàn phím, bỏ viền đen khi bấm chuột vào liên kết/nút */
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
 /* Animations */
 @keyframes fadeIn {
   from { opacity: 0; }

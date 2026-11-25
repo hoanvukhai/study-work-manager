@@ -7,9 +7,9 @@ import { useToast } from '@/components/ui/Toast';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useDeleteSpace, useRestoreSpace, useUpdateSpace } from '@/hooks/useSpaces';
 import type { Space } from '@/lib/spaces-api';
-import styles from '@/components/ui/Page.module.css';
+import styles from './SpaceSettings.module.css';
 
-/** Tab «Lưu trữ & xoá»: lưu trữ (ẩn, giữ nguyên) hoặc xoá (vào Thùng rác, khôi phục được). */
+/** Tab «Lưu trữ & xoá»: lưu trữ (ẩn, giữ nguyên) hoặc xoá (vào Thùng rác, khôi phục được trong 30 ngày). */
 export default function SpaceDangerPanel({ space }: { space: Space }) {
   const router = useRouter();
   const toast = useToast();
@@ -32,23 +32,33 @@ export default function SpaceDangerPanel({ space }: { space: Space }) {
     );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 640 }}>
-      <section className={styles.card}>
-        <h2>Lưu trữ</h2>
-        <p className={styles.hint}>Ẩn Không gian khỏi menu và danh sách nhưng giữ nguyên mọi thứ. Xem lại trong Kho lưu trữ.</p>
-        <Button variant="outline" onClick={archive} disabled={update.isPending}>
-          Lưu trữ Không gian
-        </Button>
+    <div className={styles.tabPanel}>
+      <section className={styles.panelCard}>
+        <div className={styles.dangerRow}>
+          <div className={styles.dangerInfo}>
+            <h2>Lưu trữ Không gian</h2>
+            <p>Ẩn Không gian khỏi menu và danh sách chính nhưng giữ nguyên toàn bộ dữ liệu. Bạn có thể mở lại bất cứ lúc nào từ Kho lưu trữ.</p>
+          </div>
+          <Button variant="outline" onClick={archive} disabled={update.isPending}>
+            Lưu trữ Không gian
+          </Button>
+        </div>
       </section>
-      <section className={styles.card}>
-        <h2>Xoá</h2>
-        <p className={styles.hint}>
-          Không gian và mọi mục bên trong ({count}) chuyển vào Thùng rác (ở thanh trái, ngoài Trang chủ). Khôi phục được trong 30 ngày, sau đó tự xoá hẳn.
-        </p>
-        <Button variant="danger" onClick={() => setConfirm(true)}>
-          Xoá Không gian
-        </Button>
+
+      <section className={`${styles.panelCard} ${styles.dangerCard}`}>
+        <div className={styles.dangerRow}>
+          <div className={styles.dangerInfo}>
+            <h2 className={styles.dangerTitle}>Xoá Không gian</h2>
+            <p>
+              Chuyển Không gian và toàn bộ {count} mục bên trong vào Thùng rác. Có thể khôi phục trong vòng 30 ngày trước khi tự động xoá vĩnh viễn.
+            </p>
+          </div>
+          <Button variant="danger" onClick={() => setConfirm(true)}>
+            Xoá Không gian
+          </Button>
+        </div>
       </section>
+
       <ConfirmDialog
         open={confirm}
         title="Xoá Không gian?"

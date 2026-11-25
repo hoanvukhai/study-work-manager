@@ -1,8 +1,15 @@
+.title {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
 .options {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 4px 0 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
 }
 
 .option {
@@ -10,24 +17,26 @@
   align-items: flex-start;
   gap: 12px;
   width: 100%;
-  padding: 12px 14px;
+  padding: 13px 14px;
   border-radius: 10px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-subtle);
   background: var(--surface);
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
   font: inherit;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .option:hover:not(:disabled) {
-  border-color: var(--primary-blue);
+  border-color: var(--space-accent, var(--primary-blue));
+  background: var(--surface-hover);
 }
 
 .option[aria-checked='true'] {
-  border-color: var(--primary-blue);
-  background: var(--primary-blue-subtle);
-  box-shadow: 0 0 0 1px var(--primary-blue) inset;
+  border-color: var(--space-accent, var(--primary-blue));
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  box-shadow: 0 0 0 1px var(--space-accent, var(--primary-blue)) inset;
 }
 
 .option:disabled {
@@ -40,28 +49,32 @@
 }
 
 .icon {
-  font-size: 18px;
-  line-height: 1.3;
+  font-size: 19px;
+  line-height: 1.2;
 }
 
 .text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   font-size: 13.5px;
 }
 
 .text small {
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: 12.5px;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .link {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--canvas-bg);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 14px;
 }
 
 .row {
@@ -80,4 +93,37 @@
   background: var(--surface);
   color: var(--text-primary);
   font-size: 13px;
+}
+
+.privacyGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.privacyBox {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--canvas-bg);
+  border: 1px solid var(--border-subtle);
+}
+
+.privacyLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 3px;
+}
+
+.privacyText {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+@media (max-width: 640px) {
+  .options,
+  .privacyGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
