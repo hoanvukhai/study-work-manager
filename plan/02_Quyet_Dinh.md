@@ -46,7 +46,7 @@
 | QD-34 | Tìm không dấu bằng extension `unaccent`, không thêm cột | 🟨 (13/11) |
 | QD-35 | Một hộp tạo mục «＋ Thêm» cho cả Lịch và Kanban; bỏ `CreateObjectModal` | 🟨 (13/11) |
 | QD-36 | Thùng rác tự dọn sau 30 ngày | ✅ (làm 22/11) |
-| QD-37 | Header bảo mật cho frontend, chưa giới hạn script | 🟨 (13/11) |
+| QD-37 | Header bảo mật cho frontend, chưa giới hạn script | ✅ (25/11) |
 | QD-38 | Một tên sản phẩm ở mọi chỗ người dùng thấy (tên nay là «Orbit», QD-40) | 🟨 (13/11) |
 | QD-39 | Tệp trong Không gian chung: Người xem tải về, Biên tập viên thêm và xoá tệp của mình, chủ mục xoá mọi tệp | ⛔ thay bằng QD-41 (22/11) |
 | QD-40 | Tên trong ứng dụng «Orbit», dòng phụ «Học tập và làm việc»; báo cáo, slide vẫn không nêu tên | ✅ (20/11) |
@@ -378,12 +378,12 @@ Cron mỗi ngày lúc 00:30 giờ Việt Nam xoá vĩnh viễn các mục và Kh
 
 ---
 
-## QD-37 — Header bảo mật cho frontend, chưa giới hạn script (13/11) 🟨
+## QD-37 — Header bảo mật cho frontend, chưa giới hạn script (13/11) ✅
 
 Thêm `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, CSP gồm `frame-ancestors`, `base-uri`, `form-action`.
 
 - **Vì sao chưa đặt `script-src`:** Next.js chèn script nội tuyến; CSP có nonce để hướng phát triển. Không đặt `object-src` để tệp PDF đính kèm vẫn mở được.
-- **Thi công:** plan/11 bước C8.
+- **Thi công:** 25/11 (CD-4, `frontend/next.config.js`). Thay phần C8 cũ ở plan/11.
 
 ---
 
