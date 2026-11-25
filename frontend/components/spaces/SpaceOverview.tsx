@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useObjects, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { useLibrary } from '@/hooks/useLibrary';
 import { useCalendar } from '@/hooks/useViews';
-import { useStudyStats } from '@/hooks/useStudy';
+import { useDecks, useStudyStats } from '@/hooks/useStudy';
 import { useSpace } from '@/hooks/useSpaces';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import { useScope } from '@/lib/scope-context';
@@ -32,6 +32,7 @@ export default function SpaceOverview() {
   const { data: milestones = [] } = useObjects({ type: 'TASK', kind: 'MILESTONE', spaceId });
   const { data: notes } = useLibrary({ spaceId, type: 'NOTE', sort: 'updated', limit: 3 });
   const { data: stats } = useStudyStats({ spaceId });
+  const { data: decks = [] } = useDecks(spaceId, { enabled: !!space && featureOn(space.settings, 'enableReview') });
   const range = React.useMemo(() => ({ from: new Date().toISOString(), to: new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString() }), []);
   const { data: events = [] } = useCalendar({ ...range, spaceId, expand: true });
   const setStatus = useSetStatusWithUndo();
@@ -210,17 +211,31 @@ export default function SpaceOverview() {
           </section>
         )}
 
-        {on('enableReview') && (stats?.dueNow ?? 0) > 0 && (
+        {on('enableReview') && (
           <section className={styles.card} aria-label="Học tập">
             <h2>Học tập</h2>
-            <p className={styles.big}>
-              <strong>{stats?.dueNow}</strong> thẻ đến hạn
-            </p>
-            <div className={styles.cardFoot}>
-              <Link href={href('/review')} className={styles.link}>
-                Ôn ngay →
-              </Link>
-            </div>
+            {(stats?.dueNow ?? 0) > 0 ? (
+              <>
+                <p className={styles.big}>
+                  <strong>{stats?.dueNow}</strong> thẻ đến hạn
+                </p>
+                <div className={styles.cardFoot}>
+                  <Link href={href('/review')} className={styles.link}>
+                    Ôn ngay →
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className={styles.big}>Không có thẻ đến hạn</p>
+                <p className={styles.muted}>{decks.length} bộ thẻ</p>
+                <div className={styles.cardFoot}>
+                  <Link href={href('/review?view=decks')} className={styles.link}>
+                    Bộ thẻ →
+                  </Link>
+                </div>
+              </>
+            )}
           </section>
         )}
 

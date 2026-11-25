@@ -25,8 +25,12 @@ import { shortTitle, useUndo } from '@/components/undo/UndoProvider';
 
 export const STUDY_QUERY_KEY = ['study'];
 
-export function useDecks(spaceId?: string) {
-  return useQuery({ queryKey: [...STUDY_QUERY_KEY, 'decks', spaceId ?? null], queryFn: () => getDecks(spaceId) });
+export function useDecks(spaceId?: string, opts?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: [...STUDY_QUERY_KEY, 'decks', spaceId ?? null],
+    queryFn: () => getDecks(spaceId),
+    enabled: opts?.enabled ?? true,
+  });
 }
 
 export function useDeck(id: string | null | undefined) {

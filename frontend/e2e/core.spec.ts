@@ -2721,3 +2721,16 @@ test('P83 Tổng quan khối Việc tiếp theo: ô tick xong kèm Hoàn tác v�
   await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
   await expect(card).toContainText('Nộp báo cáo trễ');
 });
+
+test('P84 Tổng quan: khối Học tập luôn hiện khi bật dù chưa có thẻ đến hạn (TQ-4)', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Học ngoại ngữ', settings: { enableReview: true } });
+
+  await signIn(page, u);
+  await page.goto(`/?space=${sp.id}`, { waitUntil: 'networkidle' });
+  const card = page.getByRole('region', { name: 'Học tập' });
+  await expect(card).toContainText('Không có thẻ đến hạn');
+  await expect(card).toContainText('0 bộ thẻ');
+  await expect(card.getByRole('link', { name: 'Bộ thẻ →' })).toBeVisible();
+});
