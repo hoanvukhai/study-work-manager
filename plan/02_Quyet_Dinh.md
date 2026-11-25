@@ -813,3 +813,11 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Không làm:** chấm câu hỏi AI, lưu lịch sử điểm lên máy chủ.
 - **Ảnh hưởng:** `quiz.ts`, `QuizTab.tsx`, `Study.module.css`, `review/page.tsx`, `DeckScreen.tsx`; Playwright `P80`.
 
+## QD-89 — Luật mật khẩu mạnh và thanh độ mạnh mật khẩu (25/11) ✅
+
+- **Chọn gì:** (Hoàn chốt Đợt B, plan/16 CD-2) Kiểm tra độ an toàn cơ bản của mật khẩu ở cả đăng ký, đổi mật khẩu và đặt lại mật khẩu; thêm thanh độ mạnh trên giao diện:
+  - `backend/src/auth/password-policy.ts`: hàm thuần `passwordProblem(password, email?)` chặn mật khẩu dưới 8 ký tự, quá 72 byte UTF-8, thiếu chữ hoặc thiếu số, nằm trong danh sách 35 mật khẩu phổ biến (`COMMON_PASSWORDS`), hoặc chứa phần trước `@` của email khi phần đó dài từ 4 ký tự trở lên. Dùng trong `register`, `changePassword` và `resetPassword`.
+  - Giao diện (`lib/password-strength.ts` + `PasswordStrengthBar.tsx`): giữ nguyên `placeholder="Tối thiểu 8 ký tự..."` ở `/register`; hiển thị gợi ý «Ít nhất 8 ký tự, có cả chữ và số» và thanh 3 nấc Yếu · Khá · Mạnh dưới ô mật khẩu ở `/register`, `/reset-password`, và tab Bảo mật (Cài đặt).
+- **Vì sao:** trước đây mật khẩu chỉ kiểm độ dài tối thiểu 8 ký tự nên «12345678» hay «password» vẫn đăng ký được.
+- **Ảnh hưởng:** `password-policy.ts`, `password-policy.spec.ts`, `auth.service.ts`, `auth-session.e2e-spec.ts`; `password-strength.ts`, `PasswordStrengthBar.tsx`, `register/page.tsx`, `reset-password/page.tsx`, `ProfileSections.tsx`. Test: unit 173/173, e2e `auth-session` + `password-reset` 14/14, Playwright `P1`, `P85`, Câu chuyện 7.
+

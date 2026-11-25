@@ -99,4 +99,18 @@ describe('Phiên đăng nhập và thu hồi token (e2e, QD-32)', () => {
     await http.post('/api/v1/auth/logout-all').set(auth(token)).expect(200);
     await http.get('/api/v1/auth/me').set(auth(token)).expect(401);
   });
+
+  it('CD-2: đăng ký bằng mật khẩu chỉ có số hoặc quá phổ biến bị 400 kèm đúng lỗi', async () => {
+    const r1 = await http
+      .post('/api/v1/auth/register')
+      .send({ email: `weak1-${Date.now()}@test.local`, password: '12345678', fullName: 'Yếu 1' })
+      .expect(400);
+    expect(r1.body.message).toContain('Mật khẩu cần có cả chữ và số');
+
+    const r2 = await http
+      .post('/api/v1/auth/register')
+      .send({ email: `weak2-${Date.now()}@test.local`, password: 'matkhau123', fullName: 'Yếu 2' })
+      .expect(400);
+    expect(r2.body.message).toContain('Mật khẩu này quá phổ biến');
+  });
 });

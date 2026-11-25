@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { apiRequest } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { PasswordStrengthBar } from '@/components/ui/PasswordStrengthBar';
 import styles from '../Auth.module.css';
 import OrbitMark from '@/components/brand/OrbitMark';
 
@@ -66,6 +67,7 @@ function ResetForm() {
       {error && <div className={styles.errorBox}>{error}</div>}
       <form onSubmit={submit} className={styles.form}>
         <Input label="Mật khẩu mới" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Tối thiểu 8 ký tự" />
+        <PasswordStrengthBar password={password} />
         <Input label="Nhập lại mật khẩu mới" type="password" required minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         <Button type="submit" variant="primary" disabled={loading || password.length < 8} style={{ width: '100%', marginTop: 6 }}>
           {loading ? 'Đang lưu...' : 'Đặt lại mật khẩu'}

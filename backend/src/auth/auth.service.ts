@@ -10,6 +10,7 @@ import { MailService } from '../mail/mail.service';
 import { APP_NAME } from '../common/brand';
 import { APP_TIMEZONE_OFFSET_MIN } from '../common/timezone';
 import { ensureDefaultSpace } from '../space/default-space';
+import { passwordProblem } from './password-policy';
 import { createHash, randomBytes } from 'crypto';
 
 function formatVnTime(d: Date): string {
@@ -39,6 +40,9 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
+    const problem = passwordProblem(dto.password, dto.email);
+    if (problem) throw new BadRequestException(problem);
+
     const existing = await this.prisma.user.findUnique({
       where: { email: dto.email.toLowerCase().trim() },
     });
@@ -198,6 +202,9 @@ export class AuthService {
       throw new BadRequestException('Mật khẩu hiện tại không chính xác');
     }
 
+    const problem = passwordProblem(dto.newPassword, user.email);
+    if (problem) throw new BadRequestException(problem);
+
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(dto.newPassword, salt);
 
@@ -250,6 +257,9 @@ export class AuthService {
     if (!record || record.usedAt || record.expiresAt.getTime() < Date.now()) {
       throw new BadRequestException('Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn');
     }
+
+    const problem = passwordProblem(newPassword, record.user.email);
+    if (problem) throw new BadRequestException(problem);
 
     const passwordHash = await bcrypt.hash(newPassword, await bcrypt.genSalt(10));
     await this.prisma.$transaction([

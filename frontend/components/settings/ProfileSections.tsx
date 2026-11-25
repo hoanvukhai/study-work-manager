@@ -5,6 +5,7 @@ import { User, Lock, Save, KeyRound, ShieldCheck } from 'lucide-react';
 import styles from './Profile.module.css';
 import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/Button';
+import { PasswordStrengthBar } from '@/components/ui/PasswordStrengthBar';
 import { useToast } from '@/components/ui/Toast';
 import NotificationSettingsCard from '@/components/notifications/NotificationSettingsCard';
 import DataExportCard from '@/components/notifications/DataExportCard';
@@ -247,6 +248,7 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
               minLength={8}
               required
             />
+            <PasswordStrengthBar password={newPassword} email={user?.email} />
           </div>
 
           <div className={styles.formGroup}>
