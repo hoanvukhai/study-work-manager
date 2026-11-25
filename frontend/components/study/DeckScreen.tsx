@@ -3,9 +3,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowLeftRight, ClipboardList, FileText, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, ClipboardList, FileText, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useAddCards, useDeck, useDeleteCard, useUpdateCard } from '@/hooks/useStudy';
-import { useTrashWithUndo, useUpdateObject } from '@/hooks/useObjects';
+import { useCopyWithUndo, useMoveToSpaceWithUndo, useTrashWithUndo, useUpdateObject } from '@/hooks/useObjects';
+import { useSpaces } from '@/hooks/useSpaces';
 import { useScope } from '@/lib/scope-context';
 import { spaceUrl } from '@/lib/space-url';
 import { formatDue } from '@/lib/datetime';
@@ -13,6 +14,7 @@ import { parseCardLines, type DeckCard } from '@/lib/study-api';
 import TaskNotes from '@/components/objects/TaskNotes';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
+import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { learnedPct } from './DeckList';
@@ -168,11 +170,14 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
   const router = useRouter();
   const toast = useToast();
   const { data: deck, isLoading, isError } = useDeck(deckId);
+  const { data: spaces = [] } = useSpaces();
   const addCards = useAddCards(deckId);
   const updateCard = useUpdateCard();
   const deleteCard = useDeleteCard();
   const updateObject = useUpdateObject();
   const trash = useTrashWithUndo();
+  const moveWithUndo = useMoveToSpaceWithUndo();
+  const copyWithUndo = useCopyWithUndo();
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState('');
   const [front, setFront] = useState('');
@@ -191,6 +196,43 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
   const inTrash = deck.lifecycle !== 'ACTIVE';
   const pct = learnedPct(deck.learned, deck.total);
   const newestFirst = [...deck.cards].reverse();
+
+  const currentSpaceId = deck.spaceId ?? spaceId;
+  const otherSpaces = spaces.filter((sp) => sp.id !== currentSpaceId && !sp.archivedAt);
+  const copyTargets = [...spaces.filter((sp) => sp.id === currentSpaceId), ...otherSpaces];
+  const menuItems: PopMenuItem[] = inTrash
+    ? []
+    : [
+        { heading: 'Chuyển sang Không gian' },
+        ...(otherSpaces.length
+          ? otherSpaces.map((sp) => ({
+              label: `${sp.icon || '📁'} ${sp.name}`,
+              ariaLabel: `Chuyển sang «${sp.name}»`,
+              onSelect: () => {
+                if (currentSpaceId) void moveWithUndo({ id: deck.id, title: deck.title, fromSpaceId: currentSpaceId }, sp);
+              },
+            }))
+          : [{ label: 'Chưa có Không gian nào khác', onSelect: () => undefined, disabled: true }]),
+        { heading: 'Tạo bản sao ở' },
+        ...copyTargets.map((sp) => ({
+          label: `${sp.icon || '📁'} ${sp.name}`,
+          ariaLabel: `Tạo bản sao ở «${sp.name}»`,
+          hint: sp.id === currentSpaceId ? 'đang ở đây' : undefined,
+          onSelect: () => {
+            void copyWithUndo({ id: deck.id, title: deck.title }, sp).then((created) => {
+              if (created) router.push(spaceUrl(sp.id, `/review/decks/${created.id}`));
+            });
+          },
+        })),
+        {
+          label: 'Xoá bộ thẻ',
+          danger: true,
+          dividerBefore: true,
+          onSelect: () => {
+            void trash({ id: deck.id, title: deck.title }).then((ok) => ok && router.push(href('/review?view=decks')));
+          },
+        },
+      ];
 
   const rename = async () => {
     const t = title.trim();
@@ -227,36 +269,39 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
         <Link href={href('/review?view=decks')} className={styles.backLink}>
           <ArrowLeft size={14} aria-hidden="true" /> Bộ thẻ
         </Link>
-        {renaming ? (
-          <input
-            className={`${styles.input} ${styles.deckTitleInput}`}
-            autoFocus
-            value={title}
-            maxLength={255}
-            aria-label="Tên bộ thẻ"
-            onChange={(e) => setTitle(e.target.value)}
-            onBlur={() => void rename()}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void rename();
-              else if (e.key === 'Escape') setRenaming(false);
-            }}
-          />
-        ) : (
-          <h1 className={styles.deckName}>
-            <button
-              type="button"
-              className={styles.deckNameBtn}
-              title="Bấm để đổi tên"
-              disabled={inTrash}
-              onClick={() => {
-                setTitle(deck.title);
-                setRenaming(true);
+        <div className={styles.deckHeadRow}>
+          {renaming ? (
+            <input
+              className={`${styles.input} ${styles.deckTitleInput}`}
+              autoFocus
+              value={title}
+              maxLength={255}
+              aria-label="Tên bộ thẻ"
+              onChange={(e) => setTitle(e.target.value)}
+              onBlur={() => void rename()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void rename();
+                else if (e.key === 'Escape') setRenaming(false);
               }}
-            >
-              {deck.title}
-            </button>
-          </h1>
-        )}
+            />
+          ) : (
+            <h1 className={styles.deckName}>
+              <button
+                type="button"
+                className={styles.deckNameBtn}
+                title="Bấm để đổi tên"
+                disabled={inTrash}
+                onClick={() => {
+                  setTitle(deck.title);
+                  setRenaming(true);
+                }}
+              >
+                {deck.title}
+              </button>
+            </h1>
+          )}
+          {!inTrash && <PopMenu label="Thêm tuỳ chọn" className={styles.iconBtn} icon={<MoreHorizontal size={18} />} items={menuItems} />}
+        </div>
         <p className={styles.deckMeta}>
           {deck.total} thẻ · {deck.due} đến hạn · {deck.newCount} mới · {pct}% đã thuộc
         </p>
@@ -290,15 +335,6 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
             )}
             <Button variant="outline" size="sm" onClick={() => setBulk(true)}>
               <ClipboardList size={14} aria-hidden="true" /> Dán nhiều thẻ
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={async () => {
-                if (await trash({ id: deck.id, title: deck.title })) router.push(href('/review?view=decks'));
-              }}
-            >
-              <Trash2 size={14} aria-hidden="true" /> Xoá bộ thẻ
             </Button>
           </div>
         )}

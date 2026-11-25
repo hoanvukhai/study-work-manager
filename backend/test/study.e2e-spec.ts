@@ -287,4 +287,29 @@ describe('Khu Học tập (e2e) — bộ thẻ, thẻ, SM-2, giới hạn thẻ 
     const listAllA = (await http.get('/api/v1/study/sessions').set(auth(tA)).expect(200)).body;
     expect(listAllA).toHaveLength(3);
   });
+
+  it('HC-3: chuyển bộ thẻ sang Không gian khác thì thẻ đi theo; sao sang Không gian khác giữ đủ thẻ', async () => {
+    const t = await register('study-hc3@test.local');
+    const sA = (await http.post('/api/v1/spaces').set(auth(t)).send({ name: 'KG A' }).expect(201)).body;
+    const sB = (await http.post('/api/v1/spaces').set(auth(t)).send({ name: 'KG B' }).expect(201)).body;
+    const deck = await deckWith(
+      [
+        ['Câu 1', 'Đáp 1'],
+        ['Câu 2', 'Đáp 2'],
+      ],
+      { t, title: 'Bộ cần chuyển', spaceId: sA.id },
+    );
+
+    await http.post(`/api/v1/objects/${deck.id}/spaces/${sB.id}`).set(auth(t)).expect(201);
+    const inA = (await http.get(`/api/v1/study/decks?spaceId=${sA.id}`).set(auth(t)).expect(200)).body;
+    const inB = (await http.get(`/api/v1/study/decks?spaceId=${sB.id}`).set(auth(t)).expect(200)).body;
+    expect(inA.some((d: { id: string }) => d.id === deck.id)).toBe(false);
+    expect(inB.find((d: { id: string }) => d.id === deck.id)?.total).toBe(2);
+
+    const copied = (await http.post(`/api/v1/objects/${deck.id}/copy`).set(auth(t)).send({ spaceId: sA.id }).expect(201)).body;
+    const copiedDetail = (await http.get(`/api/v1/study/decks/${copied.id}`).set(auth(t)).expect(200)).body;
+    expect(copiedDetail.spaceId).toBe(sA.id);
+    expect(copiedDetail.total).toBe(2);
+    expect(copiedDetail.newCount).toBe(2);
+  });
 });

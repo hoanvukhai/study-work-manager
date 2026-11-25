@@ -298,7 +298,8 @@ export function useMoveToSpaceWithUndo() {
       const backDirect = () =>
         back()
           .then(() => {
-            for (const key of [OBJECTS_QUERY_KEY, ['spaces'], ['relations'], ['dashboard'], ['planning'], ['kanban']]) void queryClient.invalidateQueries({ queryKey: key });
+            for (const key of [OBJECTS_QUERY_KEY, ['spaces'], ['relations'], ['dashboard'], ['planning'], ['kanban'], ['knowledge'], ['study']])
+              void queryClient.invalidateQueries({ queryKey: key });
             toast.info(`Đã đưa «${name}» về chỗ cũ`);
           })
           .catch(() => toast.error('Không hoàn tác được'));
@@ -333,7 +334,7 @@ export function useCopyWithUndo() {
         toast.error(e instanceof Error ? e.message : 'Không tạo được bản sao');
         return null;
       }
-      for (const key of [OBJECTS_QUERY_KEY, ['library'], ['spaces'], ['relations'], ['dashboard'], ['planning'], ['kanban'], ['calendar']]) {
+      for (const key of [OBJECTS_QUERY_KEY, ['library'], ['spaces'], ['relations'], ['dashboard'], ['planning'], ['kanban'], ['calendar'], ['knowledge'], ['study']]) {
         void queryClient.invalidateQueries({ queryKey: key });
       }
       const entry = createdEntry(created);

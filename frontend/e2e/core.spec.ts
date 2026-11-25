@@ -2652,3 +2652,31 @@ test('P80 Tab Kiểm tra: trắc nghiệm không đổi lịch ôn, gõ gần đ
   await expect(page.getByText(/Đúng 1\/2/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Làm lại câu sai' })).toBeVisible();
 });
+
+test('P81 Chuyển và tạo bản sao bộ thẻ sang Không gian khác qua menu ⋯ (HC-3)', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sA = await api.post('/spaces', { name: 'A', settings: { enableReview: true } });
+  const sB = await api.post('/spaces', { name: 'B', settings: { enableReview: true } });
+  const deck = await api.post('/objects', { type: 'DECK', title: 'Từ vựng N3', spaceId: sA.id });
+  await api.post(`/study/decks/${deck.id}/cards`, {
+    cards: [
+      { front: '山', back: 'Núi' },
+      { front: '川', back: 'Sông' },
+    ],
+  });
+
+  await signIn(page, u);
+  await page.goto(`/review/decks/${deck.id}?space=${sA.id}`, { waitUntil: 'networkidle' });
+
+  await page.getByRole('button', { name: 'Thêm tuỳ chọn' }).click();
+  await page.getByRole('menuitem', { name: 'Chuyển sang «B»' }).click();
+  await expect(page.getByText(/Hoàn tác/)).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`space=${sB.id}`));
+
+  await page.getByRole('button', { name: 'Thêm tuỳ chọn' }).click();
+  await page.getByRole('menuitem', { name: 'Tạo bản sao ở «A»' }).click();
+  await expect(page).toHaveURL(new RegExp(`space=${sA.id}`));
+  await expect(page).not.toHaveURL(new RegExp(deck.id));
+  await expect(page.getByText(/2 thẻ/)).toBeVisible();
+});
