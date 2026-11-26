@@ -1109,16 +1109,27 @@ test('P10 ngoài là thanh trái (dưới logo: tài khoản, Thông báo); vào
   }
   for (const name of ['Việc', 'Lịch', 'Mốc', 'Tập trung', 'Học tập', 'Thư viện']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
   for (const name of ['Không gian', 'Báo cáo tuần', 'Tất cả việc', 'Lưu trữ', 'Thùng rác']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
-  // Khung riêng (thanh trái có Thông báo, Tập trung khi nghỉ & Cài đặt; thanh trên thích ứng theo từng trang)
+  // Khung riêng (thanh trái thuần Không gian; thanh trên có Chuông Thông báo cạnh Avatar & thích ứng theo từng trang)
   const bar = page.getByRole('banner', { name: 'Thanh Không gian' });
   await expect(bar.getByRole('button', { name: 'Chọn Không gian', exact: true })).toContainText('Đồ án');
   await expect(bar.getByRole('button', { name: 'Tìm trong Không gian (Ctrl+K)' })).toBeVisible();
+  const bell = bar.getByRole('button', { name: /^Thông báo/ });
+  await expect(bell).toBeVisible();
   await expect(bar.getByRole('button', { name: 'Menu tài khoản', exact: true })).toBeVisible();
   await expect(bar.getByRole('button', { name: 'Thêm nhanh', exact: true })).toHaveCount(0);
   await expect(bar.getByRole('button', { name: 'Hoàn tác thao tác trước' })).toHaveCount(0);
-  await expect(nav.getByRole('link', { name: /^Thông báo/ })).toBeVisible();
+  await expect(nav.getByRole('link', { name: /^Thông báo/ })).toHaveCount(0);
   await expect(nav.getByRole('link', { name: 'Cài đặt Không gian' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Không gian mới', exact: true })).toHaveCount(0);
+  // Bấm Chuông Thông báo mở danh sách thả xuống ngay tại chỗ (không bị thoát khỏi Không gian), có tab lọc Tất cả / Không gian này
+  await bell.click();
+  const notifDialog = page.getByRole('dialog', { name: 'Danh sách thông báo' });
+  await expect(notifDialog).toBeVisible();
+  await expect(notifDialog.getByRole('tab', { name: 'Tất cả', exact: true })).toBeVisible();
+  await expect(notifDialog.getByRole('tab', { name: 'Không gian này', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(notifDialog).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`space=${s.id}`));
   // Sang khu làm việc (Công việc): thanh trên hiện Thêm nhanh & Hoàn tác; sang Cài đặt thì ẩn công cụ thao tác
   await nav.getByRole('link', { name: 'Công việc', exact: true }).click();
   await expect(bar.getByRole('button', { name: 'Thêm nhanh', exact: true })).toBeVisible();

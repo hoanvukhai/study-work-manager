@@ -3,10 +3,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bell, Settings as SettingsIcon, Timer } from 'lucide-react';
+import { Settings as SettingsIcon, Timer } from 'lucide-react';
 import OrbitMark from '@/components/brand/OrbitMark';
 import { useFocus } from '@/components/study/FocusProvider';
-import { useUnreadCount } from '@/hooks/useNotifications';
 import { useStudyStats } from '@/hooks/useStudy';
 import { featureOn, spaceTools } from '@/lib/features';
 import { useScope } from '@/lib/scope-context';
@@ -14,21 +13,18 @@ import { SPACE_TOOL_ICONS } from './spaceToolIcons';
 import styles from './SpaceRail.module.css';
 
 /**
- * Thanh biểu tượng bên trong Không gian trên máy tính:
+ * Thanh biểu tượng bên trong Không gian trên máy tính (100% thuộc về Không gian đang mở):
  * - Trên cùng: lối về Trang chủ.
  * - Giữa: các khu đang bật của Không gian.
- * - Dưới cùng: Bắt đầu Tập trung (khi bật tính năng & chưa chạy — đang chạy sẽ hiện đồng hồ đếm trên thanh trên),
- *   Thông báo (kèm số chưa đọc) và Cài đặt Không gian.
+ * - Dưới cùng: Bắt đầu Tập trung (khi bật tính năng) và Cài đặt Không gian.
  */
 export default function SpaceRail() {
   const pathname = usePathname();
   const router = useRouter();
   const { space, spaceId, href, leave } = useScope();
   const { data: stats } = useStudyStats({ spaceId });
-  const { data: unread } = useUnreadCount();
   const focus = useFocus();
   const due = stats?.dueNow ?? 0;
-  const unreadCount = unread?.unreadCount ?? 0;
   const focusEnabled = !!space && featureOn(space.settings, 'enableFocus');
   const tools = spaceTools(space);
   const isActive = (path: string) => (path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`));
@@ -86,23 +82,6 @@ export default function SpaceRail() {
             <span className={styles.label}>Tập trung</span>
           </button>
         )}
-        <Link
-          href="/notifications"
-          className={`${styles.item} ${isActive('/notifications') ? styles.active : ''}`}
-          aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'}
-          aria-current={isActive('/notifications') ? 'page' : undefined}
-          title={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : 'Thông báo'}
-        >
-          <span className={styles.iconWrap}>
-            <Bell size={20} />
-            {unreadCount > 0 && (
-              <span className={styles.alertBadge} aria-hidden="true">
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </span>
-            )}
-          </span>
-          <span className={styles.label}>Thông báo</span>
-        </Link>
         <Link
           href={href('/space-settings')}
           className={`${styles.item} ${isActive('/space-settings') ? styles.active : ''}`}

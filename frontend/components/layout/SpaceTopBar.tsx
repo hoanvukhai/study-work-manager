@@ -10,6 +10,7 @@ import CreateSpaceModal from '@/components/spaces/CreateSpaceModal';
 import { useScope } from '@/lib/scope-context';
 import { spaceUrl } from '@/lib/space-url';
 import FocusButton from '@/components/study/FocusButton';
+import NotificationBell from '@/components/notifications/NotificationBell';
 import UndoButtons from '@/components/undo/UndoButtons';
 import AccountMenu from './AccountMenu';
 import SpaceSwitcher from './SpaceSwitcher';
@@ -17,10 +18,9 @@ import styles from './SpaceTopBar.module.css';
 
 /**
  * Thanh trên của Không gian (thích ứng theo từng trang):
- * - Cài đặt Không gian (`/space-settings`): ẩn Hoàn tác/Tìm/Thêm nhanh; chỉ hiện huy hiệu Công khai (nếu có),
- *   đồng hồ Tập trung đang chạy (nếu bật & đang đếm) và Avatar.
- * - Tổng quan (`/`): ẩn Hoàn tác & Thêm nhanh để trang sạch thoáng; giữ Tìm kiếm (Ctrl+K), Chia sẻ, đồng hồ đang chạy và Avatar.
- * - Các khu làm việc (`/tasks`, `/notes`, `/calendar`, `/map`, `/review`): hiện đầy đủ Hoàn tác/Làm lại, Tìm, Chia sẻ, Thêm nhanh, đồng hồ đang chạy và Avatar.
+ * - Cài đặt Không gian (`/space-settings`): liền mạch không viền dưới; ẩn Hoàn tác/Tìm/Thêm nhanh; giữ đồng hồ đang chạy, Thông báo và Avatar.
+ * - Tổng quan (`/`): ẩn Hoàn tác & Thêm nhanh để trang sạch thoáng; giữ Tìm kiếm (Ctrl+K), Chia sẻ, đồng hồ đang chạy, Thông báo và Avatar.
+ * - Các khu làm việc (`/tasks`, `/notes`, `/calendar`, `/map`, `/review`): hiện đầy đủ Hoàn tác/Làm lại, Tìm, Chia sẻ, Thêm nhanh, đồng hồ đang chạy, Thông báo và Avatar.
  */
 export default function SpaceTopBar() {
   const pathname = usePathname();
@@ -71,6 +71,7 @@ export default function SpaceTopBar() {
           </button>
         )}
         <FocusButton className={styles.iconBtn} onlyWhenActive />
+        <NotificationBell />
         <AccountMenu compact placement="down-end" />
       </div>
       {creating && (
