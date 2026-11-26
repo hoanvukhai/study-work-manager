@@ -95,6 +95,7 @@ export class AiService {
       enabled,
       provider: this.provider?.name ?? null,
       model: this.provider?.model ?? null,
+      models: this.provider?.models ?? (this.provider ? [this.provider.model] : []),
       dailyLimit: limit,
       usedToday: used,
       remainingToday: enabled ? Math.max(0, limit - used) : 0,
@@ -222,6 +223,7 @@ export class AiService {
       for await (const chunk of this.provider.stream(system, trimmedMessages, {
         maxTokens: 1600,
         signal,
+        onStatus: (label) => emit.status('thinking', label),
       })) {
         if (!startedWriting) {
           startedWriting = true;

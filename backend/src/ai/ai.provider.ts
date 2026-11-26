@@ -1,7 +1,9 @@
 // Bộ chuyển đổi nhà cung cấp AI (không thêm SDK, gọi HTTP bằng fetch).
-// Hỗ trợ: đa lượt (messages[]), Streaming SSE, Retry 1 lần cho lỗi thoáng qua (502/503/529),
+// Hỗ trợ: đa lượt (messages[]), Streaming SSE, điều phối 2+ model (Soft-Cap RPM + Circuit Breaker + Hàng đợi FIFO chống bắn ồ ạt),
 // tách 2 mức timeout (chờ chữ đầu tiên vs. khoảng nghỉ giữa các nhịp chữ) và Huỷ qua AbortSignal.
 // Mặc định TẮT (AI_PROVIDER=none).
+
+import { AiModelScheduler } from './ai-scheduler';
 
 export const AI_PROVIDER = Symbol('AI_PROVIDER');
 
@@ -20,11 +22,14 @@ export interface AiStreamOptions {
   totalTimeoutMs?: number;
   /** Tín hiệu huỷ từ người dùng (nút Dừng / đóng kết nối). */
   signal?: AbortSignal;
+  /** Thông báo tiến độ khi xếp hàng hoặc chuyển model dự phòng. */
+  onStatus?: (label: string) => void;
 }
 
 export interface AiProvider {
   readonly name: string;
   readonly model: string;
+  readonly models?: string[];
   stream(system: string, messages: AiChatMessage[], opts: AiStreamOptions): AsyncGenerator<string>;
 }
 
@@ -75,18 +80,21 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 /**
- * Mở kết nối SSE với Retry 1 lần cho lỗi thoáng qua (502/503/529) và tách timeout chờ byte đầu tiên.
+ * Mở 1 kết nối SSE tới nhà cung cấp với tách timeout chờ byte đầu tiên và trần tổng.
+ * Khi có nhiều model dự phòng (`allowSameModelRetry = false`), lỗi 429/503 sẽ chuyển ngay sang model tiếp theo thay vì đập lại model vừa lỗi.
  */
-async function openStreamWithRetry(
+async function openStream(
   url: string,
   headers: Record<string, string>,
   body: unknown,
   opts: AiStreamOptions,
+  allowSameModelRetry: boolean,
 ): Promise<{ res: Response; cleanup: () => void; ctrl: AbortController; reasonRef: { kind: 'none' | 'user' | 'first-byte' | 'idle' | 'total' } }> {
   const firstByteMs = opts.firstByteTimeoutMs ?? DEFAULT_FIRST_BYTE_MS();
   const totalMs = opts.totalTimeoutMs ?? DEFAULT_TOTAL_MS();
+  const maxAttempts = allowSameModelRetry ? 2 : 1;
 
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     if (opts.signal?.aborted) throw new AiCancelledError();
 
     const ctrl = new AbortController();
@@ -131,7 +139,8 @@ async function openStreamWithRetry(
       if (!res.ok) {
         const retryable = TRANSIENT_STATUSES.has(res.status);
         cleanup();
-        if (retryable && attempt === 0) {
+        // Chỉ tự retry trên cùng model cho lỗi mạng/quá tải thoáng qua (502/503/529), KHÔNG đập lại cùng model khi 429
+        if (allowSameModelRetry && res.status !== 429 && retryable && attempt === 0) {
           await sleep(600 + Math.floor(Math.random() * 400), opts.signal);
           continue;
         }
@@ -141,7 +150,7 @@ async function openStreamWithRetry(
             : res.status === 404
               ? 'Không tìm thấy mô hình AI đã cấu hình (kiểm tra AI_MODEL)'
               : res.status === 429
-                ? 'Dịch vụ AI đang quá tải lượt gọi, hãy thử lại sau vài giây'
+                ? 'Dịch vụ AI đang chạm giới hạn tốc độ, hãy thử lại sau vài giây'
                 : `Dịch vụ AI trả lỗi (${res.status}), hãy thử lại`;
         throw new AiRequestError(errHint, res.status, retryable);
       }
@@ -164,7 +173,7 @@ async function openStreamWithRetry(
         throw new AiTimeoutError('Phản hồi AI quá dài, đã tự ngắt để đảm bảo ổn định', 'total');
       }
       if (e instanceof AiRequestError) throw e;
-      if (attempt === 0) {
+      if (allowSameModelRetry && attempt === 0) {
         await sleep(700, opts.signal);
         continue;
       }
@@ -239,73 +248,183 @@ async function* readSseDataLines(
   }
 }
 
+function shouldFailover(err: unknown): boolean {
+  if (err instanceof AiCancelledError) return false;
+  if (err instanceof AiTimeoutError) return err.phase === 'first-byte';
+  if (err instanceof AiRequestError) {
+    if (err.statusCode === 401 || err.statusCode === 403) return false;
+    return err.retryable || err.statusCode === 404;
+  }
+  return false;
+}
+
 export class GeminiProvider implements AiProvider {
   readonly name = 'gemini';
+  readonly model: string;
+  readonly models: string[];
+  private readonly scheduler: AiModelScheduler;
+
   constructor(
     private readonly apiKey: string,
-    readonly model: string,
-  ) {}
+    models: string[],
+    scheduler?: AiModelScheduler,
+  ) {
+    const clean = Array.from(new Set(models.map((m) => m.trim()).filter(Boolean)));
+    this.models = clean.length > 0 ? clean : ['gemini-3.5-flash-lite'];
+    this.model = this.models[0];
+    this.scheduler = scheduler ?? new AiModelScheduler(this.models);
+  }
 
   async *stream(system: string, messages: AiChatMessage[], opts: AiStreamOptions): AsyncGenerator<string> {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:streamGenerateContent?alt=sse`;
-    const body = {
-      systemInstruction: { parts: [{ text: system }] },
-      contents: messages.map((m) => ({
-        role: m.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: m.content }],
-      })),
-      generationConfig: { maxOutputTokens: opts.maxTokens },
-    };
-    const { res, cleanup, ctrl, reasonRef } = await openStreamWithRetry(url, { 'x-goog-api-key': this.apiKey }, body, opts);
-    const idleMs = opts.idleTimeoutMs ?? DEFAULT_IDLE_MS();
-    for await (const raw of readSseDataLines(res, ctrl, reasonRef, idleMs, cleanup, opts.signal)) {
-      try {
-        const json = JSON.parse(raw);
-        const parts = json?.candidates?.[0]?.content?.parts;
-        if (Array.isArray(parts)) {
-          for (const p of parts) {
-            if (typeof p?.text === 'string' && p.text) yield p.text;
-          }
+    const release = await this.scheduler.acquireSlot(opts.signal, (pos) => {
+      opts.onStatus?.(pos <= 1 ? 'Hệ thống đang xử lý lượt trước, sắp đến lượt bạn…' : `Đang xếp hàng thứ ${pos}, vui lòng đợi giây lát…`);
+    });
+
+    try {
+      const tried = new Set<string>();
+      let lastErr: unknown = null;
+
+      while (true) {
+        const { candidates, retryAfterSec } = this.scheduler.pickCandidates(tried);
+        if (candidates.length === 0) {
+          if (lastErr) throw lastErr;
+          throw new AiRequestError(
+            `Dịch vụ AI đang tạm nghỉ do chạm giới hạn phút, bạn thử lại sau khoảng ${retryAfterSec} giây nhé`,
+            429,
+            true,
+          );
         }
-      } catch {
-        /* bỏ qua khung SSE không phải JSON */
+
+        const chosen = candidates[0];
+        tried.add(chosen);
+        const hasMoreBackups = candidates.length > 1;
+        if (tried.size > 1) {
+          opts.onStatus?.('Đang chuyển sang mô hình dự phòng…');
+        }
+
+        this.scheduler.recordAttempt(chosen);
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(chosen)}:streamGenerateContent?alt=sse`;
+        const body = {
+          systemInstruction: { parts: [{ text: system }] },
+          contents: messages.map((m) => ({
+            role: m.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: m.content }],
+          })),
+          generationConfig: { maxOutputTokens: opts.maxTokens },
+        };
+
+        let emittedAny = false;
+        try {
+          const { res, cleanup, ctrl, reasonRef } = await openStream(url, { 'x-goog-api-key': this.apiKey }, body, opts, !hasMoreBackups);
+          const idleMs = opts.idleTimeoutMs ?? DEFAULT_IDLE_MS();
+          for await (const raw of readSseDataLines(res, ctrl, reasonRef, idleMs, cleanup, opts.signal)) {
+            try {
+              const json = JSON.parse(raw);
+              const parts = json?.candidates?.[0]?.content?.parts;
+              if (Array.isArray(parts)) {
+                for (const p of parts) {
+                  if (typeof p?.text === 'string' && p.text) {
+                    emittedAny = true;
+                    yield p.text;
+                  }
+                }
+              }
+            } catch {
+              /* bỏ qua khung SSE không phải JSON */
+            }
+          }
+          this.scheduler.recordSuccess(chosen);
+          return;
+        } catch (err) {
+          const statusCode = err instanceof AiRequestError ? err.statusCode : undefined;
+          this.scheduler.recordFailure(chosen, statusCode);
+          lastErr = err;
+          if (!emittedAny && shouldFailover(err)) {
+            continue;
+          }
+          throw err;
+        }
       }
+    } finally {
+      release();
     }
   }
 }
 
 export class AnthropicProvider implements AiProvider {
   readonly name = 'anthropic';
+  readonly model: string;
+  readonly models: string[];
+  private readonly scheduler: AiModelScheduler;
+
   constructor(
     private readonly apiKey: string,
-    readonly model: string,
-  ) {}
+    models: string[],
+    scheduler?: AiModelScheduler,
+  ) {
+    const clean = Array.from(new Set(models.map((m) => m.trim()).filter(Boolean)));
+    this.models = clean.length > 0 ? clean : ['claude-haiku-5-5'];
+    this.model = this.models[0];
+    this.scheduler = scheduler ?? new AiModelScheduler(this.models);
+  }
 
   async *stream(system: string, messages: AiChatMessage[], opts: AiStreamOptions): AsyncGenerator<string> {
-    const url = 'https://api.anthropic.com/v1/messages';
-    const body = {
-      model: this.model,
-      max_tokens: opts.maxTokens,
-      stream: true,
-      system,
-      messages: messages.map((m) => ({ role: m.role, content: m.content })),
-    };
-    const { res, cleanup, ctrl, reasonRef } = await openStreamWithRetry(
-      url,
-      { 'x-api-key': this.apiKey, 'anthropic-version': '2023-06-01' },
-      body,
-      opts,
-    );
-    const idleMs = opts.idleTimeoutMs ?? DEFAULT_IDLE_MS();
-    for await (const raw of readSseDataLines(res, ctrl, reasonRef, idleMs, cleanup, opts.signal)) {
-      try {
-        const json = JSON.parse(raw);
-        if (json?.type === 'content_block_delta' && typeof json?.delta?.text === 'string' && json.delta.text) {
-          yield json.delta.text;
+    const release = await this.scheduler.acquireSlot(opts.signal, (pos) => {
+      opts.onStatus?.(pos <= 1 ? 'Hệ thống đang xử lý lượt trước, sắp đến lượt bạn…' : `Đang xếp hàng thứ ${pos}, vui lòng đợi giây lát…`);
+    });
+
+    try {
+      const tried = new Set<string>();
+      let lastErr: unknown = null;
+
+      while (true) {
+        const { candidates, retryAfterSec } = this.scheduler.pickCandidates(tried);
+        if (candidates.length === 0) {
+          if (lastErr) throw lastErr;
+          throw new AiRequestError(`Dịch vụ AI đang chạm giới hạn tốc độ, thử lại sau ${retryAfterSec} giây`, 429, true);
         }
-      } catch {
-        /* ignore */
+
+        const chosen = candidates[0];
+        tried.add(chosen);
+        const hasMoreBackups = candidates.length > 1;
+        if (tried.size > 1) opts.onStatus?.('Đang chuyển sang mô hình dự phòng…');
+
+        this.scheduler.recordAttempt(chosen);
+        let emittedAny = false;
+
+        try {
+          const { res, cleanup, ctrl, reasonRef } = await openStream(
+            'https://api.anthropic.com/v1/messages',
+            { 'x-api-key': this.apiKey, 'anthropic-version': '2023-06-01' },
+            { model: chosen, max_tokens: opts.maxTokens, stream: true, system, messages: messages.map((m) => ({ role: m.role, content: m.content })) },
+            opts,
+            !hasMoreBackups,
+          );
+          const idleMs = opts.idleTimeoutMs ?? DEFAULT_IDLE_MS();
+          for await (const raw of readSseDataLines(res, ctrl, reasonRef, idleMs, cleanup, opts.signal)) {
+            try {
+              const json = JSON.parse(raw);
+              if (json?.type === 'content_block_delta' && typeof json?.delta?.text === 'string' && json.delta.text) {
+                emittedAny = true;
+                yield json.delta.text;
+              }
+            } catch {
+              /* ignore */
+            }
+          }
+          this.scheduler.recordSuccess(chosen);
+          return;
+        } catch (err) {
+          const statusCode = err instanceof AiRequestError ? err.statusCode : undefined;
+          this.scheduler.recordFailure(chosen, statusCode);
+          lastErr = err;
+          if (!emittedAny && shouldFailover(err)) continue;
+          throw err;
+        }
       }
+    } finally {
+      release();
     }
   }
 }
@@ -316,6 +435,7 @@ export class AnthropicProvider implements AiProvider {
 export class MockAiProvider implements AiProvider {
   readonly name = 'mock';
   readonly model = 'mock-stream';
+  readonly models = ['mock-stream'];
 
   async *stream(_system: string, messages: AiChatMessage[], opts: AiStreamOptions): AsyncGenerator<string> {
     const last = (messages[messages.length - 1]?.content ?? '').toLowerCase();
@@ -370,7 +490,6 @@ export class MockAiProvider implements AiProvider {
         '\n```';
     }
 
-    // Stream từng cụm nhỏ để giao diện kiểm chứng cảm giác chảy chữ & nút Dừng
     const chunks = reply.match(/.{1,18}/gs) ?? [reply];
     for (const c of chunks) {
       if (opts.signal?.aborted) throw new AiCancelledError();
@@ -380,13 +499,31 @@ export class MockAiProvider implements AiProvider {
   }
 }
 
-/** Chọn nhà cung cấp theo biến môi trường; null = AI tắt. */
+function parseList(raw: string | undefined): string[] {
+  return (raw ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/** Chọn nhà cung cấp & danh sách model (chính + dự phòng) theo biến môi trường; null = AI tắt. */
 export function createProviderFromEnv(): AiProvider | null {
   const kind = (process.env.AI_PROVIDER ?? 'none').toLowerCase().trim();
   if (kind === 'mock') return new MockAiProvider();
   const key = process.env.AI_API_KEY?.trim();
   if (!key || kind === 'none') return null;
-  if (kind === 'anthropic') return new AnthropicProvider(key, process.env.AI_MODEL?.trim() || 'claude-haiku-5-5');
-  if (kind === 'gemini') return new GeminiProvider(key, process.env.AI_MODEL?.trim() || 'gemini-3.5-flash-lite');
+
+  const extraFallbacks = parseList(process.env.AI_FALLBACK_MODELS);
+
+  if (kind === 'anthropic') {
+    const primary = process.env.AI_MODEL?.trim() || 'claude-haiku-5-5';
+    return new AnthropicProvider(key, [primary, ...extraFallbacks]);
+  }
+  if (kind === 'gemini') {
+    const primary = process.env.AI_MODEL?.trim() || 'gemini-3.5-flash-lite';
+    // Mặc định ghép sẵn gemini-3.1-flash-lite làm model dự phòng (thêm 15 RPM / 500 RPD miễn phí riêng biệt)
+    const fallbacks = extraFallbacks.length > 0 ? extraFallbacks : primary === 'gemini-3.5-flash-lite' ? ['gemini-3.1-flash-lite'] : [];
+    return new GeminiProvider(key, [primary, ...fallbacks]);
+  }
   return null;
 }
