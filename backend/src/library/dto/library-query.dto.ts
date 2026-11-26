@@ -6,15 +6,15 @@ export class LibraryQueryDto {
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
 
-  /** Chỉ còn ghi chú (Thư viện đã gộp vào Ghi chú, QD-61); giữ tham số cho chỗ gọi cũ. */
+  /** Chỉ còn ghi chú; giữ tham số cho chỗ gọi cũ. */
   @IsOptional()
   @IsIn(['NOTE'], { message: 'Loại phải là NOTE' })
   type?: 'NOTE';
 
-  /** Nguồn của ghi chú (QD-61): video (YouTube) hoặc liên kết web. */
+  /** Lọc theo loại mục trong khu Ghi chú: ghi chú chữ (`note`), liên kết (`link`), hoặc sơ đồ (`diagram`). */
   @IsOptional()
-  @IsIn(['video', 'link'], { message: 'Nguồn phải là video hoặc link' })
-  kind?: 'video' | 'link';
+  @IsIn(['note', 'link', 'diagram'], { message: 'Loại ghi chú phải là note, link hoặc diagram' })
+  kind?: 'note' | 'link' | 'diagram';
 
   /** Chỉ ghi chú nối với mục này (việc, sự kiện, bộ thẻ). */
   @IsOptional()

@@ -8,7 +8,7 @@ import { useScope } from '@/lib/scope-context';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import { Button } from '@/components/ui/Button';
 import PopMenu from '@/components/ui/PopMenu';
-import { CalendarDays, FileStack } from 'lucide-react';
+import { CalendarDays, FileStack, GitBranch } from 'lucide-react';
 import { getLibrary } from '@/lib/library-api';
 import { NOTE_TEMPLATES, templateById, todayVN } from '@/lib/note-templates';
 import { useToast } from '@/components/ui/Toast';
@@ -18,14 +18,15 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import LibraryScreen from '@/components/screens/LibraryScreen';
 import type { LibraryKind } from '@/lib/library-api';
 
-/** Lọc theo nguồn (QD-61): Thư viện đã gộp vào Ghi chú, liên kết và video là ghi chú có nguồn. */
+/** Khu Ghi chú chia rõ: Tất cả · Ghi chú · Liên kết · Sơ đồ (đã bỏ Video). */
 const VIEWS = [
   { value: 'all', label: 'Tất cả' },
+  { value: 'note', label: 'Ghi chú' },
   { value: 'link', label: 'Liên kết' },
-  { value: 'video', label: 'Video' },
+  { value: 'diagram', label: 'Sơ đồ' },
 ];
 
-/** Khu Ghi chú: thứ bạn tự viết, kèm liên kết và video bạn lưu về để ghi chép. Bản đồ là khu riêng (QD-58). */
+/** Khu Ghi chú: ghi chú tự viết, liên kết lưu về và sơ đồ tư duy. Bản đồ là khu riêng. */
 function NotesInner() {
   const [view, setView] = useViewParam(VIEWS);
   const capture = useCapture();
@@ -57,14 +58,18 @@ function NotesInner() {
   };
   return (
     <div>
-      <PageHead title="Ghi chú" sub="Thứ bạn tự viết, kèm liên kết và video bạn lưu về. Tệp thì để ở Google Drive, OneDrive… rồi dán liên kết.">
-        <ViewTabs options={VIEWS} value={view} onChange={setView} label="Lọc theo nguồn" />
+      <PageHead title="Ghi chú" sub="Ghi chú tự viết, liên kết lưu về và sơ đồ tư duy. Tệp thì để ở Google Drive, OneDrive… rồi dán liên kết.">
+        <ViewTabs options={VIEWS} value={view} onChange={setView} label="Phân loại ghi chú" />
         {canAdd && (
           <Button variant="secondary" onClick={() => capture.open({ type: 'LINK', spaceId })}>
             ＋ Từ liên kết
           </Button>
         )}
-        {/* Ghi chú mới mở thẳng trang viết, không hỏi tên trước (plan/12 «Thêm theo khu») */}
+        {canAdd && (
+          <Button variant="secondary" onClick={() => router.push(spaceUrl(spaceId!, '/notes/new?kind=diagram'))} title="Tạo sơ đồ tư duy mới">
+            <GitBranch size={14} aria-hidden="true" /> ＋ Sơ đồ
+          </Button>
+        )}
         {canAdd && (
           <Button variant="secondary" onClick={() => void openToday()} title="Mở ghi chú của hôm nay, chưa có thì tạo">
             <CalendarDays size={14} aria-hidden="true" /> Hôm nay

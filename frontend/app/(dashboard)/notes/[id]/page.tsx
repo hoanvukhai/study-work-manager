@@ -12,15 +12,15 @@ import { useToast } from '@/components/ui';
 import { Skeleton } from '@/components/ui/Skeleton';
 import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
 import NoteEditor from '@/components/knowledge/NoteEditor';
+import MindmapEditor from '@/components/knowledge/MindmapEditor';
 import NoteLinks from '@/components/knowledge/NoteLinks';
 import NoteSource from '@/components/knowledge/NoteSource';
 import NoteCards from '@/components/knowledge/NoteCards';
-import NoteVideo, { seekTargetOf, type NoteVideoHandle } from '@/components/knowledge/NoteVideo';
 import type { Editor } from '@tiptap/react';
 import { extractToc } from '@/lib/toc';
 import { downloadText, noteFileName, noteMarkdown, printNote } from '@/lib/note-export';
+import { createDefaultMindmap, mindmapPlainText, mindmapToMarkdown, mindmapToSvg, parseMindmap, serializeMindmap } from '@/lib/mindmap';
 import { templateById, todayVN } from '@/lib/note-templates';
-import { fetchVideoTitle, formatTime, timeLink, youtubeId } from '@/lib/youtube';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { RELATIONS_QUERY_KEY, useCreateRelation } from '@/hooks/useRelations';
 import styles from './NotePage.module.css';
@@ -32,18 +32,17 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 /** Trang của khu chứa từng loại mục (mở bằng `?open=`). */
 const KHU_PAGE: Record<string, string> = { TASK: '/tasks', EVENT: '/calendar' };
 
-/** Tên lưu cho ghi chú chưa đặt tiêu đề; ô tiêu đề vẫn để trống. */
-const UNTITLED = 'Ghi chú chưa đặt tên';
+/** Tên lưu cho ghi chú/sơ đồ chưa đặt tiêu đề; ô tiêu đề vẫn để trống. */
+const UNTITLED_NOTE = 'Ghi chú chưa đặt tên';
+const UNTITLED_DIAGRAM = 'Sơ đồ chưa đặt tên';
 
 /** Gọi tên mục đang nối ở dòng «Ghi chú này nối với …». */
 const FOR_NOUN: Record<string, string> = { TASK: 'việc', EVENT: 'sự kiện', DECK: 'bộ thẻ' };
 
 /**
- * Trang một ghi chú: chỉ để viết (QD-53). Tự lưu; ⋯ có Chuyển sang Không gian, Tạo bản sao ở, Xoá.
- * `/notes/new` (plan/12 «Thêm theo khu»): trang viết mới, chưa có gì trên máy chủ; gõ chữ đầu tiên thì tạo ghi chú rồi
- * đổi đường dẫn sang `/notes/<id>` mà không tải lại trang. Để trống rồi rời đi thì không có gì được lưu.
- * `/notes/new?for=<id>` (QD-78, «＋ Ghi chú mới» ở việc, sự kiện, bộ thẻ): như trên, và ghi chú vừa tạo được nối luôn với mục đó
- * (cùng lúc tạo, nên không bao giờ có ghi chú trống bị bỏ lại); có dòng «← Về …» để quay lại mục.
+ * Trang một ghi chú hoặc sơ đồ tư duy: tự lưu sau 800ms; nối 2 chiều với mọi mục khác trong Không gian và hiện trên Bản đồ.
+ * - `/notes/new`: ghi chú mới (gõ chữ đầu tiên mới tạo trên máy chủ).
+ * - `/notes/new?kind=diagram`: sơ đồ tư duy mới (tự lưu khi đặt tên hoặc sửa nhánh).
  */
 export default function NotePage() {
   const params = useParams<{ id: string }>();
@@ -65,51 +64,69 @@ export default function NotePage() {
   const copyWithUndo = useCopyWithUndo();
   const createRel = useCreateRelation();
   const creating = useRef(false);
-  /** Mục sẽ nối với ghi chú mới (QD-78): đọc một lần khi mở trang viết mới, đường dẫn đổi sau khi tạo cũng không mất. */
+
+  const newDiagramFlag = useRef(isNew && search.get('kind') === 'diagram').current;
+  const isDiagram = isNew
+    ? newDiagramFlag
+    : !!note?.metadata && typeof note.metadata === 'object' && (note.metadata as Record<string, unknown>).kind === 'diagram';
+  const untitledLabel = isDiagram ? UNTITLED_DIAGRAM : UNTITLED_NOTE;
+
+  /** Mục sẽ nối với ghi chú mới (QD-78): đọc một lần khi mở trang viết mới. */
   const forId = useRef(isNew ? search.get('for') : null).current;
   const { data: forItem } = useObject(forId ?? '');
 
   /** Mẫu chọn ở khu Ghi chú (G-3, Y-04): `/notes/new?tpl=…` điền sẵn tiêu đề và nội dung. */
-  const tpl = useRef(isNew ? templateById(search.get('tpl')) : undefined).current;
+  const tpl = useRef(isNew && !newDiagramFlag ? templateById(search.get('tpl')) : undefined).current;
+  const initialDiagramBody = useRef(
+    newDiagramFlag ? serializeMindmap(createDefaultMindmap(search.get('title') || 'Chủ đề chính')) : '',
+  ).current;
+
   const [title, setTitle] = useState(() => (isNew ? (search.get('title') ?? tpl?.title(todayVN()) ?? '') : ''));
-  const [body, setBody] = useState(() => (isNew ? (tpl?.body ?? '') : ''));
-  /** Trình soạn tạo một lần cho mỗi ghi chú nạp từ máy chủ (ghi chú mới vừa được tạo thì giữ nguyên, không mất con trỏ). */
+  const [body, setBody] = useState(() => (isNew ? (newDiagramFlag ? initialDiagramBody : (tpl?.body ?? '')) : ''));
   const [editorKey, setEditorKey] = useState<string | null>(isNew ? 'new' : null);
-  /** Ghi chú mà chữ trong ô đã nạp xong (hoặc vừa tạo): chưa nạp thì không được lưu, kẻo ghi đè ghi chú bằng nội dung trống. */
   const [readyId, setReadyId] = useState<string | null>(null);
-  /** Việc đang mở trong khung chi tiết ngay trên trang ghi chú (bấm tên việc ở dòng «Liên kết», QD-56). */
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState>('idle');
-  /** Hộp «Tạo thẻ» (#1): mở kèm đoạn đang bôi đen làm Mặt sau. */
   const [cardsFrom, setCardsFrom] = useState<string | null>(null);
   const loadedFor = useRef<string | null>(null);
   const editorRef = useRef<Editor | null>(null);
-  const videoRef = useRef<NoteVideoHandle>(null);
   const server = useRef({ title: '', body: '' });
 
-  // Nạp một lần cho mỗi ghi chú (không ghi đè khi đang gõ)
+  // Nạp một lần cho mỗi ghi chú/sơ đồ (không ghi đè khi đang sửa)
   useEffect(() => {
     if (!note || loadedFor.current === note.id) return;
     loadedFor.current = note.id;
-    setTitle(note.title === UNTITLED ? '' : note.title);
+    const isDiag = !!note.metadata && typeof note.metadata === 'object' && (note.metadata as Record<string, unknown>).kind === 'diagram';
+    const untitled = isDiag ? UNTITLED_DIAGRAM : UNTITLED_NOTE;
+    setTitle(note.title === untitled ? '' : note.title);
     setBody(note.body ?? '');
     server.current = { title: note.title, body: note.body ?? '' };
     setEditorKey(note.id);
     setReadyId(note.id);
   }, [note]);
 
-  const effTitle = title.trim() || UNTITLED;
-  const dirty = isNew ? !!title.trim() || !!body.trim() : !!note && readyId === note.id && (effTitle !== server.current.title || body !== server.current.body);
+  const effTitle = title.trim() || untitledLabel;
+  const dirty = isNew
+    ? newDiagramFlag
+      ? !!title.trim() || body !== initialDiagramBody
+      : !!title.trim() || !!body.trim()
+    : !!note && readyId === note.id && (effTitle !== server.current.title || body !== server.current.body);
 
   const flush = useCallback(() => {
     if (isNew) {
-      // Ghi chú mới: tạo một lần khi đã có chữ
-      if (creating.current || !scopeId || (!title.trim() && !body.trim())) return;
+      const hasContent = newDiagramFlag ? !!title.trim() || body !== initialDiagramBody : !!title.trim() || !!body.trim();
+      if (creating.current || !scopeId || !hasContent) return;
       creating.current = true;
       const payload = { title: effTitle, body };
       setSave('saving');
       create.mutate(
-        { type: 'NOTE', title: payload.title, body: payload.body, spaceId: scopeId },
+        {
+          type: 'NOTE',
+          title: payload.title,
+          body: payload.body,
+          spaceId: scopeId,
+          ...(newDiagramFlag && { metadata: { kind: 'diagram', diagramType: 'mindmap' } }),
+        },
         {
           onSuccess: (created) => {
             qc.setQueryData([...OBJECTS_QUERY_KEY, created.id], created);
@@ -123,7 +140,6 @@ export default function NotePage() {
                 { onError: (e) => toast.error(e instanceof Error ? e.message : 'Không nối được ghi chú với mục đó') },
               );
             }
-            // Chỉ đổi đường dẫn khi vẫn đang ở trang viết mới (không đụng tới trang khác nếu đã rời đi)
             if (window.location.pathname === '/notes/new') window.history.replaceState(null, '', spaceUrl(scopeId, `/notes/${created.id}`));
           },
           onError: (e) => {
@@ -153,9 +169,9 @@ export default function NotePage() {
       },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [note, readyId, title, body, isNew, scopeId]);
+  }, [note, readyId, title, body, isNew, newDiagramFlag, initialDiagramBody, scopeId]);
 
-  // Tự lưu sau 800ms ngừng gõ; lưu nốt khi rời trang
+  // Tự lưu sau 800ms ngừng thao tác; lưu nốt khi rời trang
   useEffect(() => {
     if (!dirty) return;
     const t = setTimeout(flush, 800);
@@ -165,9 +181,8 @@ export default function NotePage() {
   flushRef.current = flush;
   useEffect(() => () => flushRef.current(), []);
 
-  // Mở một ghi chú từ ngoài (hoặc từ Không gian khác) thì vào trong Không gian của chính nó (plan/14 §3.1)
+  // Mở một mục từ ngoài (hoặc từ Không gian khác) thì vào trong Không gian của chính nó
   const ownSpaceId = note?.spaceObjects?.[0]?.space?.id;
-  // Ghi chú, bộ thẻ có trang riêng (bộ thẻ ở khu Học tập, QD-66). Việc, sự kiện mở khung chi tiết ở trang của khu chứa nó
   const elsewhere =
     note && note.type !== 'NOTE' ? (note.type === 'DECK' ? `/review/decks/${note.id}` : `${KHU_PAGE[note.type] ?? '/'}?open=${note.id}`) : null;
   useEffect(() => {
@@ -175,11 +190,12 @@ export default function NotePage() {
     if (elsewhere) router.replace(spaceUrl(ownSpaceId, elsewhere));
     else if (ownSpaceId && scopeId !== ownSpaceId) router.replace(spaceUrl(ownSpaceId, `/notes/${id}`));
   }, [note, elsewhere, ownSpaceId, scopeId, id, router]);
+
   if (isNew && scopeId && !scopeSpace) return <Skeleton height={360} />;
   if (isNew && !scopeId) {
     return (
       <div className={styles.missing}>
-        <p>Vào một Không gian để viết ghi chú.</p>
+        <p>Vào một Không gian để tạo {isDiagram ? 'sơ đồ' : 'ghi chú'}.</p>
         <Link href="/spaces">Mở trang Không gian →</Link>
       </div>
     );
@@ -188,16 +204,15 @@ export default function NotePage() {
   if (!isNew && (error || !note)) {
     return (
       <div className={styles.missing}>
-        <p>Không tìm thấy ghi chú này.</p>
+        <p>Không tìm thấy mục này.</p>
         <Link href={href('/notes')}>← Về Ghi chú</Link>
       </div>
     );
   }
   if (note && note.type !== 'NOTE') return null;
-  // Chờ chuyển sang ?space=<ownSpaceId> để layout không đổi shell làm gỡ/dựng lại giữa chừng (TD-5)
   if (ownSpaceId && scopeId !== ownSpaceId) return <Skeleton height={360} />;
 
-  /** Lưu nguồn (QD-61); bỏ nguồn thì cho hoàn tác. */
+  /** Lưu nguồn liên kết; bỏ nguồn thì cho hoàn tác. */
   const saveSource = (next: string | null) =>
     new Promise<boolean>((resolve) => {
       if (!note) return resolve(false);
@@ -207,10 +222,6 @@ export default function NotePage() {
         {
           onSuccess: () => {
             resolve(true);
-            // Dán link YouTube vào ghi chú chưa đặt tên: lấy tên video làm tiêu đề (#3)
-            if (next && youtubeId(next) && !title.trim()) {
-              void fetchVideoTitle(next).then((t) => t && setTitle((cur) => (cur.trim() ? cur : t)));
-            }
             if (!next && prev) {
               toast.success('Đã bỏ nguồn của ghi chú', {
                 undoText: 'Hoàn tác',
@@ -226,60 +237,44 @@ export default function NotePage() {
       );
     });
 
-  /** «Chèn mốc thời gian» (#3): liên kết «⏱ m:ss» tại con trỏ; bấm vào thì video nhảy tới đó. */
-  const insertTime = (seconds: number) => {
-    const ed = editorRef.current;
-    const vid = youtubeId(note?.url);
-    if (!ed || !vid) return;
-    ed.chain()
-      .focus()
-      .insertContent([
-        { type: 'text', text: `⏱ ${formatTime(seconds)}`, marks: [{ type: 'link', attrs: { href: timeLink(vid, seconds) } }] },
-        { type: 'text', text: ' ' },
-      ])
-      .run();
-  };
-  /** Bấm liên kết mốc giờ của đúng video đang xem thì nhảy tới thay vì mở tab mới. */
-  const onDocClick = (e: React.MouseEvent) => {
-    const a = (e.target as HTMLElement).closest('a');
-    const href = a?.getAttribute('href');
-    if (!href) return;
-    const t = seekTargetOf(href, note?.url);
-    if (t === null) return;
-    e.preventDefault();
-    e.stopPropagation();
-    videoRef.current?.seek(t);
-  };
-
-  const toc = extractToc(body);
-  /** Bấm một mục trong mục lục: cuộn tới tiêu đề tương ứng trong trình soạn. */
+  const toc = isDiagram ? [] : extractToc(body);
   const goHeading = (index: number) => {
     const el = editorRef.current?.view.dom.querySelectorAll('h1, h2, h3')[index];
     el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const firstSpace = note?.spaceObjects?.[0]?.space ?? (isNew && scopeSpace ? { id: scopeSpace.id, name: scopeSpace.name, icon: scopeSpace.icon } : undefined);
-  // ⋯: chuyển sang / tạo bản sao ở Không gian khác (giống Công việc, QD-46, QD-47)
   const currentSpaceId = note?.spaceObjects?.[0]?.space?.id;
-  // «Tạo thẻ» thuộc khu Học tập: tắt Học tập thì ẩn để không tạo bộ thẻ mồ côi (GC-1)
   const reviewOn = featureOn(spaces.find((sp) => sp.id === currentSpaceId)?.settings, 'enableReview');
   const otherSpaces = spaces.filter((sp) => sp.id !== currentSpaceId && !sp.archivedAt);
   const copyTargets = [...spaces.filter((sp) => sp.id === currentSpaceId), ...otherSpaces];
   const menuItems: PopMenuItem[] = !note
     ? []
     : [
-        { heading: 'Xuất ghi chú' },
+        { heading: isDiagram ? 'Xuất sơ đồ' : 'Xuất ghi chú' },
         {
           label: 'Tải về (.md)',
-          onSelect: () => downloadText(noteFileName(effTitle), noteMarkdown(effTitle, body, note.url)),
-        },
-        {
-          label: 'In bản gọn',
           onSelect: () => {
-            const html = editorRef.current?.getHTML() ?? '';
-            if (!printNote(effTitle, html)) toast.error('Trình duyệt chặn cửa sổ in. Hãy cho phép cửa sổ bật lên.');
+            const md = isDiagram ? mindmapToMarkdown(parseMindmap(body, effTitle)) : noteMarkdown(effTitle, body, note.url);
+            downloadText(noteFileName(effTitle), md);
           },
         },
+        ...(isDiagram
+          ? [
+              {
+                label: 'Tải ảnh (.svg)',
+                onSelect: () => downloadText(noteFileName(effTitle).replace(/\.md$/, '.svg'), mindmapToSvg(parseMindmap(body, effTitle))),
+              },
+            ]
+          : [
+              {
+                label: 'In bản gọn',
+                onSelect: () => {
+                  const html = editorRef.current?.getHTML() ?? '';
+                  if (!printNote(effTitle, html)) toast.error('Trình duyệt chặn cửa sổ in. Hãy cho phép cửa sổ bật lên.');
+                },
+              },
+            ]),
         { heading: 'Chuyển sang Không gian' },
         ...(otherSpaces.length
           ? otherSpaces.map((sp) => ({
@@ -302,21 +297,22 @@ export default function NotePage() {
           },
         })),
         {
-          // Xoá ngay, không hỏi; thông báo có «Hoàn tác» (plan/12 «Xoá, hoàn tác và chia sẻ»)
-          label: 'Xoá ghi chú',
+          label: isDiagram ? 'Xoá sơ đồ' : 'Xoá ghi chú',
           danger: true,
           dividerBefore: true,
           onSelect: () => {
             flush();
-            void trashWithUndo({ id: note.id, title: effTitle }).then((ok) => ok && router.push(href('/notes')));
+            void trashWithUndo({ id: note.id, title: effTitle }).then((ok) => ok && router.push(href(isDiagram ? '/notes?view=diagram' : '/notes')));
           },
         },
       ];
 
+  const mentionSourceText = isDiagram ? `${title}\n${mindmapPlainText(parseMindmap(body, title))}` : `${title}\n${body}`;
+
   return (
     <div>
       <div className={styles.crumb}>
-        <Link href={href('/notes')}>Ghi chú</Link>
+        <Link href={href(isDiagram ? '/notes?view=diagram' : '/notes')}>{isDiagram ? 'Sơ đồ' : 'Ghi chú'}</Link>
         {firstSpace && (
           <>
             <span>›</span>
@@ -327,9 +323,17 @@ export default function NotePage() {
         )}
         <span className={styles.grow} />
         <span className={`${styles.saveState} ${save === 'error' ? styles.saveErr : ''}`} aria-live="polite">
-          {isNew && !dirty ? 'Gõ để bắt đầu, tự lưu' : save === 'saving' || dirty ? 'Đang lưu…' : save === 'error' ? 'Chưa lưu được' : '● Đã lưu'}
+          {isNew && !dirty
+            ? isDiagram
+              ? 'Đặt tên hoặc thêm nhánh để tự lưu'
+              : 'Gõ để bắt đầu, tự lưu'
+            : save === 'saving' || dirty
+              ? 'Đang lưu…'
+              : save === 'error'
+                ? 'Chưa lưu được'
+                : '● Đã lưu'}
         </span>
-        {note && currentSpaceId && reviewOn && (
+        {note && !isDiagram && currentSpaceId && reviewOn && (
           <button
             type="button"
             className={styles.crumbBtn}
@@ -362,15 +366,15 @@ export default function NotePage() {
         value={title}
         maxLength={255}
         aria-label="Tiêu đề"
-        placeholder={isNew ? 'Tiêu đề ghi chú' : 'Tiêu đề'}
+        placeholder={isDiagram ? 'Tiêu đề sơ đồ' : isNew ? 'Tiêu đề ghi chú' : 'Tiêu đề'}
         autoFocus={isNew && !search.get('title')}
         onChange={(e) => setTitle(e.target.value)}
       />
 
-      {/* Nguồn: liên kết hoặc video mà ghi chú ghi chép về (QD-61, Thư viện gộp vào Ghi chú) */}
-      {note && <NoteSource url={note.url ?? null} onSave={saveSource} />}
+      {/* Nguồn liên kết (chỉ hiện cho ghi chú/liên kết, không hiện cho sơ đồ) */}
+      {note && !isDiagram && <NoteSource url={note.url ?? null} onSave={saveSource} />}
 
-      {/* Liên kết tự đặt với ghi chú khác và với việc (QD-54, QD-56) */}
+      {/* Liên kết 2 chiều với ghi chú khác, liên kết, sơ đồ khác, việc, sự kiện, bộ thẻ + nối trên Bản đồ */}
       {note && (
         <NoteLinks
           noteId={note.id}
@@ -378,10 +382,10 @@ export default function NotePage() {
           onOpenNote={(oid) => router.push(href(`/notes/${oid}`))}
           onOpenTask={(tid) => setOpenTaskId(tid)}
           mapHref={href(`/map?from=${note.id}`)}
-          text={`${title}\n${body}`}
+          text={mentionSourceText}
         />
       )}
-      {note?.url && youtubeId(note.url) && <NoteVideo ref={videoRef} url={note.url} onInsertTime={insertTime} />}
+
       {toc.length >= 3 && (
         <details className={styles.toc}>
           <summary>Mục lục ({toc.length})</summary>
@@ -394,20 +398,25 @@ export default function NotePage() {
           </nav>
         </details>
       )}
-      <div className={styles.layout}>
-        <section className={styles.doc} onClickCapture={onDocClick}>
-          {/* Soạn trực quan, lưu Markdown (QD-55); một chế độ, không còn Soạn / Xem */}
-          {editorKey ? (
-            <NoteEditor key={editorKey} value={body} onChange={setBody} autoFocus={isNew && !!search.get('title')} onEditor={(e) => (editorRef.current = e)} />
-          ) : (
-            <Skeleton height={300} />
-          )}
-        </section>
 
-      </div>
+      {isDiagram ? (
+        <div className={styles.diagramLayout}>
+          {editorKey ? <MindmapEditor key={editorKey} value={body} title={title} onChange={setBody} /> : <Skeleton height={480} />}
+        </div>
+      ) : (
+        <div className={styles.layout}>
+          <section className={styles.doc}>
+            {editorKey ? (
+              <NoteEditor key={editorKey} value={body} onChange={setBody} autoFocus={isNew && !!search.get('title')} onEditor={(e) => (editorRef.current = e)} />
+            ) : (
+              <Skeleton height={300} />
+            )}
+          </section>
+        </div>
+      )}
 
-      {note && currentSpaceId && reviewOn && cardsFrom !== null && (
-        <NoteCards noteId={note.id} noteTitle={effTitle === UNTITLED ? 'Thẻ ôn' : effTitle} spaceId={currentSpaceId} initialBack={cardsFrom} onClose={() => setCardsFrom(null)} />
+      {note && !isDiagram && currentSpaceId && reviewOn && cardsFrom !== null && (
+        <NoteCards noteId={note.id} noteTitle={effTitle === UNTITLED_NOTE ? 'Thẻ ôn' : effTitle} spaceId={currentSpaceId} initialBack={cardsFrom} onClose={() => setCardsFrom(null)} />
       )}
 
       {openTaskId && (
@@ -415,7 +424,7 @@ export default function NotePage() {
           objectId={openTaskId}
           onClose={() => {
             setOpenTaskId(null);
-            void qc.invalidateQueries({ queryKey: RELATIONS_QUERY_KEY }); // tên, trạng thái, hạn của việc có thể vừa đổi
+            void qc.invalidateQueries({ queryKey: RELATIONS_QUERY_KEY });
           }}
           onSelectObject={(oid) => setOpenTaskId(oid)}
           onOpenNote={(nid) => {

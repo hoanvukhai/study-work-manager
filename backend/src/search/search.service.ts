@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ObjectLifecycle, ObjectType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { stripMarkdown } from '../common/text';
+import { diagramPlainText, isDiagramMeta } from '../library/kind';
 import { scoreText } from './match';
 
 export type SearchGroupType = 'TASK' | 'NOTE' | 'EVENT' | 'DECK' | 'CARD';
@@ -61,6 +62,7 @@ export class SearchService {
           type: true,
           title: true,
           body: true,
+          metadata: true,
           status: true,
           dueDate: true,
           startAt: true,
@@ -95,7 +97,8 @@ export class SearchService {
     const buckets = new Map<SearchGroupType, RankedItem[]>(GROUP_ORDER.map((t) => [t, []]));
 
     for (const o of objects) {
-      const m = scoreText(o.title, stripMarkdown(o.body), q);
+      const content = isDiagramMeta(o.metadata) ? diagramPlainText(o.body) : stripMarkdown(o.body);
+      const m = scoreText(o.title, content, q);
       if (!m) continue;
       const item: SearchResultItem = {
         id: o.id,

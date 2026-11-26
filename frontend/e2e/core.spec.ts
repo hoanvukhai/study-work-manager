@@ -1287,16 +1287,16 @@ test('P12d QD-61 Ghi chú «＋ Từ liên kết»: dán liên kết, tên tự 
   await dlg.getByRole('button', { name: /^Thêm/ }).click();
   await expect(dlg).toBeHidden();
   await expect(page.getByRole('button', { name: /Tài liệu Google Docs/ }).getByText('Google Docs', { exact: true })).toBeVisible();
-  // Lọc theo nguồn: Tất cả · Liên kết · Video
-  const tabs = page.getByRole('tablist', { name: 'Lọc theo nguồn' }).getByRole('tab');
-  await expect(tabs).toHaveText(['Tất cả', 'Liên kết', 'Video']);
-  await page.getByRole('tab', { name: 'Video', exact: true }).click();
+  // Phân loại ghi chú: Tất cả · Ghi chú · Liên kết · Sơ đồ (đã bỏ Video)
+  const tabs = page.getByRole('tablist', { name: 'Phân loại ghi chú' }).getByRole('tab');
+  await expect(tabs).toHaveText(['Tất cả', 'Ghi chú', 'Liên kết', 'Sơ đồ']);
+  await page.getByRole('tab', { name: 'Sơ đồ', exact: true }).click();
   await expect(page.getByText('Chưa có gì phù hợp')).toBeVisible();
   await page.getByRole('tab', { name: 'Liên kết', exact: true }).click();
   await expect(page.getByRole('button', { name: /Tài liệu Google Docs/ })).toBeVisible();
 });
 
-test('P46 QD-61 dòng «Nguồn» trên trang ghi chú: thêm liên kết YouTube, sửa, bỏ (có Hoàn tác); liên kết sai thì báo', async ({ page, request }) => {
+test('P46 dòng «Nguồn» trên trang ghi chú: thêm liên kết, sửa, bỏ (có Hoàn tác); mọi liên kết đều nằm ở tab Liên kết', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Học Docker' });
@@ -1319,8 +1319,8 @@ test('P46 QD-61 dòng «Nguồn» trên trang ghi chú: thêm liên kết YouTub
   await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
   await expect(source.getByRole('link', { name: /YouTube/ })).toBeVisible();
 
-  // Danh sách Ghi chú, tab Video có ghi chú này
-  await page.goto(`/notes?space=${sp.id}&view=video`);
+  // Danh sách Ghi chú, tab Liên kết có ghi chú này (đường dẫn cũ ?view=video tự chuyển về ?view=link)
+  await page.goto(`/notes?space=${sp.id}&view=link`);
   await expect(page.getByRole('button', { name: /Bài giảng Docker/ }).getByText('YouTube', { exact: true })).toBeVisible();
 });
 
@@ -2192,21 +2192,38 @@ test('P66 Tìm và lọc ghi chú (G-1): tìm không dấu; thẻ ghi mục đã
   await expect(page.getByRole('button', { name: /Ghi chú trơn/ })).toBeVisible();
 });
 
-test('P67 Video trong ghi chú (#3, Y-25): ghi chú có nguồn YouTube hiện trình phát, nút chèn mốc thời gian, lặp A–B; ghi chú thường không có', async ({ page, request }) => {
+test('P67 Sơ đồ tư duy trong khu Ghi chú: tạo mới, thêm nhánh, tự lưu, lọc tab Sơ đồ và nối được trên Bản đồ (đã bỏ Video)', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
-  const sp = await api.post('/spaces', { name: 'Học' });
-  const video = await api.post('/objects', { type: 'NOTE', title: 'Bài giảng', body: 'x', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', spaceId: sp.id });
-  const plain = await api.post('/objects', { type: 'NOTE', title: 'Ghi chú thường', body: 'y', spaceId: sp.id });
+  const sp = await api.post('/spaces', { name: 'Đồ án Sơ đồ' });
+  await api.post('/objects', { type: 'TASK', title: 'Hoàn thiện kiến trúc', spaceId: sp.id });
   await signIn(page, u);
-  await page.goto(`/notes/${video.id}?space=${sp.id}`, { waitUntil: 'domcontentloaded' });
-  const player = page.getByRole('region', { name: 'Video của ghi chú' });
-  await expect(player).toBeVisible();
-  await expect(player.getByRole('button', { name: /Chèn mốc thời gian/ })).toBeVisible();
-  await expect(player.getByRole('group', { name: 'Lặp đoạn A–B' })).toBeVisible();
-  await page.goto(`/notes/${plain.id}?space=${sp.id}`, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('textbox', { name: 'Nội dung ghi chú' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Video của ghi chú' })).toHaveCount(0);
+  await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: /＋ Sơ đồ/ }).click();
+  await expect(page).toHaveURL(/\/notes\/new\?.*kind=diagram/);
+  const editor = page.getByRole('region', { name: 'Trình vẽ sơ đồ tư duy' });
+  await expect(editor).toBeVisible();
+
+  await page.getByLabel('Tiêu đề', { exact: true }).fill('Sơ đồ hệ thống');
+  await editor.getByRole('button', { name: 'Nhánh con' }).click();
+  const nodeInput = editor.getByLabel('Nội dung nhánh');
+  await nodeInput.fill('Kiến trúc API');
+  await nodeInput.press('Enter');
+  await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}/, { timeout: 8000 });
+  await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
+
+  // Nối sơ đồ với một Công việc khác khu
+  await page.getByRole('button', { name: 'Thêm liên kết' }).click();
+  await page.getByRole('option', { name: /Hoàn thiện kiến trúc/ }).click();
+  await expect(page.getByRole('group', { name: 'Liên kết' })).toContainText('Hoàn thiện kiến trúc');
+
+  // Tải lại vẫn giữ nguyên nhánh đã vẽ
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.getByRole('region', { name: 'Trình vẽ sơ đồ tư duy' })).toContainText('Kiến trúc API');
+
+  // Sang tab Sơ đồ thấy đúng mục với nhãn Sơ đồ
+  await page.goto(`/notes?space=${sp.id}&view=diagram`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('button', { name: /Sơ đồ hệ thống/ }).getByText('Sơ đồ', { exact: true })).toBeVisible();
 });
 
 test('P68 Tạo thẻ từ ghi chú (#1): «Tạo thẻ» ở trang ghi chú, bộ thẻ mới tên theo ghi chú, thẻ gắn với ghi chú; thêm tiếp vào bộ đã có', async ({ page, request }) => {
@@ -2522,29 +2539,14 @@ test('P78 Đồng hồ Tập trung giữ qua tải lại trang và tự ghi phi�
   await ctx.close();
 });
 
-test('P79 Ô «Đang học / làm gì?» gom nhóm Việc, Ghi chú, Bộ thẻ và ẩn việc đã xong (TG-3)', async ({ page, request }) => {
+test('P79 Trang Tập trung không còn ô chọn «Đang học / làm gì?»', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
-  const sp = await api.post('/spaces', { name: 'Ôn thi', settings: { enableFocus: true, enableReview: true } });
-  const dEarly = new Date(Date.now() + 2 * 3600 * 1000).toISOString();
-  const dLate = new Date(Date.now() + 48 * 3600 * 1000).toISOString();
-  await api.post('/objects', { type: 'TASK', title: 'Việc không hạn', spaceId: sp.id });
-  await api.post('/objects', { type: 'TASK', title: 'Việc hạn xa', spaceId: sp.id, dueDate: dLate });
-  await api.post('/objects', { type: 'TASK', title: 'Việc gấp', spaceId: sp.id, dueDate: dEarly });
-  const doneTask = await api.post('/objects', { type: 'TASK', title: 'Việc đã xong', spaceId: sp.id });
-  await request.patch(`${API}/objects/${doneTask.id}`, { headers: { Authorization: `Bearer ${u.token}` }, data: { status: 'DONE' } });
-  await api.post('/objects', { type: 'NOTE', title: 'Ghi chú ôn', spaceId: sp.id });
-  await api.post('/objects', { type: 'DECK', title: 'Bộ thẻ ôn', spaceId: sp.id });
-
+  const sp = await api.post('/spaces', { name: 'Ôn thi', settings: { enableFocus: true } });
   await signIn(page, u);
   await page.goto(`/calendar?space=${sp.id}&view=focus`, { waitUntil: 'networkidle' });
-  const sel = page.getByLabel('Đang học / làm gì? (không bắt buộc)');
-  await expect(sel.locator('optgroup[label="Việc"] option', { hasText: 'Việc gấp' })).toHaveCount(1);
-  await expect(sel.locator('optgroup[label="Ghi chú"] option', { hasText: 'Ghi chú ôn' })).toHaveCount(1);
-  await expect(sel.locator('optgroup[label="Bộ thẻ"] option', { hasText: 'Bộ thẻ ôn' })).toHaveCount(1);
-  await expect(sel.locator('option', { hasText: 'Việc đã xong' })).toHaveCount(0);
-  const taskTexts = await sel.locator('optgroup[label="Việc"] option').allTextContents();
-  expect(taskTexts).toEqual(['Việc gấp', 'Việc hạn xa', 'Việc không hạn']);
+  await expect(page.getByRole('region', { name: 'Đồng hồ tập trung' })).toBeVisible();
+  await expect(page.getByLabel(/Đang học/)).toHaveCount(0);
 });
 
 test('P80 Tab Kiểm tra: trắc nghiệm không đổi lịch ôn, gõ gần đúng, khoá trắc nghiệm khi dưới 4 đáp án khác nhau (HC-2)', async ({ page, request }) => {

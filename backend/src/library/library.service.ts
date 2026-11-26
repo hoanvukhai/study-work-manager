@@ -3,7 +3,7 @@ import { ObjectLifecycle, ObjectType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { plainExcerpt } from '../common/text';
 import { LibraryQueryDto } from './dto/library-query.dto';
-import { libraryKind } from './kind';
+import { diagramExcerpt, diagramPlainText, isDiagramMeta, libraryKind } from './kind';
 
 /** Bỏ dấu tiếng Việt, chữ thường: tìm «giao trinh» ra «Giáo trình». */
 export const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -47,13 +47,19 @@ export class LibraryService {
         title: true,
         body: true,
         url: true,
+        metadata: true,
         updatedAt: true,
         spaceObjects: { select: { space: { select: { id: true, name: true, icon: true } } } },
       },
     });
     // Tìm không dấu, không phân biệt hoa thường: lọc trong bộ nhớ (tối đa 1.000 ghi chú)
     const needle = search ? fold(search) : '';
-    const base = needle ? baseRaw.filter((o) => fold(o.title).includes(needle) || fold(o.body ?? '').includes(needle)) : baseRaw;
+    const base = needle
+      ? baseRaw.filter((o) => {
+          const text = isDiagramMeta(o.metadata) ? diagramPlainText(o.body) : (o.body ?? '');
+          return fold(o.title).includes(needle) || fold(text).includes(needle);
+        })
+      : baseRaw;
     const ids = base.map((o) => o.id);
 
     // Mục đã nối (việc, sự kiện, bộ thẻ) của từng ghi chú, mọi loại liên kết, hai chiều
@@ -92,19 +98,23 @@ export class LibraryService {
     const totals = new Map(cardTotals.map((c) => [c.noteId, c._count._all]));
     const dues = new Map(cardDue.map((c) => [c.noteId, c._count._all]));
 
-    let items = base.map((o) => ({
-      id: o.id,
-      type: o.type,
-      title: o.title,
-      excerpt: plainExcerpt(o.body, 200),
-      url: o.url,
-      kind: o.url ? libraryKind(o.url) : null,
-      updatedAt: o.updatedAt,
-      spaces: o.spaceObjects.map((s) => s.space),
-      cards: { total: totals.get(o.id) ?? 0, due: dues.get(o.id) ?? 0 },
-      linkCount: linkMap.get(o.id)?.length ?? 0,
-      links: (linkMap.get(o.id) ?? []).slice(0, MAX_LINKS),
-    }));
+    let items = base.map((o) => {
+      const k = libraryKind(o.url, o.metadata);
+      const kind: 'link' | 'diagram' | null = k === 'other' ? null : k;
+      return {
+        id: o.id,
+        type: o.type,
+        title: o.title,
+        excerpt: kind === 'diagram' ? diagramExcerpt(o.body, 200) : plainExcerpt(o.body, 200),
+        url: o.url,
+        kind,
+        updatedAt: o.updatedAt,
+        spaces: o.spaceObjects.map((s) => s.space),
+        cards: { total: totals.get(o.id) ?? 0, due: dues.get(o.id) ?? 0 },
+        linkCount: linkMap.get(o.id)?.length ?? 0,
+        links: (linkMap.get(o.id) ?? []).slice(0, MAX_LINKS),
+      };
+    });
 
     if (q.link) {
       const typeOf: Record<string, ObjectType> = { task: ObjectType.TASK, event: ObjectType.EVENT, deck: ObjectType.DECK };
@@ -114,7 +124,7 @@ export class LibraryService {
       });
     }
 
-    if (q.kind) items = items.filter((i) => i.kind === q.kind);
+    if (q.kind) items = items.filter((i) => (q.kind === 'note' ? i.kind === null : i.kind === q.kind));
     if (q.has === 'cards') items = items.filter((i) => i.cards.due > 0);
     if (q.sort === 'title') items.sort((a, b) => a.title.localeCompare(b.title, 'vi'));
 

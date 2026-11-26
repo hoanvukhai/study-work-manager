@@ -9,21 +9,22 @@ export interface LibraryItem {
   updatedAt: string;
   spaces: { id: string; name: string; icon: string }[];
   cards: { total: number; due: number };
-  /** Nguồn của ghi chú (QD-61): đường dẫn và loại (video, liên kết). Ghi chú không có nguồn: null. */
+  /** Đường dẫn nguồn nếu là Liên kết; ghi chú thuần và sơ đồ là null. */
   url?: string | null;
-  kind?: LibraryKind | null;
+  /** Loại mục trong khu Ghi chú: `link` (liên kết), `diagram` (sơ đồ), hoặc `null` (ghi chú chữ). */
+  kind?: 'link' | 'diagram' | null;
   /** Việc, sự kiện, bộ thẻ đã nối (G-1): vài mục đầu và tổng số. */
   links: { id: string; type: ObjectType; title: string; status: string | null }[];
   linkCount: number;
 }
 
-/** Loại nguồn của ghi chú (QD-61). Không có loại «tệp» vì app không nhận tải tệp lên (QD-45). */
-export type LibraryKind = 'video' | 'link';
+/** Bộ lọc tab của khu Ghi chú: ghi chú chữ, liên kết, sơ đồ. */
+export type LibraryKind = 'note' | 'link' | 'diagram';
 
 export interface LibraryParams {
   spaceId?: string;
   type?: 'NOTE';
-  /** Chỉ ghi chú có nguồn loại này (tab Liên kết, Video của khu Ghi chú). */
+  /** Lọc theo tab trong khu Ghi chú (Ghi chú, Liên kết, Sơ đồ). */
   kind?: LibraryKind;
   /** Chỉ ghi chú nối với mục này (G-1). */
   linkedTo?: string;
@@ -37,7 +38,7 @@ export interface LibraryParams {
   offset?: number;
 }
 
-/** Ghi chú kèm số thẻ ôn; lọc theo nguồn bằng `kind` (QD-61). */
+/** Kho ghi chú: ghi chú chữ, liên kết và sơ đồ; lọc bằng `kind`. */
 export const getLibrary = (p: LibraryParams = {}) => {
   const q = new URLSearchParams();
   Object.entries(p).forEach(([k, v]) => v !== undefined && v !== '' && q.set(k, String(v)));

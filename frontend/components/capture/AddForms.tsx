@@ -308,7 +308,7 @@ export function LinkNoteAdd({ spaceId, initialText, onTextChange, onAdded, onCan
         className={styles.bigInput}
         type="url"
         value={url}
-        placeholder="Dán liên kết: YouTube, Google Drive, bài viết…"
+        placeholder="Dán liên kết: Google Drive, Docs, GitHub, bài viết…"
         aria-label="Liên kết"
         onChange={(e) => setUrl(e.target.value)}
         onKeyDown={onEnter(() => void submit())}

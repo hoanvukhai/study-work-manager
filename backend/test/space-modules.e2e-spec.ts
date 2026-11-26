@@ -136,22 +136,36 @@ describe('Không gian, công cụ bật/tắt, tách học – làm (e2e)', () =
       await api.get(u.token, '/library?linkedTo=abc').expect(400);
     });
 
-    it('E-LB-01b QD-61 ghi chú có nguồn: lọc theo nguồn video, liên kết; ghi chú không có nguồn thì loại nguồn rỗng; kiểu cũ REFERENCE bị từ chối (QD-84)', async () => {
+    it('E-LB-01b ghi chú phân loại rõ: note (thuần chữ), link (mọi URL kể cả YouTube) và diagram (sơ đồ); bỏ kind=video và REFERENCE', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'S');
-      const video = (await api.post(u.token, '/objects', { type: 'NOTE', title: 'Bài giảng', url: 'https://www.youtube.com/watch?v=abc', spaceId: s.id }).expect(201)).body;
-      const link = (await api.post(u.token, '/objects', { type: 'NOTE', title: 'Bài viết', url: 'https://example.com/a', spaceId: s.id }).expect(201)).body;
+      const ytLink = (await api.post(u.token, '/objects', { type: 'NOTE', title: 'Bài giảng', url: 'https://www.youtube.com/watch?v=abc', spaceId: s.id }).expect(201)).body;
+      const webLink = (await api.post(u.token, '/objects', { type: 'NOTE', title: 'Bài viết', url: 'https://example.com/a', spaceId: s.id }).expect(201)).body;
+      const diagram = (
+        await api
+          .post(u.token, '/objects', {
+            type: 'NOTE',
+            title: 'Sơ đồ hệ thống',
+            body: JSON.stringify({ root: { id: 'r', text: 'Hệ thống', children: [{ id: 'c1', text: 'Backend', children: [] }] } }),
+            metadata: { kind: 'diagram', diagramType: 'mindmap' },
+            spaceId: s.id,
+          })
+          .expect(201)
+      ).body;
       await api.post(u.token, '/objects', { type: 'REFERENCE', title: 'Giáo trình', url: 'https://drive.google.com/file/d/abc/view', spaceId: s.id }).expect(400);
       const plain = await api.note(u.token, 'Ghi chú', 'x', s.id);
 
       const ids = (r: { body: { items: { id: string }[] } }) => r.body.items.map((x) => x.id).sort();
-      expect(ids(await api.get(u.token, `/library?spaceId=${s.id}&kind=video`).expect(200))).toEqual([video.id]);
-      expect(ids(await api.get(u.token, `/library?spaceId=${s.id}&kind=link`).expect(200))).toEqual([link.id]);
+      expect(ids(await api.get(u.token, `/library?spaceId=${s.id}&kind=link`).expect(200))).toEqual([ytLink.id, webLink.id].sort());
+      expect(ids(await api.get(u.token, `/library?spaceId=${s.id}&kind=diagram`).expect(200))).toEqual([diagram.id]);
+      expect(ids(await api.get(u.token, `/library?spaceId=${s.id}&kind=note`).expect(200))).toEqual([plain.id]);
       const all = (await api.get(u.token, `/library?spaceId=${s.id}`).expect(200)).body.items;
-      expect(all).toHaveLength(3);
-      expect(all.find((x: { id: string }) => x.id === video.id)).toMatchObject({ type: 'NOTE', kind: 'video', url: 'https://www.youtube.com/watch?v=abc' });
+      expect(all).toHaveLength(4);
+      expect(all.find((x: { id: string }) => x.id === ytLink.id)).toMatchObject({ type: 'NOTE', kind: 'link', url: 'https://www.youtube.com/watch?v=abc' });
+      expect(all.find((x: { id: string }) => x.id === diagram.id)).toMatchObject({ type: 'NOTE', kind: 'diagram', excerpt: 'Hệ thống · Backend (1 nhánh)' });
       expect(all.find((x: { id: string }) => x.id === plain.id)).toMatchObject({ kind: null, url: null });
       expect(all[0].attachments).toBeUndefined();
+      await api.get(u.token, '/library?kind=video').expect(400);
       await api.get(u.token, '/library?kind=file').expect(400);
       await api.get(u.token, '/library?kind=other').expect(400);
     });

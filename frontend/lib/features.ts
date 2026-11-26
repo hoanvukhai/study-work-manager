@@ -75,7 +75,7 @@ export const KHU_GROUPS: KhuGroup[] = [
       { key: 'enableProgress', label: 'Thanh tiến độ', hint: 'Hiện khối phân tích tiến độ công việc của Không gian ở Tổng quan.' },
     ],
   },
-  { id: 'notes', label: 'Ghi chú', always: true, intro: 'Thứ bạn tự viết, kèm liên kết và video bạn lưu về để ghi chép.', rows: [] },
+  { id: 'notes', label: 'Ghi chú', always: true, intro: 'Ghi chú tự viết, liên kết lưu về và sơ đồ tư duy.', rows: [] },
   {
     id: 'time',
     label: 'Thời gian',

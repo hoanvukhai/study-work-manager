@@ -1,11 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Pause, Play, Square, Target, Volume2, VolumeX } from 'lucide-react';
+import { Pause, Play, Square, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useScope } from '@/lib/scope-context';
 import { FOCUS_OPTIONS, formatClock as format, useFocus } from './FocusProvider';
-import FocusTargetSelect from './FocusTargetSelect';
 import styles from './FocusPage.module.css';
 
 const RING_R = 104;
@@ -15,7 +14,7 @@ const BREAK_SECONDS = 5 * 60;
 export default function Pomodoro() {
   const { spaceId } = useScope();
   const f = useFocus();
-  const { mode, secondsLeft, running, focusMinutes, objectId, pristine } = f;
+  const { mode, secondsLeft, running, focusMinutes, pristine } = f;
 
   const totalSeconds = mode === 'focus' ? focusMinutes * 60 : BREAK_SECONDS;
   const ratio = totalSeconds > 0 ? Math.min(1, Math.max(0, secondsLeft / totalSeconds)) : 1;
@@ -114,13 +113,6 @@ export default function Pomodoro() {
       </div>
 
       <div className={styles.targetFoot}>
-        <label className={styles.targetLabel}>
-          <span className={styles.targetTitle}>
-            <Target size={14} aria-hidden="true" />
-            Đang học / làm gì? (không bắt buộc)
-          </span>
-          <FocusTargetSelect className={styles.targetSelect} value={objectId} onChange={f.setObjectId} />
-        </label>
         <div className={styles.footHint}>Đồng hồ vẫn tiếp tục chạy khi bạn chuyển sang trang khác hoặc tải lại trình duyệt.</div>
       </div>
     </section>

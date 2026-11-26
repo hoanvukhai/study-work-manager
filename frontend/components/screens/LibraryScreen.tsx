@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
-import { CalendarDays, CheckSquare, Layers, LayoutGrid, Library as LibraryIcon, List, Search, X } from 'lucide-react';
+import { CalendarDays, CheckSquare, GitBranch, Layers, LayoutGrid, Library as LibraryIcon, Link2, List, Search, X } from 'lucide-react';
 import { useLibrary } from '@/hooks/useLibrary';
 import { useObject } from '@/hooks/useObjects';
 import { useScope } from '@/lib/scope-context';
@@ -106,7 +106,7 @@ export default function LibraryScreen({ embedded = false, kind, linkedTo, onClea
           Kho ghi chú
         </h1>
         <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 14 }}>
-          Mọi ghi chú của bạn, kèm liên kết và video bạn lưu về.
+          Ghi chú tự viết, liên kết lưu về và sơ đồ tư duy của bạn.
         </p>
       </div>
 )}
@@ -152,7 +152,17 @@ export default function LibraryScreen({ embedded = false, kind, linkedTo, onClea
 
       {isLoading && <Skeleton height={220} />}
       {data && data.items.length === 0 && (
-        <EmptyState icon={<LibraryIcon size={32} />} title="Chưa có gì phù hợp" description={kind ? 'Chưa có ghi chú nào có nguồn này. Thêm bằng nút ＋ Từ liên kết.' : 'Thử bỏ bớt bộ lọc, hoặc tạo ghi chú đầu tiên của bạn.'} />
+        <EmptyState
+          icon={<LibraryIcon size={32} />}
+          title="Chưa có gì phù hợp"
+          description={
+            kind === 'diagram'
+              ? 'Chưa có sơ đồ nào. Bấm «＋ Sơ đồ» để vẽ sơ đồ tư duy đầu tiên.'
+              : kind === 'link'
+                ? 'Chưa có liên kết nào. Thêm nhanh bằng nút «＋ Từ liên kết».'
+                : 'Thử bỏ bớt bộ lọc, hoặc tạo ghi chú đầu tiên của bạn.'
+          }
+        />
       )}
 
       {data && data.items.length > 0 && (
@@ -161,13 +171,20 @@ export default function LibraryScreen({ embedded = false, kind, linkedTo, onClea
             {data.items.map((it) => (
               <button key={it.id} type="button" className={dense ? styles.libraryRow : styles.libraryCard} onClick={() => (it.type === 'NOTE' ? router.push(href(`/notes/${it.id}`)) : setOpenId(it.id))}>
                 <div className={styles.libraryTitle}>
-                  {it.type === 'NOTE' ? '' : ''} {it.title}
+                  {it.title}
                 </div>
                 {!dense && <p className={styles.libraryExcerpt}>{it.excerpt || (it.url ? hostOf(it.url) : <em>(chưa có nội dung)</em>)}</p>}
                 <LinkChips it={it} />
                 <div className={styles.libraryChips}>
-                  {it.kind && (
-                    <span className={`${styles.chip} ${styles.chipSkipped}`}>
+                  {it.kind === 'diagram' && (
+                    <span className={`${styles.chip} ${styles.chipSkipped}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <GitBranch size={11} aria-hidden="true" />
+                      Sơ đồ
+                    </span>
+                  )}
+                  {it.kind === 'link' && (
+                    <span className={`${styles.chip} ${styles.chipSkipped}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <Link2 size={11} aria-hidden="true" />
                       {resourceLabel(it.url)}
                     </span>
                   )}

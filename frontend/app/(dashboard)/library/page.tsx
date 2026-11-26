@@ -5,17 +5,15 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useScope } from '@/lib/scope-context';
 import { Skeleton } from '@/components/ui/Skeleton';
 
-/**
- * Thư viện đã gộp vào Ghi chú (QD-61): liên kết, video là ghi chú có nguồn. Đường dẫn cũ /library chuyển sang khu Ghi chú,
- * giữ tab (Liên kết, Video).
- */
+/** Đường dẫn cũ /library chuyển sang khu Ghi chú; giữ tab (Ghi chú, Liên kết, Sơ đồ; tab video cũ chuyển về Liên kết). */
 function LibraryRedirect() {
   const router = useRouter();
   const params = useSearchParams();
   const { href } = useScope();
   const view = params.get('view');
   useEffect(() => {
-    router.replace(href(view === 'link' || view === 'video' ? `/notes?view=${view}` : '/notes'));
+    const mapped = view === 'video' ? 'link' : view === 'note' || view === 'link' || view === 'diagram' ? view : null;
+    router.replace(href(mapped ? `/notes?view=${mapped}` : '/notes'));
   }, [router, href, view]);
   return <Skeleton height={300} />;
 }

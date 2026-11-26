@@ -211,7 +211,7 @@ export default function SpaceOverview() {
                       <div className={styles.noteTileHead}>
                         <span className={styles.noteTileTitle}>{n.title}</span>
                         {n.kind ? (
-                          <span className={styles.noteTag}>{resourceLabel(n.url)}</span>
+                          <span className={styles.noteTag}>{n.kind === 'diagram' ? 'Sơ đồ' : resourceLabel(n.url)}</span>
                         ) : (
                           n.cards.total > 0 && <span className={styles.noteTag}>{n.cards.total} thẻ</span>
                         )}

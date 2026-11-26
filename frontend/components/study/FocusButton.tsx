@@ -7,10 +7,9 @@ import { Button } from '@/components/ui/Button';
 import { featureOn } from '@/lib/features';
 import { useScope } from '@/lib/scope-context';
 import { formatClock, useFocus } from './FocusProvider';
-import FocusTargetSelect from './FocusTargetSelect';
 import styles from './FocusButton.module.css';
 
-/** Bảng nhỏ khi phiên đang chạy: tạm dừng, kết thúc, chọn việc đang làm, sang trang quản lý. Chỉ tải danh sách việc khi mở. */
+/** Bảng nhỏ khi phiên đang chạy: tạm dừng, kết thúc, sang trang quản lý. */
 function FocusPanel({ onClose }: { onClose: () => void }) {
   const { spaceId, href } = useScope();
   const f = useFocus();
@@ -43,10 +42,6 @@ function FocusPanel({ onClose }: { onClose: () => void }) {
           {f.mode === 'focus' ? 'Kết thúc' : 'Bỏ qua nghỉ'}
         </Button>
       </div>
-      <label className={styles.field}>
-        Đang học / làm gì? (không bắt buộc)
-        <FocusTargetSelect className={styles.select} value={f.objectId} onChange={f.setObjectId} ariaLabel="Đang học hoặc làm gì" />
-      </label>
       <Link href={href('/calendar?view=focus', { spaceId: f.startedInSpace ?? spaceId })} className={styles.manage} onClick={onClose}>
         Quản lý →
       </Link>
