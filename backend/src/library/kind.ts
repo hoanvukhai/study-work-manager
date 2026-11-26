@@ -21,11 +21,19 @@ interface RawDiagramNode {
   children?: unknown;
 }
 
-/** Trích toàn bộ chữ các nhánh của Sơ đồ tư duy (JSON) để tìm kiếm và tạo đoạn xem trước gọn sạch. */
+/** Trích toàn bộ chữ của Sơ đồ tư duy (Mindmap) hoặc Bảng vẽ tự do (Whiteboard) từ JSON để tìm kiếm & xem trước. */
 export function diagramNodeLabels(body: string | null | undefined): string[] {
   if (!body) return [];
   try {
-    const parsed = JSON.parse(body) as { root?: RawDiagramNode } | RawDiagramNode;
+    const parsed = JSON.parse(body) as { root?: RawDiagramNode; shapes?: Array<{ text?: unknown }> } | RawDiagramNode;
+    if (parsed && typeof parsed === 'object' && 'shapes' in parsed && Array.isArray(parsed.shapes)) {
+      const out: string[] = [];
+      for (const s of parsed.shapes) {
+        if (typeof s?.text === 'string' && s.text.trim()) out.push(s.text.trim());
+        if (out.length >= 200) break;
+      }
+      return out;
+    }
     const root: RawDiagramNode | undefined =
       parsed && typeof parsed === 'object' && 'root' in parsed && parsed.root && typeof parsed.root === 'object'
         ? parsed.root
@@ -50,6 +58,21 @@ export function diagramPlainText(body: string | null | undefined): string {
 }
 
 export function diagramExcerpt(body: string | null | undefined, max = 180): string {
+  if (body) {
+    try {
+      const parsed = JSON.parse(body) as { shapes?: Array<{ text?: unknown }> };
+      if (parsed && typeof parsed === 'object' && Array.isArray(parsed.shapes)) {
+        const labels = diagramNodeLabels(body);
+        const count = parsed.shapes.length;
+        if (labels.length === 0) return count > 0 ? `Bảng vẽ tự do (${count} hình)` : 'Bảng vẽ tự do';
+        const preview = labels.slice(0, 5).join(' · ');
+        const full = `${preview} (${count} hình)`;
+        return full.length <= max ? full : `${full.slice(0, max - 1).trimEnd()}…`;
+      }
+    } catch {
+      /* tiếp tục nhánh mindmap */
+    }
+  }
   const labels = diagramNodeLabels(body);
   if (labels.length === 0) return 'Sơ đồ tư duy';
   const branchCount = Math.max(0, labels.length - 1);

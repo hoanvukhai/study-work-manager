@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
 import NoteEditor from '@/components/knowledge/NoteEditor';
 import MindmapEditor from '@/components/knowledge/MindmapEditor';
+import WhiteboardEditor from '@/components/knowledge/WhiteboardEditor';
 import NoteLinks from '@/components/knowledge/NoteLinks';
 import NoteSource from '@/components/knowledge/NoteSource';
 import NoteCards from '@/components/knowledge/NoteCards';
@@ -20,6 +21,7 @@ import type { Editor } from '@tiptap/react';
 import { extractToc } from '@/lib/toc';
 import { downloadText, noteFileName, noteMarkdown, printNote } from '@/lib/note-export';
 import { createDefaultMindmap, mindmapPlainText, mindmapToMarkdown, mindmapToSvg, parseMindmap, serializeMindmap } from '@/lib/mindmap';
+import { createDefaultWhiteboard, parseWhiteboard, serializeWhiteboard, whiteboardPlainText, whiteboardToMarkdown, whiteboardToSvg } from '@/lib/whiteboard';
 import { templateById, todayVN } from '@/lib/note-templates';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { RELATIONS_QUERY_KEY, useCreateRelation } from '@/hooks/useRelations';
@@ -29,26 +31,16 @@ import { featureOn } from '@/lib/features';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
-/** Trang của khu chứa từng loại mục (mở bằng `?open=`). */
 const KHU_PAGE: Record<string, string> = { TASK: '/tasks', EVENT: '/calendar' };
-
-/** Tên lưu cho ghi chú/sơ đồ chưa đặt tiêu đề; ô tiêu đề vẫn để trống. */
 const UNTITLED_NOTE = 'Ghi chú chưa đặt tên';
 const UNTITLED_DIAGRAM = 'Sơ đồ chưa đặt tên';
-
-/** Gọi tên mục đang nối ở dòng «Ghi chú này nối với …». */
+const UNTITLED_BOARD = 'Bảng vẽ chưa đặt tên';
 const FOR_NOUN: Record<string, string> = { TASK: 'việc', EVENT: 'sự kiện', DECK: 'bộ thẻ' };
 
-/**
- * Trang một ghi chú hoặc sơ đồ tư duy: tự lưu sau 800ms; nối 2 chiều với mọi mục khác trong Không gian và hiện trên Bản đồ.
- * - `/notes/new`: ghi chú mới (gõ chữ đầu tiên mới tạo trên máy chủ).
- * - `/notes/new?kind=diagram`: sơ đồ tư duy mới (tự lưu khi đặt tên hoặc sửa nhánh).
- */
 export default function NotePage() {
   const params = useParams<{ id: string }>();
   const pathname = usePathname();
   const search = useSearchParams();
-  // Đọc id từ đường dẫn đang hiện: sau khi tạo, đường dẫn đổi sang /notes/<id> nhưng trang vẫn giữ nguyên
   const id = decodeURIComponent(/^\/notes\/([^/]+)/.exec(pathname)?.[1] ?? params.id);
   const isNew = id === 'new';
   const router = useRouter();
@@ -66,19 +58,26 @@ export default function NotePage() {
   const creating = useRef(false);
 
   const newDiagramFlag = useRef(isNew && search.get('kind') === 'diagram').current;
-  const isDiagram = isNew
-    ? newDiagramFlag
-    : !!note?.metadata && typeof note.metadata === 'object' && (note.metadata as Record<string, unknown>).kind === 'diagram';
-  const untitledLabel = isDiagram ? UNTITLED_DIAGRAM : UNTITLED_NOTE;
+  const newDiagramMode = useRef<'mindmap' | 'whiteboard'>(search.get('mode') === 'whiteboard' ? 'whiteboard' : 'mindmap').current;
+  const noteMeta = note?.metadata && typeof note.metadata === 'object' ? (note.metadata as Record<string, unknown>) : undefined;
+  const isDiagram = isNew ? newDiagramFlag : noteMeta?.kind === 'diagram';
+  const diagramType: 'mindmap' | 'whiteboard' = isNew
+    ? newDiagramMode
+    : noteMeta?.diagramType === 'whiteboard'
+      ? 'whiteboard'
+      : 'mindmap';
+  const untitledLabel = !isDiagram ? UNTITLED_NOTE : diagramType === 'whiteboard' ? UNTITLED_BOARD : UNTITLED_DIAGRAM;
 
-  /** Mục sẽ nối với ghi chú mới (QD-78): đọc một lần khi mở trang viết mới. */
   const forId = useRef(isNew ? search.get('for') : null).current;
   const { data: forItem } = useObject(forId ?? '');
 
-  /** Mẫu chọn ở khu Ghi chú (G-3, Y-04): `/notes/new?tpl=…` điền sẵn tiêu đề và nội dung. */
   const tpl = useRef(isNew && !newDiagramFlag ? templateById(search.get('tpl')) : undefined).current;
   const initialDiagramBody = useRef(
-    newDiagramFlag ? serializeMindmap(createDefaultMindmap(search.get('title') || 'Chủ đề chính')) : '',
+    newDiagramFlag
+      ? newDiagramMode === 'whiteboard'
+        ? serializeWhiteboard(createDefaultWhiteboard())
+        : serializeMindmap(createDefaultMindmap(search.get('title') || 'Chủ đề chính'))
+      : '',
   ).current;
 
   const [title, setTitle] = useState(() => (isNew ? (search.get('title') ?? tpl?.title(todayVN()) ?? '') : ''));
@@ -92,12 +91,12 @@ export default function NotePage() {
   const editorRef = useRef<Editor | null>(null);
   const server = useRef({ title: '', body: '' });
 
-  // Nạp một lần cho mỗi ghi chú/sơ đồ (không ghi đè khi đang sửa)
   useEffect(() => {
     if (!note || loadedFor.current === note.id) return;
     loadedFor.current = note.id;
-    const isDiag = !!note.metadata && typeof note.metadata === 'object' && (note.metadata as Record<string, unknown>).kind === 'diagram';
-    const untitled = isDiag ? UNTITLED_DIAGRAM : UNTITLED_NOTE;
+    const meta = note.metadata && typeof note.metadata === 'object' ? (note.metadata as Record<string, unknown>) : undefined;
+    const isDiag = meta?.kind === 'diagram';
+    const untitled = !isDiag ? UNTITLED_NOTE : meta?.diagramType === 'whiteboard' ? UNTITLED_BOARD : UNTITLED_DIAGRAM;
     setTitle(note.title === untitled ? '' : note.title);
     setBody(note.body ?? '');
     server.current = { title: note.title, body: note.body ?? '' };
@@ -125,7 +124,7 @@ export default function NotePage() {
           title: payload.title,
           body: payload.body,
           spaceId: scopeId,
-          ...(newDiagramFlag && { metadata: { kind: 'diagram', diagramType: 'mindmap' } }),
+          ...(newDiagramFlag && { metadata: { kind: 'diagram', diagramType: newDiagramMode } }),
         },
         {
           onSuccess: (created) => {
@@ -169,9 +168,8 @@ export default function NotePage() {
       },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [note, readyId, title, body, isNew, newDiagramFlag, initialDiagramBody, scopeId]);
+  }, [note, readyId, title, body, isNew, newDiagramFlag, newDiagramMode, initialDiagramBody, scopeId]);
 
-  // Tự lưu sau 800ms ngừng thao tác; lưu nốt khi rời trang
   useEffect(() => {
     if (!dirty) return;
     const t = setTimeout(flush, 800);
@@ -181,7 +179,6 @@ export default function NotePage() {
   flushRef.current = flush;
   useEffect(() => () => flushRef.current(), []);
 
-  // Mở một mục từ ngoài (hoặc từ Không gian khác) thì vào trong Không gian của chính nó
   const ownSpaceId = note?.spaceObjects?.[0]?.space?.id;
   const elsewhere =
     note && note.type !== 'NOTE' ? (note.type === 'DECK' ? `/review/decks/${note.id}` : `${KHU_PAGE[note.type] ?? '/'}?open=${note.id}`) : null;
@@ -212,7 +209,6 @@ export default function NotePage() {
   if (note && note.type !== 'NOTE') return null;
   if (ownSpaceId && scopeId !== ownSpaceId) return <Skeleton height={360} />;
 
-  /** Lưu nguồn liên kết; bỏ nguồn thì cho hoàn tác. */
   const saveSource = (next: string | null) =>
     new Promise<boolean>((resolve) => {
       if (!note) return resolve(false);
@@ -237,6 +233,25 @@ export default function NotePage() {
       );
     });
 
+  const currentSpaceId = note?.spaceObjects?.[0]?.space?.id;
+  const targetSpaceId = currentSpaceId ?? scopeId;
+
+  /** Tạo Công việc trực tiếp từ một nhánh Sơ đồ tư duy và tự nối 2 chiều với sơ đồ. */
+  const createTaskFromBranch = async (branchText: string) => {
+    if (!targetSpaceId || !branchText.trim()) return;
+    try {
+      const task = await create.mutateAsync({ type: 'TASK', title: branchText.trim(), spaceId: targetSpaceId });
+      if (note?.id) {
+        await createRel.mutateAsync({ fromObjectId: note.id, toObjectId: task.id, relationType: 'RELATES_TO' });
+        toast.success(`Đã tạo việc «${task.title}» và nối với sơ đồ`);
+      } else {
+        toast.success(`Đã tạo việc «${task.title}» trong Không gian`);
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Không tạo được việc từ nhánh');
+    }
+  };
+
   const toc = isDiagram ? [] : extractToc(body);
   const goHeading = (index: number) => {
     const el = editorRef.current?.view.dom.querySelectorAll('h1, h2, h3')[index];
@@ -244,7 +259,6 @@ export default function NotePage() {
   };
 
   const firstSpace = note?.spaceObjects?.[0]?.space ?? (isNew && scopeSpace ? { id: scopeSpace.id, name: scopeSpace.name, icon: scopeSpace.icon } : undefined);
-  const currentSpaceId = note?.spaceObjects?.[0]?.space?.id;
   const reviewOn = featureOn(spaces.find((sp) => sp.id === currentSpaceId)?.settings, 'enableReview');
   const otherSpaces = spaces.filter((sp) => sp.id !== currentSpaceId && !sp.archivedAt);
   const copyTargets = [...spaces.filter((sp) => sp.id === currentSpaceId), ...otherSpaces];
@@ -255,7 +269,11 @@ export default function NotePage() {
         {
           label: 'Tải về (.md)',
           onSelect: () => {
-            const md = isDiagram ? mindmapToMarkdown(parseMindmap(body, effTitle)) : noteMarkdown(effTitle, body, note.url);
+            const md = isDiagram
+              ? diagramType === 'whiteboard'
+                ? whiteboardToMarkdown(parseWhiteboard(body), effTitle)
+                : mindmapToMarkdown(parseMindmap(body, effTitle))
+              : noteMarkdown(effTitle, body, note.url);
             downloadText(noteFileName(effTitle), md);
           },
         },
@@ -263,7 +281,13 @@ export default function NotePage() {
           ? [
               {
                 label: 'Tải ảnh (.svg)',
-                onSelect: () => downloadText(noteFileName(effTitle).replace(/\.md$/, '.svg'), mindmapToSvg(parseMindmap(body, effTitle))),
+                onSelect: () => {
+                  const svg =
+                    diagramType === 'whiteboard'
+                      ? whiteboardToSvg(parseWhiteboard(body))
+                      : mindmapToSvg(parseMindmap(body, effTitle));
+                  downloadText(noteFileName(effTitle).replace(/\.md$/, '.svg'), svg);
+                },
               },
             ]
           : [
@@ -307,7 +331,9 @@ export default function NotePage() {
         },
       ];
 
-  const mentionSourceText = isDiagram ? `${title}\n${mindmapPlainText(parseMindmap(body, title))}` : `${title}\n${body}`;
+  const mentionSourceText = isDiagram
+    ? `${title}\n${diagramType === 'whiteboard' ? whiteboardPlainText(parseWhiteboard(body)) : mindmapPlainText(parseMindmap(body, title))}`
+    : `${title}\n${body}`;
 
   return (
     <div>
@@ -325,7 +351,7 @@ export default function NotePage() {
         <span className={`${styles.saveState} ${save === 'error' ? styles.saveErr : ''}`} aria-live="polite">
           {isNew && !dirty
             ? isDiagram
-              ? 'Đặt tên hoặc thêm nhánh để tự lưu'
+              ? 'Đặt tên hoặc chỉnh sửa để tự lưu'
               : 'Gõ để bắt đầu, tự lưu'
             : save === 'saving' || dirty
               ? 'Đang lưu…'
@@ -366,15 +392,13 @@ export default function NotePage() {
         value={title}
         maxLength={255}
         aria-label="Tiêu đề"
-        placeholder={isDiagram ? 'Tiêu đề sơ đồ' : isNew ? 'Tiêu đề ghi chú' : 'Tiêu đề'}
+        placeholder={isDiagram ? (diagramType === 'whiteboard' ? 'Tiêu đề bảng vẽ' : 'Tiêu đề sơ đồ') : isNew ? 'Tiêu đề ghi chú' : 'Tiêu đề'}
         autoFocus={isNew && !search.get('title')}
         onChange={(e) => setTitle(e.target.value)}
       />
 
-      {/* Nguồn liên kết (chỉ hiện cho ghi chú/liên kết, không hiện cho sơ đồ) */}
       {note && !isDiagram && <NoteSource url={note.url ?? null} onSave={saveSource} />}
 
-      {/* Liên kết 2 chiều với ghi chú khác, liên kết, sơ đồ khác, việc, sự kiện, bộ thẻ + nối trên Bản đồ */}
       {note && (
         <NoteLinks
           noteId={note.id}
@@ -401,7 +425,21 @@ export default function NotePage() {
 
       {isDiagram ? (
         <div className={styles.diagramLayout}>
-          {editorKey ? <MindmapEditor key={editorKey} value={body} title={title} onChange={setBody} /> : <Skeleton height={480} />}
+          {editorKey ? (
+            diagramType === 'whiteboard' ? (
+              <WhiteboardEditor key={editorKey} value={body} title={title} onChange={setBody} />
+            ) : (
+              <MindmapEditor
+                key={editorKey}
+                value={body}
+                title={title}
+                onChange={setBody}
+                onCreateTaskFromBranch={(branchText) => void createTaskFromBranch(branchText)}
+              />
+            )
+          ) : (
+            <Skeleton height={480} />
+          )}
         </div>
       ) : (
         <div className={styles.layout}>

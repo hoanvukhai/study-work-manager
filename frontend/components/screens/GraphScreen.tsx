@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { graphQueryKey, useKnowledgeGraph } from '@/hooks/useKnowledge';
 import { useCreateRelation, useDeleteRelation } from '@/hooks/useRelations';
-import { useCreateObject } from '@/hooks/useObjects';
+import { useCreateObject, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { useScope } from '@/lib/scope-context';
 import { featureOn } from '@/lib/features';
 import { useToast } from '@/components/ui/Toast';
@@ -35,7 +35,9 @@ const ALL_SHOWN: Record<Shown, boolean> = { NOTE: true, TASK: true, EVENT: true,
 const SHOWN_LABEL: Record<Shown, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện', DECK: 'Bộ thẻ' };
 /** «Đã nối»: chỉ mục có liên kết; «Tất cả»: cả mục chưa nối. Nhớ trong trình duyệt. */
 type MapScope = 'linked' | 'all';
+type MapDisplay = 'dots' | 'cards';
 const SCOPE_KEY = 'orbit.map.scope';
+const DISPLAY_KEY = 'orbit.map.display';
 const MAX_RESULTS = 8;
 
 /**
@@ -69,7 +71,9 @@ function GraphPageInner() {
   const createRel = useCreateRelation();
   const removeRel = useDeleteRelation();
   const createObject = useCreateObject();
+  const setStatusWithUndo = useSetStatusWithUndo();
   const [scope, setScopeState] = useState<MapScope>(fromParam ? 'all' : 'linked');
+  const [displayMode, setDisplayModeState] = useState<MapDisplay>('dots');
   const [shown, setShown] = useState<Record<Shown, boolean>>(ALL_SHOWN);
   const [selectedId, setSelectedId] = useState<string | null>(fromParam);
   const [connectOpen, setConnectOpen] = useState(false);
@@ -123,6 +127,28 @@ function GraphPageInner() {
     } catch {
       /* bỏ qua */
     }
+  };
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(DISPLAY_KEY);
+      if (saved === 'dots' || saved === 'cards') setDisplayModeState(saved);
+    } catch {
+      /* bỏ qua */
+    }
+  }, []);
+  const setDisplayMode = (m: MapDisplay) => {
+    setDisplayModeState(m);
+    try {
+      window.localStorage.setItem(DISPLAY_KEY, m);
+    } catch {
+      /* bỏ qua */
+    }
+  };
+  const toggleTaskDone = async (n: GraphNode) => {
+    const next = n.status === 'DONE' ? 'TODO' : 'DONE';
+    await setStatusWithUndo({ id: n.id, title: n.title, status: (n.status ?? 'TODO') as 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED' }, next, { toast: true });
+    void qc.invalidateQueries({ queryKey: graphQueryKey(spaceId, MAP_TYPES, fromParam ?? undefined) });
   };
 
   // Mục đang hiện: theo loại, theo phạm vi; mục đang chọn luôn hiện (vd vừa chọn từ ô tìm một mục chưa nối)
@@ -407,6 +433,25 @@ function GraphPageInner() {
             </div>
           )}
         </div>
+        <div className={styles.modes} role="group" aria-label="Kiểu hiển thị bản đồ">
+          {(
+            [
+              ['dots', 'Mạng chấm', 'Xem tổng quan dạng mạng chấm'],
+              ['cards', 'Bảng thẻ', 'Biến mỗi mục thành khối thẻ đọc nhanh nội dung & tick việc trực tiếp'],
+            ] as const
+          ).map(([v, label, tip]) => (
+            <button
+              key={v}
+              type="button"
+              className={`${styles.modeBtn} ${displayMode === v ? styles.modeOn : ''}`}
+              aria-pressed={displayMode === v}
+              title={tip}
+              onClick={() => setDisplayMode(v)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <div className={styles.modes} role="group" aria-label="Phạm vi bản đồ">
           {(
             [
@@ -495,6 +540,9 @@ function GraphPageInner() {
               focusId={focus.id}
               focusSignal={focus.n}
               onBackgroundClick={selectedId && !connecting ? deselect : undefined}
+              displayMode={displayMode}
+              onToggleTaskDone={(n) => void toggleTaskDone(n)}
+              onOpenNode={openItem}
             />
           )}
         </div>

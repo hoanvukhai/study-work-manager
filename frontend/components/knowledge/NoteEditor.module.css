@@ -279,3 +279,162 @@
 .tokString { color: var(--code-string); }
 .tokNumber { color: var(--code-number); }
 .tokKeyword { color: var(--code-keyword); font-weight: 600; }
+
+/* Thanh phụ cho Bảng & Khối nổi bật */
+.subBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+}
+
+.subLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-right: 2px;
+}
+
+.subBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.subBtn:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.subBtnDanger:hover {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--border-subtle));
+  background: var(--danger-subtle);
+}
+
+/* Bảng biểu (Table) */
+.prose table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.9em 0;
+  table-layout: auto;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+}
+
+.prose th,
+.prose td {
+  border: 1px solid var(--border-subtle);
+  padding: 7px 11px;
+  vertical-align: top;
+  text-align: left;
+  min-width: 72px;
+  font-size: 14px;
+}
+
+.prose th {
+  background: var(--canvas-bg);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.prose td > p,
+.prose th > p {
+  margin: 0;
+}
+
+/* Khối nổi bật (Callout) */
+.prose blockquote.callout {
+  padding: 10px 14px;
+  border-radius: 0 10px 10px 0;
+  border-left-width: 4px;
+  color: var(--text-primary);
+}
+
+.prose blockquote.calloutInfo {
+  border-left-color: #1a73e8;
+  background: color-mix(in srgb, #1a73e8 8%, var(--surface));
+}
+
+.prose blockquote.calloutWarn {
+  border-left-color: #f59e0b;
+  background: color-mix(in srgb, #f59e0b 10%, var(--surface));
+}
+
+.prose blockquote.calloutTip {
+  border-left-color: #10b981;
+  background: color-mix(in srgb, #10b981 9%, var(--surface));
+}
+
+/* Mục thu gọn (Toggle / Details) */
+.prose :global(.detailsBlock),
+.prose :global([data-type='details']) {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0.7em 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--canvas-bg);
+}
+
+.prose :global([data-type='details']) > button {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.prose :global([data-type='details']) > button::before {
+  content: '▸';
+  font-size: 14px;
+  transition: transform 0.15s ease;
+}
+
+.prose :global([data-type='details'].is-open) > button::before {
+  transform: rotate(90deg);
+}
+
+.prose :global([data-type='details']) > button:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.prose :global([data-type='details']) > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.prose :global([data-type='details'] summary) {
+  font-weight: 600;
+  color: var(--text-primary);
+  list-style: none;
+  cursor: text;
+}
+
+.prose :global([data-type='detailsContent']) {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-subtle);
+}

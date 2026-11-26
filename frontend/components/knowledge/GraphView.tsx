@@ -1,7 +1,10 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ExternalLink } from 'lucide-react';
 import { forceLayout, Point } from '@/lib/graph-layout';
+import { formatDue } from '@/lib/datetime';
+import { resourceLabel } from '@/lib/link-source';
 import type { GraphEdge, GraphNode } from '@/lib/knowledge-api';
 import styles from './Knowledge.module.css';
 
@@ -48,6 +51,12 @@ interface Props {
   focusSignal?: number;
   /** Bấm vào chỗ trống (không kéo). */
   onBackgroundClick?: () => void;
+  /** Chế độ hiển thị: `dots` (mạng chấm tổng quan) hoặc `cards` (bảng thẻ trực quan kiểu Obsidian Canvas). */
+  displayMode?: 'dots' | 'cards';
+  /** Đánh dấu xong / mở lại việc trực tiếp trên khối thẻ ở chế độ Bảng thẻ. */
+  onToggleTaskDone?: (node: GraphNode) => void;
+  /** Nhấp đúp khối thẻ để mở nhanh mục. */
+  onOpenNode?: (node: GraphNode) => void;
 }
 
 /** Cỡ khung vẽ khi chưa đo được khung (vd đang ẩn). Đo được thì khung vẽ khớp đúng cỡ khung: 1 đơn vị = 1 điểm ảnh. */
@@ -144,23 +153,28 @@ function bounds(points: Point[]) {
   return { minX, minY, maxX, maxY };
 }
 
-/** Mức phóng để các điểm vừa khung (chừa lề cho nhãn), chưa giới hạn. */
-function fitScale(points: Point[], box: Box): number {
+/** Mức phóng để các điểm (hoặc khối thẻ 224×108) vừa khung, chưa giới hạn. */
+function fitScale(points: Point[], box: Box, cards = false): number {
   const b = bounds(points);
   if (!b) return 1;
-  return Math.min((box.w - FIT_PAD * 2) / Math.max(b.maxX - b.minX, 1), (box.h - FIT_PAD * 2) / Math.max(b.maxY - b.minY, 1));
+  const padX = cards ? 132 : FIT_PAD;
+  const padY = cards ? 76 : FIT_PAD;
+  const spanX = Math.max(b.maxX - b.minX + (cards ? 240 : 0), 1);
+  const spanY = Math.max(b.maxY - b.minY + (cards ? 124 : 0), 1);
+  return Math.min((box.w - padX * 2) / spanX, (box.h - padY * 2) / spanY);
 }
 
 /** Mức thu nhỏ tối thiểu: 30%, hoặc thấp hơn nếu 30% chưa vừa khung. */
-function minZoomFor(points: Point[], box: Box): number {
-  return Math.max(0.02, Math.min(MIN_ZOOM, fitScale(points, box)));
+function minZoomFor(points: Point[], box: Box, cards = false): number {
+  return Math.max(0.02, Math.min(MIN_ZOOM, fitScale(points, box, cards)));
 }
 
-/** Phóng/dịch để các điểm nằm vừa khung nhìn (chừa lề cho nhãn); «Căn lại» phóng to nhất 160%. */
-function fitView(points: Point[], box: Box): { x: number; y: number; k: number } {
+/** Phóng/dịch để các điểm hoặc khối thẻ nằm vừa khung nhìn; «Căn lại» phóng to nhất 160% (chấm) / 110% (thẻ). */
+function fitView(points: Point[], box: Box, cards = false): { x: number; y: number; k: number } {
   const b = bounds(points);
   if (!b) return { x: 0, y: 0, k: 1 };
-  const k = Math.max(minZoomFor(points, box), Math.min(1.6, fitScale(points, box)));
+  const maxK = cards ? 1.1 : 1.6;
+  const k = Math.max(minZoomFor(points, box, cards), Math.min(maxK, fitScale(points, box, cards)));
   return { k, x: box.w / 2 - ((b.minX + b.maxX) / 2) * k, y: box.h / 2 - ((b.minY + b.maxY) / 2) * k };
 }
 
@@ -193,6 +207,9 @@ export default function GraphView({
   focusId,
   focusSignal,
   onBackgroundClick,
+  displayMode = 'dots',
+  onToggleTaskDone,
+  onOpenNode,
 }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -471,15 +488,32 @@ export default function GraphView({
   const showAllLabels = view.k >= LABEL_ZOOM && (view.k >= 0.9 || shown.length <= 40);
   /** Nhãn hiện khi rê chuột lúc thu nhỏ dưới 60%: phóng chữ lên để trên màn hình vẫn cỡ 12. */
   const labelBoost = view.k < LABEL_ZOOM ? 1 / view.k : 1;
-  const lo = minZoomFor(pointsRef.current, box);
+  const isCards = displayMode === 'cards';
+  const prevModeRef = useRef(displayMode);
+  useEffect(() => {
+    if (prevModeRef.current === displayMode) return;
+    prevModeRef.current = displayMode;
+    setView(fitView(shownPoints(), boxRef.current, displayMode === 'cards'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayMode]);
+
+  const lo = minZoomFor(pointsRef.current, box, isCards);
+  const hostOf = (raw?: string | null) => {
+    if (!raw) return '';
+    try {
+      return new URL(raw).hostname.replace(/^www\./, '');
+    } catch {
+      return raw;
+    }
+  };
 
   return (
-    <div ref={wrapRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div ref={wrapRef} className={isCards ? styles.canvasCardsBg : undefined} style={{ position: 'relative', width: '100%', height: '100%' }}>
     <div className={styles.mapTools}>
       <button type="button" className={styles.fitBtn} onClick={relayout} title="Tự xếp lại cả bản đồ (có Hoàn tác)">
         Xếp lại
       </button>
-      <button type="button" className={styles.fitBtn} onClick={() => setView(fitView(shownPoints(), box))} title="Đưa cả bản đồ vào vừa khung">
+      <button type="button" className={styles.fitBtn} onClick={() => setView(fitView(shownPoints(), box, isCards))} title="Đưa cả bản đồ vào vừa khung">
         Căn lại
       </button>
     </div>
@@ -508,6 +542,22 @@ export default function GraphView({
           const dim =
             (hasHighlight && !(highlightIds!.has(e.from) && highlightIds!.has(e.to))) || (!!selectedId && e.from !== selectedId && e.to !== selectedId);
           const hot = !!selectedId && (e.from === selectedId || e.to === selectedId);
+          if (isCards) {
+            const mx = (a.x + b.x) / 2;
+            const d = `M ${a.x} ${a.y} C ${mx} ${a.y}, ${mx} ${b.y}, ${b.x} ${b.y}`;
+            return (
+              <path
+                key={e.id}
+                d={d}
+                fill="none"
+                stroke={hot ? 'var(--primary-blue)' : 'var(--text-secondary)'}
+                strokeWidth={hot ? 2.6 : 1.5}
+                strokeDasharray={e.auto ? '3 4' : undefined}
+                opacity={hot ? 0.92 : dim ? 0.1 : 0.52}
+                style={{ pointerEvents: 'none' }}
+              />
+            );
+          }
           return (
             <line
               key={e.id}
@@ -533,6 +583,101 @@ export default function GraphView({
           const showLabel =
             showAllLabels || selected || hoverId === n.id || (hasHighlight && highlightIds!.has(n.id)) || (!!focusSet && focusSet.has(n.id));
           const visual = nodeVisualKey(n.type, n.kind);
+          const accent = TYPE_COLOR[visual] ?? '#888';
+
+          if (isCards) {
+            const done = n.status === 'DONE';
+            const cardSub =
+              n.type === 'TASK'
+                ? done
+                  ? 'Đã hoàn thành'
+                  : n.dueDate
+                    ? `Hạn ${formatDue(n.dueDate)}`
+                    : 'Chưa có hạn'
+                : n.type === 'EVENT'
+                  ? n.startAt
+                    ? formatDue(n.startAt)
+                    : 'Sự kiện'
+                  : n.type === 'DECK'
+                    ? 'Bộ thẻ ôn tập'
+                    : n.kind === 'link'
+                      ? n.excerpt || hostOf(n.url) || 'Liên kết ngoài'
+                      : n.excerpt || (n.kind === 'diagram' ? 'Sơ đồ tư duy' : 'Chưa có nội dung…');
+
+            return (
+              <g
+                key={n.id}
+                data-node-title={n.title}
+                data-node-type={n.type}
+                data-node-kind={n.kind ?? undefined}
+                data-selected={selected || undefined}
+                transform={`translate(${p.x} ${p.y})`}
+                opacity={dim ? 0.18 : 1}
+                onPointerDown={(ev) => {
+                  if ((ev.target as HTMLElement).closest('button, a')) return;
+                  onNodeDown(ev, n.id);
+                }}
+                onDoubleClick={(ev) => {
+                  ev.stopPropagation();
+                  onOpenNode?.(n);
+                }}
+                onPointerEnter={() => setHoverId(n.id)}
+                onPointerLeave={() => setHoverId((h) => (h === n.id ? null : h))}
+              >
+                <foreignObject x={-112} y={-54} width={224} height={108} style={{ overflow: 'visible' }}>
+                  <div className={`${styles.mapCard} ${selected ? styles.mapCardSelected : ''} ${done ? styles.mapCardDone : ''}`}>
+                    <div className={styles.mapCardStripe} style={{ background: accent }} />
+                    <div className={styles.mapCardInner}>
+                      <div className={styles.mapCardHead}>
+                        <span className={styles.mapCardType} style={{ color: accent }}>
+                          {n.kind === 'link' ? resourceLabel(n.url) : (TYPE_LABEL[visual] ?? visual)}
+                        </span>
+                        {n.kind === 'link' && n.url ? (
+                          <a
+                            href={n.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={styles.mapCardOpen}
+                            title="Mở liên kết"
+                            aria-label={`Mở liên kết «${n.title}»`}
+                          >
+                            <ExternalLink size={11} />
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            className={styles.mapCardOpen}
+                            title="Mở mục"
+                            aria-label={`Mở «${n.title}»`}
+                            onClick={() => onOpenNode?.(n)}
+                          >
+                            <ExternalLink size={11} />
+                          </button>
+                        )}
+                      </div>
+                      <div className={styles.mapCardTitleRow}>
+                        {n.type === 'TASK' && onToggleTaskDone && (
+                          <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={done}
+                            aria-label={done ? `Mở lại «${n.title}»` : `Đánh dấu xong «${n.title}»`}
+                            className={`${styles.mapCardCheck} ${done ? styles.mapCardCheckDone : ''}`}
+                            onClick={() => onToggleTaskDone(n)}
+                          >
+                            {done && <Check size={10} strokeWidth={3} />}
+                          </button>
+                        )}
+                        <div className={styles.mapCardTitle}>{n.title}</div>
+                      </div>
+                      <div className={styles.mapCardBody}>{cardSub}</div>
+                    </div>
+                  </div>
+                </foreignObject>
+              </g>
+            );
+          }
+
           return (
             <g
               key={n.id}
@@ -553,7 +698,7 @@ export default function GraphView({
                 type={visual}
                 r={r}
                 data-node-shape="true"
-                fill={TYPE_COLOR[visual] ?? '#888'}
+                fill={accent}
                 stroke="var(--surface)"
                 strokeWidth={2}
                 opacity={n.status === 'DONE' || n.status === 'CANCELLED' ? 0.45 : 1}

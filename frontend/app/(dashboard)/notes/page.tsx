@@ -66,9 +66,27 @@ function NotesInner() {
           </Button>
         )}
         {canAdd && (
-          <Button variant="secondary" onClick={() => router.push(spaceUrl(spaceId!, '/notes/new?kind=diagram'))} title="Tạo sơ đồ tư duy mới">
-            <GitBranch size={14} aria-hidden="true" /> ＋ Sơ đồ
-          </Button>
+          <PopMenu
+            label="＋ Sơ đồ"
+            className={styles.tplBtn}
+            width={230}
+            icon={
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '0 6px', fontSize: 13.5, fontWeight: 500 }}>
+                <GitBranch size={14} aria-hidden="true" /> ＋ Sơ đồ
+              </span>
+            }
+            items={[
+              { heading: 'Chọn loại sơ đồ' },
+              {
+                label: 'Sơ đồ tư duy (Mindmap)',
+                onSelect: () => router.push(spaceUrl(spaceId!, '/notes/new?kind=diagram&mode=mindmap')),
+              },
+              {
+                label: 'Bảng vẽ tự do (Whiteboard)',
+                onSelect: () => router.push(spaceUrl(spaceId!, '/notes/new?kind=diagram&mode=whiteboard')),
+              },
+            ]}
+          />
         )}
         {canAdd && (
           <Button variant="secondary" onClick={() => void openToday()} title="Mở ghi chú của hôm nay, chưa có thì tạo">

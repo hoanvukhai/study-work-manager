@@ -2192,14 +2192,33 @@ test('P66 Tìm và lọc ghi chú (G-1): tìm không dấu; thẻ ghi mục đã
   await expect(page.getByRole('button', { name: /Ghi chú trơn/ })).toBeVisible();
 });
 
-test('P67 Sơ đồ tư duy trong khu Ghi chú: tạo mới, thêm nhánh, tự lưu, lọc tab Sơ đồ và nối được trên Bản đồ (đã bỏ Video)', async ({ page, request }) => {
+test('P67 Đủ 4 đợt tri thức: Padlet Liên kết, Bảng/Callout trong Ghi chú, Bản đồ Bảng thẻ, Sơ đồ tư duy (tạo việc từ nhánh) & Bảng vẽ tự do', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Đồ án Sơ đồ' });
   await api.post('/objects', { type: 'TASK', title: 'Hoàn thiện kiến trúc', spaceId: sp.id });
+  await api.post('/objects', { type: 'NOTE', title: 'Tài liệu tham khảo', url: 'https://docs.google.com/document/d/abc/edit', spaceId: sp.id });
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Ghi chú bảng biểu', body: '', spaceId: sp.id });
   await signIn(page, u);
+
+  // 1. Đợt 1: Tab Liên kết kiểu Padlet có nút Mở link và chuyển Cột theo nguồn
+  await page.goto(`/notes?space=${sp.id}&view=link`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('link', { name: /Mở link/ })).toHaveAttribute('href', 'https://docs.google.com/document/d/abc/edit');
+  await page.getByRole('button', { name: 'Cột theo nguồn' }).click();
+  await expect(page.getByRole('region', { name: 'Google Docs' })).toBeVisible();
+
+  // 2. Đợt 2: NoteEditor chèn Bảng biểu & Khối nổi bật
+  await page.goto(`/notes/${note.id}?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Chèn bảng biểu' }).click();
+  await expect(page.getByRole('group', { name: 'Công cụ bảng' })).toBeVisible();
+  await page.getByRole('button', { name: 'Khối nổi bật' }).click();
+  await page.getByRole('button', { name: /Ghi nhớ/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Nội dung ghi chú' })).toContainText('Ghi nhớ:');
+
+  // 3. Đợt 4A: Tạo Sơ đồ tư duy, thêm nhánh, tự lưu, tạo Công việc trực tiếp từ nhánh
   await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: /＋ Sơ đồ/ }).click();
+  await page.getByRole('button', { name: '＋ Sơ đồ' }).click();
+  await page.getByRole('menuitem', { name: /Sơ đồ tư duy/ }).click();
   await expect(page).toHaveURL(/\/notes\/new\?.*kind=diagram/);
   const editor = page.getByRole('region', { name: 'Trình vẽ sơ đồ tư duy' });
   await expect(editor).toBeVisible();
@@ -2212,18 +2231,26 @@ test('P67 Sơ đồ tư duy trong khu Ghi chú: tạo mới, thêm nhánh, tự 
   await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}/, { timeout: 8000 });
   await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
 
-  // Nối sơ đồ với một Công việc khác khu
-  await page.getByRole('button', { name: 'Thêm liên kết' }).click();
-  await page.getByRole('option', { name: /Hoàn thiện kiến trúc/ }).click();
-  await expect(page.getByRole('group', { name: 'Liên kết' })).toContainText('Hoàn thiện kiến trúc');
+  await editor.getByRole('button', { name: 'Tạo việc' }).click();
+  await expect(page.getByRole('group', { name: 'Liên kết' })).toContainText('Kiến trúc API', { timeout: 8000 });
 
-  // Tải lại vẫn giữ nguyên nhánh đã vẽ
-  await page.reload({ waitUntil: 'networkidle' });
-  await expect(page.getByRole('region', { name: 'Trình vẽ sơ đồ tư duy' })).toContainText('Kiến trúc API');
+  // 4. Đợt 4B: Tạo Bảng vẽ tự do (Whiteboard)
+  await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: '＋ Sơ đồ' }).click();
+  await page.getByRole('menuitem', { name: /Bảng vẽ tự do/ }).click();
+  await expect(page.getByRole('region', { name: 'Bảng vẽ tự do' })).toBeVisible();
+  await page.getByLabel('Tiêu đề', { exact: true }).fill('Lưu đồ đăng nhập');
+  await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}/, { timeout: 8000 });
+  await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
 
-  // Sang tab Sơ đồ thấy đúng mục với nhãn Sơ đồ
-  await page.goto(`/notes?space=${sp.id}&view=diagram`, { waitUntil: 'networkidle' });
-  await expect(page.getByRole('button', { name: /Sơ đồ hệ thống/ }).getByText('Sơ đồ', { exact: true })).toBeVisible();
+  // 5. Đợt 3: Khu Bản đồ chuyển sang chế độ Bảng thẻ (Canvas) và tick hoàn thành việc trực tiếp
+  await page.goto(`/map?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Tất cả', exact: true }).click();
+  await page.getByRole('button', { name: 'Bảng thẻ', exact: true }).click();
+  const tickBtn = page.getByRole('checkbox', { name: 'Đánh dấu xong «Hoàn thiện kiến trúc»' });
+  await expect(tickBtn).toBeVisible();
+  await tickBtn.click();
+  await expect(page.getByRole('checkbox', { name: 'Mở lại «Hoàn thiện kiến trúc»' })).toBeVisible({ timeout: 8000 });
 });
 
 test('P68 Tạo thẻ từ ghi chú (#1): «Tạo thẻ» ở trang ghi chú, bộ thẻ mới tên theo ghi chú, thẻ gắn với ghi chú; thêm tiếp vào bộ đã có', async ({ page, request }) => {

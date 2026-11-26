@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ObjectLifecycle, ObjectType, Prisma, RelationType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { isDiagramMeta } from '../library/kind';
+import { plainExcerpt } from '../common/text';
+import { diagramExcerpt, isDiagramMeta } from '../library/kind';
 import { parseMentions } from './mentions';
 
 /** Số nút tối đa trả về cho bản đồ (giữ giao diện mượt). */
@@ -13,6 +14,7 @@ const GRAPH_SELECT = {
   userId: true,
   type: true,
   title: true,
+  body: true,
   url: true,
   metadata: true,
   status: true,
@@ -120,20 +122,31 @@ export class KnowledgeService {
 
     return {
       truncated,
-      nodes: nodes.map((n) => ({
-        id: n.id,
-        type: n.type,
-        kind: n.type === ObjectType.NOTE ? (isDiagramMeta(n.metadata) ? 'diagram' : n.url ? 'link' : null) : null,
-        title: n.title,
-        status: n.status,
-        // Hạn của việc, giờ bắt đầu của sự kiện: khung bên phải khi bấm một mục (QD-65)
-        dueDate: n.dueDate,
-        startAt: n.startAt,
-        spaceIds: n.spaceObjects.map((s) => s.spaceId),
-        // Vị trí đã lưu trên Bản đồ (QD-59); null: chưa có, giao diện tự đặt rồi lưu
-        x: n.mapPosition?.x ?? null,
-        y: n.mapPosition?.y ?? null,
-      })),
+      nodes: nodes.map((n) => {
+        const kind = n.type === ObjectType.NOTE ? (isDiagramMeta(n.metadata) ? 'diagram' : n.url ? 'link' : null) : null;
+        const excerpt =
+          n.type === ObjectType.NOTE
+            ? kind === 'diagram'
+              ? diagramExcerpt(n.body, 110)
+              : plainExcerpt(n.body, 110) || null
+            : null;
+        return {
+          id: n.id,
+          type: n.type,
+          kind,
+          title: n.title,
+          excerpt,
+          url: n.url ?? null,
+          status: n.status,
+          // Hạn của việc, giờ bắt đầu của sự kiện: khung bên phải khi bấm một mục (QD-65)
+          dueDate: n.dueDate,
+          startAt: n.startAt,
+          spaceIds: n.spaceObjects.map((s) => s.spaceId),
+          // Vị trí đã lưu trên Bản đồ (QD-59); null: chưa có, giao diện tự đặt rồi lưu
+          x: n.mapPosition?.x ?? null,
+          y: n.mapPosition?.y ?? null,
+        };
+      }),
       edges: relations.map((r) => ({
         id: r.id,
         from: r.fromObjectId,

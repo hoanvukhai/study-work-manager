@@ -8,6 +8,9 @@ export interface GraphNode {
   /** Phân loại con của NOTE: `link` (liên kết), `diagram` (sơ đồ), hoặc `null` (ghi chú chữ). */
   kind?: 'link' | 'diagram' | null;
   title: string;
+  /** Đoạn trích ngắn hoặc tóm tắt nhánh sơ đồ cho chế độ Bảng thẻ (Canvas). */
+  excerpt?: string | null;
+  url?: string | null;
   status: TaskStatus | null;
   /** Hạn của việc, giờ bắt đầu của sự kiện (khung bên phải của Bản đồ, QD-65). */
   dueDate?: string | null;

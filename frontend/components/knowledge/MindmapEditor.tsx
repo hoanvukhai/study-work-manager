@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Download, Maximize2, Plus, Redo2, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { CheckSquare, Download, Maximize2, Plus, Redo2, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import {
   addChildNode,
   addSiblingNode,
@@ -26,13 +26,15 @@ interface Props {
   value: string;
   title: string;
   onChange: (serialized: string) => void;
+  /** Biến nhánh đang chọn thành một Công việc thật trong Không gian và nối 2 chiều với sơ đồ này. */
+  onCreateTaskFromBranch?: (branchText: string) => void;
 }
 
 const MIN_ZOOM = 0.45;
 const MAX_ZOOM = 1.85;
 
 /** Trình vẽ Sơ đồ tư duy trực quan (Mindmap): Tab thêm nhánh con, Enter thêm nhánh cùng cấp, tự căn bố cục không chồng chéo. */
-export default function MindmapEditor({ value, title, onChange }: Props) {
+export default function MindmapEditor({ value, title, onChange, onCreateTaskFromBranch }: Props) {
   const [doc, setDoc] = useState<MindmapDoc>(() => parseMindmap(value, title || 'Chủ đề chính'));
   const [selectedId, setSelectedId] = useState<string>('root');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -233,6 +235,18 @@ export default function MindmapEditor({ value, title, onChange }: Props) {
           >
             <Trash2 size={14} aria-hidden="true" />
           </button>
+
+          {onCreateTaskFromBranch && (
+            <button
+              type="button"
+              className={styles.toolBtn}
+              disabled={!selectedNode.text.trim()}
+              onClick={() => onCreateTaskFromBranch(selectedNode.text.trim())}
+              title="Tạo một Công việc từ nhánh đang chọn và nối luôn với sơ đồ này"
+            >
+              <CheckSquare size={14} aria-hidden="true" /> Tạo việc
+            </button>
+          )}
 
           <span className={styles.sep} aria-hidden="true" />
 

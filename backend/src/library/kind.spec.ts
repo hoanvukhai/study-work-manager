@@ -27,4 +27,17 @@ describe('libraryKind', () => {
     expect(diagramExcerpt(body)).toBe('Đồ án · Phân tích · Thiết kế · Giao diện (3 nhánh)');
     expect(diagramExcerpt('khong-phai-json')).toBe('Sơ đồ tư duy');
   });
+
+  it('trích được chữ và đoạn xem trước từ JSON bảng vẽ tự do (whiteboard)', () => {
+    const wb = JSON.stringify({
+      v: 1,
+      shapes: [
+        { id: '1', kind: 'rect', text: 'Khởi tạo', x: 0, y: 0, w: 100, h: 50, color: '#1a73e8' },
+        { id: '2', kind: 'arrow', x: 100, y: 25, w: 50, h: 0, color: '#334155' },
+        { id: '3', kind: 'diamond', text: 'Hợp lệ?', x: 150, y: 0, w: 100, h: 60, color: '#f59e0b' },
+      ],
+    });
+    expect(diagramPlainText(wb)).toBe('Khởi tạo · Hợp lệ?');
+    expect(diagramExcerpt(wb)).toBe('Khởi tạo · Hợp lệ? (3 hình)');
+  });
 });

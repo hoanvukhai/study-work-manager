@@ -683,3 +683,141 @@
 .connectDone:hover {
   filter: brightness(0.95);
 }
+
+/* ---- Chế độ Bảng thẻ (Canvas #3) trên khu Bản đồ ---- */
+.canvasCardsBg {
+  background-color: var(--canvas-bg);
+  background-image: radial-gradient(circle, var(--border-subtle) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.mapCard {
+  width: 224px;
+  height: 108px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+  cursor: grab;
+  user-select: none;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.mapCard:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.mapCardSelected {
+  border-color: var(--primary-blue);
+  box-shadow: 0 0 0 2.5px var(--primary-blue-subtle), 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.mapCardDone {
+  opacity: 0.72;
+}
+
+.mapCardStripe {
+  height: 3.5px;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.mapCardInner {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 10px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mapCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mapCardType {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mapCardOpen {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mapCardOpen:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.mapCardTitleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mapCardCheck {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.mapCardCheckDone {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.mapCardTitle {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.mapCardDone .mapCardTitle {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.mapCardBody {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
