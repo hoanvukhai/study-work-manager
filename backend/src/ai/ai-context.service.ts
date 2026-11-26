@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ObjectLifecycle, ObjectType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReportsService } from '../reports/reports.service';
-import { SearchService } from '../search/search.service';
+import { fold } from '../search/match';
 import { stripMarkdown } from '../common/text';
 import { toLocalDateKey } from '../common/timezone';
 import { diagramPlainText, isDiagramMeta, libraryKind } from '../library/kind';
@@ -59,17 +59,59 @@ function buildCalendarRef(now: Date): string {
   return `Hôm nay: ${VN_DAYS[todayDow]}, ${todayIso} (giờ VN +07:00). Bảng tra cứu 13 ngày tới: ${nextDays.join('; ')}.`;
 }
 
+const VN_STOPWORDS = new Set([
+  'trong', 'ghi', 'chu', 'cua', 'toi', 'minh', 'ban', 'nay', 'kia', 'cho', 'voi', 'nhu', 'the', 'nao',
+  'la', 'gi', 'co', 'khong', 'hay', 've', 'mot', 'nhung', 'cac', 'duoc', 'giup', 'lam', 'sao', 'hom',
+  'truoc', 'ngay', 'tuan', 'sau', 'gian', 'so', 'do', 'viec', 'on', 'tap', 'tom', 'tat', 'giai', 'thich',
+  'tao', 'lap', 'dat', 'xoa', 'them', 'moi', 'nhat', 'can', 'phai', 'nen', 'va', 'hoac', 'thi', 'ma',
+  'noi', 'dung', 'muc', 'dang', 'mo', 'xem', 'tim', 'kiem', 'hoi', 'dap', 'nhe', 'nha', 'di', 'ra', 'vao',
+  'bo', 'loai', 'phan', 'bai', 'cac', 'tu', 'den', 'tai', 'khi', 'neu',
+]);
+
+/** Trích từ khoá & cụm 2 từ có nghĩa (đã bỏ dấu) để xếp hạng Ghi chú khớp câu hỏi tự nhiên. */
+export function extractSearchTerms(question: string): { tokens: string[]; bigrams: string[] } {
+  const words = fold(question)
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !VN_STOPWORDS.has(w));
+  const tokens = Array.from(new Set(words)).slice(0, 12);
+  const bigrams: string[] = [];
+  for (let i = 0; i < words.length - 1 && bigrams.length < 8; i++) {
+    bigrams.push(`${words[i]} ${words[i + 1]}`);
+  }
+  return { tokens, bigrams };
+}
+
+/** Chấm điểm mức liên quan của một ghi chú / sơ đồ với câu hỏi tự nhiên (so khớp đúng ranh giới từ cho từ đơn). */
+export function scoreNoteRelevance(title: string, plainBody: string, terms: { tokens: string[]; bigrams: string[] }): number {
+  if (terms.tokens.length === 0) return 0;
+  const ft = fold(title).replace(/[^a-z0-9\s]/g, ' ');
+  const fb = fold(plainBody).replace(/[^a-z0-9\s]/g, ' ');
+  const titleWords = new Set(ft.split(/\s+/).filter(Boolean));
+  const bodyWords = new Set(fb.split(/\s+/).filter(Boolean));
+  let score = 0;
+  for (const bg of terms.bigrams) {
+    if (ft.includes(bg)) score += 6;
+    else if (fb.includes(bg)) score += 4;
+  }
+  for (const tok of terms.tokens) {
+    const bonus = /\d/.test(tok) || tok.length >= 5 ? 1.5 : 1;
+    if (titleWords.has(tok)) score += 3 * bonus;
+    if (bodyWords.has(tok)) score += 1.5 * bonus;
+  }
+  return score;
+}
+
 /**
  * Bộ lắp ráp ngữ cảnh 3 tầng (có ngân sách ký tự & bảo vệ ranh giới dữ liệu):
  * - Toàn hệ thống (`global`): CHỈ đọc thống kê, tên/hạn việc & sự kiện, KHÔNG gửi nội dung ghi chú xuyên Không gian.
- * - Trong Không gian (`space`): ưu tiên mục đang mở (Tầng A) + ảnh chụp gọn Không gian (Tầng B) + Mini-RAG tìm từ khoá khớp câu hỏi (Tầng C).
+ * - Trong Không gian (`space`): ưu tiên mục đang mở (Tầng A) + ảnh chụp gọn Không gian (Tầng B) + Mini-RAG xếp hạng từ khoá & cụm từ (Tầng C).
  */
 @Injectable()
 export class AiContextService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reports: ReportsService,
-    private readonly search: SearchService,
   ) {}
 
   async build(params: {
@@ -320,8 +362,8 @@ export class AiContextService {
           spaceObjects: { some: { spaceId } },
         },
         orderBy: { updatedAt: 'desc' },
-        take: 18,
-        select: { id: true, title: true, url: true, metadata: true },
+        take: 35,
+        select: { id: true, title: true, body: true, url: true, metadata: true },
       }),
       this.prisma.object.findMany({
         where: {
@@ -474,7 +516,7 @@ export class AiContextService {
 
     if (recentNotes.length > 0) {
       lines.push('\nMục lục Ghi chú / Liên kết / Sơ đồ gần đây:');
-      for (const n of recentNotes) {
+      for (const n of recentNotes.slice(0, 18)) {
         const k = noteKind(n.url, n.metadata);
         const ref = addSource({ id: n.id, type: 'NOTE', title: n.title, spaceId: space.id, spaceName: space.name, kind: k });
         const badge = k === 'diagram' ? 'Sơ đồ' : k === 'link' ? 'Liên kết' : 'Ghi chú';
@@ -482,40 +524,37 @@ export class AiContextService {
       }
     }
 
-    // Tầng C: Mini-RAG tìm từ khoá khớp câu hỏi ngay trong Không gian (tái sử dụng SearchService!)
-    const queryWords = latestQuestion
-      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-      .split(/\s+/)
-      .filter((w) => w.length >= 3)
-      .slice(0, 6)
-      .join(' ');
+    // Tầng C: Mini-RAG xếp hạng Ghi chú / Sơ đồ theo từ khoá & cụm từ không dấu (chịu được câu hỏi tự nhiên tiếng Việt)
+    const terms = extractSearchTerms(latestQuestion);
+    const candidates = recentNotes
+      .filter((n) => n.id !== activeObjectId)
+      .map((n) => {
+        const plain = isDiagramMeta(n.metadata) ? diagramPlainText(n.body) : stripMarkdown(n.body);
+        return { note: n, plain, score: scoreNoteRelevance(n.title, plain, terms) };
+      });
 
-    if (queryWords.length >= 3) {
-      try {
-        const found = await this.search.searchInSpace(userId, spaceId, queryWords);
-        const noteHits = found.groups
-          .filter((g) => g.type === 'NOTE')
-          .flatMap((g) => g.items)
-          .filter((it) => it.id !== activeObjectId)
-          .slice(0, 3);
+    const topMatched = candidates
+      .filter((c) => c.score > 0 && c.plain.trim().length > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
 
-        if (noteHits.length > 0) {
-          const hitBodies = await this.prisma.object.findMany({
-            where: { id: { in: noteHits.map((h) => h.id) }, userId, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
-            select: { id: true, title: true, body: true, url: true, metadata: true },
-          });
-          if (hitBodies.length > 0) {
-            lines.push('\nTrích đoạn Ghi chú / Sơ đồ liên quan câu hỏi:');
-            for (const hb of hitBodies) {
-              const k = noteKind(hb.url, hb.metadata);
-              const ref = addSource({ id: hb.id, type: 'NOTE', title: hb.title, spaceId: space.id, spaceName: space.name, kind: k });
-              const text = isDiagramMeta(hb.metadata) ? diagramPlainText(hb.body) : stripMarkdown(hb.body);
-              lines.push(`[${ref}] ${sanitizeForPrompt(hb.title, 120)}:\n${sanitizeForPrompt(text, 1000)}`);
-            }
-          }
+    if (topMatched.length > 0) {
+      lines.push('\nTrích đoạn Ghi chú / Sơ đồ liên quan câu hỏi:');
+      for (const hit of topMatched) {
+        const k = noteKind(hit.note.url, hit.note.metadata);
+        const ref = addSource({ id: hit.note.id, type: 'NOTE', title: hit.note.title, spaceId: space.id, spaceName: space.name, kind: k });
+        lines.push(`[${ref}] ${sanitizeForPrompt(hit.note.title, 120)}:\n${sanitizeForPrompt(hit.plain, 1200)}`);
+      }
+    } else if (!activeObj && candidates.length > 0) {
+      // Nếu hỏi câu tổng quan chung (vd «tổng hợp các ghi chú hiện có») và không mở mục cụ thể → gửi tóm lược ngắn 3 ghi chú mới nhất
+      const recentSnippets = candidates.filter((c) => c.plain.trim().length > 0).slice(0, 3);
+      if (recentSnippets.length > 0) {
+        lines.push('\nTóm lược ngắn vài Ghi chú / Sơ đồ mới nhất:');
+        for (const item of recentSnippets) {
+          const k = noteKind(item.note.url, item.note.metadata);
+          const ref = addSource({ id: item.note.id, type: 'NOTE', title: item.note.title, spaceId: space.id, spaceName: space.name, kind: k });
+          lines.push(`[${ref}] ${sanitizeForPrompt(item.note.title, 120)}: ${sanitizeForPrompt(item.plain, 350)}`);
         }
-      } catch {
-        /* không chặn luồng chat nếu tìm kiếm phụ gặp lỗi */
       }
     }
 

@@ -1,4 +1,5 @@
 import { clampText, extractDraftBlock, parseCardsJson, parseStepsJson, sanitizeForPrompt } from './ai-validate';
+import { extractSearchTerms, scoreNoteRelevance } from './ai-context.service';
 
 describe('Kiểm tra kết quả AI & bản nháp', () => {
   it('U-AI-01 đọc mảng JSON thẻ, kể cả khi có rào ```json và chữ thừa', () => {
@@ -87,5 +88,14 @@ describe('Kiểm tra kết quả AI & bản nháp', () => {
       kind: 'events',
       items: [{ title: 'Họp nhóm đồ án', startAt: '2026-11-30T08:00', endAt: '2026-11-30T09:00' }],
     });
+  });
+
+  it('U-AI-12 Mini-RAG extractSearchTerms & scoreNoteRelevance khớp đúng ghi chú từ câu hỏi tự nhiên tiếng Việt', () => {
+    const terms = extractSearchTerms('Trong ghi chú về chuẩn hoá CSDL của tôi, 3NF loại bỏ phụ thuộc gì?');
+    expect(terms.tokens).toEqual(expect.arrayContaining(['chuan', 'hoa', 'csdl', '3nf']));
+    const hit = scoreNoteRelevance('Chuẩn hoá CSDL', '3NF loại bỏ phụ thuộc bắc cầu', terms);
+    const miss = scoreNoteRelevance('Lịch thể thao', 'Chạy bộ buổi sáng 5km', terms);
+    expect(hit).toBeGreaterThan(10);
+    expect(miss).toBe(0);
   });
 });
