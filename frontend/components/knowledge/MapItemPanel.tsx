@@ -3,25 +3,37 @@
 import React, { useMemo } from 'react';
 import { ExternalLink, Plus, X } from 'lucide-react';
 import LinkPicker, { type PickGroup } from './LinkPicker';
-import { TYPE_COLOR } from './GraphView';
+import { nodeVisualKey, TYPE_COLOR } from './GraphView';
 import type { GraphEdge, GraphNode } from '@/lib/knowledge-api';
 import { formatDue } from '@/lib/datetime';
 import styles from './Knowledge.module.css';
 
-const TYPE_NAME: Record<string, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện', DECK: 'Bộ thẻ' };
+const TYPE_NAME: Record<string, string> = {
+  NOTE: 'Ghi chú',
+  LINK: 'Liên kết',
+  DIAGRAM: 'Sơ đồ',
+  TASK: 'Việc',
+  EVENT: 'Sự kiện',
+  DECK: 'Bộ thẻ',
+};
 const TYPE_ORDER: Record<string, number> = { NOTE: 0, TASK: 1, EVENT: 2, DECK: 3 };
 
-/** Hình nhỏ của một loại như trên bản đồ: ghi chú chấm tròn, việc ô vuông, sự kiện hình thoi, bộ thẻ lục giác. */
-export function TypeMark({ type, size = 10 }: { type: string; size?: number }) {
-  const fill = TYPE_COLOR[type] ?? '#888';
+/** Hình nhỏ của một loại như trên bản đồ: ghi chú tròn, liên kết viên thuốc, sơ đồ ngũ giác, việc vuông, sự kiện thoi, bộ thẻ lục giác. */
+export function TypeMark({ type, kind, size = 10 }: { type: string; kind?: 'link' | 'diagram' | null; size?: number }) {
+  const visual = nodeVisualKey(type, kind);
+  const fill = TYPE_COLOR[visual] ?? '#888';
   return (
-    <svg width={size} height={size} viewBox="-5 -5 10 10" aria-hidden="true" style={{ flex: 'none' }}>
-      {type === 'TASK' ? (
+    <svg width={size} height={size} viewBox="-5.5 -5.5 11 11" aria-hidden="true" style={{ flex: 'none' }}>
+      {visual === 'TASK' ? (
         <rect x={-4.2} y={-4.2} width={8.4} height={8.4} rx={2.4} fill={fill} />
-      ) : type === 'EVENT' ? (
+      ) : visual === 'EVENT' ? (
         <path d="M0 -5 L5 0 L0 5 L-5 0 Z" fill={fill} />
-      ) : type === 'DECK' ? (
+      ) : visual === 'DECK' ? (
         <path d="M4.9 0 L2.45 4.24 L-2.45 4.24 L-4.9 0 L-2.45 -4.24 L2.45 -4.24 Z" fill={fill} />
+      ) : visual === 'DIAGRAM' ? (
+        <path d="M0 -5 L4.76 -1.55 L2.94 4.05 L-2.94 4.05 L-4.76 -1.55 Z" fill={fill} />
+      ) : visual === 'LINK' ? (
+        <rect x={-5.2} y={-3.6} width={10.4} height={7.2} rx={3.6} fill={fill} />
       ) : (
         <circle r={4.6} fill={fill} />
       )}
@@ -77,8 +89,16 @@ export default function MapItemPanel({ node, nodes, edges, connectOpen, onConnec
   const groups = useMemo((): PickGroup[] => {
     const linked = new Set(links.map((l) => l.other.id));
     const free = nodes.filter((n) => n.id !== node.id && !linked.has(n.id));
-    const notes = free.filter((n) => n.type === 'NOTE').slice(0, 60);
-    const out: PickGroup[] = [{ label: 'Ghi chú', items: notes.map((n) => ({ id: n.id, title: n.title })) }];
+    const plainNotes = free.filter((n) => n.type === 'NOTE' && !n.kind).slice(0, 60);
+    const linkNotes = free.filter((n) => n.type === 'NOTE' && n.kind === 'link').slice(0, 60);
+    const diagramNotes = free.filter((n) => n.type === 'NOTE' && n.kind === 'diagram').slice(0, 60);
+    const out: PickGroup[] = [
+      ...(plainNotes.length > 0 || (linkNotes.length === 0 && diagramNotes.length === 0)
+        ? [{ label: 'Ghi chú', items: plainNotes.map((n) => ({ id: n.id, title: n.title })) }]
+        : []),
+      ...(linkNotes.length > 0 ? [{ label: 'Liên kết', items: linkNotes.map((n) => ({ id: n.id, title: n.title })) }] : []),
+      ...(diagramNotes.length > 0 ? [{ label: 'Sơ đồ', items: diagramNotes.map((n) => ({ id: n.id, title: n.title })) }] : []),
+    ];
     // Việc, sự kiện, bộ thẻ chỉ nối với ghi chú: chỉ ghi chú mới có các nhóm này
     if (node.type === 'NOTE') {
       const tasks = free
@@ -104,14 +124,14 @@ export default function MapItemPanel({ node, nodes, edges, connectOpen, onConnec
   return (
     <aside className={styles.itemPanel} aria-label="Mục đang chọn">
       <div className={styles.itemHead}>
-        <TypeMark type={node.type} size={12} />
+        <TypeMark type={node.type} kind={node.kind} size={12} />
         <h2 className={styles.itemTitle}>{node.title}</h2>
         <button type="button" className={styles.itemClose} aria-label="Bỏ chọn" title="Bỏ chọn (Esc)" onClick={onClose}>
           <X size={16} />
         </button>
       </div>
       <p className={styles.itemMeta}>
-        {TYPE_NAME[node.type] ?? node.type}
+        {TYPE_NAME[nodeVisualKey(node.type, node.kind)] ?? node.type}
         {hint ? ` · ${hint}` : ''}
       </p>
       <button
@@ -134,7 +154,7 @@ export default function MapItemPanel({ node, nodes, edges, connectOpen, onConnec
             return (
               <li key={edge.id} className={styles.itemLinkRow}>
                 <button type="button" className={styles.itemLink} onClick={() => onGo(other.id)} title="Chuyển sang mục này">
-                  <TypeMark type={other.type} />
+                  <TypeMark type={other.type} kind={other.kind} />
                   <span className={styles.itemLinkTitle}>{other.title}</span>
                   {h && <span className={styles.itemHint}>{h}</span>}
                 </button>

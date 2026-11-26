@@ -4,7 +4,7 @@ import React, { useDeferredValue, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CalendarClock, Check, Layers, Link2, Plus, Waypoints, X } from 'lucide-react';
+import { CalendarClock, Check, GitBranch, Layers, Link2, Plus, Waypoints, X } from 'lucide-react';
 import { useCreateObject, useObjects, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { RELATIONS_QUERY_KEY, useCreateRelation, useDeleteRelation, useObjectRelations } from '@/hooks/useRelations';
 import { useToast } from '@/components/ui/Toast';
@@ -20,6 +20,12 @@ import styles from './NoteLinks.module.css';
 /** Liên kết người dùng tự đặt (không tính Mốc → việc). */
 const LINK_TYPES = new Set(['RELATES_TO']);
 const time = (iso?: string | null) => (iso ? new Date(iso).getTime() : 0);
+const noteSubKind = (n: { url?: string | null; metadata?: unknown }): 'diagram' | 'link' | 'note' =>
+  n.metadata && typeof n.metadata === 'object' && !Array.isArray(n.metadata) && (n.metadata as Record<string, unknown>).kind === 'diagram'
+    ? 'diagram'
+    : n.url
+      ? 'link'
+      : 'note';
 
 /**
  * Dòng «Liên kết» trên trang ghi chú (QD-54, QD-56, QD-63): ghi chú, việc, sự kiện đã nối, như Obsidian nhưng không gõ ký hiệu.
@@ -97,9 +103,19 @@ export default function NoteLinks({
       .sort((a, b) => Number(a.status === 'DONE') - Number(b.status === 'DONE') || time(b.updatedAt) - time(a.updatedAt))
       .slice(0, 60)
       .map((t) => ({ id: t.id, title: t.title, hint: t.status === 'DONE' ? 'Xong' : t.dueDate ? formatDue(t.dueDate, false) : undefined }));
-    const noteItems: PickItem[] = notes
+    const freeNotes = notes
       .filter((n) => n.id !== noteId && !linked.has(n.id))
-      .sort((a, b) => time(b.updatedAt) - time(a.updatedAt))
+      .sort((a, b) => time(b.updatedAt) - time(a.updatedAt));
+    const plainNoteItems: PickItem[] = freeNotes
+      .filter((n) => noteSubKind(n) === 'note')
+      .slice(0, 60)
+      .map((n) => ({ id: n.id, title: n.title }));
+    const linkNoteItems: PickItem[] = freeNotes
+      .filter((n) => noteSubKind(n) === 'link')
+      .slice(0, 60)
+      .map((n) => ({ id: n.id, title: n.title }));
+    const diagramNoteItems: PickItem[] = freeNotes
+      .filter((n) => noteSubKind(n) === 'diagram')
       .slice(0, 60)
       .map((n) => ({ id: n.id, title: n.title }));
     // Sự kiện gần hôm nay nhất lên trước (sắp tới và vừa qua)
@@ -117,7 +133,9 @@ export default function NoteLinks({
     return [
       { label: 'Việc', items: taskItems },
       ...(eventItems.length > 0 ? [{ label: 'Sự kiện', items: eventItems }] : []),
-      { label: 'Ghi chú', items: noteItems },
+      { label: 'Ghi chú', items: plainNoteItems },
+      ...(linkNoteItems.length > 0 ? [{ label: 'Liên kết', items: linkNoteItems }] : []),
+      ...(diagramNoteItems.length > 0 ? [{ label: 'Sơ đồ', items: diagramNoteItems }] : []),
       ...(deckItems.length > 0 ? [{ label: 'Bộ thẻ', items: deckItems }] : []),
     ];
   }, [tasks, notes, events, decks, reviewOn, noteLinks, taskLinks, eventLinks, deckLinks, noteId]);
@@ -175,16 +193,26 @@ export default function NoteLinks({
         <Link2 size={14} aria-hidden="true" />
         Liên kết
       </span>
-      {noteLinks.map(({ relId, item }) => (
-        <span key={relId} className={styles.chip}>
-          <button type="button" className={styles.chipOpen} onClick={() => onOpenNote(item.id)} title="Mở ghi chú">
-            {item.title}
-          </button>
-          <button type="button" className={styles.chipRemove} aria-label={`Bỏ liên kết với «${item.title}»`} title="Bỏ liên kết" onClick={() => unlink(relId)}>
-            <X size={12} />
-          </button>
-        </span>
-      ))}
+      {noteLinks.map(({ relId, item }) => {
+        const sub = noteSubKind(item);
+        return (
+          <span key={relId} className={styles.chip}>
+            {sub === 'diagram' && <GitBranch size={12} aria-hidden="true" style={{ color: '#db2777' }} />}
+            {sub === 'link' && <Link2 size={12} aria-hidden="true" style={{ color: '#0891b2' }} />}
+            <button
+              type="button"
+              className={styles.chipOpen}
+              onClick={() => onOpenNote(item.id)}
+              title={sub === 'diagram' ? 'Mở sơ đồ' : sub === 'link' ? 'Mở liên kết' : 'Mở ghi chú'}
+            >
+              {item.title}
+            </button>
+            <button type="button" className={styles.chipRemove} aria-label={`Bỏ liên kết với «${item.title}»`} title="Bỏ liên kết" onClick={() => unlink(relId)}>
+              <X size={12} />
+            </button>
+          </span>
+        );
+      })}
       {taskLinks.map(({ relId, item }) => {
         const done = item.status === 'DONE';
         return (

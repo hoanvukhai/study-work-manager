@@ -5,6 +5,8 @@ import type { RelationType } from './relations-api';
 export interface GraphNode {
   id: string;
   type: ObjectType;
+  /** Phân loại con của NOTE: `link` (liên kết), `diagram` (sơ đồ), hoặc `null` (ghi chú chữ). */
+  kind?: 'link' | 'diagram' | null;
   title: string;
   status: TaskStatus | null;
   /** Hạn của việc, giờ bắt đầu của sự kiện (khung bên phải của Bản đồ, QD-65). */

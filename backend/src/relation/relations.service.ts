@@ -8,6 +8,8 @@ const objectSelect = {
   id: true,
   type: true,
   title: true,
+  url: true,
+  metadata: true,
   status: true,
   priority: true,
   dueDate: true,

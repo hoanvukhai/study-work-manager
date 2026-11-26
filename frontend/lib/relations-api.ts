@@ -11,6 +11,8 @@ export interface RelatedObjectSummary {
   id: string;
   type: 'TASK' | 'NOTE' | 'EVENT' | 'DECK';
   title: string;
+  url?: string | null;
+  metadata?: Record<string, unknown> | null;
   status: string;
   priority: string;
   dueDate: string | null;

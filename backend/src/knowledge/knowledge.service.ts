@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ObjectLifecycle, ObjectType, Prisma, RelationType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { isDiagramMeta } from '../library/kind';
 import { parseMentions } from './mentions';
 
 /** Số nút tối đa trả về cho bản đồ (giữ giao diện mượt). */
@@ -12,6 +13,8 @@ const GRAPH_SELECT = {
   userId: true,
   type: true,
   title: true,
+  url: true,
+  metadata: true,
   status: true,
   dueDate: true,
   startAt: true,
@@ -120,6 +123,7 @@ export class KnowledgeService {
       nodes: nodes.map((n) => ({
         id: n.id,
         type: n.type,
+        kind: n.type === ObjectType.NOTE ? (isDiagramMeta(n.metadata) ? 'diagram' : n.url ? 'link' : null) : null,
         title: n.title,
         status: n.status,
         // Hạn của việc, giờ bắt đầu của sự kiện: khung bên phải khi bấm một mục (QD-65)

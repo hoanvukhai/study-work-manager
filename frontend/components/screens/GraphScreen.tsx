@@ -396,7 +396,7 @@ function GraphPageInner() {
                         }}
                         onMouseEnter={() => setActive(i)}
                       >
-                        <TypeMark type={n.type} />
+                        <TypeMark type={n.type} kind={n.kind} />
                         <span className={styles.resultTitle}>{n.title}</span>
                         {note && <span className={styles.resultNote}>{note}</span>}
                       </li>

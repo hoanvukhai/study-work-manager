@@ -8,10 +8,19 @@ import styles from './Knowledge.module.css';
 export const TYPE_COLOR: Record<string, string> = {
   TASK: '#1a73e8',
   NOTE: '#e37400',
+  LINK: '#0891b2',
+  DIAGRAM: '#db2777',
   EVENT: '#188038',
   // Bộ thẻ của khu Học tập (QD-66)
   DECK: '#8430ce',
 };
+
+/** Khoá hiển thị trên Bản đồ: phân biệt Ghi chú chữ (NOTE), Liên kết (LINK) và Sơ đồ (DIAGRAM). */
+export function nodeVisualKey(type: string, kind?: 'link' | 'diagram' | null): string {
+  if (type === 'NOTE' && kind === 'diagram') return 'DIAGRAM';
+  if (type === 'NOTE' && kind === 'link') return 'LINK';
+  return type;
+}
 
 /** Vì sao vị trí đổi (QD-59): mục mới tự đặt, chấm vừa kéo, hoặc bấm «Xếp lại». */
 export type PlaceReason = 'auto' | 'drag' | 'relayout';
@@ -64,11 +73,18 @@ function clientToBox(svg: SVGSVGElement, box: Box, clientX: number, clientY: num
 }
 
 /** Tên loại mục trong chú giải. */
-const TYPE_LABEL: Record<string, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện', DECK: 'Bộ thẻ' };
+const TYPE_LABEL: Record<string, string> = {
+  NOTE: 'Ghi chú',
+  LINK: 'Liên kết web',
+  DIAGRAM: 'Sơ đồ',
+  TASK: 'Việc',
+  EVENT: 'Sự kiện',
+  DECK: 'Bộ thẻ',
+};
 
 /**
- * Hình của một mục: ghi chú chấm tròn, việc ô vuông bo góc (QD-58), sự kiện hình thoi (QD-63), bộ thẻ lục giác (QD-66). Khác cả hình lẫn màu,
- * không chỉ dựa vào màu. `r`: bán kính chấm; ô vuông, hình thoi chỉnh cỡ cho cùng độ đậm.
+ * Hình của một mục: ghi chú chấm tròn, liên kết vòng tròn lồng, sơ đồ ngũ giác/bát giác, việc ô vuông bo góc,
+ * sự kiện hình thoi, bộ thẻ lục giác. Khác cả hình lẫn màu, không chỉ dựa vào màu.
  */
 function NodeShape({ type, r, ...rest }: { type: string; r: number } & React.SVGAttributes<SVGElement>) {
   if (type === 'TASK') {
@@ -83,6 +99,19 @@ function NodeShape({ type, r, ...rest }: { type: string; r: number } & React.SVG
     const h = r * 1.1;
     const v = h * 0.866;
     return <path d={`M${h} 0 L${h / 2} ${v} L${-h / 2} ${v} L${-h} 0 L${-h / 2} ${-v} L${h / 2} ${-v} Z`} strokeLinejoin="round" {...rest} />;
+  }
+  if (type === 'DIAGRAM') {
+    const k = r * 1.12;
+    const pts = Array.from({ length: 5 }, (_, i) => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+      return `${(Math.cos(a) * k).toFixed(2)} ${(Math.sin(a) * k).toFixed(2)}`;
+    }).join(' L');
+    return <path d={`M${pts} Z`} strokeLinejoin="round" {...rest} />;
+  }
+  if (type === 'LINK') {
+    const rx = r * 1.22;
+    const ry = r * 0.86;
+    return <rect x={-rx} y={-ry} width={rx * 2} height={ry * 2} rx={ry} {...rest} />;
   }
   return <circle r={r} {...rest} />;
 }
@@ -434,7 +463,10 @@ export default function GraphView({
     return { x: x2 - (dx / len) * cut, y: y2 - (dy / len) * cut };
   };
 
-  const typesShown = useMemo(() => ['NOTE', 'TASK', 'EVENT', 'DECK'].filter((t) => shown.some((n) => n.type === t)), [shown]);
+  const typesShown = useMemo(
+    () => ['NOTE', 'LINK', 'DIAGRAM', 'TASK', 'EVENT', 'DECK'].filter((t) => shown.some((n) => nodeVisualKey(n.type, n.kind) === t)),
+    [shown],
+  );
   const hasHighlight = !!highlightIds && highlightIds.size > 0;
   const showAllLabels = view.k >= LABEL_ZOOM && (view.k >= 0.9 || shown.length <= 40);
   /** Nhãn hiện khi rê chuột lúc thu nhỏ dưới 60%: phóng chữ lên để trên màn hình vẫn cỡ 12. */
@@ -500,11 +532,13 @@ export default function GraphView({
           const dim = (hasHighlight && !highlightIds!.has(n.id)) || (!!focusSet && !focusSet.has(n.id));
           const showLabel =
             showAllLabels || selected || hoverId === n.id || (hasHighlight && highlightIds!.has(n.id)) || (!!focusSet && focusSet.has(n.id));
+          const visual = nodeVisualKey(n.type, n.kind);
           return (
             <g
               key={n.id}
               data-node-title={n.title}
               data-node-type={n.type}
+              data-node-kind={n.kind ?? undefined}
               data-selected={selected || undefined}
               transform={`translate(${p.x} ${p.y})`}
               opacity={dim ? 0.15 : 1}
@@ -514,12 +548,12 @@ export default function GraphView({
               onPointerLeave={() => setHoverId((h) => (h === n.id ? null : h))}
             >
               <title>{n.title}</title>
-              {selected && <NodeShape type={n.type} r={r + 5} fill="none" stroke="var(--primary-blue)" strokeWidth={3} />}
+              {selected && <NodeShape type={visual} r={r + 5} fill="none" stroke="var(--primary-blue)" strokeWidth={3} />}
               <NodeShape
-                type={n.type}
+                type={visual}
                 r={r}
                 data-node-shape="true"
-                fill={TYPE_COLOR[n.type] ?? '#888'}
+                fill={TYPE_COLOR[visual] ?? '#888'}
                 stroke="var(--surface)"
                 strokeWidth={2}
                 opacity={n.status === 'DONE' || n.status === 'CANCELLED' ? 0.45 : 1}
