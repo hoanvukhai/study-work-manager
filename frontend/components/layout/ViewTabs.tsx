@@ -11,14 +11,27 @@ export interface ViewOption {
   count?: number;
 }
 
-/** Chuyển "cách xem" của một trang qua tham số ?view= (giữ được khi tải lại và gửi liên kết). */
+/** Chuyển "cách xem" của một trang qua tham số ?view= (cập nhật giao diện tức thì 0ms, đồng bộ URL và tự đóng khung chi tiết đang mở). */
 export function useViewParam(options: ViewOption[], key = 'view'): [string, (v: string) => void] {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const raw = params.get(key);
-  const value = options.some((o) => o.value === raw) ? (raw as string) : options[0].value;
+  const [optimistic, setOptimistic] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    setOptimistic(null);
+  }, [raw]);
+
+  const candidate = optimistic ?? raw;
+  const value = options.some((o) => o.value === candidate) ? (candidate as string) : options[0].value;
+
   const set = (v: string) => {
+    if (v === value) return;
+    setOptimistic(v);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('orbit:close-detail-drawer'));
+    }
     const next = new URLSearchParams(params.toString());
     if (v === options[0].value) next.delete(key);
     else next.set(key, v);

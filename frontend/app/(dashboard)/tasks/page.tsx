@@ -1,7 +1,7 @@
 'use client';
 
-import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarRange, CheckSquare, Eye, EyeOff, GanttChart, Kanban, List, Search, Table2, X } from 'lucide-react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import { CheckSquare, Kanban, List, Search, X } from 'lucide-react';
 import PageHead from '@/components/layout/PageHead';
 import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import TaskList, { type QuickTaskLens } from '@/components/tasks/TaskList';
@@ -12,8 +12,6 @@ import { dueGroup } from '@/lib/datetime';
 import type { Priority } from '@/lib/objects-api';
 import { Skeleton } from '@/components/ui/Skeleton';
 import KanbanScreen from '@/components/screens/KanbanScreen';
-import TaskSheet, { type StatusFilter } from '@/components/tasks/TaskSheet';
-import TaskTimeline, { type TimelineScale } from '@/components/tasks/TaskTimeline';
 import styles from './TasksPage.module.css';
 
 const PRIO_OPTIONS: { value: Priority; label: string }[] = [
@@ -29,8 +27,6 @@ function TasksInner() {
   const views = [
     { value: 'list', label: 'Danh sách', icon: <List size={15} /> },
     { value: 'board', label: 'Bảng', icon: <Kanban size={15} /> },
-    ...(inside ? [{ value: 'sheet', label: 'Bảng tính', icon: <Table2 size={15} /> }] : []),
-    ...(inside ? [{ value: 'timeline', label: 'Dòng thời gian', icon: <GanttChart size={15} /> }] : []),
   ];
   const [viewRaw, setView] = useViewParam(views);
   const view = inside ? viewRaw : 'list';
@@ -39,18 +35,13 @@ function TasksInner() {
   const [q, setQ] = useState('');
   const [filterSpace, setFilterSpace] = useState('');
   const [prioF, setPrioF] = useState('');
-  const [statusF, setStatusF] = useState<StatusFilter>('open');
   const [lens, setLens] = useState<QuickTaskLens>('all');
-
-  // Chọn nhiều (Danh sách), Hiện cột Đã huỷ (Bảng), Thang & Hiện đã xong (Dòng thời gian)
   const [selecting, setSelecting] = useState(false);
-  const [showCancelledBoard, setShowCancelledBoard] = useState(false);
-  const [timelineScale, setTimelineScale] = useState<TimelineScale>('week');
-  const [timelineShowDone, setTimelineShowDone] = useState(false);
-  const timelineJumpTodayRef = useRef<(() => void) | null>(null);
 
+  // Chuyển giữa Danh sách ↔ Bảng thì bỏ chế độ chọn nhiều và đóng khung chi tiết đang mở
   useEffect(() => {
     setSelecting(false);
+    setOpenId(null);
   }, [view]);
 
   const effectiveSpaceId = inside ? spaceId : filterSpace || undefined;
@@ -156,7 +147,7 @@ function TasksInner() {
         </div>
       )}
 
-      {/* Thanh điều khiển thống nhất cho mọi cách xem */}
+      {/* Thanh điều khiển thống nhất */}
       <div className={styles.toolbar} role="search">
         <div className={styles.searchWrap}>
           <Search size={15} className={styles.searchIcon} aria-hidden="true" />
@@ -193,20 +184,6 @@ function TasksInner() {
           </select>
         )}
 
-        {view === 'sheet' && (
-          <select
-            className={styles.select}
-            value={statusF}
-            onChange={(e) => setStatusF(e.target.value as StatusFilter)}
-            aria-label="Lọc theo trạng thái"
-          >
-            <option value="open">Đang chờ</option>
-            <option value="all">Mọi trạng thái</option>
-            <option value="DONE">Đã xong</option>
-            <option value="CANCELLED">Đã huỷ</option>
-          </select>
-        )}
-
         <select
           className={styles.select}
           value={prioF}
@@ -221,52 +198,14 @@ function TasksInner() {
           ))}
         </select>
 
-        <div className={styles.rightTools}>
-          {view === 'list' && (
+        {view === 'list' && (
+          <div className={styles.rightTools}>
             <button type="button" className={styles.toolBtn} aria-pressed={selecting} onClick={() => setSelecting((v) => !v)}>
               <CheckSquare size={14} aria-hidden="true" />
               {selecting ? 'Thôi chọn' : 'Chọn nhiều'}
             </button>
-          )}
-
-          {view === 'board' && (
-            <button
-              type="button"
-              className={`${styles.toolBtn} ${showCancelledBoard ? styles.toolBtnActive : ''}`}
-              onClick={() => setShowCancelledBoard((v) => !v)}
-              title="Bật/tắt hiển thị cột việc đã huỷ"
-            >
-              {showCancelledBoard ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
-              {showCancelledBoard ? 'Ẩn cột Đã huỷ' : 'Hiện cột Đã huỷ'}
-            </button>
-          )}
-
-          {view === 'timeline' && (
-            <>
-              <div className={styles.seg} role="group" aria-label="Thang thời gian">
-                {(['week', 'month'] as TimelineScale[]).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={timelineScale === s}
-                    className={timelineScale === s ? styles.segOn : ''}
-                    onClick={() => setTimelineScale(s)}
-                  >
-                    {s === 'week' ? 'Tuần' : 'Tháng'}
-                  </button>
-                ))}
-              </div>
-              <label className={styles.checkToggle}>
-                <input type="checkbox" checked={timelineShowDone} onChange={(e) => setTimelineShowDone(e.target.checked)} />
-                Hiện việc đã xong
-              </label>
-              <button type="button" className={styles.toolBtn} onClick={() => timelineJumpTodayRef.current?.()}>
-                <CalendarRange size={14} aria-hidden="true" />
-                Về hôm nay
-              </button>
-            </>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {view === 'list' && (
@@ -280,18 +219,7 @@ function TasksInner() {
           selecting={selecting}
         />
       )}
-      {view === 'board' && <KanbanScreen onOpen={setOpenId} query={q} priorityFilter={prioF} lens={lens} showCancelled={showCancelledBoard} />}
-      {view === 'sheet' && <TaskSheet onOpen={setOpenId} query={q} statusFilter={statusF} priorityFilter={prioF} canAdd={canAdd} />}
-      {view === 'timeline' && (
-        <TaskTimeline
-          onOpen={setOpenId}
-          query={q}
-          priorityFilter={prioF}
-          scale={timelineScale}
-          showDone={timelineShowDone}
-          jumpTodayRef={timelineJumpTodayRef}
-        />
-      )}
+      {view === 'board' && <KanbanScreen onOpen={setOpenId} query={q} priorityFilter={prioF} lens={lens} />}
 
       {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={(id) => setOpenId(id)} />}
     </div>

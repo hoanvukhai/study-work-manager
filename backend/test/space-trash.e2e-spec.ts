@@ -129,4 +129,27 @@ describe('Xoá Không gian vào Thùng rác (e2e, plan/14 §3.11)', () => {
     expect(await prisma.object.count({ where: { id: newItem.id } })).toBe(1);
     expect(await prisma.space.count({ where: { id: keep.id } })).toBe(1);
   });
+
+  it('E-ST-08 dọn sạch Thùng rác của riêng một Không gian (?spaceId): chỉ xoá NOTE/DECK trong Không gian đó, không đụng Không gian khác', async () => {
+    const u = await api.newUser();
+    const s1 = await api.space(u.token, 'Không gian A');
+    const s2 = await api.space(u.token, 'Không gian B');
+    const sGone = await api.space(u.token, 'Không gian đã xoá');
+    const n1 = await api.note(u.token, 'Ghi chú A', 'x', s1.id);
+    const d1 = await api.create(u.token, { type: 'DECK', title: 'Bộ thẻ A', spaceId: s1.id });
+    const n2 = await api.note(u.token, 'Ghi chú B', 'y', s2.id);
+
+    for (const id of [n1.id, d1.id, n2.id]) {
+      await api.patch(u.token, `/objects/${id}/lifecycle`, { action: 'TRASH' }).expect(200);
+    }
+    await del(u.token, `/spaces/${sGone.id}`).expect(200);
+
+    await del(u.token, '/objects/trash/empty?spaceId=not-a-uuid').expect(400);
+    const res = (await del(u.token, `/objects/trash/empty?spaceId=${s1.id}`).expect(200)).body;
+    expect(res.count).toBe(2);
+    expect(res.spaces).toBe(0);
+    expect(await prisma.object.count({ where: { id: { in: [n1.id, d1.id] } } })).toBe(0);
+    expect(await prisma.object.count({ where: { id: n2.id } })).toBe(1);
+    expect(await prisma.space.count({ where: { id: sGone.id } })).toBe(1);
+  });
 });

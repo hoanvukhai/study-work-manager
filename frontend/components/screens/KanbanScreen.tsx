@@ -15,7 +15,6 @@ import { stepsText } from '@/lib/steps';
 import type { QuickTaskLens } from '@/components/tasks/TaskList';
 import KanbanBoard, { type BoardPlace } from '@/components/views/KanbanBoard';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
-import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import styles from './Kanban.module.css';
 
@@ -29,15 +28,11 @@ interface Props {
   query?: string;
   priorityFilter?: string;
   lens?: QuickTaskLens;
-  showCancelled?: boolean;
 }
 
-export default function KanbanScreen({ onOpen, query = '', priorityFilter = '', lens = 'all', showCancelled: controlledCancelled }: Props = {}) {
+export default function KanbanScreen({ onOpen, query = '', priorityFilter = '', lens = 'all' }: Props = {}) {
   const { spaceId: selectedSpaceId, space } = useScope();
   const canAdd = !!selectedSpaceId && !!space;
-  const [localCancelled, setLocalCancelled] = useState(false);
-  const showCancelled = controlledCancelled !== undefined ? controlledCancelled : localCancelled;
-  const standalone = controlledCancelled === undefined && !onOpen;
 
   const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);
   const openDrawer = onOpen ?? setSelectedDrawerId;
@@ -52,11 +47,12 @@ export default function KanbanScreen({ onOpen, query = '', priorityFilter = '', 
   const q = fold(query.trim());
   const tasks = useMemo(() => {
     return rawTasks.filter((t) => {
+      if (t.status === 'CANCELLED') return false;
       if (priorityFilter && (t.priority ?? 'MEDIUM') !== priorityFilter) return false;
       if (q && !fold(t.title).includes(q) && !fold(stepsText(t.steps)).includes(q)) return false;
-      if (lens === 'late') return t.status !== 'DONE' && t.status !== 'CANCELLED' && dueGroup(t.dueDate) === 'late';
-      if (lens === 'today') return t.status !== 'DONE' && t.status !== 'CANCELLED' && dueGroup(t.dueDate) === 'today';
-      if (lens === 'high') return t.status !== 'DONE' && t.status !== 'CANCELLED' && (t.priority === 'URGENT' || t.priority === 'HIGH');
+      if (lens === 'late') return t.status !== 'DONE' && dueGroup(t.dueDate) === 'late';
+      if (lens === 'today') return t.status !== 'DONE' && dueGroup(t.dueDate) === 'today';
+      if (lens === 'high') return t.status !== 'DONE' && (t.priority === 'URGENT' || t.priority === 'HIGH');
       return true;
     });
   }, [rawTasks, q, priorityFilter, lens]);
@@ -83,21 +79,6 @@ export default function KanbanScreen({ onOpen, query = '', priorityFilter = '', 
 
   return (
     <div className={styles.container}>
-      {standalone && (
-        <div className={styles.headerToolbar}>
-          <div className={styles.actions}>
-            <Button
-              variant={showCancelled ? 'secondary' : 'ghost'}
-              size="sm"
-              onClick={() => setLocalCancelled(!showCancelled)}
-              title="Bật/tắt hiển thị cột việc đã huỷ"
-            >
-              {showCancelled ? 'Ẩn cột Đã huỷ' : 'Hiện cột Đã huỷ'}
-            </Button>
-          </div>
-        </div>
-      )}
-
       <div className={styles.boardContainer}>
         {isLoading || columnsLoading ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
@@ -118,7 +99,6 @@ export default function KanbanScreen({ onOpen, query = '', priorityFilter = '', 
             }
             spaceId={canAdd ? selectedSpaceId : undefined}
             onSelectTask={(task) => openDrawer(task.id)}
-            showCancelled={showCancelled}
           />
         )}
       </div>

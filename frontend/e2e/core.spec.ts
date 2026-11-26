@@ -561,103 +561,49 @@ test('P49 Bản đồ (QD-65): sự kiện chưa nối vẫn lên bản đồ (�
   await expect(page.locator('svg [data-node-title="Chuẩn bị slide"]')).toHaveCount(1);
 });
 
-test('P62 Dòng thời gian (QD-75): thanh từ ngày bắt đầu tới hạn, chấm cho việc chỉ có hạn; →/← dời cả hai ngày, có Hoàn tác; kéo chấm để dời hạn', async ({ page, request }) => {
+test('P61 khu Công việc tinh giản & ngăn bên phải: chỉ còn Danh sách | Bảng; bỏ ✎, Ngày bắt đầu, Ước lượng, Đã huỷ; Khung chi tiết ⇄ Trợ lý AI tự nhường chỗ; bấm tab Bảng khi đang mở việc chuyển ngay tức thì', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Đồ án' });
-  const inDays = (n: number, h = 17) => {
-    const d = new Date();
-    d.setDate(d.getDate() + n);
-    d.setHours(h, 0, 0, 0);
-    return d;
-  };
-  const day = (iso: string) => new Date(iso).toDateString();
-  const a = await api.post('/objects', { type: 'TASK', title: 'Viết chương 2', spaceId: sp.id, startAt: inDays(1, 0).toISOString(), dueDate: inDays(4).toISOString() });
-  const b = await api.post('/objects', { type: 'TASK', title: 'Gửi thầy', spaceId: sp.id, dueDate: inDays(6).toISOString() });
+  await api.post('/objects', { type: 'TASK', title: 'Viết chương 2', spaceId: sp.id });
+  await api.post('/objects', { type: 'TASK', title: 'Đọc tài liệu', spaceId: sp.id });
   await signIn(page, u);
-  await page.goto(`/tasks?space=${sp.id}&view=timeline`);
+  await page.goto(`/tasks?space=${sp.id}`, { waitUntil: 'networkidle' });
 
-  const barA = page.getByRole('button', { name: /^Viết chương 2: bắt đầu/ });
-  const dotB = page.getByRole('button', { name: /^Gửi thầy: hạn/ });
-  await expect(barA).toBeVisible();
-  await expect(dotB).toBeVisible();
+  // Chỉ còn 2 chế độ xem: Danh sách | Bảng (không còn Bảng tính, Dòng thời gian)
+  const tabs = page.getByRole('tablist', { name: 'Cách xem' });
+  await expect(tabs.getByRole('tab')).toHaveCount(2);
+  await expect(tabs.getByRole('tab', { name: 'Danh sách' })).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.getByRole('tab', { name: 'Bảng' })).toBeVisible();
+  await expect(tabs.getByRole('tab', { name: 'Bảng tính' })).toHaveCount(0);
+  await expect(tabs.getByRole('tab', { name: 'Dòng thời gian' })).toHaveCount(0);
 
-  // Bàn phím: → hai lần, dừng tay thì lưu một lần: dời cả ngày bắt đầu lẫn hạn 2 ngày
-  await barA.focus();
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByText(/Đã dời hạn «Viết chương 2» sang/)).toBeVisible();
-  await expect.poll(async () => day((await api.get(`/objects/${a.id}`)).dueDate)).toBe(inDays(6).toDateString());
-  expect(day((await api.get(`/objects/${a.id}`)).startAt)).toBe(inDays(3).toDateString());
-  await page.getByRole('button', { name: 'Hoàn tác thao tác trước' }).click();
-  await expect.poll(async () => day((await api.get(`/objects/${a.id}`)).dueDate)).toBe(inDays(4).toDateString());
+  // Không còn nút ✎ cuối dòng; bấm tên việc mở Khung chi tiết (không có Ngày bắt đầu, Ước lượng, Đã huỷ)
+  await expect(page.getByRole('button', { name: /^Sửa «/ })).toHaveCount(0);
+  await page.getByText('Viết chương 2', { exact: true }).click();
+  await expect(page.getByLabel('Tiêu đề')).toHaveValue('Viết chương 2');
+  await expect(page.getByLabel('Ngày bắt đầu')).toHaveCount(0);
+  await expect(page.getByLabel('Ước lượng thời gian')).toHaveCount(0);
+  await expect(page.getByLabel('Trạng thái').locator('option', { hasText: 'Đã huỷ' })).toHaveCount(0);
 
-  // Kéo chấm «Gửi thầy» sang phải 3 ngày (thang Tuần: 36px một ngày)
-  const box = (await dotB.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 36 * 3, box.y + box.height / 2, { steps: 6 });
-  await page.mouse.up();
-  await expect.poll(async () => day((await api.get(`/objects/${b.id}`)).dueDate)).toBe(inDays(9).toDateString());
-});
+  // Mở Trợ lý AI (Ctrl+J) → Khung chi tiết tự đóng ngay, giữ lại chip «Đang xem: Viết chương 2» trong AI
+  await page.keyboard.press('Control+j');
+  const aiPanel = page.getByRole('complementary', { name: 'Trợ lý AI' });
+  await expect(aiPanel).toBeVisible();
+  await expect(page.getByLabel('Tiêu đề')).toHaveCount(0);
+  await expect(aiPanel.getByText('Viết chương 2')).toBeVisible();
 
-test('P61 Bảng tính (QD-74): sửa ngay trong ô (tên, ưu tiên, ước lượng, ngày bắt đầu), xếp theo cột, lọc; ngày bắt đầu sau hạn bị chặn; khung chi tiết có «Ngày bắt đầu»', async ({ page, request }) => {
-  const u = await newUser(request);
-  const api = client(request, u);
-  const sp = await api.post('/spaces', { name: 'Đồ án' });
-  const inDays = (n: number) => {
-    const d = new Date();
-    d.setDate(d.getDate() + n);
-    d.setHours(17, 0, 0, 0);
-    return d;
-  };
-  const dd = (d: Date) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-  const a = await api.post('/objects', { type: 'TASK', title: 'Viết chương 2', spaceId: sp.id, dueDate: inDays(5).toISOString() });
-  await api.post('/objects', { type: 'TASK', title: 'Đọc tài liệu', spaceId: sp.id, dueDate: inDays(2).toISOString() });
-  await signIn(page, u);
-  await page.goto(`/tasks?space=${sp.id}&view=sheet`);
+  // Bấm vào một việc khác → Trợ lý AI tự đóng, Khung chi tiết mở ra (không bao giờ đè nhau)
+  await page.getByText('Đọc tài liệu', { exact: true }).click();
+  await expect(aiPanel).toBeHidden();
+  await expect(page.getByLabel('Tiêu đề')).toHaveValue('Đọc tài liệu');
 
-  // Xếp theo hạn; bấm «Tên việc» hai lần: Z → A
-  const names = page.locator('tbody input[aria-label^="Tên việc"]');
-  await expect(names).toHaveCount(2);
-  await expect(names.first()).toHaveValue('Đọc tài liệu');
-  await page.getByRole('button', { name: /Tên việc/ }).click();
-  await page.getByRole('button', { name: /Tên việc/ }).click();
-  await expect(names.first()).toHaveValue('Viết chương 2');
-
-  // Sửa ngay trong ô
-  const title = page.getByLabel('Tên việc «Viết chương 2»');
-  await title.fill('Viết chương hai');
-  await title.press('Enter');
-  await expect.poll(async () => (await api.get(`/objects/${a.id}`)).title).toBe('Viết chương hai');
-  await page.getByLabel('Ưu tiên «Viết chương hai»').selectOption('URGENT');
-  await expect.poll(async () => (await api.get(`/objects/${a.id}`)).priority).toBe('URGENT');
-  const est = page.getByLabel('Ước lượng «Viết chương hai»');
-  await est.fill('1h30');
-  await est.press('Enter');
-  await expect.poll(async () => (await api.get(`/objects/${a.id}`)).estimatedMinutes).toBe(90);
-  const start = inDays(1);
-  const startBox = page.getByLabel('Ngày bắt đầu «Viết chương hai»');
-  await startBox.fill(dd(start));
-  await startBox.press('Enter');
-  await expect.poll(async () => {
-    const s = (await api.get(`/objects/${a.id}`)).startAt;
-    return s ? new Date(s).toDateString() : null;
-  }).toBe(start.toDateString());
-
-  // Ngày bắt đầu sau hạn: báo, không lưu
-  const late = page.getByLabel('Ngày bắt đầu «Đọc tài liệu»');
-  await late.fill(dd(inDays(9)));
-  await late.press('Enter');
-  await expect(page.getByText('Ngày bắt đầu phải trước hoặc cùng ngày với hạn')).toBeVisible();
-
-  // Lọc theo ưu tiên
-  await page.getByLabel('Lọc theo ưu tiên').selectOption('URGENT');
-  await expect(names).toHaveCount(1);
-
-  // Khung chi tiết có ô «Ngày bắt đầu» kiểu dd/mm/yyyy
-  await page.getByRole('button', { name: 'Mở «Viết chương hai»' }).click();
-  await expect(page.getByLabel('Ngày bắt đầu', { exact: true })).toHaveValue(dd(start));
+  // Khi Khung chi tiết đang mở, bấm sang tab «Bảng» → chuyển sang Bảng ngay tức thì và đóng Khung chi tiết
+  await tabs.getByRole('tab', { name: 'Bảng' }).click();
+  await expect(tabs.getByRole('tab', { name: 'Bảng' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByLabel('Tiêu đề')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Hiện cột Đã huỷ/ })).toHaveCount(0);
+  await expect(page.locator('[data-card-id]', { hasText: 'Viết chương 2' })).toBeVisible();
 });
 
 test('P60 chọn nhiều việc (QD-73): «Chọn nhiều», bấm và Shift chọn một đoạn; Ưu tiên, Xong cho cả nhóm, mỗi thao tác một lần Hoàn tác; «Thôi chọn»', async ({ page, request }) => {
@@ -731,7 +677,6 @@ test('P58 thời gian tập trung của việc (QD-71): khung chi tiết ghi «�
   await page.goto(`/tasks?space=${sp.id}&open=${t.id}`, { waitUntil: 'networkidle' });
   await expect(page.getByText('Đã tập trung 1 giờ 15 phút (2 phiên)')).toBeVisible();
   await page.goto(`/tasks?space=${sp.id}&open=${fresh.id}`, { waitUntil: 'networkidle' });
-  await expect(page.getByLabel('Ước lượng thời gian')).toBeVisible();
   await expect(page.getByText(/Đã tập trung/)).toHaveCount(0);
 });
 
@@ -1415,10 +1360,10 @@ test('P16 «Thông báo» ngay dưới logo mở trang thông báo; chi tiết v
   await expect(page).toHaveURL(/\/notifications/);
   await expect(page.getByRole('heading', { name: 'Thông báo' })).toBeVisible();
   await page.goto('/tasks', { waitUntil: 'networkidle' });
-  // chi tiết việc: không có lớp phủ, vẫn bấm được việc khác (mở khung bằng ✎ cuối dòng, QD-81)
-  await page.getByRole('button', { name: 'Sửa «Việc mở khung»' }).click();
+  // chi tiết việc: không có lớp phủ, vẫn bấm được việc khác bằng cách bấm thẳng vào tên việc
+  await page.getByText('Việc mở khung', { exact: true }).click();
   await expect(page.locator('body.dock-open')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Sửa «Việc thứ hai»' }).click();
+  await page.getByText('Việc thứ hai', { exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Tiêu đề' }).or(page.locator('input[value="Việc thứ hai"]')).first()).toBeVisible();
 });
 
@@ -1657,7 +1602,7 @@ test('P27 mỗi mục thuộc một Không gian: khung chi tiết ghi tên Khôn
   const task = await api.post('/objects', { type: 'TASK', title: 'Việc cần chuyển', spaceId: a.id });
   await signIn(page, u);
   await page.goto(`/tasks?space=${a.id}`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Sửa «Việc cần chuyển»' }).click();
+  await page.getByText('Việc cần chuyển', { exact: true }).click();
   await expect(page.getByText('Không gian gắn kết')).toHaveCount(0);
   await expect(page.getByLabel('Không gian của mục')).toContainText('Nguồn');
   await page.getByRole('button', { name: 'Thao tác khác' }).click();
@@ -1794,36 +1739,55 @@ test('P33 xoá không hỏi lại: khung chi tiết và Bảng xoá ngay, thông
   await expect(page.getByText('Việc xoá ở Bảng', { exact: true })).toHaveCount(0);
 });
 
-test('P34 Thùng rác gom theo Không gian, ghi còn bao nhiêu ngày; Lưu trữ chỉ còn Không gian, mục không còn nút Lưu trữ', async ({ page, request }) => {
+test('P34 tách Thùng rác ngoài và Thùng rác trong Không gian: ngoài chỉ có Không gian đã xoá; trong Không gian chỉ có Ghi chú & Bộ thẻ (không có Việc/Sự kiện); Lưu trữ chỉ còn Không gian', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const headers = { Authorization: `Bearer ${u.token}` };
   const s1 = await api.post('/spaces', { name: 'Nhóm Một' });
   const s2 = await api.post('/spaces', { name: 'Nhóm Hai' });
   const gone = await api.post('/spaces', { name: 'Đã bỏ' });
-  const t1 = await api.post('/objects', { type: 'TASK', title: 'Rác của Một', spaceId: s1.id });
-  const t2 = await api.post('/objects', { type: 'NOTE', title: 'Rác của Hai', spaceId: s2.id });
-  for (const id of [t1.id, t2.id]) expect((await request.patch(`${API}/objects/${id}/lifecycle`, { headers, data: { action: 'TRASH' } })).ok()).toBeTruthy();
+  const activeTask = await api.post('/objects', { type: 'TASK', title: 'Việc đang mở', spaceId: s1.id });
+  const trashedTask = await api.post('/objects', { type: 'TASK', title: 'Việc xoá lẻ', spaceId: s1.id });
+  const trashedNote = await api.post('/objects', { type: 'NOTE', title: 'Ghi chú xoá lẻ', spaceId: s1.id });
+  const trashedDeck = await api.post('/objects', { type: 'DECK', title: 'Bộ thẻ xoá lẻ', spaceId: s1.id });
+  for (const id of [trashedTask.id, trashedNote.id, trashedDeck.id]) {
+    expect((await request.patch(`${API}/objects/${id}/lifecycle`, { headers, data: { action: 'TRASH' } })).ok()).toBeTruthy();
+  }
   expect((await request.delete(`${API}/spaces/${gone.id}`, { headers })).ok()).toBeTruthy();
   expect((await request.patch(`${API}/spaces/${s2.id}`, { headers, data: { isArchived: true } })).ok()).toBeTruthy();
   await signIn(page, u);
 
+  // Thùng rác tầng ngoài (/trash): chỉ hiện Không gian đã xoá, không trộn mục lẻ bên trong Không gian
   await page.goto('/trash', { waitUntil: 'networkidle' });
-  await expect(page.getByText(/nằm ở đây 30 ngày rồi tự xoá hẳn/)).toBeVisible();
+  await expect(page.getByText(/Không gian đã xoá nằm ở đây 30 ngày rồi tự xoá hẳn/)).toBeVisible();
   await expect(page.getByRole('region', { name: 'Không gian đã xoá' })).toContainText('Đã bỏ');
-  const g1 = page.getByRole('region', { name: 'Đã xoá trong Nhóm Một' });
-  await expect(g1).toContainText('Rác của Một');
-  await expect(g1).toContainText('còn 30 ngày');
-  await expect(page.getByRole('region', { name: 'Đã xoá trong Nhóm Hai' })).toContainText('Rác của Hai');
-  await g1.getByRole('button', { name: /Khôi phục/ }).click();
-  await expect(g1).toHaveCount(0);
+  await expect(page.getByText('Ghi chú xoá lẻ', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Bộ thẻ xoá lẻ', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Việc xoá lẻ', { exact: true })).toHaveCount(0);
+
+  // Thùng rác trong Không gian (/space-settings?tab=trash): chỉ hiện Ghi chú & Bộ thẻ, không hiện Việc đã xoá
+  await page.goto(`/space-settings?space=${s1.id}&tab=trash`, { waitUntil: 'networkidle' });
+  const innerList = page.getByRole('list', { name: 'Đã xoá trong Nhóm Một' });
+  await expect(innerList).toContainText('Ghi chú xoá lẻ');
+  await expect(innerList).toContainText('Bộ thẻ xoá lẻ');
+  await expect(innerList).toContainText('còn 30 ngày');
+  await expect(page.getByText('Việc xoá lẻ')).toHaveCount(0);
+
+  // Lọc theo loại & khôi phục Ghi chú về Không gian
+  const filterGroup = page.getByRole('group', { name: 'Lọc theo loại mục' });
+  await filterGroup.getByRole('button', { name: /^Bộ thẻ/ }).click();
+  await expect(innerList).toContainText('Bộ thẻ xoá lẻ');
+  await expect(innerList).not.toContainText('Ghi chú xoá lẻ');
+  await filterGroup.getByRole('button', { name: /^Tất cả/ }).click();
+  await innerList.locator('li', { hasText: 'Ghi chú xoá lẻ' }).getByRole('button', { name: /Khôi phục/ }).click();
+  await expect(innerList.locator('li', { hasText: 'Ghi chú xoá lẻ' })).toHaveCount(0);
 
   await page.goto('/archive', { waitUntil: 'networkidle' });
   await expect(page.getByRole('list', { name: 'Không gian đã lưu trữ' })).toContainText('Nhóm Hai');
   await expect(page.getByRole('tab')).toHaveCount(0);
 
-  await page.goto(`/tasks?space=${s1.id}&open=${t1.id}`, { waitUntil: 'networkidle' });
-  await expect(page.getByRole('button', { name: 'Xoá mục này' })).toBeVisible();
+  await page.goto(`/tasks?space=${s1.id}&open=${activeTask.id}`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('button', { name: 'Xoá mục này' })).toHaveAttribute('title', /Ctrl\+Z/);
   await expect(page.getByTitle(/Lưu trữ/)).toHaveCount(0);
 });
 
@@ -1928,15 +1892,15 @@ test('P36 khung chi tiết việc (QD-46, QD-50, QD-76): không đổi loại, k
   await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
   await expect.poll(async () => (await api.get(`/objects/${t.id}`)).steps).toContainEqual({ text: 'Viết mục 2.1', done: true });
   await expect(page.locator('ul li', { hasText: 'Viết chương 2' }).getByLabel('1 trên 2 bước đã xong')).toBeVisible();
-  // Nút gạt ☑ | ✎: chế độ sửa thì sửa chữ, đổi thứ tự, không tick được; ☑ về chế độ đánh dấu
-  await page.getByRole('button', { name: 'Sửa các bước' }).click();
-  await expect(page.getByRole('checkbox', { name: 'Viết mục 2.1' })).toHaveCount(0);
+  // Một chế độ trực tiếp (không cần nút gạt Đánh dấu / Sửa): vừa tick vừa sửa chữ, đổi thứ tự ngay tại chỗ
+  await expect(page.getByRole('button', { name: 'Sửa các bước' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Đánh dấu các bước' })).toHaveCount(0);
   await page.getByLabel('Sửa bước Viết mục 2.2').fill('Viết mục 2.2 và 2.3');
   await page.getByLabel('Sửa bước Viết mục 2.2').press('Enter');
   await page.getByRole('button', { name: 'Đưa bước «Viết mục 2.2 và 2.3» lên' }).click();
-  // Esc khi đang gõ trong chế độ sửa: về chế độ đánh dấu, không đóng khung, không lỗi
+  // Esc khi đang gõ trong ô bước: huỷ chữ đang gõ và bỏ chọn ô, không đóng khung chi tiết
   await page.getByLabel('Sửa bước Viết mục 2.1').press('Escape');
-  await expect(page.getByRole('button', { name: 'Đánh dấu các bước' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Tiêu đề')).toBeVisible();
   await expect(page.locator('[role=checkbox]').first()).toHaveAccessibleName('Viết mục 2.2 và 2.3');
   await page.getByRole('checkbox', { name: 'Viết mục 2.2 và 2.3' }).check();
   await expect(page.getByText('2/2 bước')).toBeVisible();
@@ -2096,11 +2060,10 @@ test('P63 Ghi chú của việc (QD-78): «＋ Ghi chú mới» mở trang viế
   await expect(bar).toHaveCount(0);
 });
 
-test('P64 Danh sách (QD-81): bấm vào dòng là tick xong, thông báo có Hoàn tác; ✎ cuối dòng mở khung chỉnh sửa; nhãn x/y thả các bước xuống ngay dưới dòng, đẩy dòng dưới xuống; tick, sửa các bước, ↶', async ({ page, request }) => {
+test('P64 Danh sách & Các bước trực tiếp: vòng tròn bên trái tick xong kèm Hoàn tác; bấm tên việc mở khung chỉnh sửa; nhãn x/y gọn gàng; sửa & tick các bước trực tiếp có ↶ Hoàn tác', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Bấm là tick' });
-  // Tạo trước nên nằm dưới (cùng nhóm «Chưa có hạn», việc mới lên trước)
   const b = await api.post('/objects', { type: 'TASK', title: 'Việc bên dưới', spaceId: sp.id });
   const t = await api.post('/objects', {
     type: 'TASK',
@@ -2113,32 +2076,12 @@ test('P64 Danh sách (QD-81): bấm vào dòng là tick xong, thông báo có Ho
   const row = page.locator('ul li', { hasText: 'Viết chương 4' }).first();
   const below = page.locator('ul li', { hasText: 'Việc bên dưới' }).first();
 
-  // Nhãn x/y: các bước thả xuống ngay dưới dòng (không phải khung nổi), dòng dưới bị đẩy xuống; mặc định là tick
-  const y0 = (await below.boundingBox())!.y;
-  await row.getByRole('button', { name: '0 trên 2 bước đã xong' }).click();
-  const steps = page.getByRole('group', { name: 'Các bước của «Viết chương 4»' });
-  await expect(steps).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  expect((await below.boundingBox())!.y).toBeGreaterThan(y0);
-  await expect(steps.getByRole('button', { name: 'Đánh dấu các bước' })).toHaveAttribute('aria-pressed', 'true');
-  await steps.getByRole('checkbox', { name: 'Mục 4.1' }).click();
-  await expect(row.getByRole('button', { name: '1 trên 2 bước đã xong' })).toBeVisible();
-  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).steps[0].done).toBe(true);
+  // Nhãn x/y trên dòng là huy hiệu tiến độ gọn gàng (không bung khối lồng dưới dòng), không còn nút ✎ cuối dòng
+  await expect(row.getByLabel('0 trên 2 bước đã xong')).toBeVisible();
+  await expect(row.getByRole('button', { name: '0 trên 2 bước đã xong' })).toHaveCount(0);
+  await expect(row.getByRole('button', { name: /^Sửa «/ })).toHaveCount(0);
 
-  // ✎ trong khối: sửa các bước ngay tại đó; ↶ trả lại chữ cũ
-  await steps.getByRole('button', { name: 'Sửa các bước' }).click();
-  await steps.getByLabel('Sửa bước Mục 4.2').fill('Mục 4.2 và 4.3');
-  await steps.getByLabel('Sửa bước Mục 4.2').press('Enter');
-  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).steps[1].text).toBe('Mục 4.2 và 4.3');
-  const undoBtn = page.getByRole('button', { name: 'Hoàn tác thao tác trước' });
-  await expect(undoBtn).toHaveAttribute('title', 'Hoàn tác: Sửa các bước «Viết chương 4» (Ctrl+Z)');
-  await undoBtn.click();
-  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).steps[1].text, { timeout: 8000 }).toBe('Mục 4.2');
-  // Bấm nhãn lần nữa: gập lại
-  await row.getByRole('button', { name: /bước đã xong/ }).click();
-  await expect(steps).toHaveCount(0);
-
-  // Vòng tròn bên trái: tick xong việc (kèm thông báo Hoàn tác); bấm vào tên việc: mở khung chỉnh sửa
+  // Vòng tròn bên trái: tick xong việc (kèm thông báo Hoàn tác), không mở khung chỉnh sửa
   await below.getByRole('button', { name: 'Đánh dấu xong' }).click();
   await expect.poll(async () => (await api.get(`/objects/${b.id}`)).status).toBe('DONE');
   await expect(page.getByText('Đã xong «Việc bên dưới»')).toBeVisible();
@@ -2146,9 +2089,22 @@ test('P64 Danh sách (QD-81): bấm vào dòng là tick xong, thông báo có Ho
   await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
   await expect.poll(async () => (await api.get(`/objects/${b.id}`)).status).toBe('TODO');
 
-  // Bấm thẳng vào tên việc trên dòng mở ngay khung chỉnh sửa
-  await row.getByText('Viết chương 4').click();
+  // Bấm thẳng vào tên việc trên dòng mở ngay khung chỉnh sửa; tick và sửa bước trực tiếp trong một chế độ
+  await row.getByText('Viết chương 4', { exact: true }).click();
   await expect(page.getByPlaceholder('Tiêu đề...')).toHaveValue('Viết chương 4');
+  await page.getByRole('checkbox', { name: 'Mục 4.1' }).click();
+  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).steps[0].done, { timeout: 8000 }).toBe(true);
+  await expect(row.getByLabel('1 trên 2 bước đã xong')).toBeVisible();
+
+  await page.getByLabel('Sửa bước Mục 4.2').fill('Mục 4.2 và 4.3');
+  await page.getByLabel('Sửa bước Mục 4.2').press('Enter');
+  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).steps[1].text, { timeout: 8000 }).toBe('Mục 4.2 và 4.3');
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
+
+  const undoBtn = page.getByRole('button', { name: 'Hoàn tác thao tác trước' });
+  await expect(undoBtn).toHaveAttribute('title', 'Hoàn tác: Sửa các bước «Viết chương 4» (Ctrl+Z)');
+  await undoBtn.click();
+  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).steps[1].text, { timeout: 8000 }).toBe('Mục 4.2');
 });
 
 test('P66 Tìm và lọc ghi chú (G-1): tìm không dấu; thẻ ghi mục đã nối; lọc «Chưa nối»; «Xem tất cả» từ khung việc lọc theo việc; dạng danh sách', async ({ page, request }) => {

@@ -170,8 +170,9 @@ export async function deleteObject(id: string): Promise<{ message: string }> {
   });
 }
 
-export async function emptyTrash(): Promise<{ message: string; count: number }> {
-  return apiRequest<{ message: string; count: number }>('/objects/trash/empty', {
+export async function emptyTrash(spaceId?: string): Promise<{ message: string; count: number; spaces?: number }> {
+  const qs = spaceId ? `?spaceId=${encodeURIComponent(spaceId)}` : '';
+  return apiRequest<{ message: string; count: number; spaces?: number }>(`/objects/trash/empty${qs}`, {
     method: 'DELETE',
   });
 }

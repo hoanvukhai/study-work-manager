@@ -6,6 +6,7 @@ import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import SpaceGeneralForm from '@/components/spaces/SpaceGeneralForm';
 import SpaceFeaturesPanel from '@/components/spaces/SpaceFeaturesPanel';
 import SpaceSharePanel from '@/components/spaces/SpaceSharePanel';
+import SpaceTrashPanel from '@/components/spaces/SpaceTrashPanel';
 import SpaceDangerPanel from '@/components/spaces/SpaceDangerPanel';
 import { useScope } from '@/lib/scope-context';
 import styles from '@/components/spaces/SpaceSettings.module.css';
@@ -14,6 +15,7 @@ const TABS = [
   { value: 'general', label: 'Chung' },
   { value: 'features', label: 'Tính năng' },
   { value: 'share', label: 'Chia sẻ' },
+  { value: 'trash', label: 'Thùng rác' },
   { value: 'danger', label: 'Lưu trữ & xoá' },
 ];
 
@@ -53,6 +55,7 @@ export default function SpaceSettingsPage() {
           {tab === 'general' && <SpaceGeneralForm space={space} />}
           {tab === 'features' && <SpaceFeaturesPanel space={space} />}
           {tab === 'share' && <SpaceSharePanel space={space} />}
+          {tab === 'trash' && <SpaceTrashPanel space={space} />}
           {tab === 'danger' && <SpaceDangerPanel space={space} />}
         </div>
       </div>

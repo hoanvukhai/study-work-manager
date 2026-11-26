@@ -2,15 +2,14 @@
 
 import Link from 'next/link';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Calendar, CheckCircle2, ChevronRight, Clock, Flag, Pencil, Repeat } from 'lucide-react';
+import { Calendar, CheckCircle2, ChevronRight, Flag, Repeat } from 'lucide-react';
 import { useObjects, useRescheduleWithUndo, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
-import { dueGroup, formatDue, formatMinutes, relativeDue, type DueGroup } from '@/lib/datetime';
+import { dueGroup, formatDue, relativeDue, type DueGroup } from '@/lib/datetime';
 import type { AppObject } from '@/lib/objects-api';
 import { fold } from '@/lib/text';
 import { recurrenceText } from '@/lib/recurrence-text';
 import StepsChip from './StepsChip';
-import TaskRowSteps from './TaskRowSteps';
 import RescheduleMenu from './RescheduleMenu';
 import BulkBar from './BulkBar';
 import { useColumns } from '@/hooks/useColumns';
@@ -47,8 +46,7 @@ const DONE_PAGE = 20;
 /**
  * Danh sách việc nhóm theo hạn:
  * - Bấm vòng tròn bên trái (`○`) = Đánh dấu xong / mở lại (kèm thông báo Hoàn tác).
- * - Bấm vào tên việc / thân dòng = Mở khung chi tiết chỉnh sửa (chuẩn UX tự nhiên cho người dùng phổ thông).
- * - Cuối dòng vẫn giữ nút ✎ để truy cập nhanh bằng bàn phím & công cụ hỗ trợ.
+ * - Bấm vào tên việc / thân dòng = Mở khung chi tiết chỉnh sửa (không lặp lại biểu tượng sửa thừa ở cuối dòng).
  */
 export default function TaskList({
   spaceId,
@@ -85,11 +83,12 @@ export default function TaskList({
 
   const tasks = useMemo(() => {
     return raw.filter((t) => {
+      if (t.status === 'CANCELLED') return false;
       if (priorityFilter && (t.priority ?? 'MEDIUM') !== priorityFilter) return false;
       if (q && !fold(t.title).includes(q) && !fold(stepsText(t.steps)).includes(q)) return false;
-      if (lens === 'late') return t.status !== 'DONE' && t.status !== 'CANCELLED' && dueGroup(t.dueDate) === 'late';
-      if (lens === 'today') return t.status !== 'DONE' && t.status !== 'CANCELLED' && dueGroup(t.dueDate) === 'today';
-      if (lens === 'high') return t.status !== 'DONE' && t.status !== 'CANCELLED' && (t.priority === 'URGENT' || t.priority === 'HIGH');
+      if (lens === 'late') return t.status !== 'DONE' && dueGroup(t.dueDate) === 'late';
+      if (lens === 'today') return t.status !== 'DONE' && dueGroup(t.dueDate) === 'today';
+      if (lens === 'high') return t.status !== 'DONE' && (t.priority === 'URGENT' || t.priority === 'HIGH');
       if (lens === 'done') return t.status === 'DONE';
       return true;
     });
@@ -100,7 +99,6 @@ export default function TaskList({
   const reschedule = useRescheduleWithUndo();
   const [showDone, setShowDone] = useState(false);
   const [doneLimit, setDoneLimit] = useState(DONE_PAGE);
-  const [showCancelled, setShowCancelled] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const lastPicked = useRef<string | null>(null);
 
@@ -114,37 +112,26 @@ export default function TaskList({
 
   const spaceMap = useMemo(() => new Map(spaces.map((s) => [s.id, s])), [spaces]);
 
-  const { open, done, cancelled } = useMemo(() => {
+  const { open, done } = useMemo(() => {
     const open: AppObject[] = [];
     const done: AppObject[] = [];
-    const cancelled: AppObject[] = [];
-    for (const t of tasks) (t.status === 'CANCELLED' ? cancelled : t.status === 'DONE' ? done : open).push(t);
+    for (const t of tasks) (t.status === 'DONE' ? done : open).push(t);
     const rank = (t: AppObject) => (t.priority ? (PRIORITY_RANK[t.priority] ?? 4) : 4);
     const byDue = (a: AppObject, b: AppObject) =>
       (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9') || rank(a) - rank(b) || (b.createdAt ?? '').localeCompare(a.createdAt ?? '');
     open.sort(byDue);
     const recent = (a: AppObject, b: AppObject) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '');
     done.sort(recent);
-    cancelled.sort(recent);
-    return { open, done, cancelled };
+    return { open, done };
   }, [tasks]);
 
   // Bấm vòng tròn: đánh dấu xong / mở lại kèm thông báo có Hoàn tác
   const toggleDone = (t: AppObject) => {
-    const closed = t.status === 'DONE' || t.status === 'CANCELLED';
+    const closed = t.status === 'DONE';
     void setStatus(t, closed ? 'TODO' : 'DONE', { toast: true });
   };
 
   const adder = canAdd && spaceId ? <TaskAdd variant="row" spaceId={spaceId} /> : null;
-
-  const [openSteps, setOpenSteps] = useState<Set<string>>(() => new Set());
-  const toggleSteps = (id: string) =>
-    setOpenSteps((s) => {
-      const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
 
   if (isLoading) return <Skeleton height={260} />;
 
@@ -187,7 +174,6 @@ export default function TaskList({
   const shown = [
     ...GROUPS.flatMap((g) => open.filter((t) => dueGroup(t.dueDate) === g.key)),
     ...(shownDone ? done.slice(0, doneLimit) : []),
-    ...(showCancelled ? cancelled : []),
   ];
 
   const pick = (t: AppObject, range: boolean) => {
@@ -227,8 +213,7 @@ export default function TaskList({
     const firstSpaceId = t.spaceObjects?.[0]?.spaceId;
     const spInfo = firstSpaceId && !spaceId ? spaceMap.get(firstSpaceId) : undefined;
     const label = columnLabel(t);
-    const closed = t.status === 'DONE' || t.status === 'CANCELLED';
-    const stepsOpen = !selecting && openSteps.has(t.id) && (t.steps?.length ?? 0) > 0;
+    const closed = t.status === 'DONE';
     const prioCircle = !closed && t.priority ? CHECK_PRIO_CLS[t.priority] ?? '' : '';
 
     return (
@@ -259,7 +244,7 @@ export default function TaskList({
             onClick={(e) => (selecting ? pick(t, e.shiftKey) : onOpen(t.id))}
           >
             <span className={styles.title}>{t.title}</span>
-            {(label || pr || t.estimatedMinutes || t.recurrence) && (
+            {(label || pr || t.recurrence) && (
               <span className={styles.meta}>
                 {label && <span className={`${styles.chip} ${styles.chipBlue}`}>{label}</span>}
                 {pr && !closed && (
@@ -268,12 +253,6 @@ export default function TaskList({
                     {pr.label}
                   </span>
                 )}
-                {t.estimatedMinutes ? (
-                  <span className={styles.estBadge}>
-                    <Clock size={11} aria-hidden="true" />
-                    {formatMinutes(t.estimatedMinutes)}
-                  </span>
-                ) : null}
                 {t.recurrence && (
                   <span className={styles.recur} title={recurrenceText(t.recurrence)} aria-label={`Lặp lại: ${recurrenceText(t.recurrence)}`}>
                     <Repeat size={12} aria-hidden="true" />
@@ -284,7 +263,7 @@ export default function TaskList({
           </button>
 
           <span className={styles.side}>
-            <StepsChip steps={t.steps} expanded={stepsOpen} onClick={selecting ? undefined : () => toggleSteps(t.id)} />
+            <StepsChip steps={t.steps} />
             {!selecting && !closed && dueGroup(t.dueDate) === 'late' && (
               <RescheduleMenu task={{ id: t.id, title: t.title, dueDate: t.dueDate, recurring: !!t.recurrence }} className={styles.moveBtn} />
             )}
@@ -303,14 +282,8 @@ export default function TaskList({
                 <span className={styles.spacePillName}>{spInfo.name}</span>
               </span>
             )}
-            {!selecting && (
-              <button type="button" className={styles.editBtn} aria-label={`Sửa «${t.title}»`} title="Mở khung chỉnh sửa" onClick={() => onOpen(t.id)}>
-                <Pencil size={14} aria-hidden="true" />
-              </button>
-            )}
           </span>
         </div>
-        {stepsOpen && <TaskRowSteps task={t} onFinish={closed ? undefined : () => void setStatus(t, 'DONE', { toast: true })} />}
       </li>
     );
   };
@@ -368,22 +341,6 @@ export default function TaskList({
               Xem thêm ({done.length - doneLimit} việc nữa)
             </button>
           )}
-        </section>
-      )}
-
-      {cancelled.length > 0 && lens !== 'done' && (
-        <section className={styles.group}>
-          <button
-            type="button"
-            className={styles.foldBtn}
-            onClick={() => setShowCancelled((v) => !v)}
-            aria-expanded={showCancelled}
-          >
-            <ChevronRight size={14} className={`${styles.chevron} ${showCancelled ? styles.chevronOpen : ''}`} aria-hidden="true" />
-            <span>Đã huỷ</span>
-            <span className={styles.countPill}>{cancelled.length}</span>
-          </button>
-          {showCancelled && <ul className={styles.list}>{cancelled.map(row)}</ul>}
         </section>
       )}
 

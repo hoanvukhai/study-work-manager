@@ -1,14 +1,14 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, Clock, Flag, Info, Plus, Repeat, X } from 'lucide-react';
+import { CalendarDays, Flag, Info, Plus, Repeat, X } from 'lucide-react';
 import { useToast } from '@/components/ui';
 import DateTimeInput from '@/components/ui/DateTimeInput';
 import { useItemOpener } from '@/components/objects/ItemOpener';
 import { useCreateObject } from '@/hooks/useObjects';
 import { quickAddPreview, type QuickAddParsed } from '@/lib/planning-api';
 import type { AppObject, Priority, TaskStatus } from '@/lib/objects-api';
-import { dayToIso, formatDue, formatMinutes, isoToLocalInput, localDateKey, parseTime } from '@/lib/datetime';
+import { dayToIso, formatDue, isoToLocalInput, localDateKey, parseTime } from '@/lib/datetime';
 import { recurrenceText } from '@/lib/recurrence-text';
 import styles from './Capture.module.css';
 
@@ -19,7 +19,7 @@ const PRIORITIES: { value: Priority; label: string }[] = [
   { value: 'LOW', label: 'Thấp' },
 ];
 
-const SYNTAX_HINT = 'Gõ tự nhiên: «thứ 6 17h», «mai», «!cao», «~2h», «hằng tuần», «mỗi thứ 2 9h». Máy tự điền hạn, ưu tiên, ước lượng, lặp lại; bạn chỉnh lại được.';
+const SYNTAX_HINT = 'Gõ tự nhiên: «thứ 6 17h», «mai», «!cao», «hằng tuần», «mỗi thứ 2 9h». Máy tự điền hạn, ưu tiên, lặp lại; bạn chỉnh lại được.';
 
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
@@ -151,7 +151,6 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
   // undefined = theo câu gõ; null = người dùng đã bỏ; giá trị = người dùng đã chọn
   const [due, setDue] = useState<string | null | undefined>(defaultDue);
   const [priority, setPriority] = useState<Priority | undefined>(undefined);
-  const [estimate, setEstimate] = useState<number | null | undefined>(undefined);
   /** Luật lặp đã bỏ bằng × trên chip ↻ (gõ ra luật khác thì chip hiện lại). */
   const [repeatOff, setRepeatOff] = useState<string | null>(null);
   const repeatKey = (r?: { freq: string; interval: number } | null) => (r ? `${r.freq}-${r.interval}` : '');
@@ -197,7 +196,6 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
   const fresh = parsed && parsed.text === text.trim() ? parsed.p : null;
   const effDue = due !== undefined ? due : (shown?.dueDate ?? null);
   const effPriority = priority ?? shown?.priority ?? null;
-  const effEstimate = estimate !== undefined ? estimate : (shown?.estimatedMinutes ?? null);
   const preview = fresh?.title && fresh.title !== text.trim() ? fresh.title : '';
 
   const reset = () => {
@@ -206,7 +204,6 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
     setParsed(null);
     setDue(defaultDue);
     setPriority(undefined);
-    setEstimate(undefined);
     setRepeatOff(null);
   };
 
@@ -219,7 +216,6 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
       const p = fresh ?? (await quickAddPreview(raw).catch(() => null));
       const dueIso = due !== undefined ? due : (p?.dueDate ?? null);
       const pr = priority ?? p?.priority ?? null;
-      const est = estimate !== undefined ? estimate : (p?.estimatedMinutes ?? null);
       // Lặp lại cần có hạn: bỏ hạn ở chip Hạn thì cũng thôi lặp
       const rec = dueIso && p?.recurrence && repeatKey(p.recurrence) !== repeatOff ? p.recurrence : null;
       const created = await create.mutateAsync({
@@ -230,7 +226,6 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
         ...(pr && { priority: pr }),
         ...(status && { status }),
         ...(columnId && { columnId }),
-        ...(est && est > 0 && { estimatedMinutes: est }),
         ...(rec && { recurrence: rec }),
       });
       reset();
@@ -246,7 +241,7 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
     }
   };
 
-  const touched = due !== defaultDue || priority !== undefined || estimate !== undefined;
+  const touched = due !== defaultDue || priority !== undefined;
   const showMeta = variant === 'dialog' || (variant === 'row' && (active || !!text.trim() || touched));
   const colSummary =
     variant === 'column'
@@ -317,7 +312,7 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
             variant === 'row'
               ? 'Thêm việc… gõ như nói: Nộp chương 2 thứ 6 17h !cao'
               : variant === 'dialog'
-                ? 'Gõ như nói: Nộp chương 2 thứ 6 17h !cao ~2h'
+                ? 'Gõ như nói: Nộp chương 2 thứ 6 17h !cao'
                 : 'Tên việc, Enter để thêm'
           }
           onChange={(e) => {
@@ -366,16 +361,6 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
               ))}
             </select>
           </label>
-          {effEstimate ? (
-            <span className={`${styles.chip} ${styles.chipOn}`}>
-              <span className={styles.chipMain}>
-                <Clock size={13} aria-hidden /> {formatMinutes(effEstimate)}
-              </span>
-              <button type="button" className={styles.chipX} onClick={() => setEstimate(null)} aria-label="Bỏ ước lượng" title="Bỏ ước lượng">
-                <X size={12} />
-              </button>
-            </span>
-          ) : null}
           {shown?.recurrence && repeatKey(shown.recurrence) !== repeatOff && effDue && (
             <span className={`${styles.chip} ${styles.chipOn}`} title="Lặp lại (đọc từ câu gõ)">
               <span className={styles.chipMain}>

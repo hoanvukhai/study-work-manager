@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { formatMinutes, isoToLocalInput, localInputToIso, parseMinutes, shortMinutes } from '@/lib/datetime';
+import { formatMinutes, isoToLocalInput, localInputToIso } from '@/lib/datetime';
 import {
   X,
   CheckSquare,
@@ -100,12 +100,11 @@ const PRIORITIES: { value: Priority; label: string }[] = [
   { value: 'URGENT', label: 'Khẩn cấp' },
 ];
 
-/** Khi chưa tải được cột của Không gian: chọn theo nhóm (tên thống nhất với cột mặc định, QD-49). */
+/** Khi chưa tải được cột của Không gian: chọn theo nhóm (ẩn Đã huỷ khỏi thao tác tay, chỉ giữ khi mục cũ đã mang trạng thái đó). */
 const STATUSES: { value: TaskStatus; label: string }[] = [
   { value: 'TODO', label: 'Cần làm' },
   { value: 'IN_PROGRESS', label: 'Đang làm' },
   { value: 'DONE', label: 'Xong' },
-  { value: 'CANCELLED', label: 'Đã huỷ' },
 ];
 
 interface PickCandidate {
@@ -174,12 +173,27 @@ export default function ObjectDetailDrawer({
   const { data: spaces = [] } = useSpaces();
   const { isDesktop } = useLayout();
   const ai = useAiOptional();
-  // Báo cho Trợ lý AI biết mục đang mở trong khung chi tiết (nếu có)
+  const aiRef = useRef(ai);
+  aiRef.current = ai;
+  const keepAiContextOnCloseRef = useRef(false);
+
+  // Tương tác loại trừ lẫn nhau ở mép phải: mở Khung chi tiết thì tự đóng Ngăn Trợ lý AI
   useEffect(() => {
-    if (!ai || !object || (object.type !== 'TASK' && object.type !== 'EVENT')) return;
-    ai.setActiveObject({ id: object.id, type: object.type, title: object.title });
-    return () => ai.setActiveObject(null);
-  }, [ai, object?.id, object?.type, object?.title]);
+    if (!objectId) return;
+    aiRef.current?.closeAi();
+  }, [objectId]);
+
+  // Báo cho Trợ lý AI biết mục đang mở trong khung chi tiết; nếu đóng khung để chuyển sang mở AI thì giữ lại chip ngữ cảnh
+  useEffect(() => {
+    if (!aiRef.current || !object || (object.type !== 'TASK' && object.type !== 'EVENT')) return;
+    keepAiContextOnCloseRef.current = false;
+    aiRef.current.setActiveObject({ id: object.id, type: object.type, title: object.title });
+    return () => {
+      if (!keepAiContextOnCloseRef.current) {
+        aiRef.current?.setActiveObject(null);
+      }
+    };
+  }, [object?.id, object?.type, object?.title]);
   // Máy tính: khung gắn bên cạnh trang (không tối nền, nội dung co lại) nên vẫn bấm được việc khác
   useEffect(() => {
     if (!isDesktop || !objectId) return;
@@ -227,7 +241,6 @@ export default function ObjectDetailDrawer({
   const [dueDate, setDueDate] = useState('');
   const [startAt, setStartAt] = useState('');
   const [endAt, setEndAt] = useState('');
-  const [estimated, setEstimated] = useState('');
   const [recurrence, setRecurrence] = useState<RecurrenceValue | null>(null);
 
   // UI state
@@ -257,13 +270,27 @@ export default function ObjectDetailDrawer({
       setDueDate(isoToLocalInput(object.dueDate));
       setStartAt(isoToLocalInput(object.startAt));
       setEndAt(isoToLocalInput(object.endAt));
-      setEstimated(shortMinutes(object.estimatedMinutes));
       setRecurrence(object.recurrence ?? null);
       setIsDirty(false);
     }
   }, [object]);
 
   const closeRef = useRef<() => Promise<void>>(async () => undefined);
+
+  // Tự đóng khung chi tiết khi người dùng mở Trợ lý AI hoặc chuyển tab chế độ xem
+  useEffect(() => {
+    if (!objectId) return;
+    const onExternalClose = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ keepAiContext?: boolean }>).detail;
+      if (detail?.keepAiContext) keepAiContextOnCloseRef.current = true;
+      if (document.activeElement instanceof HTMLElement && drawerRef.current?.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+      void closeRef.current();
+    };
+    window.addEventListener('orbit:close-detail-drawer', onExternalClose);
+    return () => window.removeEventListener('orbit:close-detail-drawer', onExternalClose);
+  }, [objectId]);
 
   // Handle ESC key to close
   useEffect(() => {
@@ -300,7 +327,7 @@ export default function ObjectDetailDrawer({
     if (!isDirty || !title.trim()) return;
     const t = setTimeout(() => void saveRef.current(true), 800);
     return () => clearTimeout(t);
-  }, [isDirty, title, stepItems, status, columnId, priority, dueDate, startAt, endAt, estimated, recurrence]);
+  }, [isDirty, title, stepItems, status, columnId, priority, dueDate, startAt, endAt, recurrence]);
 
   if (!objectId) return null;
 
@@ -309,19 +336,6 @@ export default function ObjectDetailDrawer({
 
   const handleSave = async (silent = false) => {
     if (!object || !title.trim() || saving) return;
-    // Ước lượng gõ tay («45p», «2h», «1h30»): không hiểu thì giữ giá trị cũ, báo một dòng
-    const est = estimated.trim() ? parseMinutes(estimated) : null;
-    const estOk = !estimated.trim() || (est !== null && est >= 1 && est <= 10080);
-    if (!estOk) toast.error(`Chưa hiểu ước lượng «${estimated.trim()}», giữ như cũ. Gõ như 45p, 2h, 1h30`);
-    // Ngày bắt đầu của việc (Dòng thời gian): không được sau hạn; sai thì chưa lưu, chờ sửa lại một trong hai ngày
-    if (object.type === 'TASK') {
-      const s = localInputToIso(startAt);
-      const d = localInputToIso(dueDate);
-      if (s && d && new Date(s).getTime() > new Date(d).getTime()) {
-        toast.error('Ngày bắt đầu phải trước hoặc cùng ngày với hạn. Sửa lại một trong hai ngày.');
-        return;
-      }
-    }
     setSaving(true);
     try {
       const payload: UpdateObjectPayload = {
@@ -332,8 +346,6 @@ export default function ObjectDetailDrawer({
           ...(columnTouched && { columnId }),
           priority,
           dueDate: localInputToIso(dueDate),
-          startAt: localInputToIso(startAt),
-          ...(estOk && { estimatedMinutes: est }),
         }),
         ...((object.type === 'TASK' || object.type === 'EVENT') && { recurrence }),
         ...(object.type === 'EVENT' && {
@@ -632,7 +644,11 @@ export default function ObjectDetailDrawer({
                 className={styles.iconBtn}
                 onClick={handleTrash}
                 aria-label="Xoá mục này"
-                title="Xoá (hoàn tác được ngay; khôi phục ở Thùng rác trong 30 ngày)"
+                title={
+                  object.type === 'TASK' || object.type === 'EVENT'
+                    ? 'Xoá (hoàn tác được ngay bằng ↶ hoặc Ctrl+Z)'
+                    : 'Xoá (hoàn tác được ngay; khôi phục ở Thùng rác Không gian trong 30 ngày)'
+                }
               >
                 <Trash2 size={18} />
               </button>
@@ -702,7 +718,7 @@ export default function ObjectDetailDrawer({
                           setIsDirty(true);
                         }}
                       >
-                        {GROUP_ORDER.map((g) => {
+                        {GROUP_ORDER.filter((g) => g !== 'CANCELLED' || status === 'CANCELLED').map((g) => {
                           const list = columns.filter((c) => c.group === g);
                           return list.length > 0 ? (
                             <optgroup key={g} label={GROUP_LABEL[g]}>
@@ -730,6 +746,7 @@ export default function ObjectDetailDrawer({
                             {s.label}
                           </option>
                         ))}
+                        {status === 'CANCELLED' && <option value="CANCELLED">Đã huỷ</option>}
                       </select>
                     )}
                   </div>
@@ -750,19 +767,6 @@ export default function ObjectDetailDrawer({
                       ))}
                     </select>
                   </div>
-                  {/* Ngày bắt đầu (24/11): không bắt buộc; có thì Dòng thời gian vẽ thanh từ ngày này tới hạn */}
-                  <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
-                    <label className={styles.propLabel}>Ngày bắt đầu</label>
-                    <DateTimeInput
-                      dateOnly
-                      aria-label="Ngày bắt đầu"
-                      value={startAt ? startAt.slice(0, 10) : ''}
-                      onChange={(v) => {
-                        setStartAt(v ? `${v}T00:00` : '');
-                        setIsDirty(true);
-                      }}
-                    />
-                  </div>
                   <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
                     <label className={styles.propLabel}>Hạn chót</label>
                     <DateTimeInput
@@ -772,31 +776,6 @@ export default function ObjectDetailDrawer({
                         setIsDirty(true);
                       }}
                     />
-                  </div>
-                  <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
-                    <label className={styles.propLabel} htmlFor="drawer-estimate">
-                      Ước lượng thời gian
-                    </label>
-                    <input
-                      id="drawer-estimate"
-                      type="text"
-                      className={styles.propInput}
-                      placeholder="VD: 45p, 2h, 1h30"
-                      value={estimated}
-                      onChange={(e) => {
-                        setEstimated(e.target.value);
-                        setIsDirty(true);
-                      }}
-                      onBlur={() => {
-                        const m = parseMinutes(estimated);
-                        if (m) setEstimated(shortMinutes(m));
-                      }}
-                    />
-                    {estimated.trim() && (
-                      <span className={styles.propHint} aria-live="polite">
-                        {parseMinutes(estimated) ? `= ${formatMinutes(parseMinutes(estimated))}` : 'Chưa hiểu: gõ như 45p, 2h, 1h30'}
-                      </span>
-                    )}
                     {focus && focus.minutes > 0 && (
                       <span className={styles.focusLine} title="Cộng các phiên Tập trung đã chọn việc này">
                         <Timer size={13} aria-hidden="true" /> Đã tập trung {formatMinutes(focus.minutes)} ({focus.sessions} phiên)

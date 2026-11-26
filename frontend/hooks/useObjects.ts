@@ -153,7 +153,7 @@ export function useTrashWithUndo() {
             void queryClient.invalidateQueries({ queryKey: ['library'] });
             toast.info(`Đã khôi phục «${name}»`);
           })
-          .catch(() => toast.error('Không hoàn tác được. Khôi phục ở Thùng rác.'));
+          .catch(() => toast.error('Không hoàn tác được'));
       toast.success(`Đã xoá «${name}»`, {
         undoText: 'Hoàn tác',
         onUndo: () => void (history && entryId !== undefined ? history.undoEntry(entryId) : restoreDirect()),
@@ -236,9 +236,10 @@ export function useDeleteObject() {
 export function useEmptyTrash() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => emptyTrash(),
+    mutationFn: (spaceId?: string) => emptyTrash(spaceId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: OBJECTS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: ['library'] });
       queryClient.invalidateQueries({ queryKey: ['spaces'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['planning'] });

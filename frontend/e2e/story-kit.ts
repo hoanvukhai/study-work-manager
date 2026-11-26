@@ -37,10 +37,9 @@ export async function register(page: Page, name: string, email: string) {
   await expect(page.locator('aside').first()).toBeVisible();
 }
 
-/** Mở việc trong danh sách bằng cách bấm tên việc (không nhầm với thông báo nổi cùng tên). */
+/** Mở việc trong danh sách bằng cách bấm thẳng vào tên việc trên dòng. */
 export async function openTask(page: Page, title: string) {
-  // Ở Danh sách bấm vào dòng là tick (QD-81); mở khung chỉnh sửa bằng ✎ cuối dòng
-  await page.locator('ul li', { hasText: title }).first().getByRole('button', { name: /^Sửa «/ }).click();
+  await page.locator('ul li', { hasText: title }).first().getByText(title, { exact: true }).click();
 }
 
 /** Thanh trái: ở ngoài là thanh đầy đủ, ở trong Không gian là thanh biểu tượng (plan/12 8.1). */

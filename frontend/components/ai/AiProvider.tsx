@@ -154,15 +154,18 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
       ? spaceId
       : undefined;
 
-  // Khi chuyển Không gian hoặc chuyển tầng, tự nhả ghim để AI đi theo người dùng
-  const navKey = `${level}:${spaceId ?? ''}`;
+  // Khi chuyển Không gian, chuyển tầng hoặc đổi trang thì nhả ghim & xoá mục tạm nhớ từ khung chi tiết cũ
+  const navKey = `${level}:${spaceId ?? ''}:${pathname}`;
   const prevNavRef = useRef(navKey);
   useEffect(() => {
     if (prevNavRef.current !== navKey) {
+      const prevScopeKey = prevNavRef.current.split(':').slice(0, 2).join(':');
+      const nextScopeKey = `${level}:${spaceId ?? ''}`;
       prevNavRef.current = navKey;
-      setPinnedScope(null);
+      if (prevScopeKey !== nextScopeKey) setPinnedScope(null);
+      setDrawerObject(null);
     }
-  }, [navKey]);
+  }, [navKey, level, spaceId]);
 
   // Tự phát hiện Ghi chú đang mở theo đường dẫn `/notes/<uuid>`
   const routeNoteObject = useMemo<ActiveAiObject | null>(() => {
@@ -229,25 +232,43 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
     };
   }, [open, isDesktop]);
 
-  // Phím tắt toàn cục Ctrl + J để đóng/mở Trợ lý AI
+  const notifyCloseDetailDrawer = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('orbit:close-detail-drawer', { detail: { keepAiContext: true } }));
+    }
+  }, []);
+
+  // Phím tắt toàn cục Ctrl + J để đóng/mở Trợ lý AI (nhường chỗ qua lại với Khung chi tiết)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'j') {
         e.preventDefault();
-        setOpen((v) => !v);
+        setOpen((v) => {
+          if (!v) notifyCloseDetailDrawer();
+          return !v;
+        });
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [notifyCloseDetailDrawer]);
 
-  const openAi = useCallback((prefill?: string) => {
-    if (prefill) setPrefillInput(prefill);
-    setOpen(true);
-  }, []);
+  const openAi = useCallback(
+    (prefill?: string) => {
+      if (prefill) setPrefillInput(prefill);
+      notifyCloseDetailDrawer();
+      setOpen(true);
+    },
+    [notifyCloseDetailDrawer],
+  );
 
   const closeAi = useCallback(() => setOpen(false), []);
-  const toggleAi = useCallback(() => setOpen((v) => !v), []);
+  const toggleAi = useCallback(() => {
+    setOpen((v) => {
+      if (!v) notifyCloseDetailDrawer();
+      return !v;
+    });
+  }, [notifyCloseDetailDrawer]);
   const consumePrefill = useCallback(() => setPrefillInput(''), []);
 
   const setScopeSelection = useCallback((scope: 'global' | 'space', sid?: string) => {

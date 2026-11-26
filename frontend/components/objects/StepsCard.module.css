@@ -4,36 +4,7 @@
   gap: 8px;
   margin-bottom: 8px;
 }
-/* Nút gạt hai ô: ☑ đánh dấu | ✎ sửa */
-.modes {
-  display: inline-flex;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-.mode {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 26px;
-  border: none;
-  background: none;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-.mode + .mode {
-  border-left: 1px solid var(--border-subtle);
-}
-.mode:hover {
-  color: var(--text-primary);
-  background: var(--surface-hover);
-}
-.modeOn,
-.modeOn:hover {
-  background: var(--primary-blue-subtle);
-  color: var(--primary-blue);
-}
+
 .card {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -41,31 +12,42 @@
   overflow: hidden;
   transition: border-color 0.15s;
 }
-.cardEditing {
-  border-color: var(--primary-blue);
-}
+
 .track {
   height: 4px;
   background: var(--surface-hover);
 }
+
 .fill {
   height: 100%;
   background: var(--primary-blue);
   transition: width 0.25s ease;
 }
+
 .fillDone {
   background: var(--success);
 }
+
 .list {
   list-style: none;
   margin: 0;
   padding: 4px 0;
 }
-/* Một dạng dòng cho cả hai chế độ: vòng tròn · chữ · nút */
+
+.item {
+  transition: background 0.12s;
+}
+
+.item:hover,
+.item:focus-within {
+  background: var(--surface-hover);
+}
+
+/* Một dạng dòng trực tiếp duy nhất: vòng tròn tick · chữ sửa trực tiếp · thao tác */
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
   min-height: 40px;
   padding: 0 8px 0 12px;
@@ -76,18 +58,7 @@
   text-align: left;
   color: var(--text-primary);
 }
-.tickRow {
-  cursor: pointer;
-  transition: background 0.12s;
-}
-.tickRow:hover:not(:disabled),
-.tickRow:focus-visible {
-  background: var(--surface-hover);
-  outline: none;
-}
-.tickRow:disabled {
-  cursor: default;
-}
+
 .box {
   flex: none;
   width: 20px;
@@ -99,77 +70,127 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s, border-color 0.15s;
+  padding: 0;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
 }
-.tickRow:hover:not(:disabled) .box {
+
+.boxBtn {
+  cursor: pointer;
+}
+
+.boxBtn:hover:not(:disabled) {
   border-color: var(--success);
 }
+
+.boxBtn:focus-visible {
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 2px;
+}
+
+.boxBtn:disabled {
+  cursor: default;
+}
+
 .boxOn {
   background: var(--success);
   border-color: var(--success);
 }
-.boxDim {
-  opacity: 0.4;
-}
+
 .text {
   flex: 1;
   min-width: 0;
   word-break: break-word;
   padding: 6px 0;
 }
+
 .textDone {
   color: var(--text-muted);
   text-decoration: line-through;
 }
-/* Ô gõ trông như chữ thường: không viền, không nền, chỉ gạch chân mờ */
-.input {
+
+.inlineInput {
   font: inherit;
   font-size: 14px;
   color: var(--text-primary);
   background: transparent;
   border: none;
-  border-bottom: 1px dashed var(--border-strong);
+  border-bottom: 1px solid transparent;
   border-radius: 0;
   padding: 5px 0;
+  transition: border-color 0.15s;
 }
-.input:focus {
+
+.inlineInput:hover {
+  border-bottom-color: var(--border-subtle);
+}
+
+.inlineInput:focus {
   outline: none;
-  border-bottom: 1px solid var(--primary-blue);
+  color: var(--text-primary);
+  text-decoration: none;
+  border-bottom-color: var(--primary-blue);
 }
-.input::placeholder {
+
+.inlineInput::placeholder {
   color: var(--text-muted);
 }
+
 .newRow {
   background: var(--surface-hover);
 }
-.newRow .input {
-  border-bottom-style: solid;
+
+.newRow .inlineInput {
+  border-bottom-color: var(--primary-blue);
 }
+
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  opacity: 0.35;
+  transition: opacity 0.14s;
+}
+
+.item:hover .rowActions,
+.item:focus-within .rowActions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .rowActions {
+    opacity: 1;
+  }
+}
+
 .icon {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border: none;
   border-radius: var(--radius-sm);
   background: none;
   color: var(--text-secondary);
   cursor: pointer;
 }
+
 .icon:hover:not(:disabled) {
-  background: var(--surface-hover);
+  background: var(--surface);
   color: var(--text-primary);
 }
+
 .icon:disabled {
-  opacity: 0.3;
+  opacity: 0.25;
   cursor: default;
 }
+
 .iconDanger:hover:not(:disabled) {
   color: var(--danger);
 }
-/* «＋ Thêm bước»: một dòng chữ xanh ngang hết khối */
+
 .addRow {
   border-top: 1px solid var(--border-subtle);
   color: var(--primary-blue);
@@ -177,24 +198,29 @@
   cursor: pointer;
   transition: background 0.12s;
 }
+
 .list + .addRow,
 .newRow + .addRow {
   border-top: 1px solid var(--border-subtle);
 }
+
 .card > .addRow:first-child {
   border-top: none;
 }
+
 .addRow:hover,
 .addRow:focus-visible {
   background: var(--primary-blue-subtle);
   outline: none;
 }
+
 .addIcon {
   flex: none;
   width: 20px;
   display: inline-flex;
   justify-content: center;
 }
+
 .finish {
   padding: 8px 12px;
   font-size: 13px;
@@ -202,6 +228,7 @@
   background: var(--success-subtle);
   border-top: 1px solid var(--border-subtle);
 }
+
 .finishBtn {
   border: none;
   background: none;

@@ -445,7 +445,22 @@ export class ObjectsService {
     }
   }
 
-  async emptyTrash(userId: string) {
+  async emptyTrash(userId: string, spaceId?: string) {
+    if (spaceId !== undefined && spaceId !== '') {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(spaceId)) {
+        throw new BadRequestException('spaceId không hợp lệ');
+      }
+      const { count } = await this.prisma.object.deleteMany({
+        where: {
+          userId,
+          lifecycle: ObjectLifecycle.TRASH,
+          type: { in: [ObjectType.NOTE, ObjectType.DECK] },
+          spaceObjects: { some: { spaceId } },
+        },
+      });
+      return { message: `Đã dọn sạch ${count} mục trong Thùng rác Không gian`, count, spaces: 0 };
+    }
+
     // Không gian đã xoá đi cùng mọi mục của chúng
     const purged = await this.spaces.purgeAllDeleted(userId);
     const where: Prisma.ObjectWhereInput = {

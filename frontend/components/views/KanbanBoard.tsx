@@ -350,7 +350,9 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
   };
 
   const cardMenu = (task: AppObject, current: TaskColumn): PopMenuItem[] => {
-    const items: PopMenuItem[] = columns.filter((x) => x.id !== current.id).map((x) => ({ label: `Sang «${x.name}»`, onSelect: () => moveTo(task, x) }));
+    const items: PopMenuItem[] = columns
+      .filter((x) => x.id !== current.id && x.group !== 'CANCELLED')
+      .map((x) => ({ label: `Sang «${x.name}»`, onSelect: () => moveTo(task, x) }));
     if (onCopyTask) items.push({ label: 'Tạo bản sao', onSelect: () => onCopyTask(task), dividerBefore: true });
     if (onTaskDeleted) items.push({ label: 'Xoá', onSelect: () => onTaskDeleted(task), danger: true, dividerBefore: !onCopyTask });
     return items;
