@@ -1487,9 +1487,9 @@ test('P19 bật tắt tính năng nhỏ: tab Tập trung trong Thời gian hiệ
   await expect(page.getByRole('region', { name: 'Thời gian', exact: true })).toBeVisible();
   await page.getByRole('switch', { name: 'Tập trung' }).click();
   await expect(page.getByRole('switch', { name: 'Tập trung' })).toBeChecked();
-  // Tính năng nhỏ không có link khu riêng trên thanh biểu tượng, mà có nút Bắt đầu tập trung
+  // Tính năng nhỏ không có link khu riêng trên thanh biểu tượng, mà có nút mở trang Tập trung
   await expect(nav.getByRole('link', { name: 'Tập trung' })).toHaveCount(0);
-  await expect(nav.getByRole('button', { name: 'Bắt đầu tập trung' })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Mở trang Tập trung' })).toBeVisible();
   await nav.getByRole('link', { name: 'Thời gian', exact: true }).click();
   await page.getByRole('tab', { name: 'Tập trung' }).click();
   await expect(page).toHaveURL(/view=focus/);
@@ -1527,8 +1527,8 @@ test('P20 tạo Không gian: chọn tính năng ngay lúc tạo; vào trong th�
   await expect(nav.getByRole('link', { name: 'Thời gian', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Học tập', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Tập trung' })).toHaveCount(0);
-  // Tính năng nhỏ đã bật thì hiện đúng chỗ: nút bắt đầu tập trung ở thanh trái, thanh trên chưa hiện khi chưa bấm chạy
-  await expect(nav.getByRole('button', { name: 'Bắt đầu tập trung' })).toBeVisible();
+  // Tính năng nhỏ đã bật thì hiện đúng chỗ: nút mở trang Tập trung ở thanh trái, thanh trên chưa hiện khi chưa bấm chạy
+  await expect(nav.getByRole('button', { name: 'Mở trang Tập trung' })).toBeVisible();
   await expect(page.getByRole('banner', { name: 'Thanh Không gian' }).getByRole('button', { name: /Đồng hồ tập trung/ })).toHaveCount(0);
   await nav.getByRole('link', { name: 'Thời gian', exact: true }).click();
   await expect(page.getByRole('tab', { name: 'Tập trung' })).toBeVisible();
@@ -1594,8 +1594,12 @@ test('P23 Tập trung là tính năng nhỏ của khu Thời gian: nút đồng 
   await page.getByRole('tab', { name: 'Tập trung' }).click();
   await expect(page).toHaveURL(/view=focus/);
   await expect(page.getByRole('region', { name: 'Đồng hồ tập trung' })).toBeVisible();
-  // Nút đồng hồ ở thanh trái: bấm để chạy ngay, đồng hồ đếm ngược hiện ở thanh trên, bấm tiếp để mở bảng nhỏ
-  await nav.getByRole('button', { name: 'Bắt đầu tập trung' }).click();
+  // Bấm nút Tập trung ở thanh trái chỉ mở trang Tập trung (KHÔNG tự chạy đồng hồ); chỉ khi bấm Bắt đầu bên trong đồng hồ mới chạy và hiện ở thanh trên
+  await nav.getByRole('link', { name: 'Tổng quan', exact: true }).click();
+  await nav.getByRole('button', { name: 'Mở trang Tập trung' }).click();
+  await expect(page).toHaveURL(/view=focus/);
+  await expect(bar.getByRole('button', { name: /Đồng hồ tập trung \d\d:\d\d/ })).toHaveCount(0);
+  await page.getByRole('region', { name: 'Đồng hồ tập trung' }).getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   const running = bar.getByRole('button', { name: /Đồng hồ tập trung \d\d:\d\d/ });
   await expect(running).toBeVisible();
   await running.click();

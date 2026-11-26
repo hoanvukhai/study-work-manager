@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Settings as SettingsIcon, Timer } from 'lucide-react';
 import OrbitMark from '@/components/brand/OrbitMark';
 import { useFocus } from '@/components/study/FocusProvider';
@@ -20,6 +20,7 @@ import styles from './SpaceRail.module.css';
  */
 export default function SpaceRail() {
   const pathname = usePathname();
+  const params = useSearchParams();
   const router = useRouter();
   const { space, spaceId, href, leave } = useScope();
   const { data: stats } = useStudyStats({ spaceId });
@@ -27,7 +28,12 @@ export default function SpaceRail() {
   const due = stats?.dueNow ?? 0;
   const focusEnabled = !!space && featureOn(space.settings, 'enableFocus');
   const tools = spaceTools(space);
-  const isActive = (path: string) => (path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`));
+  const inFocusView = pathname === '/calendar' && params.get('view') === 'focus';
+  const isActive = (path: string) => {
+    if (path === '/') return pathname === '/';
+    if (path === '/calendar' && inFocusView) return false;
+    return pathname === path || pathname.startsWith(`${path}/`);
+  };
 
   return (
     <aside className={styles.rail} aria-label="Công cụ của Không gian">
@@ -67,13 +73,11 @@ export default function SpaceRail() {
         {focusEnabled && (
           <button
             type="button"
-            className={`${styles.item} ${focus.active ? styles.focusRunning : ''}`}
-            aria-label={focus.active ? 'Mở trang Tập trung' : 'Bắt đầu tập trung'}
-            title={focus.active ? 'Đồng hồ tập trung đang chạy — mở trang Tập trung' : 'Bắt đầu tập trung (đồng hồ chạy ngay)'}
-            onClick={() => {
-              if (!focus.active) focus.start(spaceId);
-              else router.push(href('/calendar?view=focus'));
-            }}
+            className={`${styles.item} ${inFocusView ? styles.active : ''} ${focus.active ? styles.focusRunning : ''}`}
+            aria-label="Mở trang Tập trung"
+            aria-current={inFocusView ? 'page' : undefined}
+            title={focus.active ? 'Đồng hồ tập trung đang chạy — mở trang Tập trung' : 'Mở trang Tập trung'}
+            onClick={() => router.push(href('/calendar?view=focus'))}
           >
             <span className={styles.iconWrap}>
               <Timer size={20} />

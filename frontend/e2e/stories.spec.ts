@@ -46,7 +46,7 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
       await expect(page.getByRole('switch', { name: t, exact: true })).toBeChecked();
     }
     await expect(nav(page).getByRole('link', { name: 'Học tập', exact: true })).toBeVisible();
-    await expect(nav(page).getByRole('button', { name: 'Bắt đầu tập trung' })).toBeVisible();
+    await expect(nav(page).getByRole('button', { name: 'Mở trang Tập trung' })).toBeVisible();
     await nav(page).getByRole('link', { name: 'Thời gian', exact: true }).click();
     await expect(page.getByRole('tab', { name: 'Tập trung', exact: true })).toBeVisible();
   });
