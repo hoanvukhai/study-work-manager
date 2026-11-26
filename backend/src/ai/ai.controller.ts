@@ -1,8 +1,8 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpException, HttpStatus, Post, Res, UseGuards } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AiService } from './ai.service';
@@ -57,12 +57,13 @@ export class AiController {
   /** Luồng chat AI theo phiên (SSE): hỗ trợ Toàn hệ thống & Trong Không gian, trích nguồn và bản nháp có duyệt. */
   @Post('chat/stream')
   @HttpCode(HttpStatus.OK)
-  async chatStream(@CurrentUser('id') userId: string, @Body() dto: ChatStreamDto, @Req() req: Request, @Res() res: Response) {
+  async chatStream(@CurrentUser('id') userId: string, @Body() dto: ChatStreamDto, @Res() res: Response) {
     const ctrl = new AbortController();
+    // Dùng res.on('close') (KHÔNG dùng req.on('close') vì trên Node 18+ req phát 'close' ngay khi đọc xong body POST)
     const onClose = () => {
       if (!res.writableEnded) ctrl.abort();
     };
-    req.on('close', onClose);
+    res.on('close', onClose);
 
     let sseStarted = false;
     const ensureSseHeaders = () => {
@@ -100,14 +101,17 @@ export class AiController {
         },
         ctrl.signal,
       );
-      if (sseStarted && !res.writableEnded) res.end();
     } catch (e) {
-      // Lỗi trước khi mở SSE (chưa bật AI, 429 hết lượt, đang có yêu cầu chạy) → trả JSON lỗi HTTP chuẩn
-      if (!sseStarted) throw e;
-      writeEvent('error', { message: e instanceof Error ? e.message : 'Lỗi dịch vụ AI', retryable: true, remainingToday: 0 });
-      if (!res.writableEnded) res.end();
+      const status = e instanceof HttpException ? e.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+      const message = e instanceof Error ? e.message : 'Lỗi dịch vụ AI';
+      if (!sseStarted && !res.headersSent) {
+        res.status(status).json({ statusCode: status, message });
+      } else {
+        writeEvent('error', { message, retryable: status >= 500 || status === 429, remainingToday: 0 });
+      }
     } finally {
-      req.off('close', onClose);
+      res.off('close', onClose);
+      if (!res.writableEnded) res.end();
     }
   }
 }

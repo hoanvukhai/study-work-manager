@@ -386,7 +386,7 @@ export function createProviderFromEnv(): AiProvider | null {
   if (kind === 'mock') return new MockAiProvider();
   const key = process.env.AI_API_KEY?.trim();
   if (!key || kind === 'none') return null;
-  if (kind === 'anthropic') return new AnthropicProvider(key, process.env.AI_MODEL?.trim() || 'claude-3-5-haiku-latest');
-  if (kind === 'gemini') return new GeminiProvider(key, process.env.AI_MODEL?.trim() || 'gemini-2.5-flash');
+  if (kind === 'anthropic') return new AnthropicProvider(key, process.env.AI_MODEL?.trim() || 'claude-haiku-5-5');
+  if (kind === 'gemini') return new GeminiProvider(key, process.env.AI_MODEL?.trim() || 'gemini-3.5-flash-lite');
   return null;
 }
