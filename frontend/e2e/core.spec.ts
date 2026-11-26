@@ -1490,16 +1490,19 @@ test('P19 bật tắt tính năng nhỏ: tab Tập trung trong Thời gian hiệ
   // Tính năng nhỏ không có link khu riêng trên thanh biểu tượng, mà có nút mở trang Tập trung
   await expect(nav.getByRole('link', { name: 'Tập trung' })).toHaveCount(0);
   await expect(nav.getByRole('button', { name: 'Mở trang Tập trung' })).toBeVisible();
-  await nav.getByRole('link', { name: 'Thời gian', exact: true }).click();
-  await page.getByRole('tab', { name: 'Tập trung' }).click();
+  await nav.getByRole('button', { name: 'Mở trang Tập trung' }).click();
   await expect(page).toHaveURL(/view=focus/);
+  await expect(page.getByRole('heading', { name: 'Tập trung' }).first()).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Lịch' })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Tập trung' })).toHaveCount(0);
   await expect(page.getByText(/25 phút/).first()).toBeVisible();
-  // Tắt: tab biến khỏi Thời gian (đường dẫn cũ /milestones vẫn chuyển về Công việc)
+  // Tắt: nút Tập trung biến khỏi thanh trái (đường dẫn cũ /milestones vẫn chuyển về Công việc)
   await page.goto(features, { waitUntil: 'networkidle' });
   await page.getByRole('switch', { name: 'Tập trung' }).click();
   await expect(page.getByRole('switch', { name: 'Tập trung' })).not.toBeChecked();
+  await expect(nav.getByRole('button', { name: 'Mở trang Tập trung' })).toHaveCount(0);
   await page.goto(`/calendar?space=${s.id}&view=focus`, { waitUntil: 'networkidle' });
-  await expect(page.getByRole('tab', { name: 'Tập trung' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Thời gian' }).first()).toBeVisible();
   await page.goto(`/milestones?space=${s.id}`, { waitUntil: 'networkidle' });
   await expect(page).toHaveURL(new RegExp(`/tasks\\?space=${s.id}`));
   // Bật lại: phiên tập trung cũ còn nguyên
@@ -1530,8 +1533,8 @@ test('P20 tạo Không gian: chọn tính năng ngay lúc tạo; vào trong th�
   // Tính năng nhỏ đã bật thì hiện đúng chỗ: nút mở trang Tập trung ở thanh trái, thanh trên chưa hiện khi chưa bấm chạy
   await expect(nav.getByRole('button', { name: 'Mở trang Tập trung' })).toBeVisible();
   await expect(page.getByRole('banner', { name: 'Thanh Không gian' }).getByRole('button', { name: /Đồng hồ tập trung/ })).toHaveCount(0);
-  await nav.getByRole('link', { name: 'Thời gian', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Tập trung' })).toBeVisible();
+  await nav.getByRole('button', { name: 'Mở trang Tập trung' }).click();
+  await expect(page.getByRole('heading', { name: 'Tập trung' }).first()).toBeVisible();
 });
 
 test('P21 trang Không gian dạng thẻ: tìm, lọc Đã ghim, ghim hiện ở Sidebar và còn sau khi tải lại', async ({ page, request }) => {
@@ -1591,13 +1594,13 @@ test('P23 Tập trung là tính năng nhỏ của khu Thời gian: nút đồng 
   await nav.getByRole('link', { name: 'Thời gian', exact: true }).click();
   await expect(page).toHaveURL(/\/calendar/);
   await expect(page.getByRole('heading', { name: 'Thời gian' }).first()).toBeVisible();
-  await page.getByRole('tab', { name: 'Tập trung' }).click();
-  await expect(page).toHaveURL(/view=focus/);
-  await expect(page.getByRole('region', { name: 'Đồng hồ tập trung' })).toBeVisible();
-  // Bấm nút Tập trung ở thanh trái chỉ mở trang Tập trung (KHÔNG tự chạy đồng hồ); chỉ khi bấm Bắt đầu bên trong đồng hồ mới chạy và hiện ở thanh trên
-  await nav.getByRole('link', { name: 'Tổng quan', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Tập trung' })).toHaveCount(0);
+  // Bấm nút Tập trung ở thanh trái chỉ mở trang Tập trung (KHÔNG tự chạy đồng hồ, không còn tab Lịch); chỉ khi bấm Bắt đầu bên trong đồng hồ mới chạy và hiện ở thanh trên
   await nav.getByRole('button', { name: 'Mở trang Tập trung' }).click();
   await expect(page).toHaveURL(/view=focus/);
+  await expect(page.getByRole('heading', { name: 'Tập trung' }).first()).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Lịch' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Đồng hồ tập trung' })).toBeVisible();
   await expect(bar.getByRole('button', { name: /Đồng hồ tập trung \d\d:\d\d/ })).toHaveCount(0);
   await page.getByRole('region', { name: 'Đồng hồ tập trung' }).getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   const running = bar.getByRole('button', { name: /Đồng hồ tập trung \d\d:\d\d/ });

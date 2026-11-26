@@ -25,7 +25,7 @@ import { APP_NAME, APP_TAGLINE } from '@/lib/brand';
 import OrbitMark from '@/components/brand/OrbitMark';
 import { useScope } from '@/lib/scope-context';
 import { usePinnedSpaces } from '@/lib/pinned-spaces';
-import { OUTSIDE_NAV, spaceTools } from '@/lib/features';
+import { featureOn, OUTSIDE_NAV, spaceTools } from '@/lib/features';
 import { SPACE_TOOL_ICONS } from './spaceToolIcons';
 import { useStudyStats } from '@/hooks/useStudy';
 import { useCapture } from '@/components/capture/CaptureProvider';
@@ -165,6 +165,7 @@ export default function Sidebar() {
             {inside
               ? tools.map((t) => link(t.href, t.label, toolIcon(t.id), t.id === 'review' && dueCards > 0 ? <span className={styles.countMuted}>{dueCards}</span> : undefined))
               : OUTSIDE_NAV.map((n) => link(n.href, n.label, ICONS[n.id] ?? <CalendarIcon size={18} />, undefined, true))}
+            {inside && featureOn(space?.settings, 'enableFocus') && link('/calendar?view=focus', 'Tập trung', <Timer size={18} />)}
           </div>
 
           {!inside && pinned.length > 0 && (

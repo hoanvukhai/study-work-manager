@@ -89,18 +89,14 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  await step(page, S, 'Phong bật rồi tắt tính năng nhỏ «Tập trung» (Cài đặt Không gian → Tính năng): tab Tập trung hiện/ẩn trong Thời gian; Công việc, Ghi chú, Thời gian, Bản đồ luôn có', async () => {
+  await step(page, S, 'Phong bật rồi tắt «Tập trung» (Cài đặt Không gian → Tính năng): nút Tập trung hiện/ẩn trên thanh trái; Công việc, Ghi chú, Thời gian, Bản đồ luôn có', async () => {
     await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
     await page.getByRole('tab', { name: 'Tính năng' }).click();
     const sw = page.getByRole('switch', { name: 'Tập trung', exact: true });
     if (!(await sw.isChecked())) await sw.click();
-    await nav(page).getByRole('link', { name: 'Thời gian', exact: true }).click();
-    await expect(page.getByRole('tab', { name: 'Tập trung', exact: true })).toBeVisible();
-    await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
-    await page.getByRole('tab', { name: 'Tính năng' }).click();
+    await expect(nav(page).getByRole('button', { name: 'Mở trang Tập trung' })).toBeVisible();
     await sw.click();
-    await nav(page).getByRole('link', { name: 'Thời gian', exact: true }).click();
-    await expect(page.getByRole('tab', { name: 'Tập trung', exact: true })).toHaveCount(0);
+    await expect(nav(page).getByRole('button', { name: 'Mở trang Tập trung' })).toHaveCount(0);
     for (const t of ['Công việc', 'Ghi chú', 'Thời gian', 'Bản đồ']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
   });
@@ -206,9 +202,8 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   });
 
-  await step(page, S, 'Bình mở tab «Tập trung» của khu Thời gian và khu «Học tập»: trang tải được dù còn trống', async () => {
-    await nav(page).getByRole('link', { name: 'Thời gian', exact: true }).click();
-    await page.getByRole('tab', { name: 'Tập trung', exact: true }).click();
+  await step(page, S, 'Bình mở trang «Tập trung» và khu «Học tập»: trang tải được dù còn trống', async () => {
+    await nav(page).getByRole('button', { name: 'Mở trang Tập trung' }).click();
     await expect(page.getByRole('region', { name: 'Đồng hồ tập trung' })).toBeVisible();
     await nav(page).getByRole('link', { name: 'Học tập', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Học tập' })).toBeVisible();
