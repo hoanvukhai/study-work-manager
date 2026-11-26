@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
-import { useObjects, useSetStatusWithUndo, useUpdateWithUndo } from '@/hooks/useObjects';
+import { ArrowUpRight, Plus } from 'lucide-react';
+import { useCreateObject, useObjects, useSetStatusWithUndo, useUpdateWithUndo } from '@/hooks/useObjects';
 import { useScope } from '@/lib/scope-context';
 import type { AppObject, Priority, TaskStatus } from '@/lib/objects-api';
 import { dayKey, dayStartIso, withDay } from '@/lib/day';
@@ -21,19 +21,20 @@ const STATUS: { value: TaskStatus; label: string }[] = [
   { value: 'DONE', label: 'Xong' },
   { value: 'CANCELLED', label: 'Đã huỷ' },
 ];
+
 const PRIO: { value: Priority; label: string }[] = [
   { value: 'URGENT', label: 'Khẩn cấp' },
   { value: 'HIGH', label: 'Cao' },
   { value: 'MEDIUM', label: 'Trung bình' },
   { value: 'LOW', label: 'Thấp' },
 ];
+
 const PRIO_RANK: Record<string, number> = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
 const STATUS_RANK: Record<string, number> = { IN_PROGRESS: 0, TODO: 1, DONE: 2, CANCELLED: 3 };
 
 type SortKey = 'title' | 'status' | 'priority' | 'startAt' | 'dueDate' | 'estimatedMinutes';
-type StatusFilter = 'open' | 'all' | 'DONE' | 'CANCELLED';
+export type StatusFilter = 'open' | 'all' | 'DONE' | 'CANCELLED';
 
-/** Giá trị để xếp; null luôn xuống cuối dù xếp xuôi hay ngược. */
 function sortValue(t: AppObject, key: SortKey): string | number | null {
   switch (key) {
     case 'title':
@@ -51,28 +52,38 @@ function sortValue(t: AppObject, key: SortKey): string | number | null {
   }
 }
 
-/** Ô ngày kiểu Việt (gõ 06/11/2026 hoặc chọn từ lịch), lưu khi rời ô hoặc Enter như ở khung chi tiết. */
 function DateCell({ value, label, onCommit }: { value: string | null; label: string; onCommit: (key: string | null) => void }) {
   return (
     <DateTimeInput dateOnly className={styles.cellDate} aria-label={label} value={value ? dayKey(value) : ''} onChange={(v) => onCommit(v || null)} />
   );
 }
 
-/**
- * Tab «Bảng tính» của Công việc (Y-02, 24/11): mỗi việc một dòng, sửa ngay trong ô (tên, trạng thái, ưu tiên, ngày bắt
- * đầu, hạn, ước lượng), bấm tiêu đề cột để xếp, lọc theo trạng thái, ưu tiên; chọn nhiều dòng để làm một lượt.
- * Mỗi lần sửa có Hoàn tác (Ctrl+Z hoặc ↶).
- */
-export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) {
+interface Props {
+  onOpen: (id: string) => void;
+  query?: string;
+  statusFilter?: StatusFilter;
+  priorityFilter?: string;
+  canAdd?: boolean;
+}
+
+export default function TaskSheet({ onOpen, query, statusFilter, priorityFilter, canAdd = false }: Props) {
   const { spaceId } = useScope();
   const toast = useToast();
   const { data: tasks = [], isLoading } = useObjects({ type: 'TASK', spaceId });
   const update = useUpdateWithUndo();
   const setStatus = useSetStatusWithUndo();
+  const create = useCreateObject({ undoable: true });
 
-  const [q, setQ] = useState('');
-  const [statusF, setStatusF] = useState<StatusFilter>('open');
-  const [prioF, setPrioF] = useState('');
+  const standalone = query === undefined && statusFilter === undefined && priorityFilter === undefined;
+  const [localQ, setLocalQ] = useState('');
+  const [localStatus, setLocalStatus] = useState<StatusFilter>('open');
+  const [localPrio, setLocalPrio] = useState('');
+  const [newTitle, setNewTitle] = useState('');
+
+  const q = query ?? localQ;
+  const statusF = statusFilter ?? localStatus;
+  const prioF = priorityFilter ?? localPrio;
+
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'dueDate', dir: 1 });
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const lastIdx = useRef<number | null>(null);
@@ -93,7 +104,6 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
     });
   }, [tasks, q, statusF, prioF, sort]);
 
-  // Bỏ chọn những việc không còn hiện (đã lọc đi, đã xoá)
   const visibleSel = rows.filter((t) => selected.has(t.id));
   const allOn = rows.length > 0 && visibleSel.length === rows.length;
   const totalMin = rows.reduce((s, t) => s + (t.status !== 'DONE' && t.status !== 'CANCELLED' ? (t.estimatedMinutes ?? 0) : 0), 0);
@@ -108,7 +118,6 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
   );
 
   const toggleSel = (id: string, idx: number, range: boolean) => {
-    // Đọc dòng bấm trước ngay bây giờ: hàm cập nhật của setSelected chạy sau, lúc đó lastIdx đã là dòng này
     const from = range ? lastIdx.current : null;
     setSelected((s) => {
       const n = new Set(s);
@@ -133,6 +142,7 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
     }
     void update(t, { title: v.slice(0, 255) });
   };
+
   const saveEstimate = (t: AppObject, el: HTMLInputElement) => {
     const raw = el.value.trim();
     const old = t.estimatedMinutes ?? null;
@@ -149,6 +159,7 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
     el.value = shortMinutes(m);
     if (m !== old) void update(t, { estimatedMinutes: m });
   };
+
   const saveStart = (t: AppObject, key: string | null) => {
     const iso = key ? dayStartIso(key) : null;
     if (iso && t.dueDate && dayKey(iso) > dayKey(t.dueDate)) {
@@ -157,6 +168,7 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
     }
     void update(t, { startAt: iso });
   };
+
   const saveDue = (t: AppObject, key: string | null) => {
     if (!key && t.recurrence) {
       toast.error('Việc lặp lại cần có hạn. Bỏ lặp lại ở khung chi tiết trước');
@@ -169,27 +181,41 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
     void update(t, { dueDate: key ? withDay(t.dueDate, key) : null });
   };
 
+  const handleQuickAddRow = async () => {
+    const title = newTitle.trim();
+    if (!title || !spaceId) return;
+    setNewTitle('');
+    try {
+      await create.mutateAsync({ type: 'TASK', title: title.slice(0, 255), status: 'TODO', spaceId });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Không thêm được việc');
+    }
+  };
+
   if (isLoading) return <Skeleton height={300} />;
 
   return (
     <div>
-      <div className="filter-bar" role="search">
-        <input className="filter-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm việc…" aria-label="Tìm việc" />
-        <select className="filter-select" value={statusF} onChange={(e) => setStatusF(e.target.value as StatusFilter)} aria-label="Lọc theo trạng thái">
-          <option value="open">Đang chờ</option>
-          <option value="all">Mọi trạng thái</option>
-          <option value="DONE">Đã xong</option>
-          <option value="CANCELLED">Đã huỷ</option>
-        </select>
-        <select className="filter-select" value={prioF} onChange={(e) => setPrioF(e.target.value)} aria-label="Lọc theo ưu tiên">
-          <option value="">Mọi ưu tiên</option>
-          {PRIO.map((p) => (
-            <option key={p.value} value={p.value}>
-              {p.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      {standalone && (
+        <div className="filter-bar" role="search">
+          <input className="filter-input" type="search" value={localQ} onChange={(e) => setLocalQ(e.target.value)} placeholder="Tìm việc…" aria-label="Tìm việc" />
+          <select className="filter-select" value={localStatus} onChange={(e) => setLocalStatus(e.target.value as StatusFilter)} aria-label="Lọc theo trạng thái">
+            <option value="open">Đang chờ</option>
+            <option value="all">Mọi trạng thái</option>
+            <option value="DONE">Đã xong</option>
+            <option value="CANCELLED">Đã huỷ</option>
+          </select>
+          <select className="filter-select" value={localPrio} onChange={(e) => setLocalPrio(e.target.value)} aria-label="Lọc theo ưu tiên">
+            <option value="">Mọi ưu tiên</option>
+            {PRIO.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div className={styles.wrap}>
         <table className={styles.table}>
           <thead>
@@ -214,88 +240,129 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
             </tr>
           </thead>
           <tbody>
-            {rows.map((t, i) => (
-              <tr key={t.id} className={`${selected.has(t.id) ? styles.rowSel : ''} ${t.status === 'DONE' || t.status === 'CANCELLED' ? styles.rowDone : ''}`}>
-                <td className={styles.colSel}>
-                  <input
-                    type="checkbox"
-                    aria-label={`Chọn «${t.title}»`}
-                    checked={selected.has(t.id)}
-                    onChange={() => undefined}
-                    onClick={(e) => toggleSel(t.id, i, e.shiftKey)}
-                  />
-                </td>
-                <td className={styles.colTitle}>
-                  <div className={styles.titleCell}>
+            {rows.map((t, i) => {
+              const stCls =
+                t.status === 'IN_PROGRESS'
+                  ? styles.statusDoing
+                  : t.status === 'DONE'
+                    ? styles.statusDone
+                    : t.status === 'CANCELLED'
+                      ? styles.statusCancelled
+                      : '';
+              return (
+                <tr key={t.id} className={`${selected.has(t.id) ? styles.rowSel : ''} ${t.status === 'DONE' || t.status === 'CANCELLED' ? styles.rowDone : ''}`}>
+                  <td className={styles.colSel}>
                     <input
-                      key={`${t.id}:${t.title}`}
-                      className={`${styles.cellInput} ${styles.titleInput}`}
-                      defaultValue={t.title}
-                      aria-label={`Tên việc «${t.title}»`}
-                      maxLength={255}
-                      onBlur={(e) => saveTitle(t, e.currentTarget)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') e.currentTarget.blur();
-                        if (e.key === 'Escape') {
-                          e.currentTarget.value = t.title;
-                          e.currentTarget.blur();
-                        }
-                      }}
+                      type="checkbox"
+                      aria-label={`Chọn «${t.title}»`}
+                      checked={selected.has(t.id)}
+                      onChange={() => undefined}
+                      onClick={(e) => toggleSel(t.id, i, e.shiftKey)}
                     />
-                    <button type="button" className={styles.open} onClick={() => onOpen(t.id)} aria-label={`Mở «${t.title}»`} title="Mở khung chi tiết">
-                      <ArrowUpRight size={14} aria-hidden="true" />
-                    </button>
-                  </div>
-                </td>
-                <td>
-                  <select className={styles.cellInput} value={t.status ?? 'TODO'} aria-label={`Trạng thái «${t.title}»`} onChange={(e) => void setStatus(t, e.target.value as TaskStatus)}>
-                    {STATUS.map((s) => (
-                      <option key={s.value} value={s.value}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  <select
-                    className={`${styles.cellInput} ${t.priority === 'URGENT' ? styles.urgent : t.priority === 'HIGH' ? styles.high : ''}`}
-                    value={t.priority ?? 'MEDIUM'}
-                    aria-label={`Ưu tiên «${t.title}»`}
-                    onChange={(e) => void update(t, { priority: e.target.value as Priority })}
-                  >
-                    {PRIO.map((p) => (
-                      <option key={p.value} value={p.value}>
-                        {p.label}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  <DateCell value={t.startAt} label={`Ngày bắt đầu «${t.title}»`} onCommit={(k) => saveStart(t, k)} />
-                </td>
-                <td>
-                  <DateCell value={t.dueDate} label={`Hạn «${t.title}»`} onCommit={(k) => saveDue(t, k)} />
-                </td>
-                <td>
-                  <input
-                    key={`e:${t.estimatedMinutes ?? ''}`}
-                    className={`${styles.cellInput} ${styles.estInput}`}
-                    defaultValue={t.estimatedMinutes ? shortMinutes(t.estimatedMinutes) : ''}
-                    placeholder="—"
-                    aria-label={`Ước lượng «${t.title}»`}
-                    onBlur={(e) => saveEstimate(t, e.currentTarget)}
-                    onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-                  />
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className={styles.colTitle}>
+                    <div className={styles.titleCell}>
+                      <input
+                        key={`${t.id}:${t.title}`}
+                        className={`${styles.cellInput} ${styles.titleInput}`}
+                        defaultValue={t.title}
+                        aria-label={`Tên việc «${t.title}»`}
+                        maxLength={255}
+                        onBlur={(e) => saveTitle(t, e.currentTarget)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') e.currentTarget.blur();
+                          if (e.key === 'Escape') {
+                            e.currentTarget.value = t.title;
+                            e.currentTarget.blur();
+                          }
+                        }}
+                      />
+                      <button type="button" className={styles.open} onClick={() => onOpen(t.id)} aria-label={`Mở «${t.title}»`} title="Mở khung chi tiết">
+                        <ArrowUpRight size={14} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </td>
+                  <td>
+                    <select
+                      className={`${styles.cellInput} ${styles.badgeSelect} ${stCls}`}
+                      value={t.status ?? 'TODO'}
+                      aria-label={`Trạng thái «${t.title}»`}
+                      onChange={(e) => void setStatus(t, e.target.value as TaskStatus)}
+                    >
+                      {STATUS.map((s) => (
+                        <option key={s.value} value={s.value}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <select
+                      className={`${styles.cellInput} ${styles.badgeSelect} ${t.priority === 'URGENT' ? styles.urgent : t.priority === 'HIGH' ? styles.high : ''}`}
+                      value={t.priority ?? 'MEDIUM'}
+                      aria-label={`Ưu tiên «${t.title}»`}
+                      onChange={(e) => void update(t, { priority: e.target.value as Priority })}
+                    >
+                      {PRIO.map((p) => (
+                        <option key={p.value} value={p.value}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <DateCell value={t.startAt} label={`Ngày bắt đầu «${t.title}»`} onCommit={(k) => saveStart(t, k)} />
+                  </td>
+                  <td>
+                    <DateCell value={t.dueDate} label={`Hạn «${t.title}»`} onCommit={(k) => saveDue(t, k)} />
+                  </td>
+                  <td>
+                    <input
+                      key={`e:${t.estimatedMinutes ?? ''}`}
+                      className={`${styles.cellInput} ${styles.estInput}`}
+                      defaultValue={t.estimatedMinutes ? shortMinutes(t.estimatedMinutes) : ''}
+                      placeholder="—"
+                      aria-label={`Ước lượng «${t.title}»`}
+                      onBlur={(e) => saveEstimate(t, e.currentTarget)}
+                      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
-        {rows.length === 0 && <p className={styles.empty}>{tasks.length === 0 ? 'Chưa có việc nào. Thêm việc ở tab Danh sách.' : 'Không có việc nào khớp bộ lọc.'}</p>}
+
+        {rows.length === 0 && (
+          <p className={styles.empty}>{tasks.length === 0 ? 'Chưa có việc nào trong bảng.' : 'Không có việc nào khớp bộ lọc.'}</p>
+        )}
+
+        {canAdd && spaceId && (
+          <div className={styles.quickRow}>
+            <Plus size={14} className={styles.quickPlus} aria-hidden="true" />
+            <input
+              type="text"
+              className={styles.quickInput}
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Thêm việc mới ngay tại đây, nhấn Enter…"
+              aria-label="Thêm việc mới trong bảng tính"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  void handleQuickAddRow();
+                }
+              }}
+            />
+          </div>
+        )}
       </div>
-      <p className={styles.foot}>
-        {rows.length} việc{totalMin > 0 && ` · tổng ước lượng việc chưa xong ${formatMinutes(totalMin)}`}
-      </p>
+
+      <div className={styles.footBar}>
+        <span>{rows.length} việc đang hiển thị</span>
+        {totalMin > 0 && <span className={styles.footTotal}>Tổng ước lượng chưa xong: {formatMinutes(totalMin)}</span>}
+      </div>
+
       {visibleSel.length > 0 && <BulkBar tasks={visibleSel} spaceId={spaceId} onClear={() => setSelected(new Set())} />}
     </div>
   );

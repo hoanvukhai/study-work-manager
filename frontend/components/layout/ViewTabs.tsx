@@ -7,6 +7,7 @@ import styles from './ViewTabs.module.css';
 export interface ViewOption {
   value: string;
   label: string;
+  icon?: React.ReactNode;
   count?: number;
 }
 
@@ -33,6 +34,7 @@ export default function ViewTabs({ options, value, onChange, variant = 'segment'
     <div className={variant === 'tabs' ? styles.tabs : styles.segment} role="tablist" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} type="button" role="tab" aria-selected={o.value === value} className={o.value === value ? styles.on : ''} onClick={() => onChange(o.value)}>
+          {o.icon && <span className={styles.icon} aria-hidden="true">{o.icon}</span>}
           {o.label}
           {o.count !== undefined && <span className={styles.count}>{o.count}</span>}
         </button>

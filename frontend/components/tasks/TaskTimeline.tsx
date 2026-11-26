@@ -1,18 +1,20 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CalendarClock } from 'lucide-react';
 import { useObjects, useUpdateWithUndo } from '@/hooks/useObjects';
 import { useScope } from '@/lib/scope-context';
 import type { AppObject, UpdateObjectPayload } from '@/lib/objects-api';
 import { addDays, dayKey, daysBetween, shiftIso, shortDay, startOfDay, weekdayShort } from '@/lib/day';
 import { formatDue } from '@/lib/datetime';
+import { fold } from '@/lib/text';
+import { stepsText } from '@/lib/steps';
 import { Skeleton } from '@/components/ui/Skeleton';
 import styles from './TaskTimeline.module.css';
 
-type Scale = 'week' | 'month';
+export type TimelineScale = 'week' | 'month';
 type Mode = 'move' | 'start' | 'end';
-/** Bề rộng một ngày (px) theo thang. */
-const CELL: Record<Scale, number> = { week: 36, month: 14 };
+const CELL: Record<TimelineScale, number> = { week: 36, month: 14 };
 
 interface Drag {
   id: string;
@@ -26,23 +28,37 @@ const closed = (t: AppObject) => t.status === 'DONE' || t.status === 'CANCELLED'
 const firstDay = (t: AppObject) => (t.startAt ?? t.dueDate ?? '9');
 const byTime = (a: AppObject, b: AppObject) => firstDay(a).localeCompare(firstDay(b)) || (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9');
 
-/** Kéo hai đầu thanh không được để ngày bắt đầu vượt quá hạn. */
 function clampDelta(t: AppObject, mode: Mode, delta: number): number {
   if (mode === 'move' || !t.startAt || !t.dueDate) return delta;
   const len = Math.max(0, daysBetween(t.startAt, t.dueDate));
   return mode === 'end' ? Math.max(delta, -len) : Math.min(delta, len);
 }
 
-/**
- * Tab «Dòng thời gian» của Công việc (Y-53, 24/11): mỗi việc một thanh từ ngày bắt đầu tới hạn, việc chưa có ngày bắt đầu
- * là một chấm ở hạn. Kéo thanh để dời cả hai ngày, kéo hai đầu để đổi
- * ngày bắt đầu hoặc hạn; hoặc chọn thanh rồi ←/→ (dời), Shift+←/→ (đổi hạn). Mỗi lần dời có Hoàn tác.
- * Tự vẽ bằng CSS: lịch dạng timeline của FullCalendar là bản trả phí.
- */
-export default function TaskTimeline({ onOpen }: { onOpen: (id: string) => void }) {
+interface Props {
+  onOpen: (id: string) => void;
+  query?: string;
+  priorityFilter?: string;
+  scale?: TimelineScale;
+  showDone?: boolean;
+  jumpTodayRef?: React.MutableRefObject<(() => void) | null>;
+}
+
+export default function TaskTimeline({
+  onOpen,
+  query = '',
+  priorityFilter = '',
+  scale: controlledScale,
+  showDone: controlledShowDone,
+  jumpTodayRef,
+}: Props) {
   const { spaceId } = useScope();
-  const [scale, setScale] = useState<Scale>('week');
-  const [showDone, setShowDone] = useState(false);
+  const [localScale, setLocalScale] = useState<TimelineScale>('week');
+  const [localShowDone, setLocalShowDone] = useState(false);
+
+  const standalone = controlledScale === undefined && controlledShowDone === undefined;
+  const scale = controlledScale ?? localScale;
+  const showDone = controlledShowDone ?? localShowDone;
+
   const { data: tasks = [], isLoading } = useObjects({ type: 'TASK', spaceId });
   const update = useUpdateWithUndo();
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -50,14 +66,24 @@ export default function TaskTimeline({ onOpen }: { onOpen: (id: string) => void 
   const keyTimer = useRef<number | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const cell = CELL[scale];
+  const q = fold(query.trim());
 
   const shown = useMemo(
-    () => tasks.filter((t) => t.dueDate && t.status !== 'CANCELLED' && (showDone || t.status !== 'DONE')).sort(byTime),
-    [tasks, showDone],
+    () =>
+      tasks
+        .filter((t) => {
+          if (!t.dueDate || t.status === 'CANCELLED') return false;
+          if (!showDone && t.status === 'DONE') return false;
+          if (priorityFilter && (t.priority ?? 'MEDIUM') !== priorityFilter) return false;
+          if (q && !fold(t.title).includes(q) && !fold(stepsText(t.steps)).includes(q)) return false;
+          return true;
+        })
+        .sort(byTime),
+    [tasks, showDone, priorityFilter, q],
   );
+
   const undated = useMemo(() => tasks.filter((t) => !t.dueDate && !closed(t)).length, [tasks]);
 
-  // Khoảng ngày: từ tuần trước (hoặc việc sớm nhất) tới 4 tuần sau (hoặc hạn xa nhất + 1 tuần), bắt đầu từ thứ Hai
   const range = useMemo(() => {
     const today = startOfDay(Date.now());
     let lo = addDays(today, -7);
@@ -94,11 +120,20 @@ export default function TaskTimeline({ onOpen }: { onOpen: (id: string) => void 
     return out;
   }, [range]);
 
-  // Mở tab hoặc đổi thang: cuộn tới hôm nay
+  const jumpToToday = useCallback(() => {
+    if (scroller.current) scroller.current.scrollLeft = Math.max(0, (range.today - 3) * cell);
+  }, [range.today, cell]);
+
   useEffect(() => {
-    const el = scroller.current;
-    if (el) el.scrollLeft = Math.max(0, (range.today - 3) * cell);
-  }, [cell, range.today, isLoading]);
+    if (jumpTodayRef) jumpTodayRef.current = jumpToToday;
+    return () => {
+      if (jumpTodayRef) jumpTodayRef.current = null;
+    };
+  }, [jumpTodayRef, jumpToToday]);
+
+  useEffect(() => {
+    jumpToToday();
+  }, [jumpToToday, isLoading]);
 
   const col = (v: string) => daysBetween(range.start, v);
 
@@ -144,7 +179,6 @@ export default function TaskTimeline({ onOpen }: { onOpen: (id: string) => void 
     }
     onOpen(t.id);
   };
-  // Bàn phím: ←/→ dời, Shift+←/→ đổi hạn; dừng tay 0,7 giây mới lưu (một lần Hoàn tác)
   const onKey = (e: React.KeyboardEvent, t: AppObject) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
@@ -173,7 +207,7 @@ export default function TaskTimeline({ onOpen }: { onOpen: (id: string) => void 
     else if (live?.mode === 'start' && s !== null) s += d;
     if (s !== null && s > e) s = null;
     const late = !closed(t) && new Date(t.dueDate as string).getTime() < Date.now();
-    const tone = t.status === 'DONE' ? styles.barDone : late ? styles.barLate : '';
+    const tone = t.status === 'DONE' ? styles.barDone : late ? styles.barLate : t.priority === 'URGENT' || t.priority === 'HIGH' ? styles.barHigh : '';
     const when = `${t.startAt && s !== null ? `bắt đầu ${shortDay(t.startAt)}, ` : ''}hạn ${formatDue(t.dueDate)}`;
     const common = {
       type: 'button' as const,
@@ -189,9 +223,15 @@ export default function TaskTimeline({ onOpen }: { onOpen: (id: string) => void 
     if (s === null) {
       return <button {...common} className={`${styles.dot} ${tone} ${live ? styles.dragging : ''}`} style={{ left: (e + 0.5) * cell }} />;
     }
+    const widthPx = (e - s + 1) * cell - 4;
     return (
-      <button {...common} className={`${styles.bar} ${tone} ${live ? styles.dragging : ''}`} style={{ left: s * cell + 2, width: (e - s + 1) * cell - 4 }}>
+      <button {...common} className={`${styles.bar} ${tone} ${live ? styles.dragging : ''}`} style={{ left: s * cell + 2, width: widthPx }}>
         <span className={styles.handle} data-edge="start" aria-hidden="true" />
+        {widthPx >= 76 && (
+          <span className={styles.barLabel} aria-hidden="true">
+            {t.title}
+          </span>
+        )}
         <span className={styles.handle} data-edge="end" aria-hidden="true" />
       </button>
     );
@@ -202,30 +242,37 @@ export default function TaskTimeline({ onOpen }: { onOpen: (id: string) => void 
   const vars = { '--cell': `${cell}px`, '--days': range.days } as React.CSSProperties;
   return (
     <div>
-      <div className={styles.toolbar}>
-        <div className={styles.seg} role="group" aria-label="Thang thời gian">
-          {(['week', 'month'] as Scale[]).map((s) => (
-            <button key={s} type="button" aria-pressed={scale === s} className={scale === s ? styles.segOn : ''} onClick={() => setScale(s)}>
-              {s === 'week' ? 'Tuần' : 'Tháng'}
-            </button>
-          ))}
+      {standalone && (
+        <div className={styles.toolbar}>
+          <div className={styles.seg} role="group" aria-label="Thang thời gian">
+            {(['week', 'month'] as TimelineScale[]).map((s) => (
+              <button key={s} type="button" aria-pressed={scale === s} className={scale === s ? styles.segOn : ''} onClick={() => setLocalScale(s)}>
+                {s === 'week' ? 'Tuần' : 'Tháng'}
+              </button>
+            ))}
+          </div>
+          <label className={styles.check}>
+            <input type="checkbox" checked={showDone} onChange={(e) => setLocalShowDone(e.target.checked)} /> Hiện việc đã xong
+          </label>
+          <button type="button" className={styles.link} onClick={jumpToToday}>
+            Về hôm nay
+          </button>
         </div>
-        <label className={styles.check}>
-          <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Hiện việc đã xong
-        </label>
-        <button type="button" className={styles.link} onClick={() => scroller.current && (scroller.current.scrollLeft = Math.max(0, (range.today - 3) * cell))}>
-          Về hôm nay
-        </button>
-      </div>
+      )}
+
       {shown.length === 0 ? (
         <div className={styles.empty}>
-          <p>Chưa có việc nào có hạn để xếp lên dòng thời gian.</p>
+          <span className={styles.emptyIcon} aria-hidden="true">
+            <CalendarClock size={26} />
+          </span>
+          <p className={styles.emptyTitle}>Chưa có việc nào có hạn để xếp lên dòng thời gian</p>
+          <p className={styles.emptySub}>Hãy đặt hạn hoặc ngày bắt đầu cho công việc để theo dõi dải tiến độ trực quan tại đây.</p>
         </div>
       ) : (
         <div className={styles.scroller} ref={scroller} style={vars}>
           <div className={styles.grid}>
             <div className={styles.headRow}>
-              <div className={styles.labelCell}>Việc</div>
+              <div className={styles.labelCell}>Việc ({shown.length})</div>
               <div className={styles.headChart}>
                 {months.map((m) => (
                   <span key={m.key} className={styles.month} style={{ left: m.left * cell, width: m.span * cell }}>
@@ -244,22 +291,28 @@ export default function TaskTimeline({ onOpen }: { onOpen: (id: string) => void 
                 })}
               </div>
             </div>
-            {shown.map((t) => (
-              <div key={t.id} className={`${styles.row} ${t.status === 'DONE' ? styles.rowDone : ''}`}>
-                <div className={styles.labelCell}>
-                  <button type="button" className={styles.labelBtn} onClick={() => onOpen(t.id)}>
-                    {t.title}
-                  </button>
+            {shown.map((t) => {
+              const prioDot = t.status === 'DONE' ? styles.pDone : t.priority === 'URGENT' ? styles.pUrgent : t.priority === 'HIGH' ? styles.pHigh : styles.pNormal;
+              return (
+                <div key={t.id} className={`${styles.row} ${t.status === 'DONE' ? styles.rowDone : ''}`}>
+                  <div className={styles.labelCell}>
+                    <span className={`${styles.prioDot} ${prioDot}`} aria-hidden="true" />
+                    <button type="button" className={styles.labelBtn} onClick={() => onOpen(t.id)}>
+                      {t.title}
+                    </button>
+                  </div>
+                  <div className={styles.chart}>
+                    <span className={styles.today} style={{ left: (range.today + 0.5) * cell }} aria-hidden="true" />
+                    {bar(t)}
+                  </div>
                 </div>
-                <div className={styles.chart}>{bar(t)}</div>
-              </div>
-            ))}
-            <span className={styles.today} style={{ left: `calc(var(--label-w) + ${(range.today + 0.5) * cell}px)` }} aria-hidden="true" />
+              );
+            })}
           </div>
         </div>
       )}
-      {undated > 0 && <p className={styles.note}>{undated} việc chưa có hạn nên không hiện ở đây. Đặt hạn ở Danh sách hoặc Bảng tính.</p>}
-      <p className={styles.note}>Việc chưa có ngày bắt đầu là một chấm ở hạn. Đặt ngày bắt đầu ở khung chi tiết hoặc tab Bảng tính.</p>
+
+      {undated > 0 && <p className={styles.note}>Còn {undated} việc chưa đặt hạn nên chưa hiển thị trên dòng thời gian.</p>}
     </div>
   );
 }

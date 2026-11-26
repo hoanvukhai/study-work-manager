@@ -189,11 +189,15 @@
 /* Dòng thêm đầu danh sách việc */
 .row {
   background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 9px 14px;
-  margin-bottom: 18px;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.row:hover:not(.active) {
+  border-color: var(--border-strong);
 }
 
 .row.active {
@@ -202,20 +206,20 @@
 }
 
 .plus {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 2px dashed var(--border-strong);
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
   display: grid;
   place-items: center;
-  color: var(--text-muted);
   flex-shrink: 0;
+  transition: transform 0.14s ease, background-color 0.14s ease;
 }
 
 .row.active .plus {
-  border-style: solid;
-  border-color: var(--space-accent, var(--primary-blue));
-  color: var(--space-accent, var(--primary-blue));
+  background: var(--space-accent, var(--primary-blue));
+  color: #ffffff;
 }
 
 .row .meta,
@@ -241,10 +245,11 @@
 /* Trong một cột của Bảng */
 .column {
   gap: 4px;
-  background: var(--background);
-  border: 1px solid var(--space-accent, var(--primary-blue));
+  background: var(--surface);
+  border: 1.5px solid var(--space-accent, var(--primary-blue));
   border-radius: 10px;
   padding: 8px 10px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
 }
 
 .column .line {

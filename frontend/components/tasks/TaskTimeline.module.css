@@ -55,9 +55,38 @@
 }
 
 .empty {
-  padding: 48px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 48px 20px;
   text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--border-subtle);
+  border-radius: 14px;
+}
+
+.emptyIcon {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
+  margin-bottom: 4px;
+}
+
+.emptyTitle {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.emptySub {
+  font-size: 13px;
   color: var(--text-secondary);
+  max-width: 400px;
 }
 
 .note {
@@ -111,13 +140,37 @@
   z-index: 2;
   display: flex;
   align-items: center;
+  gap: 8px;
   flex: 0 0 var(--label-w);
   width: var(--label-w);
   min-width: 0;
-  padding: 0 10px;
+  padding: 0 12px;
   border-right: 1px solid var(--border-subtle);
   background: var(--surface);
   font-size: 13px;
+}
+
+.prioDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pUrgent {
+  background: var(--danger);
+}
+
+.pHigh {
+  background: var(--warning);
+}
+
+.pNormal {
+  background: var(--space-accent, var(--primary-blue));
+}
+
+.pDone {
+  background: var(--success);
 }
 
 .headRow .labelCell {
@@ -178,13 +231,13 @@
 
 /* Cuối tuần tô nhạt: khoảng ngày luôn bắt đầu từ thứ Hai */
 .chart {
-  height: 34px;
+  height: 38px;
   background-image: repeating-linear-gradient(
     to right,
     transparent 0,
     transparent calc(5 * var(--cell)),
-    var(--weekend, rgba(127, 127, 127, 0.07)) calc(5 * var(--cell)),
-    var(--weekend, rgba(127, 127, 127, 0.07)) calc(7 * var(--cell))
+    var(--weekend, rgba(127, 127, 127, 0.06)) calc(5 * var(--cell)),
+    var(--weekend, rgba(127, 127, 127, 0.06)) calc(7 * var(--cell))
   );
 }
 
@@ -247,16 +300,36 @@
 
 .bar {
   top: 8px;
-  height: 18px;
-  border-radius: 6px;
+  height: 22px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+}
+
+.barLabel {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.barHigh {
+  background: #f59e0b;
 }
 
 .dot {
-  top: 10px;
+  top: 12px;
   width: 14px;
   height: 14px;
   margin-left: -7px;
   border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
 }
 
 .bar:active,

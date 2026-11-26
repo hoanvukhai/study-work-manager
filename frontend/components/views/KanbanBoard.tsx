@@ -360,8 +360,11 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
     const isDragging = draggedTaskId === task.id;
     const due = dueChip(task);
     const pr = task.priority ? PRIORITY[task.priority] : undefined;
-    const hasSteps = countSteps(task.steps).total > 0;
+    const stepStat = countSteps(task.steps);
+    const hasSteps = stepStat.total > 0;
     const closed = task.status === 'DONE' || task.status === 'CANCELLED';
+    const isUrgentCard = !closed && (task.priority === 'URGENT' || due?.cls === styles.chipRed);
+    const isHighCard = !closed && !isUrgentCard && task.priority === 'HIGH';
     return (
       <div
         data-card-id={task.id}
@@ -377,12 +380,20 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
         onKeyDown={(e) => {
           if (e.key === 'Enter' && e.target === e.currentTarget) onSelectTask?.(task);
         }}
-        className={`${styles.card} ${isDragging ? styles.cardDragging : ''} ${closed ? styles.cardClosed : ''} ${task.status === 'CANCELLED' ? styles.cardCancelled : ''}`}
+        className={`${styles.card} ${isDragging ? styles.cardDragging : ''} ${closed ? styles.cardClosed : ''} ${task.status === 'CANCELLED' ? styles.cardCancelled : ''} ${isUrgentCard ? styles.cardUrgent : isHighCard ? styles.cardHigh : ''}`}
       >
         <div className={styles.cardTop}>
           <span className={styles.cardTitle}>{task.title}</span>
           <PopMenu label={`Thao tác với «${task.title}»`} className={styles.cardMenuBtn} items={cardMenu(task, col)} />
         </div>
+        {hasSteps && (
+          <div className={styles.stepProgress} aria-hidden="true">
+            <div
+              className={`${styles.stepProgressFill} ${stepStat.done === stepStat.total ? styles.stepProgressDone : ''}`}
+              style={{ width: `${Math.round((stepStat.done / stepStat.total) * 100)}%` }}
+            />
+          </div>
+        )}
         {(due || pr || hasSteps || task.recurrence) && (
           <div className={styles.meta}>
             {due && (

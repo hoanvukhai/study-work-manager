@@ -1,0 +1,280 @@
+/* Trang Công việc (Trong Không gian & Tất cả việc): Dải chỉ số nhanh + Thanh điều khiển thống nhất */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Dải chip chỉ số nhanh kiêm bộ lọc 1 chạm */
+.summaryStrip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: -6px;
+}
+
+.statPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12.75px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+
+.statPill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.statPillActive {
+  border-color: var(--space-accent, var(--primary-blue));
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 600;
+}
+
+.statPillLate.statPillActive {
+  border-color: var(--danger);
+  background: var(--danger-subtle);
+  color: var(--danger);
+}
+
+.statPillSoon.statPillActive {
+  border-color: var(--warning);
+  background: var(--warning-subtle);
+  color: var(--tag-note-text);
+}
+
+.statPillDone.statPillActive {
+  border-color: var(--success);
+  background: var(--success-subtle);
+  color: var(--success);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dotOpen {
+  background: var(--space-accent, var(--primary-blue));
+}
+
+.dotLate {
+  background: var(--danger);
+}
+
+.dotSoon {
+  background: var(--warning);
+}
+
+.dotHigh {
+  background: #f97316;
+}
+
+.dotDone {
+  background: var(--success);
+}
+
+.statNum {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thanh điều khiển thống nhất cho cả 4 cách xem */
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+}
+
+.searchWrap {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 180px;
+  display: flex;
+  align-items: center;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 11px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  height: 34px;
+  padding: 0 30px 0 33px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: var(--canvas-bg);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.searchInput::placeholder {
+  color: var(--text-muted);
+}
+
+.searchInput:hover {
+  border-color: var(--border-subtle);
+}
+
+.searchInput:focus {
+  outline: none;
+  background: var(--surface);
+  border-color: var(--space-accent, var(--primary-blue));
+  box-shadow: 0 0 0 3px var(--space-accent-soft, var(--primary-blue-subtle));
+}
+
+.clearBtn {
+  position: absolute;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+
+.clearBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.select {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.select:hover {
+  border-color: var(--border-strong);
+  background: var(--canvas-bg);
+}
+
+.select:focus {
+  outline: none;
+  border-color: var(--space-accent, var(--primary-blue));
+}
+
+.rightTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.toolBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.toolBtn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  background: var(--canvas-bg);
+}
+
+.toolBtn[aria-pressed='true'],
+.toolBtnActive {
+  border-color: var(--space-accent, var(--primary-blue));
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 600;
+}
+
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  background: var(--canvas-bg);
+}
+
+.seg button {
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.seg .segOn {
+  background: var(--surface);
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.checkToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkToggle:hover {
+  background: var(--canvas-bg);
+  color: var(--text-primary);
+}
+
+.checkToggle input {
+  accent-color: var(--space-accent, var(--primary-blue));
+}
+
+@media (max-width: 768px) {
+  .rightTools {
+    margin-left: 0;
+  }
+}

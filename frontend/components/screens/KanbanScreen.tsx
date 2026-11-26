@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useCopyWithUndo, useObjects, useTrashWithUndo } from '@/hooks/useObjects';
 import { shortTitle, useUndo } from '@/components/undo/UndoProvider';
 import { moveKanbanCard } from '@/lib/views-api';
@@ -9,38 +9,58 @@ import { useScope } from '@/lib/scope-context';
 import { useColumns } from '@/hooks/useColumns';
 import type { TaskColumn } from '@/lib/columns-api';
 import { updateObjectLifecycle } from '@/lib/objects-api';
+import { dueGroup } from '@/lib/datetime';
+import { fold } from '@/lib/text';
+import { stepsText } from '@/lib/steps';
+import type { QuickTaskLens } from '@/components/tasks/TaskList';
 import KanbanBoard, { type BoardPlace } from '@/components/views/KanbanBoard';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import styles from './Kanban.module.css';
 
-/** Đặt thẻ vào một chỗ; hai thẻ kề đã đổi cột hoặc bị xoá thì đặt cuối cột; cột đã bị xoá thì về cột đầu của nhóm. */
 const place = (objectId: string, p: BoardPlace) =>
   moveKanbanCard({ objectId, ...p })
     .catch(() => moveKanbanCard({ objectId, status: p.status, ...(p.columnId && { columnId: p.columnId }) }))
     .catch(() => moveKanbanCard({ objectId, status: p.status }));
 
-/**
- * Tab «Bảng» của khu Công việc: Cần làm | Đang làm (chia được nhiều cột, sửa ngay trên Bảng) | Xong (QD-49, QD-51, QD-52).
- * Thêm việc ngay trong cột (ô gõ như nói, việc vào đúng cột).
- * Xoá thẻ là xoá ngay, không hỏi; thông báo có «Hoàn tác». Kéo thẻ cũng hoàn tác được bằng ↶ hoặc Ctrl+Z
- * (plan/12 «Xoá, hoàn tác và chia sẻ»).
- */
-export default function KanbanScreen() {
+interface Props {
+  onOpen?: (id: string) => void;
+  query?: string;
+  priorityFilter?: string;
+  lens?: QuickTaskLens;
+  showCancelled?: boolean;
+}
+
+export default function KanbanScreen({ onOpen, query = '', priorityFilter = '', lens = 'all', showCancelled: controlledCancelled }: Props = {}) {
   const { spaceId: selectedSpaceId, space } = useScope();
   const canAdd = !!selectedSpaceId && !!space;
-  const [showCancelled, setShowCancelled] = useState(false);
-  const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);
-  const { data: columns = [], isLoading: columnsLoading } = useColumns(selectedSpaceId);
+  const [localCancelled, setLocalCancelled] = useState(false);
+  const showCancelled = controlledCancelled !== undefined ? controlledCancelled : localCancelled;
+  const standalone = controlledCancelled === undefined && !onOpen;
 
-  const { data: tasks = [], isLoading } = useObjects({
+  const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);
+  const openDrawer = onOpen ?? setSelectedDrawerId;
+
+  const { data: columns = [], isLoading: columnsLoading } = useColumns(selectedSpaceId);
+  const { data: rawTasks = [], isLoading } = useObjects({
     type: 'TASK',
     plain: true,
     spaceId: selectedSpaceId,
   });
 
-  // Kéo thẻ: đổi cột và giữ thứ tự
+  const q = fold(query.trim());
+  const tasks = useMemo(() => {
+    return rawTasks.filter((t) => {
+      if (priorityFilter && (t.priority ?? 'MEDIUM') !== priorityFilter) return false;
+      if (q && !fold(t.title).includes(q) && !fold(stepsText(t.steps)).includes(q)) return false;
+      if (lens === 'late') return t.status !== 'DONE' && t.status !== 'CANCELLED' && dueGroup(t.dueDate) === 'late';
+      if (lens === 'today') return t.status !== 'DONE' && t.status !== 'CANCELLED' && dueGroup(t.dueDate) === 'today';
+      if (lens === 'high') return t.status !== 'DONE' && t.status !== 'CANCELLED' && (t.priority === 'URGENT' || t.priority === 'HIGH');
+      return true;
+    });
+  }, [rawTasks, q, priorityFilter, lens]);
+
   const moveMutation = useMoveKanbanCard();
   const trashWithUndo = useTrashWithUndo();
   const copyWithUndo = useCopyWithUndo();
@@ -49,8 +69,7 @@ export default function KanbanScreen() {
   const handleMove = async (p: { taskId: string; column: TaskColumn; beforeId?: string; afterId?: string; from: BoardPlace }) => {
     const to: BoardPlace = { status: p.column.group, columnId: p.column.id, beforeId: p.beforeId, afterId: p.afterId };
     const res = await moveMutation.mutateAsync({ objectId: p.taskId, ...to });
-    const name = shortTitle(tasks.find((t) => t.id === p.taskId)?.title ?? res.title);
-    // Xong một việc lặp lại thì máy chủ sinh lần sau: hoàn tác cũng bỏ lần đó
+    const name = shortTitle(rawTasks.find((t) => t.id === p.taskId)?.title ?? res.title);
     const spawned = res.nextOccurrenceId;
     history?.push({
       label: p.from.columnId === p.column.id ? `Đổi chỗ «${name}»` : `Chuyển «${name}» sang «${shortTitle(p.column.name)}»`,
@@ -64,22 +83,24 @@ export default function KanbanScreen() {
 
   return (
     <div className={styles.container}>
-      <div className={styles.headerToolbar}>
-        <div className={styles.actions}>
-          <Button
-            variant={showCancelled ? 'secondary' : 'ghost'}
-            size="sm"
-            onClick={() => setShowCancelled(!showCancelled)}
-            title="Bật/tắt hiển thị cột việc đã huỷ"
-          >
-            {showCancelled ? 'Ẩn cột Đã huỷ' : 'Hiện cột Đã huỷ'}
-          </Button>
+      {standalone && (
+        <div className={styles.headerToolbar}>
+          <div className={styles.actions}>
+            <Button
+              variant={showCancelled ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setLocalCancelled(!showCancelled)}
+              title="Bật/tắt hiển thị cột việc đã huỷ"
+            >
+              {showCancelled ? 'Ẩn cột Đã huỷ' : 'Hiện cột Đã huỷ'}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className={styles.boardContainer}>
         {isLoading || columnsLoading ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
             <Skeleton height="350px" />
             <Skeleton height="350px" />
             <Skeleton height="350px" />
@@ -92,17 +113,17 @@ export default function KanbanScreen() {
             onTaskDeleted={(task) => void trashWithUndo(task)}
             onCopyTask={
               canAdd && space
-                ? (task) => void copyWithUndo({ id: task.id, title: task.title }, { id: space.id, name: space.name }, (id) => setSelectedDrawerId(id))
+                ? (task) => void copyWithUndo({ id: task.id, title: task.title }, { id: space.id, name: space.name }, (id) => openDrawer(id))
                 : undefined
             }
             spaceId={canAdd ? selectedSpaceId : undefined}
-            onSelectTask={(task) => setSelectedDrawerId(task.id)}
+            onSelectTask={(task) => openDrawer(task.id)}
             showCancelled={showCancelled}
           />
         )}
       </div>
 
-      {selectedDrawerId && (
+      {!onOpen && selectedDrawerId && (
         <ObjectDetailDrawer
           objectId={selectedDrawerId}
           onClose={() => setSelectedDrawerId(null)}

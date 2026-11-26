@@ -2138,16 +2138,16 @@ test('P64 Danh sách (QD-81): bấm vào dòng là tick xong, thông báo có Ho
   await row.getByRole('button', { name: /bước đã xong/ }).click();
   await expect(steps).toHaveCount(0);
 
-  // Bấm vào dòng: tick xong việc (không mở khung chỉnh sửa), thông báo có Hoàn tác
-  await below.getByText('Việc bên dưới').click();
+  // Vòng tròn bên trái: tick xong việc (kèm thông báo Hoàn tác); bấm vào tên việc: mở khung chỉnh sửa
+  await below.getByRole('button', { name: 'Đánh dấu xong' }).click();
   await expect.poll(async () => (await api.get(`/objects/${b.id}`)).status).toBe('DONE');
   await expect(page.getByText('Đã xong «Việc bên dưới»')).toBeVisible();
   await expect(page.getByPlaceholder('Tiêu đề...')).toHaveCount(0);
   await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
   await expect.poll(async () => (await api.get(`/objects/${b.id}`)).status).toBe('TODO');
 
-  // ✎ cuối dòng: mở khung chỉnh sửa
-  await row.getByRole('button', { name: 'Sửa «Viết chương 4»' }).click();
+  // Bấm thẳng vào tên việc trên dòng mở ngay khung chỉnh sửa
+  await row.getByText('Viết chương 4').click();
   await expect(page.getByPlaceholder('Tiêu đề...')).toHaveValue('Viết chương 4');
 });
 
