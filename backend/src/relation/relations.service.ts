@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, BadRequestException, ConflictException }
 import { PrismaService } from '../prisma/prisma.service';
 import { AccessService } from '../access/access.service';
 import { CreateRelationDto } from './dto/create-relation.dto';
-import { ObjectKind, ObjectLifecycle, ObjectType, RelationType } from '@prisma/client';
+import { ObjectLifecycle } from '@prisma/client';
 
 const objectSelect = {
   id: true,
@@ -39,27 +39,6 @@ export class RelationsService {
     // QD-09: Không cho phép liên kết với mục trong Thùng rác
     if (fromObject.lifecycle === ObjectLifecycle.TRASH || toObject.lifecycle === ObjectLifecycle.TRASH) {
       throw new BadRequestException('Không thể liên kết với đối tượng đang nằm trong Thùng rác');
-    }
-
-    // «Cha–con» chỉ còn để gắn việc vào Mốc cùng Không gian; việc con đã thay bằng «Các bước» trong mô tả (QD-46)
-    if (dto.relationType === RelationType.PARENT_OF) {
-      const isMilestone = (o: { type: ObjectType; kind: ObjectKind | null }) => o.type === ObjectType.TASK && o.kind === ObjectKind.MILESTONE;
-      if (!isMilestone(fromObject) || toObject.type !== ObjectType.TASK || isMilestone(toObject)) {
-        throw new BadRequestException('Chỉ gắn được một việc vào Mốc. Muốn chia việc nhỏ hơn thì thêm «Các bước» trong mô tả');
-      }
-      const places = await this.prisma.spaceObject.findMany({
-        where: { objectId: { in: [fromObject.id, toObject.id] } },
-        select: { objectId: true, spaceId: true },
-      });
-      const spaceOf = (id: string) => places.find((p) => p.objectId === id)?.spaceId;
-      if (spaceOf(fromObject.id) !== spaceOf(toObject.id)) {
-        throw new BadRequestException('Mốc và việc phải cùng một Không gian');
-      }
-      const already = await this.prisma.objectRelation.findFirst({
-        where: { toObjectId: dto.toObjectId, relationType: RelationType.PARENT_OF },
-        select: { id: true },
-      });
-      if (already) throw new BadRequestException('Việc này đã thuộc một mốc khác');
     }
 
     const existing = await this.prisma.objectRelation.findUnique({

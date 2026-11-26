@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Patch, Put, Delete,
+  Controller, Get, Post, Patch, Delete,
   Body, Param, Query, UseGuards, Res,
   ParseUUIDPipe, HttpCode,
 } from '@nestjs/common';
@@ -10,7 +10,6 @@ import { UpdateObjectDto } from './dto/update-object.dto';
 import { QueryObjectsDto } from './dto/query-objects.dto';
 import { LifecycleActionDto } from './dto/lifecycle-action.dto';
 import { CopyObjectDto } from './dto/copy-object.dto';
-import { SetMilestoneDto } from './dto/set-milestone.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
@@ -62,12 +61,6 @@ export class ObjectsController {
   @HttpCode(200)
   skip(@CurrentUser('id') userId: string, @Param('id', ParseUUIDPipe) id: string) {
     return this.objectsService.skipOccurrence(userId, id);
-  }
-
-  /** Đặt hoặc gỡ mốc của một việc (thanh chọn nhiều việc, Bảng tính). */
-  @Put(':id/milestone')
-  setMilestone(@CurrentUser('id') userId: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SetMilestoneDto) {
-    return this.objectsService.setMilestone(userId, id, dto.milestoneId ?? null);
   }
 
   @Patch(':id/lifecycle')

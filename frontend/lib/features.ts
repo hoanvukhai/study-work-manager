@@ -6,16 +6,15 @@ import type { Space } from './spaces-api';
  *   luôn có (Bản đồ đi cùng liên kết: ghi chú và việc nối với nhau, QD-58); Học tập bật tắt cả khu.
  *   Thư viện đã gộp vào Ghi chú (QD-61): liên kết, video là ghi chú có nguồn.
  * - Tính năng nhỏ: thuộc đúng một khu, hiện thành tab, trường hoặc nút trong trang của khu, không bao giờ có mục riêng trên thanh.
- *   Hiện có: Mốc (tab của Công việc), Tập trung (tab của Thời gian, kèm nút đồng hồ ở thanh trên), Thanh tiến độ (khối ở Tổng quan).
+ *   Hiện có: Tập trung (tab của Thời gian, kèm nút đồng hồ ở thanh trái/thanh trên), Thanh tiến độ (khối ở Tổng quan).
  * Công tắc nằm ở một chỗ duy nhất: Cài đặt Không gian → Tính năng, xếp theo khu (`KHU_GROUPS`).
  * Khoá khớp `SPACE_TOOL_KEYS` ở máy chủ.
  */
-export type FeatureKey = 'enableMilestones' | 'enableReview' | 'enableFocus';
+export type FeatureKey = 'enableReview' | 'enableFocus';
 export type OptionKey = 'enableProgress';
 export type ToolKey = FeatureKey | OptionKey;
 
 export const TOOL_DEFAULTS: Record<ToolKey, boolean> = {
-  enableMilestones: false,
   enableReview: false,
   enableFocus: false,
   enableProgress: true,
@@ -32,7 +31,7 @@ export type KhuId = 'tasks' | 'notes' | 'time' | 'map' | 'learn';
 
 export interface FeatureInfo {
   key: FeatureKey;
-  id: 'milestones' | 'review' | 'focus';
+  id: 'review' | 'focus';
   label: string;
   /** Nhãn của khu chứa tính năng (hiện cạnh công tắc). */
   tag: string;
@@ -44,8 +43,7 @@ export interface FeatureInfo {
 }
 
 export const FEATURES: FeatureInfo[] = [
-  { key: 'enableMilestones', id: 'milestones', label: 'Mốc', tag: 'Công việc', khu: 'tasks', level: 'small', hint: 'Cột mốc có ngày đích của cả dự án (vd «Nộp chương 3»); gom các việc vào mốc để xem tiến độ (tab Mốc trong Công việc)', href: '/tasks?view=milestones' },
-  { key: 'enableFocus', id: 'focus', label: 'Tập trung', tag: 'Thời gian', khu: 'time', level: 'small', hint: 'Đồng hồ Pomodoro trên thanh trên và phút tập trung (tab Tập trung trong Thời gian)', href: '/calendar?view=focus' },
+  { key: 'enableFocus', id: 'focus', label: 'Tập trung', tag: 'Thời gian', khu: 'time', level: 'small', hint: 'Đồng hồ Pomodoro và phút tập trung (tab Tập trung trong Thời gian)', href: '/calendar?view=focus' },
   { key: 'enableReview', id: 'review', label: 'Học tập', tag: 'Học tập', khu: 'learn', level: 'khu', hint: 'Bộ thẻ ôn đúng lúc sắp quên, nối được với ghi chú', href: '/review' },
 ];
 
@@ -72,10 +70,9 @@ export const KHU_GROUPS: KhuGroup[] = [
     id: 'tasks',
     label: 'Công việc',
     always: true,
-    intro: 'Việc cần làm: Danh sách và Bảng.',
+    intro: 'Việc cần làm: Danh sách, Bảng, Bảng tính và Dòng thời gian.',
     rows: [
-      { key: 'enableMilestones', label: 'Mốc', hint: 'Cột mốc có ngày đích của cả dự án (vd «Nộp chương 3»); gom các việc vào mốc để xem tiến độ. Hiện thành tab Mốc.' },
-      { key: 'enableProgress', label: 'Thanh tiến độ', hint: 'Hiện thanh tiến độ của Không gian ở Tổng quan.' },
+      { key: 'enableProgress', label: 'Thanh tiến độ', hint: 'Hiện khối phân tích tiến độ công việc của Không gian ở Tổng quan.' },
     ],
   },
   { id: 'notes', label: 'Ghi chú', always: true, intro: 'Thứ bạn tự viết, kèm liên kết và video bạn lưu về để ghi chép.', rows: [] },
@@ -84,7 +81,7 @@ export const KHU_GROUPS: KhuGroup[] = [
     label: 'Thời gian',
     always: true,
     intro: 'Lịch của việc và sự kiện.',
-    rows: [{ key: 'enableFocus', label: 'Tập trung', hint: 'Đồng hồ Pomodoro ở thanh trên và tab Tập trung ghi lại phút tập trung.' }],
+    rows: [{ key: 'enableFocus', label: 'Tập trung', hint: 'Đồng hồ Pomodoro và tab Tập trung ghi lại phút tập trung.' }],
   },
   { id: 'map', label: 'Bản đồ', always: true, intro: 'Ghi chú và việc, nối với nhau bằng liên kết bạn tự đặt.', rows: [] },
   {

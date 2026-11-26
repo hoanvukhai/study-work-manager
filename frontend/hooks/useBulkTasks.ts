@@ -5,8 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/ui/Toast';
 import { shortTitle, useUndo } from '@/components/undo/UndoProvider';
 import { attachObjectToSpace, updateObject, updateObjectLifecycle, type AppObject, type Priority, type TaskStatus } from '@/lib/objects-api';
-import { createRelation } from '@/lib/relations-api';
-import { invalidateTaskViews, useRescheduleWithUndo, useSetMilestoneWithUndo } from './useObjects';
+import { invalidateTaskViews, useRescheduleWithUndo } from './useObjects';
 
 const PRIO_LABEL: Record<Priority, string> = { URGENT: 'Khẩn cấp', HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp' };
 const what = (tasks: { title: string }[]) => (tasks.length === 1 ? `«${shortTitle(tasks[0].title)}»` : `${tasks.length} việc`);
@@ -20,7 +19,6 @@ export function useBulkTasks() {
   const toast = useToast();
   const history = useUndo();
   const rescheduleOne = useRescheduleWithUndo();
-  const setMilestone = useSetMilestoneWithUndo();
 
   /** Ghi ↶ và báo «… · Hoàn tác». */
   const record = useCallback(
@@ -99,17 +97,17 @@ export function useBulkTasks() {
     [each, record, qc],
   );
 
-  /** Chuyển lần lượt từng việc (việc rời mốc cũ; hoàn tác thì về chỗ cũ và gắn lại mốc). */
+  /** Chuyển lần lượt từng việc sang Không gian đích; hoàn tác trả về Không gian cũ. */
   const move = useCallback(
     async (tasks: AppObject[], to: { id: string; name: string }) => {
-      const ok: { t: AppObject; from: string; left: string | null }[] = [];
+      const ok: { t: AppObject; from: string }[] = [];
       let failed = 0;
       for (const t of tasks) {
         const from = t.spaceObjects?.[0]?.spaceId;
         if (!from || from === to.id) continue;
         try {
-          const r = await attachObjectToSpace(t.id, to.id);
-          ok.push({ t, from, left: r.leftMilestoneId ?? null });
+          await attachObjectToSpace(t.id, to.id);
+          ok.push({ t, from });
         } catch {
           failed++;
         }
@@ -120,9 +118,8 @@ export function useBulkTasks() {
       if (ok.length === 0) return invalidateTaskViews(qc);
       const w = what(ok.map((x) => x.t));
       const undo = async () => {
-        for (const { t, from, left } of ok) {
+        for (const { t, from } of ok) {
           await attachObjectToSpace(t.id, from);
-          if (left) await createRelation({ fromObjectId: left, toObjectId: t.id, relationType: 'PARENT_OF' }).catch(() => undefined);
         }
       };
       const redo = async () => {
@@ -137,7 +134,6 @@ export function useBulkTasks() {
     (tasks: AppObject[], target: 'today' | 'tomorrow' | { day: string }) => rescheduleOne(tasks, target),
     [rescheduleOne],
   );
-  const milestone = useCallback((tasks: AppObject[], id: string | null) => setMilestone(tasks, id), [setMilestone]);
 
-  return useMemo(() => ({ done, priority, trash, move, reschedule, milestone }), [done, priority, trash, move, reschedule, milestone]);
+  return useMemo(() => ({ done, priority, trash, move, reschedule }), [done, priority, trash, move, reschedule]);
 }

@@ -101,13 +101,12 @@ describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đ
       await http.get('/api/v1/knowledge/graph?types=NOTE,ABC').set(auth(token)).expect(400);
     });
 
-    it('QD-58 khu Bản đồ (types=NOTE,TASK): ghi chú và việc, kể cả chưa nối; không có Mốc, việc đã huỷ, sự kiện', async () => {
+    it('QD-58 khu Bản đồ (types=NOTE,TASK): ghi chú và việc, kể cả chưa nối; không có việc đã huỷ, sự kiện', async () => {
       const space = (await http.post('/api/v1/spaces').set(auth(token)).send({ name: 'Bản đồ chung' }).expect(201)).body.id;
       const n = await create({ type: 'NOTE', title: 'Dàn ý chương 2', spaceId: space });
       const t = await create({ type: 'TASK', title: 'Viết chương 2', spaceId: space });
       const done = await create({ type: 'TASK', title: 'Việc đã xong', spaceId: space, status: 'DONE' });
       const lone = await create({ type: 'TASK', title: 'Việc lẻ', spaceId: space });
-      await create({ type: 'TASK', kind: 'MILESTONE', title: 'Mốc giữa kỳ', spaceId: space });
       await create({ type: 'TASK', title: 'Việc đã huỷ', spaceId: space, status: 'CANCELLED' });
       await create({ type: 'EVENT', title: 'Họp nhóm', spaceId: space, startAt: new Date(Date.now() + 86400000).toISOString() });
       await http.post('/api/v1/relations').set(auth(token)).send({ fromObjectId: n.id, toObjectId: t.id, relationType: 'RELATES_TO' }).expect(201);
@@ -169,7 +168,7 @@ describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đ
       expect(g2.nodes.map((x: { id: string }) => x.id).sort()).toEqual([n.id, t.id].sort());
     });
 
-    it('QD-78 includeId: mục đang nối luôn có trên bản đồ (việc đã huỷ, khối giờ, lần cũ của sự kiện lặp); Mốc, mục người khác, loại không xin thì không', async () => {
+    it('QD-78 includeId: mục đang nối luôn có trên bản đồ (việc đã huỷ, khối giờ, lần cũ của sự kiện lặp); mục người khác, loại không xin thì không', async () => {
       const space = (await http.post('/api/v1/spaces').set(auth(token)).send({ name: 'Nối trên bản đồ' }).expect(201)).body.id;
       const start = new Date(Date.now() + 86400000).toISOString();
       const weekly = { freq: 'WEEKLY', interval: 1 };
@@ -179,7 +178,6 @@ describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đ
       const oldA = await create({ type: 'EVENT', title: 'Lớp học', startAt: start, spaceId: space, recurrence: weekly });
       await create({ type: 'EVENT', title: 'Lớp học', startAt: start, spaceId: space, recurrence: weekly });
       await prisma.object.update({ where: { id: oldA.id }, data: { recurrenceSpawned: true } });
-      const milestone = await create({ type: 'TASK', kind: 'MILESTONE', title: 'Mốc giữa kỳ', spaceId: space });
       const foreign = await http.post('/api/v1/objects').set(auth(tokenOther)).send({ type: 'NOTE', title: 'Của người khác' }).expect(201);
 
       const ids = async (includeId: string, types = 'NOTE,TASK,EVENT') =>
@@ -190,8 +188,7 @@ describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đ
       // Không kèm thì vẫn ẩn như cũ
       const plain = (await http.get(`/api/v1/knowledge/graph?spaceId=${space}&types=NOTE,TASK,EVENT`).set(auth(token)).expect(200)).body.nodes as { id: string }[];
       for (const hidden of [cancelled.id, block.id, oldA.id]) expect(plain.some((x) => x.id === hidden)).toBe(false);
-      // Mốc, mục của người khác, loại không xin: không kèm
-      expect(await ids(milestone.id)).not.toContain(milestone.id);
+      // Mục của người khác, loại không xin: không kèm
       expect(await ids(foreign.body.id)).not.toContain(foreign.body.id);
       expect(await ids(block.id, 'NOTE,TASK')).not.toContain(block.id);
       await http.get(`/api/v1/knowledge/graph?includeId=abc`).set(auth(token)).expect(400);

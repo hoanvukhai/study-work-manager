@@ -33,14 +33,14 @@ describe('Bỏ mô tả (QD-76): nội dung chỉ của Ghi chú, các bước c
     await api.post(u.token, '/objects', { type: 'TASK', title: 'Sai dạng', steps: [{ text: 'a' }] }).expect(400);
   });
 
-  it('E-BD-02 nội dung chỉ của Ghi chú; các bước chỉ của Việc thường; trường «description» không còn (400)', async () => {
+  it('E-BD-02 nội dung chỉ của Ghi chú; các bước chỉ của Việc; trường «description» và «kind» không còn (400)', async () => {
     const u = await api.newUser();
     const start = new Date(Date.now() + 86400000).toISOString();
     await api.post(u.token, '/objects', { type: 'TASK', title: 'A', body: 'chữ' }).expect(400);
     await api.post(u.token, '/objects', { type: 'EVENT', title: 'B', startAt: start, body: 'chữ' }).expect(400);
     await api.post(u.token, '/objects', { type: 'DECK', title: 'C', body: 'chữ' }).expect(400);
     await api.post(u.token, '/objects', { type: 'NOTE', title: 'D', steps: [{ text: 'a', done: false }] }).expect(400);
-    await api.post(u.token, '/objects', { type: 'TASK', kind: 'MILESTONE', title: 'Mốc', steps: [{ text: 'a', done: false }] }).expect(400);
+    await api.post(u.token, '/objects', { type: 'TASK', kind: 'MILESTONE', title: 'Mốc' }).expect(400);
     await api.post(u.token, '/objects', { type: 'TASK', title: 'E', description: 'cũ' }).expect(400);
     await api.post(u.token, '/spaces', { name: 'KG', description: 'cũ' }).expect(400);
     // Chữ rỗng / danh sách rỗng cho loại khác thì bỏ qua
@@ -55,15 +55,7 @@ describe('Bỏ mô tả (QD-76): nội dung chỉ của Ghi chú, các bước c
     const t = await api.create(u.token, { type: 'TASK', title: 'Việc' });
     await api.patch(u.token, `/objects/${t.id}`, { body: 'không được' }).expect(400);
     await api.patch(u.token, `/objects/${t.id}`, { description: 'cũ' }).expect(400);
-    await api.patch(u.token, `/objects/${t.id}`, { kind: 'MILESTONE', steps: [{ text: 'a', done: false }] }).expect(400);
-  });
-
-  it('E-BD-03 việc thành Mốc thì không còn các bước', async () => {
-    const u = await api.newUser();
-    const t = await api.create(u.token, { type: 'TASK', title: 'Sẽ thành mốc', steps: [{ text: 'a', done: false }] });
-    const m = (await api.patch(u.token, `/objects/${t.id}`, { kind: 'MILESTONE' }).expect(200)).body;
-    expect(m.kind).toBe('MILESTONE');
-    expect(m.steps).toEqual([]);
+    await api.patch(u.token, `/objects/${t.id}`, { kind: 'MILESTONE' }).expect(400);
   });
 
   it('E-BD-04 tìm kiếm ?search= theo tên và nội dung ghi chú, không theo các bước', async () => {

@@ -44,7 +44,7 @@ describe('Search (e2e) — tìm toàn Không gian không dấu (DC-1, QD-91)', (
 
     await http.post('/api/v1/objects').set(auth(tokenA)).send({
       type: 'TASK',
-      kind: 'MILESTONE',
+      status: 'DONE',
       title: 'Đồ án tốt nghiệp',
       spaceId: spaceA,
     }).expect(201);
@@ -72,7 +72,7 @@ describe('Search (e2e) — tìm toàn Không gian không dấu (DC-1, QD-91)', (
     await app.close();
   });
 
-  it('E-SR-01 tìm không dấu: «giao trinh» ra ghi chú, «DO AN» ra việc và mốc nằm trong nhóm TASK kèm kind', async () => {
+  it('E-SR-01 tìm không dấu: «giao trinh» ra ghi chú, «DO AN» ra các việc trong nhóm TASK kèm status', async () => {
     const res1 = (await http.get(`/api/v1/search?spaceId=${spaceA}&q=giao%20trinh`).set(auth(tokenA)).expect(200)).body;
     const noteGroup = res1.groups.find((g: { type: string }) => g.type === 'NOTE');
     expect(noteGroup).toBeDefined();
@@ -84,8 +84,9 @@ describe('Search (e2e) — tìm toàn Không gian không dấu (DC-1, QD-91)', (
     expect(taskGroup).toBeDefined();
     const titles = taskGroup.items.map((i: { title: string }) => i.title);
     expect(titles).toEqual(expect.arrayContaining(['Đồ án môn học', 'Đồ án tốt nghiệp']));
-    const milestone = taskGroup.items.find((i: { title: string }) => i.title === 'Đồ án tốt nghiệp');
-    expect(milestone.kind).toBe('MILESTONE');
+    const thesis = taskGroup.items.find((i: { title: string }) => i.title === 'Đồ án tốt nghiệp');
+    expect(thesis.status).toBe('DONE');
+    expect(thesis.kind).toBeUndefined();
   });
 
   it('E-SR-02 tìm thẻ theo nội dung mặt sau trả trong nhóm CARD kèm deckId', async () => {

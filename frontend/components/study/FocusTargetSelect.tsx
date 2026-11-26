@@ -21,14 +21,14 @@ export default function FocusTargetSelect({ value, onChange, className, ariaLabe
   const { space, spaceId } = useScope();
   const reviewOn = featureOn(space?.settings, 'enableReview');
 
-  const { data: taskList = [] } = useObjects({ type: 'TASK', plain: true, lifecycle: 'ACTIVE', spaceId });
+  const { data: taskList = [] } = useObjects({ type: 'TASK', lifecycle: 'ACTIVE', spaceId });
   const { data: noteList = [] } = useObjects({ type: 'NOTE', lifecycle: 'ACTIVE', spaceId });
   const { data: deckList = [] } = useObjects({ type: 'DECK', lifecycle: 'ACTIVE', spaceId }, { enabled: reviewOn });
 
   const tasks = useMemo(
     () =>
       taskList
-        .filter((o) => o.status !== 'DONE' && o.status !== 'CANCELLED' && o.kind !== 'MILESTONE')
+        .filter((o) => o.status !== 'DONE' && o.status !== 'CANCELLED')
         .sort((a, b) => {
           if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
           if (a.dueDate) return -1;

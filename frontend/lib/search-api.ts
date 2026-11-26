@@ -8,7 +8,6 @@ export interface SearchResultItem {
   snippet?: string;
   deckId?: string;
   deckTitle?: string;
-  kind?: 'PLAIN' | 'MILESTONE';
   status?: string;
 }
 

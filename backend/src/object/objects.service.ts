@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { Prisma } from '@prisma/client';
+import { Prisma, ObjectLifecycle, ObjectType, TaskStatus, Priority } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateObjectDto } from './dto/create-object.dto';
 import { UpdateObjectDto } from './dto/update-object.dto';
@@ -8,8 +8,6 @@ import { QueryObjectsDto } from './dto/query-objects.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RecurrenceService } from '../recurrence/recurrence.service';
 import { AccessService } from '../access/access.service';
-import { ObjectKind, ObjectLifecycle, ObjectType, TaskStatus, Priority, RelationType } from '@prisma/client';
-import { NOT_MILESTONE } from '../common/kinds';
 import { SpacesService } from '../space/spaces.service';
 import { RecurrenceDto } from './dto/recurrence.dto';
 import { copyTitle, uncheckSteps } from './copy';
@@ -20,12 +18,6 @@ export const MAX_PAGE_SIZE = 500;
 
 /** Mục và Không gian nằm trong Thùng rác quá ngần này ngày thì tự xoá hẳn (QD-36). */
 export const TRASH_KEEP_DAYS = 30;
-
-/** `kind` (Mốc) chỉ dùng cho Việc (CHECK objects_kind_type); báo lỗi tiếng Việt thay vì lỗi CSDL. */
-export function assertKindFits(type: ObjectType, kind: ObjectKind | null | undefined) {
-  if (!kind) return;
-  if (type !== ObjectType.TASK) throw new BadRequestException('Phân loại này không dùng được cho loại mục đã chọn');
-}
 
 @Injectable()
 export class ObjectsService {
@@ -41,7 +33,6 @@ export class ObjectsService {
 
   async create(userId: string, dto: CreateObjectDto) {
     const spaceIds = dto.spaceId ? [dto.spaceId] : [];
-    assertKindFits(dto.type, dto.kind);
     if (spaceIds.length > 0) {
       // Chỉ chủ Không gian mới tạo được mục trong đó
       const roles = await this.access.rolesIn(userId, spaceIds);
@@ -77,7 +68,7 @@ export class ObjectsService {
     }
 
     this.assertRecurrenceAllowed(dto.type, dto.recurrence, dto.type === ObjectType.TASK ? dto.dueDate : dto.startAt);
-    this.assertBodyAndSteps(dto.type, dto.kind ?? null, dto.body, dto.steps);
+    this.assertBodyAndSteps(dto.type, dto.body, dto.steps);
 
     if (dto.columnId && dto.type !== ObjectType.TASK) throw new BadRequestException('Chỉ công việc mới đặt vào cột');
     const defaultPriority =
@@ -100,7 +91,7 @@ export class ObjectsService {
           type: dto.type,
           title: dto.title.trim(),
           body: dto.type === ObjectType.NOTE ? dto.body?.trim() || null : null,
-          steps: asJson(dto.type === ObjectType.TASK && dto.kind !== ObjectKind.MILESTONE ? cleanSteps(dto.steps) : []),
+          steps: asJson(dto.type === ObjectType.TASK ? cleanSteps(dto.steps) : []),
           status: defaultStatus,
           columnId: column?.id ?? null,
           priority: defaultPriority,
@@ -113,7 +104,6 @@ export class ObjectsService {
           completedAt: defaultStatus === TaskStatus.DONE ? new Date() : null,
           metadata: dto.metadata ?? {},
           lifecycle: ObjectLifecycle.ACTIVE,
-          ...(dto.kind && { kind: dto.kind }),
         },
       });
 
@@ -132,8 +122,6 @@ export class ObjectsService {
       deletedAt: query.lifecycle === ObjectLifecycle.TRASH ? { not: null } : null,
       ...(query.lifecycle ? { lifecycle: query.lifecycle } : { lifecycle: ObjectLifecycle.ACTIVE }),
       ...(query.type && { type: query.type }),
-      ...(query.kind && { kind: query.kind }),
-      ...(query.plain === true || query.plain === 'true' ? NOT_MILESTONE : {}),
       ...(query.status && { status: query.status }),
       ...(query.priority && { priority: query.priority }),
       ...(query.spaceId && {
@@ -160,7 +148,7 @@ export class ObjectsService {
   }
 
   async findAll(userId: string, query: QueryObjectsDto) {
-    const rows = await this.prisma.object.findMany({
+    return this.prisma.object.findMany({
       where: this.buildWhere(userId, query),
       orderBy: [{ createdAt: 'desc' }],
       take: Math.min(query.limit ?? MAX_PAGE_SIZE, MAX_PAGE_SIZE),
@@ -173,18 +161,8 @@ export class ObjectsService {
             },
           },
         },
-        // Mốc chứa việc (PARENT_OF từ Mốc): Danh sách ghi tên mốc, tab Mốc tính tiến độ trong một lần gọi (24/11)
-        incomingRel: {
-          where: {
-            relationType: RelationType.PARENT_OF,
-            fromObject: { kind: ObjectKind.MILESTONE, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
-          },
-          select: { fromObject: { select: { id: true, title: true } } },
-          take: 1,
-        },
       },
     });
-    return rows.map(({ incomingRel, ...o }) => ({ ...o, milestone: o.type === ObjectType.TASK ? (incomingRel?.[0]?.fromObject ?? null) : null }));
   }
 
   /** Chi tiết một mục (chỉ chủ mục). */
@@ -214,48 +192,20 @@ export class ObjectsService {
   }
 
   /**
+   * QD-76: nội dung (`body`) chỉ của Ghi chú, các bước (`steps`) chỉ của Việc.
+   * Gửi chữ rỗng / danh sách rỗng cho loại khác thì bỏ qua; có nội dung thì 400.
+   */
+  private assertBodyAndSteps(type: ObjectType, body: string | undefined, steps: unknown[] | undefined) {
+    if (type !== ObjectType.NOTE && body !== undefined && body.trim() !== '') throw new BadRequestException('Chỉ ghi chú mới có nội dung');
+    if (type !== ObjectType.TASK && steps !== undefined && steps.length > 0) {
+      throw new BadRequestException('Chỉ việc mới có các bước');
+    }
+  }
+
+  /**
    * «Bỏ qua lần này» của việc lặp (24/11, plan/13 K22): lần này thành Đã huỷ, sinh lần sau theo lịch cũ như khi xong
    * (xong muộn hay bỏ qua đều không làm lệch lịch lặp). Chỉ cho việc lặp chưa xong, chưa huỷ.
    */
-  /**
-   * Đặt mốc cho một việc (24/11): gỡ khỏi mốc cũ rồi gắn mốc mới trong một giao dịch; `milestoneId` null là gỡ khỏi mốc.
-   * Cùng luật với gắn bằng liên kết (relations.service): mốc của chính mình, còn hoạt động, cùng Không gian; việc thường.
-   */
-  async setMilestone(userId: string, id: string, milestoneId: string | null) {
-    const task = await this.findOne(userId, id);
-    if (task.type !== ObjectType.TASK || task.kind === ObjectKind.MILESTONE) {
-      throw new BadRequestException('Chỉ gắn được một việc vào Mốc');
-    }
-    let milestone: { id: string; title: string } | null = null;
-    if (milestoneId) {
-      const m = await this.prisma.object.findFirst({
-        where: { id: milestoneId, userId, type: ObjectType.TASK, kind: ObjectKind.MILESTONE, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
-        select: { id: true, title: true, spaceObjects: { select: { spaceId: true } } },
-      });
-      if (!m) throw new NotFoundException('Không tìm thấy mốc');
-      if (m.spaceObjects[0]?.spaceId !== task.spaceObjects?.[0]?.spaceId) {
-        throw new BadRequestException('Mốc và việc phải cùng một Không gian');
-      }
-      milestone = { id: m.id, title: m.title };
-    }
-    await this.prisma.$transaction([
-      this.prisma.objectRelation.deleteMany({ where: { toObjectId: id, relationType: RelationType.PARENT_OF } }),
-      ...(milestone ? [this.prisma.objectRelation.create({ data: { fromObjectId: milestone.id, toObjectId: id, relationType: RelationType.PARENT_OF } })] : []),
-    ]);
-    return { id, milestone };
-  }
-
-  /**
-   * QD-76: nội dung (`body`) chỉ của Ghi chú, các bước (`steps`) chỉ của Việc thường (không phải Mốc).
-   * Gửi chữ rỗng / danh sách rỗng cho loại khác thì bỏ qua; có nội dung thì 400.
-   */
-  private assertBodyAndSteps(type: ObjectType, kind: ObjectKind | null, body: string | undefined, steps: unknown[] | undefined) {
-    if (type !== ObjectType.NOTE && body !== undefined && body.trim() !== '') throw new BadRequestException('Chỉ ghi chú mới có nội dung');
-    if ((type !== ObjectType.TASK || kind === ObjectKind.MILESTONE) && steps !== undefined && steps.length > 0) {
-      throw new BadRequestException(type === ObjectType.TASK ? 'Mốc không có các bước' : 'Chỉ việc mới có các bước');
-    }
-  }
-
   async skipOccurrence(userId: string, id: string) {
     const existing = await this.findOne(userId, id);
     if (existing.type !== ObjectType.TASK || !existing.recurrence) throw new BadRequestException('Chỉ việc lặp lại mới bỏ qua được một lần');
@@ -271,11 +221,7 @@ export class ObjectsService {
     const ownerId = userId;
     const existing = await this.findOne(ownerId, id);
 
-    // Phân loại (Mốc) chỉ dùng cho Việc
-    if (dto.kind !== undefined) assertKindFits(existing.type, dto.kind);
-    // Nội dung chỉ của Ghi chú, các bước chỉ của Việc (không phải Mốc), tính theo phân loại sau khi sửa
-    const finalKind = dto.kind !== undefined ? dto.kind : existing.kind;
-    this.assertBodyAndSteps(existing.type, finalKind, dto.body, dto.steps);
+    this.assertBodyAndSteps(existing.type, dto.body, dto.steps);
 
     // Cột tự đặt (QD-49): đặt vào cột thì trạng thái theo nhóm của cột; chỉ đổi trạng thái (tick, chọn ở khung chi tiết)
     // sang nhóm khác thì về cột đầu của nhóm mới (column_id = null)
@@ -339,9 +285,7 @@ export class ObjectsService {
       data: {
         ...(dto.title !== undefined && { title: dto.title.trim() }),
         ...(dto.body !== undefined && existing.type === ObjectType.NOTE && { body: dto.body?.trim() || null }),
-        // Việc thành Mốc thì không còn các bước
-        ...(existing.type === ObjectType.TASK && finalKind !== ObjectKind.MILESTONE && dto.steps !== undefined && { steps: asJson(cleanSteps(dto.steps)) }),
-        ...(existing.type === ObjectType.TASK && finalKind === ObjectKind.MILESTONE && { steps: asJson([]) }),
+        ...(existing.type === ObjectType.TASK && dto.steps !== undefined && { steps: asJson(cleanSteps(dto.steps)) }),
         // Chỉ Task có trạng thái; chỉ Task/Event có độ ưu tiên (khớp ràng buộc CHECK ở CSDL)
         ...(dto.status !== undefined && existing.type === ObjectType.TASK && { status: dto.status }),
         ...columnPatch,
@@ -356,7 +300,6 @@ export class ObjectsService {
         ...(dto.url !== undefined && { url: dto.url?.trim() || null }),
         ...(dto.estimatedMinutes !== undefined && existing.type === ObjectType.TASK && { estimatedMinutes: dto.estimatedMinutes }),
         ...(dto.metadata !== undefined && { metadata: dto.metadata }),
-        ...(dto.kind !== undefined && { kind: dto.kind }),
         // Chỉ ghi khi luật thật sự đổi — Drawer gửi lại nguyên luật mỗi lần lưu, không được làm "quên" việc đã sinh lần kế tiếp
         ...(ruleChanged && {
           recurrence: dto.recurrence === null ? Prisma.DbNull : (dto.recurrence as unknown as Prisma.InputJsonValue),
@@ -418,48 +361,30 @@ export class ObjectsService {
     return { message: 'Đã xoá mục thành công' };
   }
 
-  /**
-   * Chuyển mục sang một Không gian khác của mình (mỗi mục đúng một Không gian).
-   * Mốc thuộc một Không gian (QD-46): chuyển một Mốc thì các việc trong mốc đi theo;
-   * chuyển một việc đang thuộc mốc thì việc rời mốc đó (trả `leftMilestoneId` để giao diện hoàn tác được).
-   */
+  /** Chuyển mục sang một Không gian khác của mình (mỗi mục đúng một Không gian). */
   async attachToSpace(userId: string, spaceId: string, objectId: string) {
     const object = await this.prisma.object.findFirst({ where: { id: objectId, userId } });
     if (!object) throw new NotFoundException('Không tìm thấy mục');
     if (!(await this.access.spaceRole(userId, spaceId))) throw new NotFoundException('Không tìm thấy Không gian');
 
-    const isMilestone = object.kind === ObjectKind.MILESTONE;
-    const moving = [objectId];
-    let leftMilestoneId: string | null = null;
-    if (isMilestone) {
-      const kids = await this.prisma.objectRelation.findMany({ where: { fromObjectId: objectId, relationType: RelationType.PARENT_OF }, select: { toObjectId: true } });
-      moving.push(...kids.map((k) => k.toObjectId));
-    } else {
-      const parent = await this.prisma.objectRelation.findFirst({ where: { toObjectId: objectId, relationType: RelationType.PARENT_OF }, select: { id: true, fromObjectId: true } });
-      if (parent) leftMilestoneId = parent.fromObjectId;
-    }
-
     const from = await this.prisma.spaceObject.findFirst({ where: { objectId }, select: { spaceId: true } });
     await this.prisma.$transaction([
-      this.prisma.spaceObject.deleteMany({ where: { objectId: { in: moving } } }),
-      this.prisma.spaceObject.createMany({ data: moving.map((id) => ({ spaceId, objectId: id })) }),
+      this.prisma.spaceObject.deleteMany({ where: { objectId } }),
+      this.prisma.spaceObject.createMany({ data: [{ spaceId, objectId }] }),
       // Cột tự đặt thuộc Không gian cũ: sang chỗ mới thì về cột đầu của cùng nhóm (QD-49)
-      this.prisma.object.updateMany({ where: { id: { in: moving } }, data: { columnId: null } }),
+      this.prisma.object.updateMany({ where: { id: objectId }, data: { columnId: null } }),
       // Vị trí trên Bản đồ thuộc bản đồ cũ: sang Không gian khác thì bỏ, bản đồ mới tự đặt (QD-59)
-      ...(from?.spaceId !== spaceId ? [this.prisma.mapPosition.deleteMany({ where: { objectId: { in: moving } } })] : []),
-      ...(leftMilestoneId
-        ? [this.prisma.objectRelation.deleteMany({ where: { toObjectId: objectId, relationType: RelationType.PARENT_OF } })]
-        : []),
+      ...(from?.spaceId !== spaceId ? [this.prisma.mapPosition.deleteMany({ where: { objectId } })] : []),
     ]);
 
-    return { ...(await this.findOne(userId, objectId)), leftMilestoneId, movedCount: moving.length };
+    return this.findOne(userId, objectId);
   }
 
   /**
    * Tạo bản sao một mục (QD-47) ở Không gian `spaceId` (mặc định: Không gian hiện tại). Bản sao là mục riêng:
    * sửa bên này không đổi bên kia. Chép tên (cùng Không gian thì thêm «(bản sao)»), nội dung ghi chú, các bước (bỏ tick),
-   * ưu tiên, ước lượng, hạn, giờ, link, lặp lại, phân loại; việc về «Cần làm». Mốc chỉ giữ khi chép trong cùng
-   * Không gian. Không chép «Đang chờ», «Mục liên quan», thời gian đã ghi, thẻ ôn.
+   * ưu tiên, ước lượng, hạn, giờ, link, lặp lại; việc về «Cần làm».
+   * Không chép «Mục liên quan», thời gian đã ghi, thẻ ôn (trừ bộ thẻ).
    */
   async copy(userId: string, id: string, spaceId?: string) {
     const src = await this.findOne(userId, id);
@@ -480,7 +405,6 @@ export class ObjectsService {
       ...(src.endAt && { endAt: src.endAt.toISOString() }),
       ...(src.url && { url: src.url }),
       ...(src.estimatedMinutes && { estimatedMinutes: src.estimatedMinutes }),
-      ...(src.kind && { kind: src.kind }),
       ...(src.recurrence && { recurrence: src.recurrence as unknown as RecurrenceDto }),
       ...(targetSpaceId && { spaceId: targetSpaceId }),
     };
@@ -501,12 +425,6 @@ export class ObjectsService {
       }
     }
 
-    if (sameSpace && src.type === ObjectType.TASK && src.kind !== ObjectKind.MILESTONE) {
-      const inMilestone = await this.prisma.objectRelation.findFirst({ where: { toObjectId: id, relationType: RelationType.PARENT_OF }, select: { fromObjectId: true } });
-      if (inMilestone) {
-        await this.prisma.objectRelation.create({ data: { fromObjectId: inMilestone.fromObjectId, toObjectId: copy.id, relationType: RelationType.PARENT_OF } });
-      }
-    }
     return copy;
   }
 

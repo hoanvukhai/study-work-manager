@@ -1,21 +1,16 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Clock, Flag, Info, Plus, Repeat, Target, X } from 'lucide-react';
+import { CalendarDays, Clock, Flag, Info, Plus, Repeat, X } from 'lucide-react';
 import { useToast } from '@/components/ui';
 import DateTimeInput from '@/components/ui/DateTimeInput';
 import { useItemOpener } from '@/components/objects/ItemOpener';
-import { useCreateObject, useObjects } from '@/hooks/useObjects';
-import { useScope } from '@/lib/scope-context';
-import { featureOn } from '@/lib/features';
+import { useCreateObject } from '@/hooks/useObjects';
 import { quickAddPreview, type QuickAddParsed } from '@/lib/planning-api';
-import { createRelation } from '@/lib/relations-api';
 import type { AppObject, Priority, TaskStatus } from '@/lib/objects-api';
 import { dayToIso, formatDue, formatMinutes, isoToLocalInput, localDateKey, parseTime } from '@/lib/datetime';
 import { recurrenceText } from '@/lib/recurrence-text';
 import styles from './Capture.module.css';
-import { NEW_MILESTONE, useNewMilestone } from './useNewMilestone';
 
 const PRIORITIES: { value: Priority; label: string }[] = [
   { value: 'URGENT', label: 'Khẩn cấp' },
@@ -133,8 +128,6 @@ export interface TaskAddProps {
   columnId?: string;
   /** Hạn điền sẵn (ISO), ví dụ ngày vừa bấm trên Lịch; câu gõ không ghi đè. */
   defaultDue?: string;
-  /** Mốc chọn sẵn: «＋ Thêm việc vào mốc» ở tab Mốc (24/11). */
-  milestoneId?: string;
   initialText?: string;
   autoFocus?: boolean;
   onTextChange?: (text: string) => void;
@@ -144,20 +137,14 @@ export interface TaskAddProps {
 
 /**
  * Cách thêm Việc (plan/12 «Thêm theo khu»): một dòng gõ như nói, máy chủ phân tích ra hạn, ưu tiên, ước lượng và hiện
- * thành thẻ nhỏ để sửa hoặc bỏ. Nút nhanh: Hạn, Ưu tiên; Mốc khi đã bật.
+ * thành thẻ nhỏ để sửa hoặc bỏ. Nút nhanh: Hạn, Ưu tiên.
  * Lặp lại và các trường ít dùng khác vẫn ở khung chi tiết.
  */
-export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue, milestoneId: presetMilestone, initialText, autoFocus, onTextChange, onAdded, onCancel }: TaskAddProps) {
+export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue, initialText, autoFocus, onTextChange, onAdded, onCancel }: TaskAddProps) {
   const toast = useToast();
-  const qc = useQueryClient();
   const opener = useItemOpener();
   const create = useCreateObject({ undoable: true });
-  const { spaces } = useScope();
-  const space = spaces.find((s) => s.id === spaceId);
   const full = variant !== 'column';
-  const milestonesOn = full && featureOn(space?.settings, 'enableMilestones');
-  const { data: milestoneData = [] } = useObjects({ type: 'TASK', kind: 'MILESTONE', spaceId }, { enabled: milestonesOn });
-  const milestones = milestonesOn ? milestoneData.filter((m) => m.status !== 'DONE' && m.status !== 'CANCELLED') : [];
 
   const [text, setText] = useState(initialText ?? '');
   const [parsed, setParsed] = useState<{ text: string; p: QuickAddParsed } | null>(null);
@@ -165,9 +152,6 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
   const [due, setDue] = useState<string | null | undefined>(defaultDue);
   const [priority, setPriority] = useState<Priority | undefined>(undefined);
   const [estimate, setEstimate] = useState<number | null | undefined>(undefined);
-  const [milestoneId, setMilestoneId] = useState(presetMilestone ?? '');
-  // Trong hộp thêm việc thì không mở hộp thứ hai (hộp mốc sẽ thay hộp đang gõ); chỉ dòng thêm việc có «＋ Thêm mốc…»
-  const newMilestone = useNewMilestone(variant === 'row' ? spaceId : null);
   /** Luật lặp đã bỏ bằng × trên chip ↻ (gõ ra luật khác thì chip hiện lại). */
   const [repeatOff, setRepeatOff] = useState<string | null>(null);
   const repeatKey = (r?: { freq: string; interval: number } | null) => (r ? `${r.freq}-${r.interval}` : '');
@@ -223,7 +207,6 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
     setDue(defaultDue);
     setPriority(undefined);
     setEstimate(undefined);
-    setMilestoneId(presetMilestone ?? '');
     setRepeatOff(null);
   };
 
@@ -250,13 +233,6 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
         ...(est && est > 0 && { estimatedMinutes: est }),
         ...(rec && { recurrence: rec }),
       });
-      if (milestoneId) {
-        await createRelation({ fromObjectId: milestoneId, toObjectId: created.id, relationType: 'PARENT_OF' }).catch(() =>
-          toast.error('Đã thêm việc nhưng chưa gắn được vào mốc. Gắn lại ở khung chi tiết.'),
-        );
-        qc.invalidateQueries({ queryKey: ['objects'] });
-        qc.invalidateQueries({ queryKey: ['relations'] });
-      }
       reset();
       onAdded?.(created);
       if (variant !== 'dialog') {
@@ -270,7 +246,7 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
     }
   };
 
-  const touched = due !== defaultDue || priority !== undefined || estimate !== undefined || !!milestoneId;
+  const touched = due !== defaultDue || priority !== undefined || estimate !== undefined;
   const showMeta = variant === 'dialog' || (variant === 'row' && (active || !!text.trim() || touched));
   const colSummary =
     variant === 'column'
@@ -409,28 +385,6 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
                 <X size={12} />
               </button>
             </span>
-          )}
-          {/* Bật Mốc là có ô này, kể cả khi chưa có mốc nào: «＋ Thêm mốc…» thêm rồi chọn luôn (QD-82) */}
-          {milestonesOn && (milestones.length > 0 || newMilestone) && (
-            <label className={styles.selectChip} title="Mốc">
-              <Target size={13} aria-hidden />
-              <select
-                aria-label="Mốc"
-                value={milestoneId}
-                onChange={(e) => {
-                  if (e.target.value === NEW_MILESTONE) newMilestone?.((m) => setMilestoneId(m.id));
-                  else setMilestoneId(e.target.value);
-                }}
-              >
-                <option value="">Không thuộc mốc</option>
-                {milestones.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.title}
-                  </option>
-                ))}
-                {newMilestone && <option value={NEW_MILESTONE}>＋ Thêm mốc…</option>}
-              </select>
-            </label>
           )}
         </div>
       )}

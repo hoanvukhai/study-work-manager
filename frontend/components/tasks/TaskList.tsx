@@ -2,14 +2,13 @@
 
 import Link from 'next/link';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pencil, Repeat, Target } from 'lucide-react';
+import { Pencil, Repeat } from 'lucide-react';
 import { useObjects, useRescheduleWithUndo, useSetStatusWithUndo } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
 import { dueGroup, formatDue, formatMinutes, relativeDue, type DueGroup } from '@/lib/datetime';
 import type { AppObject } from '@/lib/objects-api';
 import { fold } from '@/lib/text';
 import { recurrenceText } from '@/lib/recurrence-text';
-import { featureOn } from '@/lib/features';
 import StepsChip from './StepsChip';
 import TaskRowSteps from './TaskRowSteps';
 import RescheduleMenu from './RescheduleMenu';
@@ -61,7 +60,6 @@ export default function TaskList({
 }) {
   const { data: raw = [], isLoading } = useObjects({
     type: 'TASK',
-    plain: true, // Mốc có trang riêng
     ...(spaceId && { spaceId }),
   });
   const q = fold(query.trim());
@@ -90,8 +88,6 @@ export default function TaskList({
   }, [selecting]);
 
   const spaceIcon = useMemo(() => new Map(spaces.map((s) => [s.id, s.icon])), [spaces]);
-  // Tên mốc cạnh việc chỉ khi Không gian của việc đang bật Mốc (24/11)
-  const milestonesOn = useMemo(() => new Map(spaces.map((s) => [s.id, featureOn(s.settings, 'enableMilestones')])), [spaces]);
 
   const { open, done, cancelled } = useMemo(() => {
     const open: AppObject[] = [];
@@ -191,7 +187,6 @@ export default function TaskList({
     const firstSpace = t.spaceObjects?.[0]?.spaceId;
     const label = columnLabel(t);
     const closed = t.status === 'DONE' || t.status === 'CANCELLED';
-    const ms = t.milestone && firstSpace && milestonesOn.get(firstSpace) ? t.milestone : null;
     const stepsOpen = !selecting && openSteps.has(t.id) && (t.steps?.length ?? 0) > 0;
     return (
       <li key={t.id} className={styles.item}>
@@ -218,12 +213,6 @@ export default function TaskList({
             <span className={styles.title}>{t.title}</span>
             <span className={styles.meta}>
               {label && <span className={`${styles.chip} ${styles.chipBlue}`}>{label}</span>}
-              {ms && (
-                <span className={`${styles.chip} ${styles.msChip}`} title={`Mốc: ${ms.title}`}>
-                  <Target size={11} aria-hidden="true" />
-                  <span>{ms.title}</span>
-                </span>
-              )}
               {pr && <span className={`${styles.chip} ${pr.cls}`}>{pr.label}</span>}
               {t.estimatedMinutes ? <span className={styles.muted}>{formatMinutes(t.estimatedMinutes)}</span> : null}
               {t.recurrence && (

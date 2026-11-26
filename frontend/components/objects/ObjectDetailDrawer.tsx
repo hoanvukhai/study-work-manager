@@ -39,14 +39,12 @@ import {
   useDeleteRelation,
   useUpdateRelationLabel,
 } from '@/hooks/useRelations';
-import MilestoneField from './MilestoneField';
 import type { ObjectRelationItem } from '@/lib/relations-api';
 import TaskNotes from './TaskNotes';
 import RecurrenceField, { RecurrenceValue } from '@/components/objects/RecurrenceField';
 import { useLayout } from '@/lib/layout-context';
 import { useRouter } from 'next/navigation';
 import { spaceUrl } from '@/lib/space-url';
-import { featureOn } from '@/lib/features';
 import type { StepItem } from '@/lib/steps';
 import StepsCard from './StepsCard';
 import AiStepsSuggest from '@/components/ai/AiSteps';
@@ -299,8 +297,8 @@ export default function ObjectDetailDrawer({
 
   if (!objectId) return null;
 
-  /** Việc thường (không phải Mốc) có «Các bước» (QD-76). */
-  const splitSteps = object?.type === 'TASK' && object?.kind !== 'MILESTONE';
+  /** Việc có «Các bước» (QD-76). */
+  const splitSteps = object?.type === 'TASK';
 
   const handleSave = async (silent = false) => {
     if (!object || !title.trim() || saving) return;
@@ -528,26 +526,15 @@ export default function ObjectDetailDrawer({
     }
   };
 
-  // Việc trong Mốc (PARENT_OF chỉ còn từ Mốc tới việc, QD-46). «Đang chờ» đã bỏ (QD-48).
-  const children = (relations?.outgoing ?? []).filter((r) => r.relationType === 'PARENT_OF' && r.toObject);
-  const childrenDone = children.filter((r) => r.toObject!.status === 'DONE').length;
-  const childrenTotal = children.filter((r) => r.toObject!.status !== 'CANCELLED').length;
-
-  // Mục liên quan: mọi liên kết trừ Mốc
-  const PLAN_TYPES = ['PARENT_OF'];
   const related = [
     ...(relations?.outgoing ?? [])
-      .filter((r) => !PLAN_TYPES.includes(r.relationType))
       .map((r) => ({ rel: r, otherId: r.toObjectId, title: r.toObject?.title, type: r.toObject?.type, kind: 'Liên quan' })),
     ...(relations?.incoming ?? [])
-      .filter((r) => !PLAN_TYPES.includes(r.relationType))
       .map((r) => ({ rel: r, otherId: r.fromObjectId, title: r.fromObject?.title, type: r.fromObject?.type, kind: 'Liên quan' })),
   ];
   const relatedIds = new Set(related.map((r) => r.otherId));
   // Việc (QD-56) và sự kiện (QD-63): ghi chú nối ở mục «Ghi chú»; liên kết khác (vd khối giờ ↔ việc) hiện ở «Liên kết khác»
   const isTask = object?.type === 'TASK';
-  /** Mốc (QD-82): khung chỉ còn tên, Ngày đích, Trạng thái, Ghi chú, Việc trong mốc; không ưu tiên, ngày bắt đầu, ước lượng, lặp lại. */
-  const isMilestone = object?.kind === 'MILESTONE';
   const isEvent = object?.type === 'EVENT';
   const withNotes = isTask || isEvent;
   const relatedShown = withNotes ? related.filter((r) => r.type !== 'NOTE') : related;
@@ -556,9 +543,6 @@ export default function ObjectDetailDrawer({
   const availableSpaces = spaces.filter((s) => s.id !== currentSpaceId && !s.archivedAt);
   const copyTargets = [...spaces.filter((s) => s.id === currentSpaceId), ...availableSpaces];
   const currentSpace = object?.spaceObjects?.[0]?.space;
-  // Tính năng nhỏ chỉ hiện khi Không gian của mục đang bật (plan/12 9.D)
-  const itemSpace = spaces.find((s) => s.id === currentSpaceId);
-  const milestonesOn = featureOn(itemSpace?.settings, 'enableMilestones');
   const steps = { done: stepItems.filter((x) => x.done).length, total: stepItems.length };
   const readOnly = object?.lifecycle === 'TRASH';
   const inSpaceFirst = (a: PickCandidate & { spaceObjects?: { spaceId: string }[] }, b: PickCandidate & { spaceObjects?: { spaceId: string }[] }) =>
@@ -591,7 +575,7 @@ export default function ObjectDetailDrawer({
                 }}
               >
                 {TYPE_CONFIG[object.type].icon}
-                <span>{object.kind === 'MILESTONE' ? 'Mốc' : TYPE_CONFIG[object.type].label}</span>
+                <span>{TYPE_CONFIG[object.type].label}</span>
               </span>
             )}
           </div>
@@ -690,8 +674,6 @@ export default function ObjectDetailDrawer({
               )}
             </div>
 
-            {(milestonesOn || object.kind === 'MILESTONE') && <MilestoneField object={object} readOnly={readOnly} onSelectObject={onSelectObject} />}
-
             {/* Properties Grid based on Object Type */}
             <div className={styles.propsGrid}>
               {object.type === 'TASK' && (
@@ -744,100 +726,76 @@ export default function ObjectDetailDrawer({
                       </select>
                     )}
                   </div>
-                  {!isMilestone && (
-                    <div className={styles.propItem}>
-                      <label className={styles.propLabel}>Độ ưu tiên</label>
-                      <select
-                        className={styles.propInput}
-                        value={priority}
-                        onChange={(e) => {
-                          setPriority(e.target.value as Priority);
-                          setIsDirty(true);
-                        }}
-                      >
-                        {PRIORITIES.map((p) => (
-                          <option key={p.value} value={p.value}>
-                            {p.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
+                  <div className={styles.propItem}>
+                    <label className={styles.propLabel}>Độ ưu tiên</label>
+                    <select
+                      className={styles.propInput}
+                      value={priority}
+                      onChange={(e) => {
+                        setPriority(e.target.value as Priority);
+                        setIsDirty(true);
+                      }}
+                    >
+                      {PRIORITIES.map((p) => (
+                        <option key={p.value} value={p.value}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   {/* Ngày bắt đầu (24/11): không bắt buộc; có thì Dòng thời gian vẽ thanh từ ngày này tới hạn */}
-                  {!isMilestone && (
-                    <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
-                      <label className={styles.propLabel}>Ngày bắt đầu</label>
-                      <DateTimeInput
-                        dateOnly
-                        aria-label="Ngày bắt đầu"
-                        value={startAt ? startAt.slice(0, 10) : ''}
-                        onChange={(v) => {
-                          setStartAt(v ? `${v}T00:00` : '');
-                          setIsDirty(true);
-                        }}
-                      />
-                    </div>
-                  )}
                   <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
-                    {isMilestone ? (
-                      <>
-                        {/* Mốc: chỉ ngày, như lúc tạo (không có giờ = 23:59) */}
-                        <label className={styles.propLabel}>Ngày đích</label>
-                        <DateTimeInput
-                          dateOnly
-                          aria-label="Ngày đích"
-                          value={dueDate ? dueDate.slice(0, 10) : ''}
-                          onChange={(v) => {
-                            setDueDate(v ? `${v}T23:59` : '');
-                            setIsDirty(true);
-                          }}
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <label className={styles.propLabel}>Hạn chót</label>
-                        <DateTimeInput
-                          value={dueDate}
-                          onChange={(v) => {
-                            setDueDate(v);
-                            setIsDirty(true);
-                          }}
-                        />
-                      </>
+                    <label className={styles.propLabel}>Ngày bắt đầu</label>
+                    <DateTimeInput
+                      dateOnly
+                      aria-label="Ngày bắt đầu"
+                      value={startAt ? startAt.slice(0, 10) : ''}
+                      onChange={(v) => {
+                        setStartAt(v ? `${v}T00:00` : '');
+                        setIsDirty(true);
+                      }}
+                    />
+                  </div>
+                  <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
+                    <label className={styles.propLabel}>Hạn chót</label>
+                    <DateTimeInput
+                      value={dueDate}
+                      onChange={(v) => {
+                        setDueDate(v);
+                        setIsDirty(true);
+                      }}
+                    />
+                  </div>
+                  <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
+                    <label className={styles.propLabel} htmlFor="drawer-estimate">
+                      Ước lượng thời gian
+                    </label>
+                    <input
+                      id="drawer-estimate"
+                      type="text"
+                      className={styles.propInput}
+                      placeholder="VD: 45p, 2h, 1h30"
+                      value={estimated}
+                      onChange={(e) => {
+                        setEstimated(e.target.value);
+                        setIsDirty(true);
+                      }}
+                      onBlur={() => {
+                        const m = parseMinutes(estimated);
+                        if (m) setEstimated(shortMinutes(m));
+                      }}
+                    />
+                    {estimated.trim() && (
+                      <span className={styles.propHint} aria-live="polite">
+                        {parseMinutes(estimated) ? `= ${formatMinutes(parseMinutes(estimated))}` : 'Chưa hiểu: gõ như 45p, 2h, 1h30'}
+                      </span>
+                    )}
+                    {focus && focus.minutes > 0 && (
+                      <span className={styles.focusLine} title="Cộng các phiên Tập trung đã chọn việc này">
+                        <Timer size={13} aria-hidden="true" /> Đã tập trung {formatMinutes(focus.minutes)} ({focus.sessions} phiên)
+                      </span>
                     )}
                   </div>
-                  {!isMilestone && (
-                    <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
-                      <label className={styles.propLabel} htmlFor="drawer-estimate">
-                        Ước lượng thời gian
-                      </label>
-                      <input
-                        id="drawer-estimate"
-                        type="text"
-                        className={styles.propInput}
-                        placeholder="VD: 45p, 2h, 1h30"
-                        value={estimated}
-                        onChange={(e) => {
-                          setEstimated(e.target.value);
-                          setIsDirty(true);
-                        }}
-                        onBlur={() => {
-                          const m = parseMinutes(estimated);
-                          if (m) setEstimated(shortMinutes(m));
-                        }}
-                      />
-                      {estimated.trim() && (
-                        <span className={styles.propHint} aria-live="polite">
-                          {parseMinutes(estimated) ? `= ${formatMinutes(parseMinutes(estimated))}` : 'Chưa hiểu: gõ như 45p, 2h, 1h30'}
-                        </span>
-                      )}
-                      {focus && focus.minutes > 0 && (
-                        <span className={styles.focusLine} title="Cộng các phiên Tập trung đã chọn việc này">
-                          <Timer size={13} aria-hidden="true" /> Đã tập trung {formatMinutes(focus.minutes)} ({focus.sessions} phiên)
-                        </span>
-                      )}
-                    </div>
-                  )}
                 </>
               )}
 
@@ -884,7 +842,7 @@ export default function ObjectDetailDrawer({
               )}
             </div>
 
-            {((object.type === 'TASK' && !isMilestone) || object.type === 'EVENT') && (
+            {(object.type === 'TASK' || object.type === 'EVENT') && (
               <div className={styles.section}>
                 <span className={styles.sectionTitle}>Lặp lại</span>
                 <RecurrenceField
@@ -896,33 +854,6 @@ export default function ObjectDetailDrawer({
                   hasDate={object.type === 'TASK' ? Boolean(dueDate) : Boolean(startAt)}
                   noun={object.type === 'TASK' ? 'công việc' : 'sự kiện'}
                 />
-              </div>
-            )}
-
-            {/* Mốc: các việc trong mốc và tiến độ */}
-            {object.kind === 'MILESTONE' && (
-              <div className={styles.section}>
-                <div className={styles.childBox}>
-                  <div className={styles.childHeader}>
-                    <span>Việc trong mốc</span>
-                    <span>
-                      {childrenDone}/{childrenTotal} xong
-                    </span>
-                  </div>
-                  <div className={styles.progressTrack}>
-                    <div
-                      className={styles.progressFill}
-                      style={{ width: childrenTotal ? `${Math.round((childrenDone / childrenTotal) * 100)}%` : '0%' }}
-                    />
-                  </div>
-                  {children.length === 0 && <span className={styles.emptySpaceNote}>Chưa có việc nào. Gắn việc vào mốc ở ô «Thuộc mốc» của việc.</span>}
-                  {children.map((r) => (
-                    <button key={r.id} type="button" className={styles.childItem} onClick={() => onSelectObject && onSelectObject(r.toObjectId)}>
-                      <span>{r.toObject!.status === 'DONE' ? '✓' : r.toObject!.status === 'CANCELLED' ? '–' : '○'}</span>
-                      <span>{r.toObject!.title}</span>
-                    </button>
-                  ))}
-                </div>
               </div>
             )}
 
@@ -970,8 +901,7 @@ export default function ObjectDetailDrawer({
                   onOpenNote={openNote}
                   onNewNote={currentSpaceId ? newNote : undefined}
                   onViewAll={currentSpaceId ? viewNotes : undefined}
-                  // Mốc không có trên bản đồ (thuộc tab Mốc), nên không có nút nối ở đó
-                  onOpenMap={currentSpaceId && object.kind !== 'MILESTONE' ? openMap : undefined}
+                  onOpenMap={currentSpaceId ? openMap : undefined}
                 />
               </div>
             )}

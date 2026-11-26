@@ -139,20 +139,20 @@ describe('Space (e2e) — tiến độ, ghim, sắp xếp, công cụ', () => {
   });
 
   describe('Công cụ bật/tắt (settings)', () => {
-    it('lưu cờ công cụ hợp lệ, gộp với giá trị cũ, bỏ khoá lạ và giá trị không phải boolean', async () => {
-      const space = await mkSpace('Công cụ', token, { settings: { enableMilestones: false, haha: true } });
+    it('lưu cờ công cụ hợp lệ, gộp với giá trị cũ, bỏ khoá lạ / khoá cũ và giá trị không phải boolean', async () => {
+      const space = await mkSpace('Công cụ', token, { settings: { enableFocus: false, enableMilestones: true, haha: true } });
       let s = (await http.get(`/api/v1/spaces/${space}`).set(auth(token)).expect(200)).body;
-      expect(s.settings).toEqual({ enableMilestones: false });
+      expect(s.settings).toEqual({ enableFocus: false });
 
       await http.patch(`/api/v1/spaces/${space}`).set(auth(token)).send({ settings: { enableReview: false, enableProgress: 'yes' } }).expect(200);
       s = (await http.get(`/api/v1/spaces/${space}`).set(auth(token)).expect(200)).body;
-      expect(s.settings).toEqual({ enableMilestones: false, enableReview: false });
+      expect(s.settings).toEqual({ enableFocus: false, enableReview: false });
     });
 
     it('sanitizeSettings: mặc định rỗng, không nhận giá trị lạ', () => {
       expect(sanitizeSettings(undefined)).toEqual({});
-      expect(sanitizeSettings(null, { enableMilestones: true })).toEqual({ enableMilestones: true });
-      expect(sanitizeSettings({ enableMilestones: 1, x: 1 }, {})).toEqual({});
+      expect(sanitizeSettings(null, { enableProgress: true, enableMilestones: true })).toEqual({ enableProgress: true });
+      expect(sanitizeSettings({ enableProgress: 1, x: 1 }, {})).toEqual({});
       expect(sanitizeSettings({ enableFocus: true }, {})).toEqual({ enableFocus: true });
     });
   });

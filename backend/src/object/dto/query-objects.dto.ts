@@ -1,17 +1,12 @@
 import { IsOptional, IsEnum, IsUUID, IsString, IsInt, Min, Max } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ObjectType, TaskStatus, Priority, ObjectLifecycle, ObjectKind } from '@prisma/client';
+import { ObjectType, TaskStatus, Priority, ObjectLifecycle } from '@prisma/client';
 
 export class QueryObjectsDto {
   @IsOptional()
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
 
-  @IsOptional()
-  @IsEnum(ObjectKind, { message: 'Phân loại không hợp lệ' })
-  kind?: ObjectKind;
-
-  /** `true` = bỏ Mốc (danh sách Việc thông thường). */
   @IsOptional()
   plain?: any;
 

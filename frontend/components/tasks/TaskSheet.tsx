@@ -2,9 +2,8 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { useObjects, useSetStatusWithUndo, useUpdateWithUndo, useSetMilestoneWithUndo } from '@/hooks/useObjects';
+import { useObjects, useSetStatusWithUndo, useUpdateWithUndo } from '@/hooks/useObjects';
 import { useScope } from '@/lib/scope-context';
-import { featureOn } from '@/lib/features';
 import type { AppObject, Priority, TaskStatus } from '@/lib/objects-api';
 import { dayKey, dayStartIso, withDay } from '@/lib/day';
 import { parseMinutes, shortMinutes, formatMinutes } from '@/lib/datetime';
@@ -15,7 +14,6 @@ import DateTimeInput from '@/components/ui/DateTimeInput';
 import BulkBar from '@/components/tasks/BulkBar';
 import { stepsText } from '@/lib/steps';
 import styles from './TaskSheet.module.css';
-import { NEW_MILESTONE, useNewMilestone } from '@/components/capture/useNewMilestone';
 
 const STATUS: { value: TaskStatus; label: string }[] = [
   { value: 'TODO', label: 'Chưa làm' },
@@ -32,7 +30,7 @@ const PRIO: { value: Priority; label: string }[] = [
 const PRIO_RANK: Record<string, number> = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
 const STATUS_RANK: Record<string, number> = { IN_PROGRESS: 0, TODO: 1, DONE: 2, CANCELLED: 3 };
 
-type SortKey = 'title' | 'status' | 'priority' | 'startAt' | 'dueDate' | 'estimatedMinutes' | 'milestone';
+type SortKey = 'title' | 'status' | 'priority' | 'startAt' | 'dueDate' | 'estimatedMinutes';
 type StatusFilter = 'open' | 'all' | 'DONE' | 'CANCELLED';
 
 /** Giá trị để xếp; null luôn xuống cuối dù xếp xuôi hay ngược. */
@@ -50,8 +48,6 @@ function sortValue(t: AppObject, key: SortKey): string | number | null {
       return t.dueDate;
     case 'estimatedMinutes':
       return t.estimatedMinutes ?? null;
-    case 'milestone':
-      return t.milestone ? fold(t.milestone.title) : null;
   }
 }
 
@@ -64,24 +60,19 @@ function DateCell({ value, label, onCommit }: { value: string | null; label: str
 
 /**
  * Tab «Bảng tính» của Công việc (Y-02, 24/11): mỗi việc một dòng, sửa ngay trong ô (tên, trạng thái, ưu tiên, ngày bắt
- * đầu, hạn, ước lượng, mốc), bấm tiêu đề cột để xếp, lọc theo trạng thái, ưu tiên, mốc; chọn nhiều dòng để làm một lượt.
+ * đầu, hạn, ước lượng), bấm tiêu đề cột để xếp, lọc theo trạng thái, ưu tiên; chọn nhiều dòng để làm một lượt.
  * Mỗi lần sửa có Hoàn tác (Ctrl+Z hoặc ↶).
  */
 export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) {
-  const { spaceId, space } = useScope();
-  const msOn = featureOn(space?.settings, 'enableMilestones');
+  const { spaceId } = useScope();
   const toast = useToast();
-  const { data: tasks = [], isLoading } = useObjects({ type: 'TASK', plain: true, spaceId });
-  const { data: milestones = [] } = useObjects({ type: 'TASK', kind: 'MILESTONE', spaceId }, { enabled: msOn });
-  const newMilestone = useNewMilestone(msOn ? spaceId : null);
+  const { data: tasks = [], isLoading } = useObjects({ type: 'TASK', spaceId });
   const update = useUpdateWithUndo();
   const setStatus = useSetStatusWithUndo();
-  const setMilestone = useSetMilestoneWithUndo();
 
   const [q, setQ] = useState('');
   const [statusF, setStatusF] = useState<StatusFilter>('open');
   const [prioF, setPrioF] = useState('');
-  const [msF, setMsF] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'dueDate', dir: 1 });
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const lastIdx = useRef<number | null>(null);
@@ -91,7 +82,6 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
     const list = tasks.filter((t) => {
       if (statusF === 'open' ? t.status === 'DONE' || t.status === 'CANCELLED' : statusF !== 'all' && t.status !== statusF) return false;
       if (prioF && (t.priority ?? 'MEDIUM') !== prioF) return false;
-      if (msOn && msF && (msF === 'none' ? !!t.milestone : t.milestone?.id !== msF)) return false;
       return !term || fold(t.title).includes(term) || fold(stepsText(t.steps)).includes(term);
     });
     return list.sort((a, b) => {
@@ -101,7 +91,7 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
       const c = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb));
       return c * sort.dir || (a.createdAt ?? '').localeCompare(b.createdAt ?? '');
     });
-  }, [tasks, q, statusF, prioF, msF, msOn, sort]);
+  }, [tasks, q, statusF, prioF, sort]);
 
   // Bỏ chọn những việc không còn hiện (đã lọc đi, đã xoá)
   const visibleSel = rows.filter((t) => selected.has(t.id));
@@ -199,17 +189,6 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
             </option>
           ))}
         </select>
-        {msOn && (
-          <select className="filter-select" value={msF} onChange={(e) => setMsF(e.target.value)} aria-label="Lọc theo mốc">
-            <option value="">Mọi mốc</option>
-            {milestones.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.title}
-              </option>
-            ))}
-            <option value="none">Không thuộc mốc</option>
-          </select>
-        )}
       </div>
       <div className={styles.wrap}>
         <table className={styles.table}>
@@ -232,7 +211,6 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
               {th('startAt', 'Bắt đầu')}
               {th('dueDate', 'Hạn')}
               {th('estimatedMinutes', 'Ước lượng')}
-              {msOn && th('milestone', 'Mốc')}
             </tr>
           </thead>
           <tbody>
@@ -309,31 +287,6 @@ export default function TaskSheet({ onOpen }: { onOpen: (id: string) => void }) 
                     onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
                   />
                 </td>
-                {msOn && (
-                  <td>
-                    <select
-                      className={styles.cellInput}
-                      value={t.milestone?.id ?? ''}
-                      aria-label={`Mốc của «${t.title}»`}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        // «＋ Thêm mốc…» (QD-82): thêm mốc mới rồi gắn việc này vào đó
-                        if (v === NEW_MILESTONE) newMilestone?.((m) => void setMilestone([t], m.id));
-                        else void setMilestone([t], v || null);
-                      }}
-                    >
-                      <option value="">—</option>
-                      {milestones
-                        .filter((m) => m.id === t.milestone?.id || (m.status !== 'DONE' && m.status !== 'CANCELLED'))
-                        .map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.title}
-                          </option>
-                        ))}
-                      {newMilestone && <option value={NEW_MILESTONE}>＋ Thêm mốc…</option>}
-                    </select>
-                  </td>
-                )}
               </tr>
             ))}
           </tbody>

@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useObjects, useUpdateWithUndo } from '@/hooks/useObjects';
 import { useScope } from '@/lib/scope-context';
-import { featureOn } from '@/lib/features';
 import type { AppObject, UpdateObjectPayload } from '@/lib/objects-api';
 import { addDays, dayKey, daysBetween, shiftIso, shortDay, startOfDay, weekdayShort } from '@/lib/day';
 import { formatDue } from '@/lib/datetime';
@@ -22,11 +21,6 @@ interface Drag {
   delta: number;
   moved: boolean;
 }
-interface Group {
-  key: string;
-  ms: AppObject | null;
-  tasks: AppObject[];
-}
 
 const closed = (t: AppObject) => t.status === 'DONE' || t.status === 'CANCELLED';
 const firstDay = (t: AppObject) => (t.startAt ?? t.dueDate ?? '9');
@@ -41,17 +35,15 @@ function clampDelta(t: AppObject, mode: Mode, delta: number): number {
 
 /**
  * Tab «Dòng thời gian» của Công việc (Y-53, 24/11): mỗi việc một thanh từ ngày bắt đầu tới hạn, việc chưa có ngày bắt đầu
- * là một chấm ở hạn. Bật Mốc thì nhóm theo mốc (hình thoi ở hạn của mốc). Kéo thanh để dời cả hai ngày, kéo hai đầu để đổi
+ * là một chấm ở hạn. Kéo thanh để dời cả hai ngày, kéo hai đầu để đổi
  * ngày bắt đầu hoặc hạn; hoặc chọn thanh rồi ←/→ (dời), Shift+←/→ (đổi hạn). Mỗi lần dời có Hoàn tác.
  * Tự vẽ bằng CSS: lịch dạng timeline của FullCalendar là bản trả phí.
  */
 export default function TaskTimeline({ onOpen }: { onOpen: (id: string) => void }) {
-  const { spaceId, space } = useScope();
-  const msOn = featureOn(space?.settings, 'enableMilestones');
+  const { spaceId } = useScope();
   const [scale, setScale] = useState<Scale>('week');
   const [showDone, setShowDone] = useState(false);
-  const { data: tasks = [], isLoading } = useObjects({ type: 'TASK', plain: true, spaceId });
-  const { data: milestones = [] } = useObjects({ type: 'TASK', kind: 'MILESTONE', spaceId }, { enabled: msOn });
+  const { data: tasks = [], isLoading } = useObjects({ type: 'TASK', spaceId });
   const update = useUpdateWithUndo();
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragged = useRef(false);
@@ -64,25 +56,6 @@ export default function TaskTimeline({ onOpen }: { onOpen: (id: string) => void 
     [tasks, showDone],
   );
   const undated = useMemo(() => tasks.filter((t) => !t.dueDate && !closed(t)).length, [tasks]);
-
-  const groups = useMemo<Group[]>(() => {
-    if (!msOn) return [{ key: 'all', ms: null, tasks: shown }];
-    const known = new Set(milestones.map((m) => m.id));
-    const by = new Map<string, AppObject[]>();
-    const none: AppObject[] = [];
-    for (const t of shown) {
-      const id = t.milestone?.id;
-      if (id && known.has(id)) by.set(id, [...(by.get(id) ?? []), t]);
-      else none.push(t);
-    }
-    const out: Group[] = [...milestones]
-      .filter((m) => m.status !== 'CANCELLED')
-      .sort((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9'))
-      .map((m) => ({ key: m.id, ms: m, tasks: by.get(m.id) ?? [] }))
-      .filter((g) => g.tasks.length > 0 || !!g.ms?.dueDate);
-    if (none.length) out.push({ key: 'none', ms: null, tasks: none });
-    return out;
-  }, [msOn, milestones, shown]);
 
   // Khoảng ngày: từ tuần trước (hoặc việc sớm nhất) tới 4 tuần sau (hoặc hạn xa nhất + 1 tuần), bắt đầu từ thứ Hai
   const range = useMemo(() => {
@@ -100,14 +73,13 @@ export default function TaskTimeline({ onOpen }: { onOpen: (id: string) => void 
       see(t.startAt);
       see(t.dueDate, 7);
     }
-    if (msOn) for (const m of milestones) see(m.dueDate, 7);
     const minLo = addDays(today, -365);
     const maxHi = addDays(today, 730);
     if (lo < minLo) lo = minLo;
     if (hi > maxHi) hi = maxHi;
     lo = addDays(lo, -((lo.getDay() + 6) % 7));
     return { start: lo, days: daysBetween(lo, hi) + 1, today: daysBetween(lo, today) };
-  }, [shown, milestones, msOn]);
+  }, [shown]);
 
   const months = useMemo(() => {
     const out: { key: string; label: string; left: number; span: number }[] = [];
@@ -245,7 +217,7 @@ export default function TaskTimeline({ onOpen }: { onOpen: (id: string) => void 
           Về hôm nay
         </button>
       </div>
-      {shown.length === 0 && groups.every((g) => !g.ms) ? (
+      {shown.length === 0 ? (
         <div className={styles.empty}>
           <p>Chưa có việc nào có hạn để xếp lên dòng thời gian.</p>
         </div>
@@ -272,35 +244,15 @@ export default function TaskTimeline({ onOpen }: { onOpen: (id: string) => void 
                 })}
               </div>
             </div>
-            {groups.map((g) => (
-              <React.Fragment key={g.key}>
-                {msOn && (
-                  <div className={`${styles.row} ${styles.groupRow}`}>
-                    <div className={styles.labelCell}>
-                      {g.ms ? (
-                        <button type="button" className={styles.labelBtn} onClick={() => onOpen(g.ms!.id)} title={g.ms.dueDate ? `Hạn ${formatDue(g.ms.dueDate)}` : 'Chưa có hạn'}>
-                          ◆ {g.ms.title}
-                        </button>
-                      ) : (
-                        <span className={styles.muted}>Không thuộc mốc</span>
-                      )}
-                    </div>
-                    <div className={styles.chart}>
-                      {g.ms?.dueDate && <span className={styles.diamond} style={{ left: (col(g.ms.dueDate) + 0.5) * cell }} title={`${g.ms.title} · hạn ${formatDue(g.ms.dueDate)}`} />}
-                    </div>
-                  </div>
-                )}
-                {g.tasks.map((t) => (
-                  <div key={t.id} className={`${styles.row} ${t.status === 'DONE' ? styles.rowDone : ''}`}>
-                    <div className={styles.labelCell}>
-                      <button type="button" className={styles.labelBtn} onClick={() => onOpen(t.id)}>
-                        {t.title}
-                      </button>
-                    </div>
-                    <div className={styles.chart}>{bar(t)}</div>
-                  </div>
-                ))}
-              </React.Fragment>
+            {shown.map((t) => (
+              <div key={t.id} className={`${styles.row} ${t.status === 'DONE' ? styles.rowDone : ''}`}>
+                <div className={styles.labelCell}>
+                  <button type="button" className={styles.labelBtn} onClick={() => onOpen(t.id)}>
+                    {t.title}
+                  </button>
+                </div>
+                <div className={styles.chart}>{bar(t)}</div>
+              </div>
             ))}
             <span className={styles.today} style={{ left: `calc(var(--label-w) + ${(range.today + 0.5) * cell}px)` }} aria-hidden="true" />
           </div>

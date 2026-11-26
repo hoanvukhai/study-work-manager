@@ -4,7 +4,7 @@ import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
 
-describe('Trụ Kế hoạch (e2e) — mốc, gợi ý hôm nay', () => {
+describe('Trụ Kế hoạch (e2e) — liên kết và gợi ý hôm nay', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
   let token: string;
@@ -43,40 +43,17 @@ describe('Trụ Kế hoạch (e2e) — mốc, gợi ý hôm nay', () => {
     await app.close();
   });
 
-  describe('«Đang chờ» (DEPENDS_ON) đã bỏ (QD-48, QD-84)', () => {
-    it('E-PL-12 API không nhận DEPENDS_ON và REFERENCES nữa; chỉ còn RELATES_TO và PARENT_OF', async () => {
+  describe('Các loại liên kết cũ (DEPENDS_ON, REFERENCES, PARENT_OF) đã bỏ', () => {
+    it('E-PL-12 API chỉ còn nhận RELATES_TO', async () => {
       const a = (await createObj({ type: 'TASK', title: 'A' })).id;
       const b = (await createObj({ type: 'TASK', title: 'B' })).id;
       const n = (await createObj({ type: 'NOTE', title: 'N' })).id;
       const r = await link(a, b, 'DEPENDS_ON').expect(400);
-      expect(String(r.body.message)).toContain('RELATES_TO hoặc PARENT_OF');
+      expect(String(r.body.message)).toContain('RELATES_TO');
+      await link(a, b, 'PARENT_OF').expect(400);
       await link(n, a, 'PARENT_OF').expect(400);
       await link(a, n, 'REFERENCES').expect(400);
       await link(a, n, 'RELATES_TO').expect(201);
-    });
-  });
-
-  describe('PARENT_OF chỉ còn để gắn việc vào Mốc (QD-46)', () => {
-    it('E-PL-10 việc thường không làm cha được (việc con thay bằng «Các bước»); một việc thuộc tối đa một mốc', async () => {
-      const t1 = (await createObj({ type: 'TASK', title: 'Việc thường 1' })).id;
-      const t2 = (await createObj({ type: 'TASK', title: 'Việc thường 2' })).id;
-      const notChild = await link(t1, t2, 'PARENT_OF').expect(400);
-      expect(notChild.body.message).toContain('Các bước');
-
-      const m1 = (await createObj({ type: 'TASK', kind: 'MILESTONE', title: 'Mốc 1' })).id;
-      const m2 = (await createObj({ type: 'TASK', kind: 'MILESTONE', title: 'Mốc 2' })).id;
-      await link(m1, t2, 'PARENT_OF').expect(201);
-      const second = await link(m2, t2, 'PARENT_OF').expect(400);
-      expect(second.body.message).toContain('đã thuộc một mốc khác');
-      await link(m1, m2, 'PARENT_OF').expect(400); // mốc không nằm trong mốc
-    });
-
-    it('E-PL-11 Mốc và việc phải cùng Không gian', async () => {
-      const s = (await http.post('/api/v1/spaces').set(auth(token)).send({ name: 'Khác' }).expect(201)).body;
-      const m = (await createObj({ type: 'TASK', kind: 'MILESTONE', title: 'Mốc ở mặc định' })).id;
-      const t = (await createObj({ type: 'TASK', title: 'Việc ở Khác', spaceId: s.id })).id;
-      const r = await link(m, t, 'PARENT_OF').expect(400);
-      expect(r.body.message).toContain('cùng một Không gian');
     });
   });
 

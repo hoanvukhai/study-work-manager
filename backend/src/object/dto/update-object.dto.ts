@@ -1,10 +1,10 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { ValidateNested, IsInt, Min, Max, IsString, IsOptional, IsEnum, MaxLength, IsDateString, ValidateIf, IsUUID, IsArray, ArrayMaxSize } from 'class-validator';
+import { ValidateNested, IsInt, Min, Max, IsString, IsOptional, IsEnum, MaxLength, IsDateString, IsUUID, IsArray, ArrayMaxSize } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecurrenceDto } from './recurrence.dto';
 import { StepDto } from './step.dto';
 import { MAX_STEPS } from '../steps';
-import { ObjectType, TaskStatus, Priority, ObjectLifecycle, ObjectKind } from '@prisma/client';
+import { TaskStatus, Priority } from '@prisma/client';
 
 export class UpdateObjectDto {
   @IsOptional()
@@ -18,7 +18,7 @@ export class UpdateObjectDto {
   @MaxLength(100000, { message: 'Nội dung tối đa 100.000 ký tự' })
   body?: string;
 
-  /** Các bước của Việc (không phải Mốc; loại khác gửi danh sách không rỗng thì 400, QD-76). */
+  /** Các bước của Việc (loại khác gửi danh sách không rỗng thì 400, QD-76). */
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(MAX_STEPS, { message: `Tối đa ${MAX_STEPS} bước` })
@@ -68,12 +68,6 @@ export class UpdateObjectDto {
   @Type(() => RecurrenceDto)
   @ApiPropertyOptional({ type: () => RecurrenceDto, nullable: true })
   recurrence?: RecurrenceDto | null;
-
-  /** Đổi phân loại của Việc (MILESTONE); null = bỏ. */
-  @IsOptional()
-  @ValidateIf((_o, v) => v !== null)
-  @IsEnum(ObjectKind, { message: 'Phân loại không hợp lệ' })
-  kind?: ObjectKind | null;
 
   @IsOptional()
   metadata?: any;

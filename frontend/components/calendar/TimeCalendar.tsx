@@ -106,7 +106,7 @@ function toInput(o: AppObject): EventInput | null {
     // Không có giờ kết thúc: lịch vẽ khối 30 phút (defaultTimedEventDuration) và chỉ ghi giờ hạn, không ghi «đến»
     return {
       id: o.id,
-      title: o.kind === 'MILESTONE' ? `Mốc: ${o.title}` : o.title,
+      title: o.title,
       start: dateOnly ? localDateKey(d) : o.dueDate,
       allDay: dateOnly,
       className: `${styles.evTask} ${o.status === 'DONE' ? styles.evDone : ''}`,

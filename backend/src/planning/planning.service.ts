@@ -1,7 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ObjectLifecycle, ObjectType, Priority, RelationType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { NOT_MILESTONE } from '../common/kinds';
 import { buildOverview, PlanOverview, PlanTask } from './scoring';
 import { ObjectsService } from '../object/objects.service';
 import { CreateObjectDto } from '../object/dto/create-object.dto';
@@ -47,7 +46,6 @@ export class PlanningService {
         lifecycle: ObjectLifecycle.ACTIVE,
         deletedAt: null,
         status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] },
-        ...NOT_MILESTONE,
       },
       select: {
         id: true,
@@ -96,7 +94,7 @@ export class PlanningService {
 
     const [tasks, events] = await Promise.all([
       this.prisma.object.findMany({
-        where: { userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] }, estimatedMinutes: { not: null }, ...NOT_MILESTONE, ...(opts.spaceId && { spaceObjects: { some: { spaceId: opts.spaceId } } }) },
+        where: { userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] }, estimatedMinutes: { not: null }, ...(opts.spaceId && { spaceObjects: { some: { spaceId: opts.spaceId } } }) },
         select: { id: true, title: true, estimatedMinutes: true, dueDate: true, priority: true },
       }),
       this.prisma.object.findMany({

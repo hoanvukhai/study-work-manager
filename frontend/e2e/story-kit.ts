@@ -87,9 +87,3 @@ export async function quickAdd(page: Page, type: 'Việc' | 'Ghi chú' | 'Sự k
   await dlg.getByLabel(label, { exact: true }).press('Enter');
   await expect(dlg).toBeHidden();
 }
-
-/** Vào tab «Mốc» của khu Công việc (Mốc là tính năng nhỏ, không có mục riêng trên thanh biểu tượng). */
-export async function openMilestones(page: Page) {
-  await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
-  await page.getByRole('tab', { name: 'Mốc', exact: true }).click();
-}

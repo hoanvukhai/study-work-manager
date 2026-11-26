@@ -50,12 +50,6 @@ enum ReviewGrade {
 
 enum RelationType {
   RELATES_TO
-  PARENT_OF
-}
-
-/// Phân loại thêm cho Việc: MILESTONE (Mốc)
-enum ObjectKind {
-  MILESTONE
 }
 
 model User {
@@ -141,7 +135,7 @@ model Object {
   title             String          @db.VarChar(255)
   // Nội dung của Ghi chú (chỉ loại NOTE dùng, QD-76); các loại khác luôn null
   body              String?
-  // «Các bước» của Việc: [{ text, done }] theo thứ tự (QD-76); loại khác và Mốc luôn []
+  // «Các bước» của Việc: [{ text, done }] theo thứ tự (QD-76); loại khác luôn []
   steps             Json            @default("[]")
   status            TaskStatus?
   priority          Priority?
@@ -158,8 +152,6 @@ model Object {
   boardRank         Float?          @map("board_rank")
   // Cột tự đặt (QD-49); null = cột đầu tiên của nhóm `status` trong Không gian của việc
   columnId          String?         @map("column_id") @db.Uuid
-  // Phân loại thêm cho Việc (Mốc)
-  kind              ObjectKind?
   metadata          Json            @default("{}")
   deletedAt         DateTime?       @map("deleted_at") @db.Timestamptz
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz
@@ -182,7 +174,6 @@ model Object {
   @@index([userId, dueDate])
   @@index([userId, startAt])
   @@index([userId, status, boardRank])
-  @@index([userId, kind])
   @@index([columnId])
   @@map("objects")
 }

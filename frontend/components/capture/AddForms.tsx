@@ -225,61 +225,6 @@ export function EventAdd({
   );
 }
 
-/* ---------------- Mốc (tính năng nhỏ của khu Công việc) ---------------- */
-
-/** Mốc: tên và ngày đích. */
-export function MilestoneAdd({ spaceId, initialText, onTextChange, onAdded, onCancel }: FormProps) {
-  const toast = useToast();
-  const create = useCreateObject({ undoable: true });
-  const [title, setTitle] = useState(initialText ?? '');
-  const [day, setDay] = useState('');
-  const inputRef = useAutoFocus<HTMLInputElement>();
-
-  const submit = async () => {
-    const name = title.trim();
-    if (!name || create.isPending) return;
-    const dueDate = day ? dayToIso(day) : null;
-    try {
-      const created = await create.mutateAsync({
-        type: 'TASK',
-        kind: 'MILESTONE',
-        title: name,
-        spaceId,
-        ...(dueDate && { dueDate }),
-      });
-      onAdded(created);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Không thêm được mốc');
-    }
-  };
-
-  return (
-    <div className={styles.form}>
-      <input
-        ref={inputRef}
-        className={styles.bigInput}
-        value={title}
-        maxLength={255}
-        placeholder="Tên mốc: Nộp bản thảo chương 1…"
-        aria-label="Tên mốc"
-        onChange={(e) => {
-          setTitle(e.target.value);
-          onTextChange?.(e.target.value);
-        }}
-        onKeyDown={onEnter(() => void submit())}
-      />
-      <div className={styles.fields}>
-        <label className={styles.field}>
-          <span>Ngày đích</span>
-          <DateTimeInput dateOnly value={day} onChange={setDay} aria-label="Ngày đích" />
-        </label>
-      </div>
-      <p className={styles.hint}>Gắn việc vào mốc ngay khi thêm việc (ô «Mốc») để theo dõi tiến độ.</p>
-      <Actions onCancel={onCancel} onSubmit={() => void submit()} disabled={!title.trim()} busy={create.isPending} label="Thêm mốc ↵" />
-    </div>
-  );
-}
-
 /* ---------------- Ghi chú từ liên kết (trước là Tài liệu của khu Thư viện, gộp vào Ghi chú ở QD-61) ---------------- */
 
 /** Tên gợi ý từ liên kết: dịch vụ quen thuộc (YouTube, Google Docs, Drive…) thì theo dịch vụ, không thì đoạn cuối đường dẫn kèm tên miền. */

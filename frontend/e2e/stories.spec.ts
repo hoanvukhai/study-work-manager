@@ -10,7 +10,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { API } from './helpers';
-import { slowMo, resetCounter, step, register, nav, scopePicker, viewAll, createSpace, quickAdd, openTask, openMilestones } from './story-kit';
+import { slowMo, resetCounter, step, register, nav, scopePicker, viewAll, createSpace, quickAdd, openTask } from './story-kit';
 
 test.use({ launchOptions: { slowMo }, actionTimeout: 15_000 }); // lỗi báo sớm kèm ảnh thay vì treo
 test.setTimeout(180_000);
@@ -33,23 +33,22 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
 
   await step(page, S, 'Lan tạo Không gian «Học Docker» (để trống, không dùng mẫu)', async () => {
     await createSpace(page, 'Học Docker');
-    // vào trong: có Tổng quan, Công việc, Ghi chú, Thời gian, Bản đồ; chưa có Học tập; Mốc chỉ là tab nên không có mục riêng;
-    // Thư viện đã gộp vào Ghi chú (QD-61)
+    // vào trong: có Tổng quan, Công việc, Ghi chú, Thời gian, Bản đồ; chưa có Học tập; Thư viện đã gộp vào Ghi chú (QD-61)
     for (const t of ['Tổng quan', 'Công việc', 'Ghi chú', 'Thời gian', 'Bản đồ']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
-    for (const t of ['Mốc', 'Học tập', 'Thư viện']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toHaveCount(0);
+    for (const t of ['Học tập', 'Thư viện']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toHaveCount(0);
   });
 
-  await step(page, S, 'Lan vào ⚙ Cài đặt Không gian → Tính năng và bật Mốc, Học tập: «Học tập» thành mục trên thanh, «Mốc» thành tab trong Công việc', async () => {
+  await step(page, S, 'Lan vào ⚙ Cài đặt Không gian → Tính năng và bật Tập trung, Học tập: «Học tập» thành mục trên thanh, «Tập trung» thành tab trong Thời gian', async () => {
     await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
     await page.getByRole('tab', { name: 'Tính năng' }).click();
-    for (const t of ['Mốc', 'Bật khu Học tập']) {
+    for (const t of ['Tập trung', 'Bật khu Học tập']) {
       await page.getByRole('switch', { name: t, exact: true }).click();
       await expect(page.getByRole('switch', { name: t, exact: true })).toBeChecked();
     }
     await expect(nav(page).getByRole('link', { name: 'Học tập', exact: true })).toBeVisible();
-    await expect(nav(page).getByRole('link', { name: 'Mốc', exact: true })).toHaveCount(0);
-    await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
-    await expect(page.getByRole('tab', { name: 'Mốc', exact: true })).toBeVisible();
+    await expect(nav(page).getByRole('button', { name: 'Bắt đầu tập trung' })).toBeVisible();
+    await nav(page).getByRole('link', { name: 'Thời gian', exact: true }).click();
+    await expect(page.getByRole('tab', { name: 'Tập trung', exact: true })).toBeVisible();
   });
 
   await step(page, S, 'Lan thêm việc bằng câu thường «Bài tập chương 3 mai !cao»: tự điền hạn và ưu tiên', async () => {
@@ -119,7 +118,7 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
   expect(tasks.some((t: { title: string }) => t.title.includes('Bài tập chương 3'))).toBeTruthy();
 });
 
-test('Câu chuyện 2 · Minh làm đồ án: mốc, việc, rồi chia sẻ chỉ xem cho Hà bằng liên kết', async ({ page, browser }) => {
+test('Câu chuyện 2 · Minh làm đồ án: thêm việc, sửa việc, rồi chia sẻ chỉ xem cho Hà bằng liên kết', async ({ page, browser }) => {
   const S = 'minh-ha';
   resetCounter();
   const minhEmail = `minh-${Date.now()}@test.local`;
@@ -128,31 +127,13 @@ test('Câu chuyện 2 · Minh làm đồ án: mốc, việc, rồi chia sẻ ch�
     await register(page, 'Minh Trần', minhEmail);
     await createSpace(page, 'Đồ án nhóm', /Đồ án \/ Dự án/);
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
-    await expect(page.getByRole('tab', { name: 'Mốc', exact: true })).toBeVisible();
+    await expect(page.getByText('Khảo sát và xác định yêu cầu').first()).toBeVisible();
   });
 
-  await step(page, S, 'Minh thêm mốc «Xong backend» bằng nút ＋ Thêm mốc (hộp «Mốc mới» riêng)', async () => {
-    await openMilestones(page);
-    await page.getByRole('button', { name: '＋ Thêm mốc' }).click();
-    const dlg = page.getByRole('dialog');
-    await expect(dlg.getByRole('heading', { name: 'Mốc mới' })).toBeVisible();
-    await expect(dlg.getByRole('tab')).toHaveCount(0);
-    await dlg.getByLabel('Tên mốc', { exact: true }).fill('Xong backend');
-    await dlg.getByRole('button', { name: /^Thêm mốc/ }).click();
-    await expect(dlg).toBeHidden();
-    await expect(page.getByText('Xong backend').first()).toBeVisible();
-    await expect(page.getByText('Chưa có việc nào')).toBeVisible();
-  });
-
-  await step(page, S, 'Minh thêm việc «Viết module Space», mở nó và gắn vào mốc «Xong backend»', async () => {
+  await step(page, S, 'Minh thêm việc «Viết module Space» bằng nút Thêm nhanh', async () => {
     await quickAdd(page, 'Việc', 'Viết module Space');
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
-    await openTask(page, 'Viết module Space');
-    await page.getByLabel('Mốc của việc này').selectOption({ label: 'Xong backend' });
-    await expect(page.getByLabel('Mốc của việc này')).not.toHaveValue('');
-    await page.getByRole('button', { name: 'Đóng', exact: true }).click();
-    await openMilestones(page);
-    await expect(page.getByText('0/1 việc')).toBeVisible();
+    await expect(page.getByText('Viết module Space').first()).toBeVisible();
   });
 
   await step(page, S, 'Việc «Viết module Space» có ô tick ngay ở Danh sách (không còn khoá «đang chờ»), và menu trong có Ghi chú', async () => {

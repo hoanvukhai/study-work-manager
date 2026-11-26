@@ -766,17 +766,7 @@
   overflow: hidden;
 }
 
-/* Hàng 3: Dải tính năng mở rộng (Mốc / Tập trung / Học tập) */
-.milestoneCard {
-  justify-content: space-between;
-}
-
-.milestoneBody {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
+/* Hàng 3: Dải tính năng mở rộng (Tập trung / Học tập) */
 .statCard {
   justify-content: space-between;
   gap: 4px;
@@ -795,8 +785,7 @@
 }
 
 @media (max-width: 1023px) {
-  .rowAnalytics,
-  .rowBottomWeighted {
+  .rowAnalytics {
     grid-template-columns: minmax(0, 1fr);
   }
   .rowCore {

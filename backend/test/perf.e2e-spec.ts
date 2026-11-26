@@ -55,7 +55,7 @@ run('Performance (e2e) — đo độ trễ 2.000 mục, chỉ chạy khi PERF=1 
       .set({ Authorization: `Bearer ${token}` })
       .send({
         name: 'Không gian hiệu năng',
-        settings: { enableReview: true, enableFocus: true, enableMilestones: true, enableProgress: true },
+        settings: { enableReview: true, enableFocus: true, enableProgress: true },
       })
       .expect(201);
     spaceId = sp.body.id;

@@ -9,8 +9,7 @@ import { useDecks, useStudyStats } from '@/hooks/useStudy';
 import { useSpace } from '@/hooks/useSpaces';
 import { useScope } from '@/lib/scope-context';
 import { featureOn } from '@/lib/features';
-import { formatDue, relativeDue } from '@/lib/datetime';
-import { progressOf } from '@/lib/milestones';
+import { formatDue } from '@/lib/datetime';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { resourceLabel } from '@/lib/link-source';
@@ -22,16 +21,15 @@ import styles from './SpaceOverview.module.css';
  * Tổng quan Không gian kiểu Bento gọn đẹp, thích ứng mượt với mọi tổ hợp tính năng bật/tắt:
  * - Bỏ tiêu đề & thanh tiến độ bị lặp với thanh trên; chỉ hiện dải ngữ cảnh mảnh nếu có Mục tiêu / Hạn chót / Công khai.
  * - Hàng 1: Tiến độ công việc (Donut + độ gấp, tuân theo `enableProgress`) + Hoạt động 14 ngày (1 màu theo Không gian + bộ lọc loại).
- * - Hàng 2: 3 khối cốt lõi rộng rãi — Việc tiếp theo · Lịch tháng thu nhỏ · Thẻ xem trước Ghi chú.
- * - Hàng 3: Dải tính năng mở rộng (chỉ hiện các tính năng đang bật: Mốc, Tập trung, Học tập — tắt hết thì ẩn luôn).
+ * - Hàng 2: 3 khối cốt lõi rộng rãi — Việc tiếp theo · Ghi chú · Lịch tháng thu nhỏ.
+ * - Hàng 3: Dải tính năng mở rộng (chỉ hiện các tính năng đang bật: Tập trung, Học tập — tắt hết thì ẩn luôn).
  */
 export default function SpaceOverview() {
   const { spaceId, href } = useScope();
   const [openId, setOpenId] = useState<string | null>(null);
   const { data: space, isLoading } = useSpace(spaceId ?? '');
   const { data: activity } = useSpaceActivity(spaceId ?? '');
-  const { data: tasks = [] } = useObjects({ type: 'TASK', plain: true, spaceId });
-  const { data: milestones = [] } = useObjects({ type: 'TASK', kind: 'MILESTONE', spaceId });
+  const { data: tasks = [] } = useObjects({ type: 'TASK', spaceId });
   const { data: notes } = useLibrary({ spaceId, type: 'NOTE', sort: 'updated', limit: 4 });
   const { data: stats } = useStudyStats({ spaceId });
   const { data: decks = [] } = useDecks(spaceId, { enabled: !!space && featureOn(space.settings, 'enableReview') });
@@ -42,21 +40,15 @@ export default function SpaceOverview() {
 
   const on = (k: Parameters<typeof featureOn>[1]) => featureOn(space.settings, k);
   const showProgress = on('enableProgress');
-  const showMilestones = on('enableMilestones');
   const showFocus = on('enableFocus');
   const showReview = on('enableReview');
   const hasMetaStrip = Boolean(space.goal || space.dueDate || space.isPublic);
-  const hasBottomStrip = showMilestones || showFocus || showReview;
+  const hasBottomStrip = showFocus || showReview;
 
   const next = tasks
     .filter((t) => t.status !== 'DONE' && t.status !== 'CANCELLED')
     .sort((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9'))
     .slice(0, 6);
-  const openMilestones = milestones
-    .filter((m) => m.status !== 'DONE' && m.status !== 'CANCELLED')
-    .sort((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9'))
-    .slice(0, 3);
-  const doneMilestonesCount = milestones.filter((m) => m.status === 'DONE').length;
 
   const bd = activity?.taskBreakdown;
   const bdTotal = bd?.total ?? 0;
@@ -202,8 +194,6 @@ export default function SpaceOverview() {
             </div>
           </section>
 
-          <SpaceMiniCalendar spaceId={space.id} calendarHref={href('/calendar')} tasks={tasks} onOpenObject={setOpenId} />
-
           <section className={`${styles.card} ${styles.listCard}`} aria-label="Ghi chú chính">
             <div className={styles.cardHead}>
               <h2>Ghi chú</h2>
@@ -233,44 +223,12 @@ export default function SpaceOverview() {
               )}
             </div>
           </section>
+
+          <SpaceMiniCalendar spaceId={space.id} calendarHref={href('/calendar')} tasks={tasks} onOpenObject={setOpenId} />
         </div>
 
         {hasBottomStrip && (
-          <div className={`${styles.rowBottom} ${showMilestones && (showFocus || showReview) ? styles.rowBottomWeighted : ''}`}>
-            {showMilestones && (
-              <section className={`${styles.card} ${styles.milestoneCard}`} aria-label="Mốc">
-                <div className={styles.cardHead}>
-                  <h2>Mốc</h2>
-                  <Link href={href('/tasks?view=milestones')} className={styles.link}>
-                    Xem tất cả →
-                  </Link>
-                </div>
-                <div className={styles.milestoneBody}>
-                  {openMilestones.length === 0 ? (
-                    <p className={styles.emptyText}>{doneMilestonesCount > 0 ? 'Không còn mốc đang mở.' : 'Chưa có mốc nào.'}</p>
-                  ) : (
-                    openMilestones.map((m) => {
-                      const p = progressOf(tasks.filter((t) => t.milestone?.id === m.id));
-                      const rel = relativeDue(m.dueDate);
-                      const dueText = m.dueDate ? `Ngày đích ${formatDue(m.dueDate, false)}${rel ? ` · ${rel.text}` : ''}` : '';
-                      return (
-                        <button key={m.id} type="button" className={styles.row} onClick={() => setOpenId(m.id)}>
-                          <span className={styles.rowTitle}>{m.title}</span>
-                          <span className={styles.rowMeta}>
-                            <span className={styles.muted}>
-                              {dueText ? `${dueText} · ` : ''}
-                              {p.done}/{p.total} việc
-                            </span>
-                          </span>
-                        </button>
-                      );
-                    })
-                  )}
-                  {doneMilestonesCount > 0 && <span className={styles.muted}>{doneMilestonesCount} mốc đã xong</span>}
-                </div>
-              </section>
-            )}
-
+          <div className={styles.rowBottom}>
             {showFocus && (
               <section className={`${styles.card} ${styles.statCard}`} aria-label="Tập trung">
                 <div className={styles.cardHead}>

@@ -1,11 +1,10 @@
 import { apiRequest } from './api';
 
-/** Các loại liên kết cũ đã bỏ ở QD-48 và QD-84; chỉ còn RELATES_TO và PARENT_OF. */
-export type RelationType = 'RELATES_TO' | 'PARENT_OF';
+/** Các loại liên kết cũ và PARENT_OF đã bỏ; chỉ còn RELATES_TO. */
+export type RelationType = 'RELATES_TO';
 
 export const RELATION_LABELS: Record<RelationType, string> = {
   RELATES_TO: 'Liên quan đến',
-  PARENT_OF: 'Mốc của', // chỉ còn từ Mốc tới việc (QD-46)
 };
 
 export interface RelatedObjectSummary {

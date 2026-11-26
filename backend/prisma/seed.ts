@@ -7,7 +7,6 @@ import {
   Priority,
   ObjectLifecycle,
   RelationType,
-  ObjectKind,
 } from '@prisma/client';
 import { ensureDefaultColumns } from '../src/column/columns';
 
@@ -364,18 +363,12 @@ async function main() {
   });
   console.log('[Seed] Đã tạo Không gian "Học Docker" và buổi "Họp GVHD" minh hoạ ghi chú, việc và sự kiện');
 
-  // 6d. Bật Ôn tập cho "Học Docker"; thêm Mốc vào "Đồ án tốt nghiệp"
+  // 6d. Bật Học tập & Tập trung cho "Học Docker"
   await prisma.space.update({
     where: { id: dockerSpace.id },
     data: { settings: { enableProgress: true, enableReview: true, enableFocus: true } },
   });
-  await prisma.space.update({ where: { id: thesisSpace.id }, data: { settings: { enableMilestones: true, enableProgress: true } } });
-  const milestone = await prisma.object.create({
-    data: { userId: demoUser.id, type: ObjectType.TASK, kind: ObjectKind.MILESTONE, title: 'Xong backend', status: TaskStatus.TODO, priority: Priority.HIGH, dueDate: new Date(now + 20 * DAYMS), lifecycle: ObjectLifecycle.ACTIVE },
-  });
-  await prisma.spaceObject.create({ data: { spaceId: thesisSpace.id, objectId: milestone.id } });
-  await prisma.objectRelation.create({ data: { fromObjectId: milestone.id, toObjectId: taskSeed.id, relationType: RelationType.PARENT_OF } });
-  console.log('[Seed] Đã bật Ôn tập cho "Học Docker" và tạo Mốc ở "Đồ án tốt nghiệp"');
+  console.log('[Seed] Đã bật Học tập & Tập trung cho "Học Docker"');
 
   // Cột trạng thái (QD-49): mỗi Không gian 4 cột mặc định; «Đồ án» có thêm «Chờ thầy xem» trong nhóm Đang làm
   for (const s of [thesisSpace, freelanceSpace, dockerSpace]) await ensureDefaultColumns(prisma, s.id);

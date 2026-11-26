@@ -5,20 +5,15 @@ import PageHead from '@/components/layout/PageHead';
 import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import TaskList from '@/components/tasks/TaskList';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
-import { useCapture } from '@/components/capture/CaptureProvider';
 import { useScope } from '@/lib/scope-context';
-import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import KanbanScreen from '@/components/screens/KanbanScreen';
-import MilestoneList from '@/components/tasks/MilestoneList';
 import TaskSheet from '@/components/tasks/TaskSheet';
 import TaskTimeline from '@/components/tasks/TaskTimeline';
-import { featureOn } from '@/lib/features';
 
 function TasksInner() {
   const { space, spaceId, spaces, level } = useScope();
   const inside = level === 'inside';
-  // Mốc là tính năng nhỏ của khu Công việc: tab chỉ hiện khi đã bật (Cài đặt Không gian → Tính năng)
   const views = [
     { value: 'list', label: 'Danh sách' },
     { value: 'board', label: 'Bảng' },
@@ -26,12 +21,10 @@ function TasksInner() {
     ...(inside ? [{ value: 'sheet', label: 'Bảng tính' }] : []),
     // Dòng thời gian (24/11): thanh từ ngày bắt đầu tới hạn, kéo để dời
     ...(inside ? [{ value: 'timeline', label: 'Dòng thời gian' }] : []),
-    ...(inside && featureOn(space?.settings, 'enableMilestones') ? [{ value: 'milestones', label: 'Mốc' }] : []),
   ];
   const [viewRaw, setView] = useViewParam(views);
   const view = inside ? viewRaw : 'list';
   const [openId, setOpenId] = useState<string | null>(null);
-  const capture = useCapture();
   const [q, setQ] = useState('');
   const [filterSpace, setFilterSpace] = useState('');
   // Chọn nhiều việc (24/11): chỉ ở Danh sách; đổi cách xem thì thôi chọn
@@ -44,12 +37,6 @@ function TasksInner() {
     <div>
       <PageHead title={inside ? 'Công việc' : 'Tất cả việc'} sub={inside ? 'Việc cần làm trong Không gian này.' : 'Việc từ mọi Không gian của bạn.'}>
         {inside && <ViewTabs options={views} value={view} onChange={setView} label="Cách xem" />}
-        {/* Danh sách có dòng thêm việc ở đầu, Bảng có ô thêm ở mỗi cột; chỉ Mốc cần nút riêng */}
-        {canAdd && view === 'milestones' && (
-          <Button variant="primary" onClick={() => capture.open({ type: 'TASK', spaceId, kind: 'MILESTONE' })}>
-            ＋ Thêm mốc
-          </Button>
-        )}
       </PageHead>
       {view === 'list' && (
         <>
@@ -75,7 +62,6 @@ function TasksInner() {
       {view === 'board' && <KanbanScreen />}
       {view === 'sheet' && <TaskSheet onOpen={setOpenId} />}
       {view === 'timeline' && <TaskTimeline onOpen={setOpenId} />}
-      {view === 'milestones' && <MilestoneList />}
       {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={(id) => setOpenId(id)} />}
     </div>
   );

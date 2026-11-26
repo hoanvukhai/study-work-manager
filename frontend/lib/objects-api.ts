@@ -16,8 +16,6 @@ export function trashDaysLeft(deletedAt: string | null | undefined, now = Date.n
   const passed = (now - new Date(deletedAt).getTime()) / (24 * 3600 * 1000);
   return Math.max(0, Math.ceil(TRASH_KEEP_DAYS - passed));
 }
-/** Phân loại thêm của Việc: MILESTONE (Mốc). */
-export type ObjectKind = 'MILESTONE';
 
 export interface SpaceBadge {
   id: string;
@@ -42,7 +40,7 @@ export interface AppObject {
   title: string;
   /** Nội dung ghi chú (chỉ loại NOTE; loại khác luôn null, QD-76). */
   body: string | null;
-  /** Các bước của việc (Việc thường; loại khác và Mốc luôn rỗng, QD-76). */
+  /** Các bước của việc (chỉ loại TASK; loại khác luôn rỗng, QD-76). */
   steps: StepItem[];
   status: TaskStatus | null;
   priority: Priority | null;
@@ -64,15 +62,11 @@ export interface AppObject {
   completedAt?: string | null;
   /** Cột tự đặt (QD-49); null = cột đầu tiên của nhóm `status` trong Không gian của việc. */
   columnId?: string | null;
-  /** Chỉ có trong phản hồi khi sửa: các việc phía sau có thể bị trễ do dời hạn. */
-  kind?: ObjectKind | null;
   metadata: any;
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
   spaceObjects?: SpaceObjectRelation[];
-  /** Mốc chứa việc này (chỉ có ở danh sách GET /objects, 24/11). */
-  milestone?: { id: string; title: string } | null;
 }
 
 export interface CreateObjectPayload {
@@ -89,7 +83,6 @@ export interface CreateObjectPayload {
   endAt?: string;
   url?: string;
   spaceId?: string;
-  kind?: ObjectKind;
   estimatedMinutes?: number;
   recurrence?: { freq: 'DAILY' | 'WEEKLY' | 'MONTHLY'; interval: number; until?: string | null } | null;
   metadata?: any;
@@ -110,7 +103,6 @@ export interface UpdateObjectPayload {
   estimatedMinutes?: number | null;
   recurrence?: { freq: 'DAILY' | 'WEEKLY' | 'MONTHLY'; interval: number; until?: string | null } | null;
   metadata?: any;
-  kind?: ObjectKind | null;
 }
 
 export interface QueryObjectsParams {
@@ -121,10 +113,7 @@ export interface QueryObjectsParams {
   lifecycle?: ObjectLifecycle;
   search?: string;
   unassigned?: boolean;
-  kind?: ObjectKind;
-  /** Bỏ Mốc (danh sách Việc thông thường). */
   plain?: boolean;
-  /** Chỉ những mục tạo từ ghi chú (cách xem "Từ việc học"). */
 }
 
 export async function getObjects(params?: QueryObjectsParams): Promise<AppObject[]> {
@@ -136,7 +125,6 @@ export async function getObjects(params?: QueryObjectsParams): Promise<AppObject
   if (params?.lifecycle) query.set('lifecycle', params.lifecycle);
   if (params?.search) query.set('search', params.search);
   if (params?.unassigned) query.set('unassigned', 'true');
-  if (params?.kind) query.set('kind', params.kind);
   if (params?.plain) query.set('plain', 'true');
 
   const qs = query.toString();
@@ -196,14 +184,9 @@ export async function copyObject(id: string, spaceId?: string): Promise<AppObjec
   });
 }
 
-/** Đặt hoặc gỡ (null) mốc của một việc trong một lần gọi (24/11). */
-export async function setTaskMilestone(id: string, milestoneId: string | null): Promise<{ id: string; milestone: { id: string; title: string } | null }> {
-  return apiRequest(`/objects/${id}/milestone`, { method: 'PUT', body: JSON.stringify({ milestoneId }) });
-}
-
-/** Chuyển mục sang Không gian khác. Việc rời Mốc cũ (`leftMilestoneId`); Mốc kéo theo việc của nó (QD-46). */
-export async function attachObjectToSpace(objectId: string, spaceId: string): Promise<AppObject & { leftMilestoneId?: string | null; movedCount?: number }> {
-  return apiRequest<AppObject & { leftMilestoneId?: string | null; movedCount?: number }>(`/objects/${objectId}/spaces/${spaceId}`, {
+/** Chuyển mục sang Không gian khác. */
+export async function attachObjectToSpace(objectId: string, spaceId: string): Promise<AppObject> {
+  return apiRequest<AppObject>(`/objects/${objectId}/spaces/${spaceId}`, {
     method: 'POST',
   });
 }

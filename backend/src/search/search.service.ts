@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ObjectKind, ObjectLifecycle, ObjectType, TaskStatus } from '@prisma/client';
+import { ObjectLifecycle, ObjectType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { stripMarkdown } from '../common/text';
 import { scoreText } from './match';
@@ -12,7 +12,6 @@ export interface SearchResultItem {
   snippet?: string;
   deckId?: string;
   deckTitle?: string;
-  kind?: ObjectKind;
   status?: TaskStatus;
 }
 
@@ -62,7 +61,6 @@ export class SearchService {
           type: true,
           title: true,
           body: true,
-          kind: true,
           status: true,
           dueDate: true,
           startAt: true,
@@ -103,7 +101,7 @@ export class SearchService {
         id: o.id,
         title: o.title,
         ...(m.snippet ? { snippet: m.snippet } : {}),
-        ...(o.type === ObjectType.TASK ? { kind: o.kind, status: o.status } : {}),
+        ...(o.type === ObjectType.TASK ? { status: o.status ?? undefined } : {}),
       };
       buckets.get(o.type as SearchGroupType)!.push({ item, score: m.score, updatedAt: o.updatedAt.getTime() });
     }

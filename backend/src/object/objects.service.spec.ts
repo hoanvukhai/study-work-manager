@@ -191,36 +191,21 @@ describe('ObjectsService (Unit Tests)', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('8. Chuyển việc đang thuộc Mốc sang Không gian khác: việc rời mốc, trả leftMilestoneId (QD-46)', async () => {
-      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId, type: ObjectType.TASK, kind: null, title: 'Việc' });
-      mockPrismaService.objectRelation.findFirst.mockResolvedValue({ id: 'rel-1', fromObjectId: 'mile-1' });
+    it('8. Chuyển mục sang Không gian khác: cập nhật space_objects, reset columnId và xoá vị trí bản đồ cũ (QD-49, QD-59)', async () => {
+      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId, type: ObjectType.TASK, title: 'Việc' });
+      mockPrismaService.spaceObject.findFirst.mockResolvedValueOnce({ spaceId: 'space-a' });
       mockPrismaService.$transaction.mockImplementationOnce(async (ops: unknown) => ops);
 
-      const res = await service.attachToSpace(userId, 'space-b', objectId);
+      await service.attachToSpace(userId, 'space-b', objectId);
 
-      expect(res.leftMilestoneId).toBe('mile-1');
+      expect(mockPrismaService.spaceObject.deleteMany).toHaveBeenCalledWith({ where: { objectId } });
       expect(mockPrismaService.spaceObject.createMany).toHaveBeenCalledWith({ data: [{ spaceId: 'space-b', objectId }] });
-      expect(mockPrismaService.objectRelation.deleteMany).toHaveBeenCalledWith({ where: { toObjectId: objectId, relationType: 'PARENT_OF' } });
-    });
-
-    it('8b. Chuyển một Mốc thì các việc trong mốc đi theo, không gỡ liên kết nào (QD-46)', async () => {
-      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId, type: ObjectType.TASK, kind: 'MILESTONE', title: 'Mốc' });
-      mockPrismaService.objectRelation.findMany.mockResolvedValue([{ toObjectId: 'k1' }, { toObjectId: 'k2' }]);
-      mockPrismaService.$transaction.mockImplementationOnce(async (ops: unknown) => ops);
-
-      const res = await service.attachToSpace(userId, 'space-b', objectId);
-
-      expect(res.movedCount).toBe(3);
-      expect(res.leftMilestoneId).toBeNull();
-      expect(mockPrismaService.spaceObject.deleteMany).toHaveBeenCalledWith({ where: { objectId: { in: [objectId, 'k1', 'k2'] } } });
-      expect(mockPrismaService.objectRelation.deleteMany).not.toHaveBeenCalled();
-      // Sang bản đồ khác: bỏ vị trí cũ của cả mốc lẫn các việc đi theo (QD-59)
-      expect(mockPrismaService.mapPosition.deleteMany).toHaveBeenCalledWith({ where: { objectId: { in: [objectId, 'k1', 'k2'] } } });
+      expect(mockPrismaService.object.updateMany).toHaveBeenCalledWith({ where: { id: objectId }, data: { columnId: null } });
+      expect(mockPrismaService.mapPosition.deleteMany).toHaveBeenCalledWith({ where: { objectId } });
     });
 
     it('8c. «Chuyển» vào đúng Không gian đang ở thì giữ vị trí trên Bản đồ (QD-59)', async () => {
-      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId, type: ObjectType.NOTE, kind: null, title: 'Ghi chú' });
-      mockPrismaService.objectRelation.findFirst.mockResolvedValue(null);
+      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId, type: ObjectType.NOTE, title: 'Ghi chú' });
       mockPrismaService.spaceObject.findFirst.mockResolvedValueOnce({ spaceId: 'space-b' });
       mockPrismaService.$transaction.mockImplementationOnce(async (ops: unknown) => ops);
 

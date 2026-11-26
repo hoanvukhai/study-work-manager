@@ -33,7 +33,7 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
     icon: '🎓',
     color: '#8b5cf6',
     goal: 'Hoàn thành dự án đúng hạn',
-    settings: { enableMilestones: true, enableProgress: true },
+    settings: { enableProgress: true },
     items: [
       { key: 'log', type: 'NOTE', title: 'Nhật ký làm việc', body: 'Ghi lại quyết định, vấn đề gặp phải và cách giải quyết — sẽ rất hữu ích khi viết báo cáo.' },
       { key: 'survey', type: 'TASK', title: 'Khảo sát và xác định yêu cầu', priority: 'HIGH', estimatedMinutes: 480 },
@@ -50,7 +50,7 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
     icon: '💼',
     color: '#f59e0b',
     goal: 'Bàn giao đúng hạn và hài lòng khách hàng',
-    settings: { enableMilestones: true },
+    settings: {},
     items: [
       { key: 'chat', type: 'NOTE', title: 'Trao đổi với khách hàng', body: 'Ghi lại yêu cầu, phản hồi và thoả thuận của khách để không bị thất lạc giữa các kênh.' },
       { key: 'scope', type: 'TASK', title: 'Chốt yêu cầu với khách', priority: 'HIGH', estimatedMinutes: 60 },

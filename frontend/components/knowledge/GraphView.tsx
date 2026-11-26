@@ -476,20 +476,16 @@ export default function GraphView({
           const dim =
             (hasHighlight && !(highlightIds!.has(e.from) && highlightIds!.has(e.to))) || (!!selectedId && e.from !== selectedId && e.to !== selectedId);
           const hot = !!selectedId && (e.from === selectedId || e.to === selectedId);
-          // Mũi tên chỉ còn cho Mốc → việc (PARENT_OF); «Đang chờ» đã bỏ (QD-48)
-          const hasArrow = e.relationType === 'PARENT_OF';
-          const end = hasArrow ? endAt(a.x, a.y, b.x, b.y, e.to) : b;
           return (
             <line
               key={e.id}
               x1={a.x}
               y1={a.y}
-              x2={end.x}
-              y2={end.y}
+              x2={b.x}
+              y2={b.y}
               stroke={hot ? 'var(--primary-blue)' : 'var(--text-secondary)'}
-              strokeWidth={hot || e.relationType === 'PARENT_OF' ? 2.4 : 1.2}
+              strokeWidth={hot ? 2.4 : 1.2}
               strokeDasharray={e.auto ? '2 3' : undefined}
-              markerEnd={hasArrow ? 'url(#arrow)' : undefined}
               opacity={hot ? 0.9 : dim ? 0.08 : 0.55}
               style={{ pointerEvents: 'none' }}
             />

@@ -44,7 +44,7 @@ describe('SpacesService (Unit Tests)', () => {
         name: 'Đồ án tốt nghiệp',
         icon: '🎓',
         color: '#1a73e8',
-        settings: { enableMilestones: true },
+        settings: { enableProgress: true },
       };
 
       const createdSpace = {
@@ -62,7 +62,7 @@ describe('SpacesService (Unit Tests)', () => {
         data: expect.objectContaining({
           userId,
           name: 'Đồ án tốt nghiệp',
-          settings: { enableMilestones: true },
+          settings: { enableProgress: true },
         }),
       });
       expect(result).toEqual(createdSpace);

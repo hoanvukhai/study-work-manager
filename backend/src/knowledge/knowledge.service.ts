@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ObjectKind, ObjectLifecycle, ObjectType, Prisma, RelationType, TaskStatus } from '@prisma/client';
+import { ObjectLifecycle, ObjectType, Prisma, RelationType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseMentions } from './mentions';
 
@@ -64,8 +64,8 @@ export class KnowledgeService {
   }
 
   /**
-   * Dữ liệu cho khu Bản đồ (QD-58): các mục đang hoạt động thuộc các loại đã chọn (Bản đồ: ghi chú, việc, sự kiện) và
-   * liên kết giữa chúng. Không có Mốc (thuộc tab Mốc của Công việc) và việc đã huỷ. Sự kiện có đủ như việc (QD-65), trừ
+   * Dữ liệu cho khu Bản đồ (QD-58): các mục đang hoạt động thuộc các loại đã chọn (Bản đồ: ghi chú, việc, sự kiện, bộ thẻ) và
+   * liên kết giữa chúng. Không có việc đã huỷ. Sự kiện có đủ như việc (QD-65), trừ
    * khi chưa nối với ghi chú mà là khối giờ do «Gợi ý xếp lịch» tạo, hoặc là một lần đã qua của sự kiện lặp: mỗi chuỗi
    * lặp (lớp học hằng tuần) chỉ còn lần mới nhất, bản đồ không thành hàng chục hình thoi trùng tên.
    */
@@ -83,17 +83,14 @@ export class KnowledgeService {
         ...scope,
         ...(types && types.length > 0 && { type: { in: types } }),
         ...(hidden.length > 0 && { id: { notIn: hidden } }),
-        // `kind`, `status` có thể rỗng: ghi rõ «rỗng hoặc khác» để không lỡ loại mất ghi chú
-        AND: [
-          { OR: [{ kind: null }, { kind: { not: ObjectKind.MILESTONE } }] },
-          { OR: [{ status: null }, { status: { not: TaskStatus.CANCELLED } }] },
-        ],
+        // `status` có thể rỗng: ghi rõ «rỗng hoặc khác» để không lỡ loại mất ghi chú
+        OR: [{ status: null }, { status: { not: TaskStatus.CANCELLED } }],
       },
       orderBy: { updatedAt: 'desc' },
       take: MAX_GRAPH_NODES + 1,
       select: GRAPH_SELECT,
     });
-    // Mục đang nối (QD-78): luôn có mặt, kể cả việc đã huỷ, khối giờ, lần cũ của sự kiện lặp. Mốc thì không (không nối ghi chú).
+    // Mục đang nối (QD-78): luôn có mặt, kể cả việc đã huỷ, khối giờ, lần cũ của sự kiện lặp.
     const objects = [...raw];
     if (includeId && !objects.some((o) => o.id === includeId)) {
       const extra = await this.prisma.object.findFirst({
@@ -101,7 +98,6 @@ export class KnowledgeService {
           ...scope,
           id: includeId,
           type: { in: types && types.length > 0 ? types : [ObjectType.NOTE, ObjectType.TASK, ObjectType.EVENT, ObjectType.DECK] },
-          OR: [{ kind: null }, { kind: { not: ObjectKind.MILESTONE } }],
         },
         select: GRAPH_SELECT,
       });

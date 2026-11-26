@@ -16,7 +16,6 @@ import {
   removeObjectFromSpace,
   emptyTrash,
   skipOccurrence,
-  setTaskMilestone,
   QueryObjectsParams,
   type AppObject,
   CreateObjectPayload,
@@ -24,7 +23,6 @@ import {
   ObjectType,
   TaskStatus,
 } from '@/lib/objects-api';
-import { createRelation } from '@/lib/relations-api';
 import { formatDue, moveDue } from '@/lib/datetime';
 import { parseDayKey, shortDay, withDay } from '@/lib/day';
 
@@ -266,10 +264,7 @@ export function useAttachObjectToSpace() {
   });
 }
 
-/**
- * Chuyển một mục sang Không gian khác (QD-46): không hỏi lại, hiện «Đã chuyển … · Hoàn tác» và ghi vào ↶ ↷.
- * Việc đang thuộc Mốc thì rời mốc (hoàn tác thì gắn lại); chuyển Mốc thì các việc trong mốc đi theo (hoàn tác thì về cùng).
- */
+/** Chuyển một mục sang Không gian khác: không hỏi lại, hiện «Đã chuyển … · Hoàn tác» và ghi vào ↶ ↷. */
 export function useMoveToSpaceWithUndo() {
   const { mutateAsync } = useAttachObjectToSpace();
   const toast = useToast();
@@ -277,17 +272,14 @@ export function useMoveToSpaceWithUndo() {
   const queryClient = useQueryClient();
   return useCallback(
     async (item: { id: string; title: string; fromSpaceId: string }, to: { id: string; name: string }): Promise<boolean> => {
-      let res;
       try {
-        res = await mutateAsync({ objectId: item.id, spaceId: to.id });
+        await mutateAsync({ objectId: item.id, spaceId: to.id });
       } catch (e) {
         toast.error(e instanceof Error ? e.message : 'Không chuyển được');
         return false;
       }
-      const milestoneId = res.leftMilestoneId ?? null;
       const back = async () => {
         await attachObjectToSpace(item.id, item.fromSpaceId);
-        if (milestoneId) await createRelation({ fromObjectId: milestoneId, toObjectId: item.id, relationType: 'PARENT_OF' }).catch(() => undefined);
       };
       const name = shortTitle(item.title);
       const entryId = history?.push({
@@ -303,8 +295,7 @@ export function useMoveToSpaceWithUndo() {
             toast.info(`Đã đưa «${name}» về chỗ cũ`);
           })
           .catch(() => toast.error('Không hoàn tác được'));
-      const extra = res.movedCount && res.movedCount > 1 ? ` cùng ${res.movedCount - 1} việc trong mốc` : milestoneId ? ' (đã rời mốc cũ)' : '';
-      toast.success(`Đã chuyển «${name}» sang «${to.name}»${extra}`, {
+      toast.success(`Đã chuyển «${name}» sang «${to.name}»`, {
         undoText: 'Hoàn tác',
         onUndo: () => void (history && entryId !== undefined ? history.undoEntry(entryId) : backDirect()),
         duration: 8000,
@@ -566,41 +557,6 @@ export function useUpdateWithUndo() {
         });
       }
       return true;
-    },
-    [qc, toast, history],
-  );
-}
-
-/**
- * Đặt hoặc gỡ mốc cho một hay nhiều việc (24/11, thanh chọn nhiều và Bảng tính): một thông báo kèm Hoàn tác, một lần ↶;
- * hoàn tác trả mỗi việc về mốc cũ của nó.
- */
-export function useSetMilestoneWithUndo() {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const history = useUndo();
-  return useCallback(
-    async (tasks: AppObject[], milestoneId: string | null) => {
-      const todo = tasks.filter((t) => (t.milestone?.id ?? null) !== milestoneId);
-      if (todo.length === 0) return;
-      const res = await Promise.allSettled(todo.map((t) => setTaskMilestone(t.id, milestoneId)));
-      invalidateTaskViews(qc);
-      void qc.invalidateQueries({ queryKey: ['relations'] });
-      const ok = todo.filter((_, i) => res[i].status === 'fulfilled');
-      const bad = res.find((r): r is PromiseRejectedResult => r.status === 'rejected');
-      if (bad) toast.error(bad.reason instanceof Error ? bad.reason.message : 'Không gắn được vào mốc');
-      if (ok.length === 0) return;
-      const got = res.find((r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof setTaskMilestone>>> => r.status === 'fulfilled');
-      const ms = shortTitle(got?.value.milestone?.title ?? '');
-      const w = ok.length === 1 ? `«${shortTitle(ok[0].title)}»` : `${ok.length} việc`;
-      const undo = () => Promise.all(ok.map((t) => setTaskMilestone(t.id, t.milestone?.id ?? null)));
-      const redo = () => Promise.all(ok.map((t) => setTaskMilestone(t.id, milestoneId)));
-      const entryId = history?.push({ label: milestoneId ? `Gắn ${w} vào mốc «${ms}»` : `Gỡ ${w} khỏi mốc`, undo, redo });
-      toast.success(milestoneId ? `Đã gắn ${w} vào mốc «${ms}»` : `Đã gỡ ${w} khỏi mốc`, {
-        undoText: 'Hoàn tác',
-        onUndo: () => void (history && entryId !== undefined ? history.undoEntry(entryId) : undo().then(() => invalidateTaskViews(qc))),
-        duration: 8000,
-      });
     },
     [qc, toast, history],
   );

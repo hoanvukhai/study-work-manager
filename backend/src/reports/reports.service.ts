@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ObjectLifecycle, ObjectType, ReviewGrade, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { NOT_MILESTONE } from '../common/kinds';
 import { startOfLocalWeek, toLocalDateKey } from '../common/timezone';
 
 const DAY = 24 * 3600 * 1000;
@@ -133,7 +132,6 @@ export class ReportsService {
       lifecycle: ObjectLifecycle.ACTIVE,
       deletedAt: null,
       status: { not: TaskStatus.CANCELLED },
-      ...NOT_MILESTONE,
       ...inSpace,
     };
 

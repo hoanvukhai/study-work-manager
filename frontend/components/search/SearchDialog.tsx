@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, CheckSquare, FileText, Flag, Layers, Search, SquareStack, X } from 'lucide-react';
+import { Calendar, CheckSquare, FileText, Layers, Search, SquareStack, X } from 'lucide-react';
 import { Dialog } from '@/components/ui/Dialog';
 import { useItemOpener } from '@/components/objects/ItemOpener';
 import { useScope } from '@/lib/scope-context';
@@ -27,8 +27,8 @@ const GROUP_LABEL: Record<SearchGroupType, string> = {
   CARD: 'Thẻ',
 };
 
-function groupIcon(type: SearchGroupType, kind?: SearchResultItem['kind']): React.ReactNode {
-  if (type === 'TASK') return kind === 'MILESTONE' ? <Flag size={15} /> : <CheckSquare size={15} />;
+function groupIcon(type: SearchGroupType): React.ReactNode {
+  if (type === 'TASK') return <CheckSquare size={15} />;
   if (type === 'NOTE') return <FileText size={15} />;
   if (type === 'EVENT') return <Calendar size={15} />;
   if (type === 'DECK') return <Layers size={15} />;
@@ -201,10 +201,9 @@ function SearchModal({ spaceId, href, open, onClose }: { spaceId: string; href: 
                   >
                     <span className={styles.optionTop}>
                       <span className={styles.optionIcon} aria-hidden="true">
-                        {groupIcon(g.type, item.kind)}
+                        {groupIcon(g.type)}
                       </span>
                       <span className={styles.optionTitle}>{item.title}</span>
-                      {g.type === 'TASK' && item.kind === 'MILESTONE' && <span className={styles.badge}>Mốc</span>}
                       {g.type === 'CARD' && item.deckTitle && <span className={styles.badge}>{item.deckTitle}</span>}
                     </span>
                     {item.snippet && <span className={styles.snippet}>{item.snippet}</span>}

@@ -1,8 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { ObjectType, TaskStatus, ObjectLifecycle, ObjectKind, Prisma } from '@prisma/client';
+import { ObjectType, TaskStatus, ObjectLifecycle, Prisma } from '@prisma/client';
 import { AccessService } from '../access/access.service';
-import { NOT_MILESTONE } from '../common/kinds';
 import { ObjectsService } from '../object/objects.service';
 import { isValidRule, occurrencesBetween } from '../recurrence/recurrence';
 import { MoveCardDto } from './dto/move-card.dto';
@@ -30,7 +29,6 @@ export class ViewsService {
       type: ObjectType.TASK,
       lifecycle: ObjectLifecycle.ACTIVE,
       deletedAt: null,
-      ...NOT_MILESTONE,
       ...(sid && { spaceObjects: { some: { spaceId: sid } } }),
     };
 
@@ -224,7 +222,6 @@ export class ViewsService {
           type: true,
           title: true,
           status: true,
-          kind: true,
           updatedAt: true,
           spaceObjects: { take: 1, select: { space: { select: spaceSelect } } },
         },
@@ -304,7 +301,6 @@ export class ViewsService {
         deletedAt: null,
         status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] },
         dueDate: { lte: new Date(now.getTime() + 7 * 24 * 3600 * 1000) },
-        ...NOT_MILESTONE,
         spaceObjects: { some: { spaceId: { in: recent.map((x) => x.id) } } },
       },
       select: { spaceObjects: { select: { spaceId: true } } },

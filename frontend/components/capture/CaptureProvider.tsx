@@ -7,9 +7,9 @@ import { useScope } from '@/lib/scope-context';
 import { spaceUrl } from '@/lib/space-url';
 import { dayToIso, localDateKey } from '@/lib/datetime';
 import { useItemOpener } from '@/components/objects/ItemOpener';
-import type { AppObject, ObjectKind, ObjectType, TaskStatus } from '@/lib/objects-api';
+import type { AppObject, ObjectType, TaskStatus } from '@/lib/objects-api';
 import TaskAdd from './TaskAdd';
-import { EventAdd, MilestoneAdd, NoteQuickAdd, LinkNoteAdd } from './AddForms';
+import { EventAdd, NoteQuickAdd, LinkNoteAdd } from './AddForms';
 import styles from './Capture.module.css';
 
 /** Loại thêm được ở hộp thêm (LINK: ghi chú có nguồn, QD-61). Bộ thẻ tạo ở tab «Bộ thẻ» của khu Học tập (QD-66). */
@@ -18,8 +18,6 @@ export type CaptureType = Exclude<ObjectType, 'DECK'> | 'LINK';
 export interface CaptureOptions {
   type?: CaptureType;
   spaceId?: string;
-  /** Thêm một Mốc (với type TASK). */
-  kind?: ObjectKind;
   /** Chữ điền sẵn. */
   text?: string;
   /** Hạn điền sẵn của việc (ISO). */
@@ -35,7 +33,6 @@ export interface CaptureOptions {
   allDay?: boolean;
   /** Mở từ Lịch: hộp có hai lựa chọn «Sự kiện» và «Việc có hạn». */
   fromCalendar?: boolean;
-  /** Gọi sau khi thêm xong, vd «＋ Thêm mốc…» trong ô chọn mốc: gắn luôn việc vào mốc vừa tạo (QD-82). */
   onCreated?: (created: AppObject) => void;
 }
 
@@ -43,7 +40,7 @@ interface CaptureApi {
   /** «Thêm nhanh» (thanh trên, nút ＋ giữa thanh dưới điện thoại): chọn được loại, mặc định loại của khu đang đứng. */
   quick: (opts?: CaptureOptions) => void;
   /**
-   * Cách thêm riêng của một loại: Việc, Mốc, Sự kiện, Ghi chú từ liên kết mở hộp riêng (không chọn loại);
+   * Cách thêm riêng của một loại: Việc, Sự kiện, Ghi chú từ liên kết mở hộp riêng (không chọn loại);
    * Ghi chú mở thẳng trang viết mới. Không truyền loại thì như «Thêm nhanh».
    */
   open: (opts?: CaptureOptions) => void;
@@ -156,17 +153,16 @@ function AddDialog({ mode, initial, onClose }: { mode: 'quick' | 'single'; initi
   const [type, setType] = useState<CaptureType>(initial.type ?? 'TASK');
   const [calTab, setCalTab] = useState<'EVENT' | 'TASK'>(initial.type === 'TASK' ? 'TASK' : 'EVENT');
   const [draft, setDraft] = useState(initial.text ?? '');
-  const milestone = mode === 'single' && initial.kind === 'MILESTONE';
 
-  const form: 'TASK' | 'MILESTONE' | 'NOTE' | 'EVENT' | 'LINK' =
-    mode === 'quick' ? type : milestone ? 'MILESTONE' : initial.fromCalendar ? calTab : (initial.type ?? 'TASK');
+  const form: 'TASK' | 'NOTE' | 'EVENT' | 'LINK' =
+    mode === 'quick' ? type : initial.fromCalendar ? calTab : (initial.type ?? 'TASK');
 
   const added = (created: AppObject) => {
     onClose();
     initial.onCreated?.(created);
     const khu = KHU_OF[created.type];
     const here = pathname === khu.path || pathname.startsWith(`${khu.path}/`);
-    toast.success(here ? `Đã thêm «${created.title}»` : `Đã thêm vào ${created.kind === 'MILESTONE' ? 'Mốc' : khu.label}`, {
+    toast.success(here ? `Đã thêm «${created.title}»` : `Đã thêm vào ${khu.label}`, {
       secondary: { label: 'Mở', onClick: () => opener.openItem(created.id) },
     });
   };
@@ -174,15 +170,13 @@ function AddDialog({ mode, initial, onClose }: { mode: 'quick' | 'single'; initi
   const title =
     mode === 'quick'
       ? 'Thêm nhanh'
-      : milestone
-        ? 'Mốc mới'
-        : initial.fromCalendar
-          ? 'Thêm vào lịch'
-          : form === 'EVENT'
-            ? 'Sự kiện mới'
-            : form === 'LINK'
-              ? 'Ghi chú từ liên kết'
-              : 'Việc mới';
+      : initial.fromCalendar
+        ? 'Thêm vào lịch'
+        : form === 'EVENT'
+          ? 'Sự kiện mới'
+          : form === 'LINK'
+            ? 'Ghi chú từ liên kết'
+            : 'Việc mới';
   const common = { spaceId, initialText: draft, onTextChange: setDraft };
   // Từ Lịch, «Việc có hạn» lấy ngày vừa bấm (không bấm ngày nào thì hôm nay) làm hạn: chỉ có ngày, hoặc đúng giờ nếu bấm ô giờ
   const calendarDue = initial.fromCalendar ? (dayToIso(initial.date ?? localDateKey(new Date()), initial.startTime) ?? undefined) : undefined;
@@ -233,7 +227,6 @@ function AddDialog({ mode, initial, onClose }: { mode: 'quick' | 'single'; initi
           onCancel={onClose}
         />
       )}
-      {form === 'MILESTONE' && <MilestoneAdd key="milestone" {...common} onAdded={added} onCancel={onClose} />}
       {form === 'NOTE' && <NoteQuickAdd key="note" {...common} onDone={onClose} />}
       {form === 'EVENT' && (
         <EventAdd key="event" {...common} date={initial.date} startTime={initial.startTime} endTime={initial.endTime} allDay={initial.allDay} onAdded={added} onCancel={onClose} />

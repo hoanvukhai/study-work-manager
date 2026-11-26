@@ -4,7 +4,7 @@ import { Type } from 'class-transformer';
 import { RecurrenceDto } from './recurrence.dto';
 import { StepDto } from './step.dto';
 import { MAX_STEPS } from '../steps';
-import { ObjectType, TaskStatus, Priority, ObjectKind } from '@prisma/client';
+import { ObjectType, TaskStatus, Priority } from '@prisma/client';
 
 export class CreateObjectDto {
   @IsEnum(ObjectType, { message: 'Loại đối tượng phải là TASK, NOTE, EVENT hoặc DECK' })
@@ -21,7 +21,7 @@ export class CreateObjectDto {
   @MaxLength(100000, { message: 'Nội dung tối đa 100.000 ký tự' })
   body?: string;
 
-  /** Các bước của Việc (không phải Mốc; loại khác gửi danh sách không rỗng thì 400, QD-76). */
+  /** Các bước của Việc (loại khác gửi danh sách không rỗng thì 400, QD-76). */
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(MAX_STEPS, { message: `Tối đa ${MAX_STEPS} bước` })
@@ -68,11 +68,6 @@ export class CreateObjectDto {
   @IsOptional()
   @IsUUID('4', { message: 'Mã cột không hợp lệ' })
   columnId?: string;
-
-  /** Phân loại thêm, chỉ dùng cho Việc: MILESTONE (Mốc). */
-  @IsOptional()
-  @IsEnum(ObjectKind, { message: 'Phân loại không hợp lệ' })
-  kind?: ObjectKind;
 
   /** Luật lặp lại (chỉ Task có hạn chót / Event có giờ bắt đầu). null = bỏ lặp. */
   @IsOptional()
