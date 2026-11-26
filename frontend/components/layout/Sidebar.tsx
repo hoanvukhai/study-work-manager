@@ -32,6 +32,7 @@ import { useCapture } from '@/components/capture/CaptureProvider';
 import CreateSpaceModal from '../spaces/CreateSpaceModal';
 import AccountMenu from './AccountMenu';
 import SpaceSwitcher from './SpaceSwitcher';
+import { AiTriggerIcon } from '@/components/ai/AiTriggerButton';
 import { useUnreadCount } from '@/hooks/useNotifications';
 import { formatClock, useFocus } from '@/components/study/FocusProvider';
 import styles from './Sidebar.module.css';
@@ -124,6 +125,7 @@ export default function Sidebar() {
 
         <div className={styles.accountRow}>
           <AccountMenu compact={slim} />
+          {!slim && <AiTriggerIcon />}
           <Link href="/notifications" className={`${styles.iconBtn} ${styles.bellLink}`} aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'} title="Thông báo">
             <Bell size={18} />
             {unreadCount > 0 && <span className={styles.bellBadge}>{unreadCount > 99 ? '99+' : unreadCount}</span>}

@@ -14,6 +14,7 @@ import { CaptureProvider } from '@/components/capture/CaptureProvider';
 import { SearchProvider } from '@/components/search/SearchDialog';
 import { ItemOpenerProvider } from '@/components/objects/ItemOpener';
 import { UndoProvider } from '@/components/undo/UndoProvider';
+import { AiProvider } from '@/components/ai/AiProvider';
 
 /**
  * Chọn khung theo tầng (plan/12 8.5): ngoài là sảnh (HomeShell); vào một Không gian trên máy tính là phòng riêng
@@ -31,7 +32,9 @@ function Shell({ children }: { children: React.ReactNode }) {
       <UndoProvider>
         <ItemOpenerProvider>
           <CaptureProvider>
-            <SearchProvider>{inside && isDesktop ? <SpaceShell>{children}</SpaceShell> : <HomeShell>{children}</HomeShell>}</SearchProvider>
+            <SearchProvider>
+              <AiProvider>{inside && isDesktop ? <SpaceShell>{children}</SpaceShell> : <HomeShell>{children}</HomeShell>}</AiProvider>
+            </SearchProvider>
           </CaptureProvider>
         </ItemOpenerProvider>
       </UndoProvider>

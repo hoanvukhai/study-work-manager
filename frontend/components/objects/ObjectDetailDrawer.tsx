@@ -47,7 +47,7 @@ import { useRouter } from 'next/navigation';
 import { spaceUrl } from '@/lib/space-url';
 import type { StepItem } from '@/lib/steps';
 import StepsCard from './StepsCard';
-import AiStepsSuggest from '@/components/ai/AiSteps';
+import { useAiOptional } from '@/components/ai/AiProvider';
 import { useColumns } from '@/hooks/useColumns';
 import { columnOf, GROUP_LABEL, GROUP_ORDER } from '@/lib/columns-api';
 import { useToast } from '@/components/ui/Toast';
@@ -173,6 +173,13 @@ export default function ObjectDetailDrawer({
   const { data: focus } = useFocusOf(object?.type === 'TASK' ? object.id : null);
   const { data: spaces = [] } = useSpaces();
   const { isDesktop } = useLayout();
+  const ai = useAiOptional();
+  // Báo cho Trợ lý AI biết mục đang mở trong khung chi tiết (nếu có)
+  useEffect(() => {
+    if (!ai || !object || (object.type !== 'TASK' && object.type !== 'EVENT')) return;
+    ai.setActiveObject({ id: object.id, type: object.type, title: object.title });
+    return () => ai.setActiveObject(null);
+  }, [ai, object?.id, object?.type, object?.title]);
   // Máy tính: khung gắn bên cạnh trang (không tối nền, nội dung co lại) nên vẫn bấm được việc khác
   useEffect(() => {
     if (!isDesktop || !objectId) return;
@@ -877,14 +884,6 @@ export default function ObjectDetailDrawer({
                     </>
                   }
                 />
-                {/* ✨ Gợi ý các bước (Y-33): chỉ hiện khi máy chủ đã bật AI */}
-                {!readOnly && (
-                  <AiStepsSuggest
-                    objectId={object.id}
-                    beforeAsk={isDirty && title.trim() ? () => handleSave(true) : undefined}
-                    onAdd={(add) => handleSteps([...stepItems, ...add.map((text) => ({ text, done: false }))])}
-                  />
-                )}
               </div>
             )}
 

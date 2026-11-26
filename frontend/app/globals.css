@@ -303,6 +303,15 @@ button:focus-visible {
   }
 }
 
+@media (min-width: 1024px) {
+  .main-wrapper {
+    transition: margin-right 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  body.ai-open .main-wrapper {
+    margin-right: 400px;
+  }
+}
+
 /* Khung lọc dùng chung đầu trang danh sách (khuôn trang: tiêu đề → khung lọc → nội dung) */
 .filter-bar {
   display: flex;

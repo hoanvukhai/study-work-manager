@@ -12,6 +12,7 @@ import { spaceUrl } from '@/lib/space-url';
 import FocusButton from '@/components/study/FocusButton';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import UndoButtons from '@/components/undo/UndoButtons';
+import { AiTriggerPill } from '@/components/ai/AiTriggerButton';
 import AccountMenu from './AccountMenu';
 import SpaceSwitcher from './SpaceSwitcher';
 import styles from './SpaceTopBar.module.css';
@@ -71,6 +72,7 @@ export default function SpaceTopBar() {
           </button>
         )}
         <FocusButton className={styles.iconBtn} onlyWhenActive />
+        <AiTriggerPill label="AI" />
         <NotificationBell />
         <AccountMenu compact placement="down-end" />
       </div>

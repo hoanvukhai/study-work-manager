@@ -6,7 +6,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useScope } from '@/lib/scope-context';
 import { ChevronLeft, ChevronRight, BarChart3 } from 'lucide-react';
 import { getWeeklyReport } from '@/lib/reports-api';
-import { AiWeeklySummary } from '@/components/ai/AiAssist';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import styles from './Reports.module.css';
@@ -135,8 +134,6 @@ export default function ReportsScreen({ embedded = false }: { embedded?: boolean
               <div className={styles.label}>Ngày có học</div>
             </div>
           </div>
-
-          <AiWeeklySummary offset={offset} />
 
           <div className={styles.panel}>
             <div className={styles.panelTitle}>Theo từng ngày</div>

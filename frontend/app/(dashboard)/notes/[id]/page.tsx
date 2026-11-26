@@ -24,6 +24,7 @@ import { createDefaultMindmap, mindmapPlainText, mindmapToMarkdown, mindmapToSvg
 import { createDefaultWhiteboard, parseWhiteboard, serializeWhiteboard, whiteboardPlainText, whiteboardToMarkdown, whiteboardToSvg } from '@/lib/whiteboard';
 import { templateById, todayVN } from '@/lib/note-templates';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
+import { useAiOptional } from '@/components/ai/AiProvider';
 import { RELATIONS_QUERY_KEY, useCreateRelation } from '@/hooks/useRelations';
 import styles from './NotePage.module.css';
 import { spaceUrl } from '@/lib/space-url';
@@ -47,6 +48,12 @@ export default function NotePage() {
   const toast = useToast();
   const qc = useQueryClient();
   const { data: note, isLoading, error } = useObject(isNew ? '' : id);
+  const ai = useAiOptional();
+  useEffect(() => {
+    if (!ai || !note?.id) return;
+    ai.setActiveObject({ id: note.id, type: 'NOTE', title: note.title || 'Ghi chú chưa đặt tên' });
+    return () => ai.setActiveObject(null);
+  }, [ai, note?.id, note?.title]);
   const { data: spaces = [] } = useSpaces();
   const { spaceId: scopeId, space: scopeSpace, href } = useScope();
   const update = useUpdateObject();

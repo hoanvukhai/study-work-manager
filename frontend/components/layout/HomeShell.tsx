@@ -6,6 +6,7 @@ import { useLayout } from '@/lib/layout-context';
 import Header from './Header';
 import MobileNav from './MobileNav';
 import Sidebar from './Sidebar';
+import { AiFloatingOutsideTrigger } from '@/components/ai/AiTriggerButton';
 
 /**
  * Khung bên ngoài (sảnh) và khung điện thoại (plan/12 8.5): thanh trái đầy đủ; điện thoại có thanh trên, thanh dưới
@@ -20,6 +21,7 @@ export default function HomeShell({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className="main-wrapper">
         {!isDesktop && <Header />}
+        {isDesktop && <AiFloatingOutsideTrigger />}
         <main className={`content-container${isSettings ? ' settings-main' : ''}`}>{children}</main>
         <MobileNav />
       </div>

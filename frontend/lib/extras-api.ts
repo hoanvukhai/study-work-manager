@@ -13,17 +13,9 @@ async function upload<T>(path: string, form: FormData): Promise<T> {
   return data as T;
 }
 
-// ---------- B1: AI ----------
-export interface AiStatus {
-  enabled: boolean;
-  provider: string | null;
-  remainingToday: number;
-}
-export const getAiStatus = () => apiRequest<AiStatus>('/ai/status');
-export const aiCards = (noteId: string) => apiRequest<{ cards: { front: string; back: string }[] }>('/ai/cards', { method: 'POST', body: JSON.stringify({ noteId }) });
-/** ✨ Gợi ý các bước cho một việc: chỉ bản nháp (24/11). */
-export const aiSteps = (objectId: string) => apiRequest<{ steps: string[] }>('/ai/steps', { method: 'POST', body: JSON.stringify({ objectId }) });
-export const aiWeeklySummary = (offset: number) => apiRequest<{ paragraph: string }>('/ai/weekly-summary', { method: 'POST', body: JSON.stringify({ offset }) });
+// ---------- B1: AI (đã chuyển sang frontend/lib/ai-api.ts) ----------
+export { getAiStatus } from './ai-api';
+export type { AiStatus } from './ai-api';
 
 // ---------- B2: thông báo đẩy ----------
 export const getPushPublicKey = () => apiRequest<{ publicKey: string | null }>('/push/public-key');

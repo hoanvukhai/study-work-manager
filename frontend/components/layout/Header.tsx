@@ -10,6 +10,7 @@ import { useSearch } from '@/components/search/SearchDialog';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import FocusButton from '@/components/study/FocusButton';
 import UndoButtons from '@/components/undo/UndoButtons';
+import { AiTriggerIcon } from '@/components/ai/AiTriggerButton';
 import SpaceSwitcher from './SpaceSwitcher';
 import CreateSpaceModal from '../spaces/CreateSpaceModal';
 import styles from './Header.module.css';
@@ -58,6 +59,7 @@ export default function Header() {
         )}
         {inside && <UndoButtons className={styles.iconBtn} />}
         <FocusButton className={styles.iconBtn} />
+        <AiTriggerIcon />
         <NotificationBell />
         {inside && (
           <Link href={href('/space-settings')} className={styles.iconBtn} aria-label="Cài đặt Không gian" title="Cài đặt Không gian">
