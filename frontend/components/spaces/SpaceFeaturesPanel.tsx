@@ -27,57 +27,60 @@ export default function SpaceFeaturesPanel({ space, readOnly }: { space: Space; 
 
   return (
     <div aria-label="Tính năng" className={settingsStyles.tabPanel}>
-      <p className={pageStyles.hint} style={{ margin: 0 }}>
+      <p className={settingsStyles.sectionHint}>
         Mỗi khu là một mục trên thanh biểu tượng bên trái. Tính năng nhỏ hiện thành tab hoặc đồng hồ trong khu của nó; tắt đi chỉ ẩn giao diện, dữ liệu vẫn giữ nguyên.
       </p>
 
-      {configurable.map((g) => (
-        <section key={g.id} className={settingsStyles.panelCard} aria-label={g.label}>
-          <div className={pageStyles.toolRow} style={{ paddingTop: 0, cursor: 'default' }}>
-            <div className={pageStyles.main}>
-              <div className={pageStyles.title} style={{ fontWeight: 600 }}>
-                {g.label} {g.always && <span className={pageStyles.muted}>· luôn có</span>}
-              </div>
-              <div className={pageStyles.sub}>{g.intro}</div>
-            </div>
-          </div>
-          {g.rows.map((row) => (
-            <label key={row.key} className={pageStyles.toolRow} style={{ cursor: readOnly ? 'default' : 'pointer' }}>
+      <div className={settingsStyles.sectionGroup}>
+        <p className={settingsStyles.sectionLabel}>Tính năng bật / tắt</p>
+        {configurable.map((g) => (
+          <section key={g.id} className={settingsStyles.panelCard} aria-label={g.label}>
+            <div className={pageStyles.toolRow} style={{ paddingTop: 0, cursor: 'default' }}>
               <div className={pageStyles.main}>
-                <div className={pageStyles.title}>{row.label}</div>
-                <div className={pageStyles.sub}>{row.hint}</div>
+                <div className={pageStyles.title} style={{ fontWeight: 600 }}>
+                  {g.label} {g.always && <span className={pageStyles.muted}>· luôn có</span>}
+                </div>
+                <div className={pageStyles.sub}>{g.intro}</div>
               </div>
-              <input
-                type="checkbox"
-                role="switch"
-                className={pageStyles.switch}
-                checked={featureOn(space.settings, row.key)}
-                disabled={readOnly || update.isPending}
-                onChange={(e) => flip(row, e.target.checked)}
-                aria-label={row.label}
-              />
-            </label>
-          ))}
-        </section>
-      ))}
+            </div>
+            {g.rows.map((row) => (
+              <label key={row.key} className={pageStyles.toolRow} style={{ cursor: readOnly ? 'default' : 'pointer' }}>
+                <div className={pageStyles.main}>
+                  <div className={pageStyles.title}>{row.label}</div>
+                  <div className={pageStyles.sub}>{row.hint}</div>
+                </div>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className={pageStyles.switch}
+                  checked={featureOn(space.settings, row.key)}
+                  disabled={readOnly || update.isPending}
+                  onChange={(e) => flip(row, e.target.checked)}
+                  aria-label={row.label}
+                />
+              </label>
+            ))}
+          </section>
+        ))}
+      </div>
 
       {alwaysOnly.length > 0 && (
-        <section className={settingsStyles.panelCard} aria-label="Các khu mặc định">
-          <div className={pageStyles.title} style={{ fontWeight: 600 }}>
-            Các khu mặc định khác
-          </div>
-          <div className={settingsStyles.alwaysGrid}>
-            {alwaysOnly.map((g) => (
-              <div key={g.id} className={settingsStyles.alwaysItem}>
-                <div className={settingsStyles.alwaysHead}>
-                  <span>{g.label}</span>
-                  <span className={settingsStyles.alwaysBadge}>Luôn có</span>
+        <div className={settingsStyles.sectionGroup}>
+          <p className={settingsStyles.sectionLabel}>Các khu mặc định</p>
+          <section className={settingsStyles.panelCard} aria-label="Các khu mặc định">
+            <div className={settingsStyles.alwaysGrid} style={{ marginTop: 0 }}>
+              {alwaysOnly.map((g) => (
+                <div key={g.id} className={settingsStyles.alwaysItem}>
+                  <div className={settingsStyles.alwaysHead}>
+                    <span>{g.label}</span>
+                    <span className={settingsStyles.alwaysBadge}>Luôn có</span>
+                  </div>
+                  <div className={settingsStyles.alwaysDesc}>{g.intro}</div>
                 </div>
-                <div className={settingsStyles.alwaysDesc}>{g.intro}</div>
-              </div>
-            ))}
-          </div>
-        </section>
+              ))}
+            </div>
+          </section>
+        </div>
       )}
     </div>
   );

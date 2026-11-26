@@ -35,7 +35,7 @@ export default function SpaceTopBar() {
   const isWorkZone = !isOverview && !isSettings;
 
   return (
-    <header className={styles.bar} aria-label="Thanh Không gian">
+    <header className={`${styles.bar}${isSettings ? ` ${styles.barSeamless}` : ''}`} aria-label="Thanh Không gian">
       <div className={styles.left}>
         <SpaceSwitcher variant="title" onCreate={() => setCreating(true)} />
       </div>

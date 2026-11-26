@@ -233,10 +233,21 @@ button:focus-visible {
   margin: 0 auto;
 }
 
+.settings-main {
+  padding: 0;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+}
+
 /* Mobile Responsive Adjustments */
 @media (max-width: 768px) {
   .content-container {
     padding: 16px;
+    padding-bottom: calc(var(--bottom-nav-height) + 24px);
+  }
+  .settings-main {
+    padding: 0;
     padding-bottom: calc(var(--bottom-nav-height) + 24px);
   }
 }

@@ -71,7 +71,9 @@ export default function SpaceSharePanel({ space }: { space: Space }) {
 
   return (
     <div className={settingsStyles.tabPanel}>
-      <section className={settingsStyles.panelCard} aria-label="Chia sẻ">
+      <div className={settingsStyles.sectionGroup}>
+        <p className={settingsStyles.sectionLabel}>Quyền truy cập</p>
+        <section className={settingsStyles.panelCard} aria-label="Chia sẻ">
         <h2 className={styles.title}>Ai xem được «{space.name}»?</h2>
         <div role="radiogroup" aria-label="Chế độ chia sẻ" className={styles.options}>
           <button
@@ -141,6 +143,7 @@ export default function SpaceSharePanel({ space }: { space: Space }) {
           </div>
         </div>
       </section>
+      </div>
     </div>
   );
 }

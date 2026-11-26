@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { usePathname } from 'next/navigation';
 import { useLayout } from '@/lib/layout-context';
 import Header from './Header';
 import MobileNav from './MobileNav';
@@ -12,12 +13,14 @@ import Sidebar from './Sidebar';
  */
 export default function HomeShell({ children }: { children: React.ReactNode }) {
   const { isDesktop } = useLayout();
+  const pathname = usePathname();
+  const isSettings = pathname === '/settings' || pathname === '/space-settings' || pathname.startsWith('/space-settings/');
   return (
     <>
       <Sidebar />
       <div className="main-wrapper">
         {!isDesktop && <Header />}
-        <main className="content-container">{children}</main>
+        <main className={`content-container${isSettings ? ' settings-main' : ''}`}>{children}</main>
         <MobileNav />
       </div>
     </>

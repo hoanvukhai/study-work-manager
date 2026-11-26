@@ -13,13 +13,14 @@ import styles from './SpaceShell.module.css';
 export default function SpaceShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isOverview = pathname === '/';
+  const isSettings = pathname === '/space-settings' || pathname.startsWith('/space-settings/');
 
   return (
     <>
       <SpaceRail />
       <div className="main-wrapper">
         <SpaceTopBar />
-        <main className={`content-container${isOverview ? ` ${styles.overviewMain}` : ''}`}>{children}</main>
+        <main className={`content-container${isOverview ? ` ${styles.overviewMain}` : ''}${isSettings ? ' settings-main' : ''}`}>{children}</main>
       </div>
     </>
   );

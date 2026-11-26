@@ -33,31 +33,34 @@ export default function SpaceDangerPanel({ space }: { space: Space }) {
 
   return (
     <div className={styles.tabPanel}>
-      <section className={styles.panelCard}>
-        <div className={styles.dangerRow}>
-          <div className={styles.dangerInfo}>
-            <h2>Lưu trữ Không gian</h2>
-            <p>Ẩn Không gian khỏi menu và danh sách chính nhưng giữ nguyên toàn bộ dữ liệu. Bạn có thể mở lại bất cứ lúc nào từ Kho lưu trữ.</p>
+      <div className={styles.sectionGroup}>
+        <p className={styles.sectionLabel}>Vòng đời Không gian</p>
+        <section className={styles.panelCard}>
+          <div className={styles.dangerRow}>
+            <div className={styles.dangerInfo}>
+              <h2>Lưu trữ Không gian</h2>
+              <p>Ẩn Không gian khỏi menu và danh sách chính nhưng giữ nguyên toàn bộ dữ liệu. Bạn có thể mở lại bất cứ lúc nào từ Kho lưu trữ.</p>
+            </div>
+            <Button variant="outline" onClick={archive} disabled={update.isPending}>
+              Lưu trữ Không gian
+            </Button>
           </div>
-          <Button variant="outline" onClick={archive} disabled={update.isPending}>
-            Lưu trữ Không gian
-          </Button>
-        </div>
-      </section>
+        </section>
 
-      <section className={`${styles.panelCard} ${styles.dangerCard}`}>
-        <div className={styles.dangerRow}>
-          <div className={styles.dangerInfo}>
-            <h2 className={styles.dangerTitle}>Xoá Không gian</h2>
-            <p>
-              Chuyển Không gian và toàn bộ {count} mục bên trong vào Thùng rác. Có thể khôi phục trong vòng 30 ngày trước khi tự động xoá vĩnh viễn.
-            </p>
+        <section className={`${styles.panelCard} ${styles.dangerCard}`}>
+          <div className={styles.dangerRow}>
+            <div className={styles.dangerInfo}>
+              <h2 className={styles.dangerTitle}>Xoá Không gian</h2>
+              <p>
+                Chuyển Không gian và toàn bộ {count} mục bên trong vào Thùng rác. Có thể khôi phục trong vòng 30 ngày trước khi tự động xoá vĩnh viễn.
+              </p>
+            </div>
+            <Button variant="danger" onClick={() => setConfirm(true)}>
+              Xoá Không gian
+            </Button>
           </div>
-          <Button variant="danger" onClick={() => setConfirm(true)}>
-            Xoá Không gian
-          </Button>
-        </div>
-      </section>
+        </section>
+      </div>
 
       <ConfirmDialog
         open={confirm}

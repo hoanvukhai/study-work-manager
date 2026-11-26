@@ -1,10 +1,10 @@
 'use client';
 
 import React, { Suspense } from 'react';
-import PageHead from '@/components/layout/PageHead';
 import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import ProfileSections, { type SettingsTab } from '@/components/settings/ProfileSections';
+import styles from '@/components/spaces/SpaceSettings.module.css';
 
 const TABS = [
   { value: 'account', label: 'Tài khoản' },
@@ -16,10 +16,26 @@ const TABS = [
 function SettingsInner() {
   const [tab, setTab] = useViewParam(TABS, 'tab');
   return (
-    <div>
-      <PageHead title="Cài đặt" sub="Tài khoản, thông báo, dữ liệu và bảo mật của bạn. Lưu trữ và Thùng rác nằm ở thanh trái." />
-      <ViewTabs variant="tabs" label="Nhóm cài đặt" options={TABS} value={tab} onChange={setTab} />
-      <ProfileSections tab={tab as SettingsTab} embedded />
+    <div className={styles.page}>
+      <section className={styles.headerBand}>
+        <div className={`${styles.headerInner} ${styles.headerInnerAccount}`}>
+          <div className={styles.titleRow}>
+            <div>
+              <h1 className={styles.pageTitle}>Cài đặt</h1>
+              <p className={styles.pageSub}>Tài khoản, thông báo, dữ liệu và bảo mật của bạn. Lưu trữ và Thùng rác nằm ở thanh trái.</p>
+            </div>
+          </div>
+          <div className={styles.tabsWrap}>
+            <ViewTabs variant="tabs" label="Nhóm cài đặt" options={TABS} value={tab} onChange={setTab} />
+          </div>
+        </div>
+      </section>
+
+      <div className={styles.bodyBand}>
+        <div className={styles.bodyInner}>
+          <ProfileSections tab={tab as SettingsTab} embedded />
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,46 +1,50 @@
-.shell {
+/* Khung trang Cài đặt kiểu Firebase: dải đầu trang + thanh Tab trải toàn bề ngang, thẻ nội dung căn giữa */
+.page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  max-width: 820px;
 }
 
-.hero {
+.headerBand {
+  width: 100%;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.headerInner {
+  width: 100%;
+  padding: 6px 32px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.headerInnerAccount {
+  padding-top: 22px;
+}
+
+.titleRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
 }
 
-.heroLeft {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.heroIcon {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  display: grid;
-  place-items: center;
-  font-size: 22px;
-  flex-shrink: 0;
-}
-
-.heroTitle {
+.pageTitle {
   margin: 0;
-  font-size: 21px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
+  line-height: 1.25;
 }
 
-.heroSub {
-  margin: 2px 0 0;
-  font-size: 13px;
+.pageSub {
+  margin: 4px 0 0;
+  font-size: 13.5px;
   color: var(--text-secondary);
 }
 
@@ -61,7 +65,7 @@
   font-size: 12px;
   font-weight: 500;
   border: 1px solid var(--border-subtle);
-  background: var(--surface);
+  background: var(--canvas-bg);
   color: var(--text-secondary);
 }
 
@@ -72,28 +76,75 @@
   font-weight: 600;
 }
 
+/* Thanh Tab nằm sát mép dưới của .headerBand để đường gạch chân ăn khớp toàn bề ngang */
+.tabsWrap :global([role='tablist']) {
+  margin-bottom: 0;
+  border-bottom: 0;
+  gap: 8px;
+}
+
+.tabsWrap :global([role='tab']) {
+  padding: 10px 4px 11px;
+  margin-right: 16px;
+  font-size: 13.5px;
+}
+
+.bodyBand {
+  flex: 1;
+  width: 100%;
+  padding: 28px 32px 48px;
+}
+
+.bodyInner {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+}
+
 .tabPanel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 20px;
+}
+
+.sectionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sectionLabel {
+  margin: 0;
+  padding-left: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.sectionHint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
 }
 
 .panelCard {
   background: var(--surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg, 12px);
-  padding: 18px 20px;
+  padding: 20px 24px;
+  box-shadow: var(--shadow-sm);
 }
 
 .alwaysGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .alwaysItem {
-  padding: 10px 12px;
+  padding: 11px 13px;
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
   background: var(--canvas-bg);
@@ -159,6 +210,22 @@
 
 .dangerTitle {
   color: var(--danger) !important;
+}
+
+@media (max-width: 768px) {
+  .headerInner {
+    padding: 14px 16px 0;
+    gap: 10px;
+  }
+  .pageTitle {
+    font-size: 21px;
+  }
+  .bodyBand {
+    padding: 18px 16px 32px;
+  }
+  .panelCard {
+    padding: 16px;
+  }
 }
 
 @media (max-width: 640px) {

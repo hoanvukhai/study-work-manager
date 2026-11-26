@@ -17,7 +17,7 @@ const TABS = [
   { value: 'danger', label: 'Lưu trữ & xoá' },
 ];
 
-/** Cài đặt của một Không gian: Chung, Tính năng, Chia sẻ, Lưu trữ & xoá. */
+/** Cài đặt của một Không gian: dải đầu trang + Tab trải toàn bề ngang kiểu Firebase, nội dung căn giữa gọn gàng. */
 export default function SpaceSettingsPage() {
   const { space } = useScope();
   const [tab, setTab] = useViewParam(TABS, 'tab');
@@ -26,33 +26,35 @@ export default function SpaceSettingsPage() {
   const itemCount = space._count?.spaceObjects ?? 0;
 
   return (
-    <div className={styles.shell}>
-      <header className={styles.hero}>
-        <div className={styles.heroLeft}>
-          <div className={styles.heroIcon} style={{ background: `${space.color}20`, borderColor: `${space.color}55` }}>
-            {space.icon}
+    <div className={styles.page}>
+      <section className={styles.headerBand}>
+        <div className={styles.headerInner}>
+          <div className={styles.titleRow}>
+            <div>
+              <h1 className={styles.pageTitle}>Cài đặt Không gian</h1>
+            </div>
+            <div className={styles.heroBadges}>
+              <span className={`${styles.statusPill} ${space.isPublic ? styles.statusPillPublic : ''}`}>
+                {space.isPublic ? <Globe size={13} aria-hidden="true" /> : <Lock size={13} aria-hidden="true" />}
+                <span>{space.isPublic ? 'Đang công khai' : 'Riêng tư'}</span>
+              </span>
+              <span className={styles.countPill}>{itemCount} mục</span>
+            </div>
           </div>
-          <div>
-            <h1 className={styles.heroTitle}>Cài đặt «{space.name}»</h1>
-            <p className={styles.heroSub}>Tuỳ chỉnh nhận diện, tính năng, quyền chia sẻ và vòng đời của Không gian này.</p>
+
+          <div className={styles.tabsWrap}>
+            <ViewTabs variant="tabs" label="Nhóm cài đặt Không gian" options={TABS} value={tab} onChange={setTab} />
           </div>
         </div>
-        <div className={styles.heroBadges}>
-          <span className={`${styles.statusPill} ${space.isPublic ? styles.statusPillPublic : ''}`}>
-            {space.isPublic ? <Globe size={13} aria-hidden="true" /> : <Lock size={13} aria-hidden="true" />}
-            <span>{space.isPublic ? 'Đang công khai' : 'Riêng tư'}</span>
-          </span>
-          <span className={styles.countPill}>{itemCount} mục</span>
+      </section>
+
+      <div className={styles.bodyBand}>
+        <div className={styles.bodyInner}>
+          {tab === 'general' && <SpaceGeneralForm space={space} />}
+          {tab === 'features' && <SpaceFeaturesPanel space={space} />}
+          {tab === 'share' && <SpaceSharePanel space={space} />}
+          {tab === 'danger' && <SpaceDangerPanel space={space} />}
         </div>
-      </header>
-
-      <ViewTabs variant="tabs" label="Nhóm cài đặt Không gian" options={TABS} value={tab} onChange={setTab} />
-
-      <div className={styles.tabPanel}>
-        {tab === 'general' && <SpaceGeneralForm space={space} />}
-        {tab === 'features' && <SpaceFeaturesPanel space={space} />}
-        {tab === 'share' && <SpaceSharePanel space={space} />}
-        {tab === 'danger' && <SpaceDangerPanel space={space} />}
       </div>
     </div>
   );

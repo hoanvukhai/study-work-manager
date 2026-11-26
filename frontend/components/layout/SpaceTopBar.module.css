@@ -15,6 +15,11 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
+/* Ở trang Cài đặt: bỏ viền dưới để gộp liền mạch vào dải đầu trang + thanh Tab kiểu Firebase */
+.barSeamless {
+  border-bottom-color: transparent;
+}
+
 .left {
   display: flex;
   align-items: center;
