@@ -35,6 +35,12 @@ export interface DraftTaskItem {
   dueDate?: string;
 }
 
+export interface DraftEventItem {
+  title: string;
+  startAt: string; // YYYY-MM-DDTHH:mm
+  endAt: string;   // YYYY-MM-DDTHH:mm
+}
+
 export interface DraftCardItem {
   front: string;
   back: string;
@@ -42,6 +48,7 @@ export interface DraftCardItem {
 
 export type AiDraft =
   | { kind: 'tasks'; items: DraftTaskItem[] }
+  | { kind: 'events'; items: DraftEventItem[] }
   | { kind: 'steps'; items: string[]; targetTaskId?: string }
   | { kind: 'cards'; items: DraftCardItem[] }
   | { kind: 'note'; title: string; body: string };

@@ -559,10 +559,15 @@ export default function AiChatPanel() {
                         )}
 
                         {m.content && (
-                          <AiMarkdown text={m.content} streaming={m.streaming} sources={m.sources} onOpenSource={handleOpenSource} />
+                          <AiMarkdown
+                            text={m.content}
+                            streaming={m.streaming}
+                            sources={m.streaming ? m.lookupSources : m.sources}
+                            onOpenSource={handleOpenSource}
+                          />
                         )}
 
-                        {!m.streaming && m.sources && m.sources.length > 0 && (
+                        {!m.streaming && !m.error && m.sources && m.sources.length > 0 && (
                           <div className={styles.sourcesWrap}>
                             <span className={styles.sourcesLabel}>Nguồn:</span>
                             {m.sources.map((src) => (

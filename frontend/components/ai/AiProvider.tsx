@@ -21,7 +21,10 @@ export interface UiChatMessage {
   content: string;
   streaming?: boolean;
   statusLabel?: string;
+  /** Nguồn thực sự được AI trích dẫn [1], [2] (chỉ hiện thanh «Nguồn» khi khác rỗng). */
   sources?: AiSourceRef[];
+  /** Nguồn ngữ cảnh dùng tạm để bấm chip [1] trong lúc đang stream. */
+  lookupSources?: AiSourceRef[];
   draft?: AiDraft | null;
   draftApplied?: string;
   decks?: { id: string; title: string }[];
@@ -354,7 +357,7 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
           onMeta: (meta) => {
             patchAssistant((m) => ({
               ...m,
-              sources: meta.sources,
+              lookupSources: meta.sources,
               decks: meta.decks,
               spaceIdUsed: meta.activeSpaceId,
             }));
@@ -371,7 +374,8 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
               ...m,
               content: done.text || m.content,
               draft: done.draft,
-              sources: done.sources.length > 0 ? done.sources : m.sources,
+              sources: done.sources,
+              lookupSources: undefined,
               streaming: false,
               statusLabel: undefined,
             }));
@@ -386,6 +390,8 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
               ...m,
               streaming: false,
               statusLabel: undefined,
+              sources: [],
+              lookupSources: undefined,
               error: { message: err.message, retryable: err.retryable, partial: err.partial || m.content.trim().length > 0 },
             }));
             setIsStreaming(false);

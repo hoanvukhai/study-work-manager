@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, CheckSquare, FileText, Layers, ListChecks, Sparkles } from 'lucide-react';
+import { Calendar, Check, CheckSquare, FileText, Layers, ListChecks, Sparkles } from 'lucide-react';
 import type { AiDraft, DraftPriority } from '@/lib/ai-api';
 import { createObject, getObject, updateObject } from '@/lib/objects-api';
 import { addCards } from '@/lib/study-api';
@@ -26,6 +26,18 @@ const PRIORITY_LABEL: Record<DraftPriority, string> = {
   HIGH: 'Cao',
   URGENT: 'Gấp',
 };
+
+function fmtEventRange(startAt: string, endAt: string): string {
+  const s = new Date(`${startAt}:00+07:00`);
+  const e = new Date(`${endAt}:00+07:00`);
+  if (Number.isNaN(s.getTime())) return `${startAt} – ${endAt}`;
+  const days = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const dLabel = `${days[s.getDay()]}, ${pad(s.getDate())}/${pad(s.getMonth() + 1)}/${s.getFullYear()}`;
+  const tStart = `${pad(s.getHours())}:${pad(s.getMinutes())}`;
+  const tEnd = Number.isNaN(e.getTime()) ? '' : ` – ${pad(e.getHours())}:${pad(e.getMinutes())}`;
+  return `${dLabel} · ${tStart}${tEnd}`;
+}
 
 /**
  * Thẻ Bản nháp tương tác ngay dưới tin nhắn AI (QD-77 mới):
@@ -101,6 +113,27 @@ export default function AiDraftCard({ draft, defaultSpaceId, decks = [], applied
         return;
       }
 
+      if (draft.kind === 'events') {
+        const chosen = draft.items.filter((_, i) => picked.has(i));
+        if (chosen.length === 0) return;
+        for (const ev of chosen) {
+          await createObject({
+            type: 'EVENT',
+            title: ev.title,
+            startAt: new Date(`${ev.startAt}:00+07:00`).toISOString(),
+            endAt: new Date(`${ev.endAt}:00+07:00`).toISOString(),
+            ...(targetSpaceId ? { spaceId: targetSpaceId } : {}),
+          });
+        }
+        await qc.invalidateQueries({ queryKey: ['objects'] });
+        await qc.invalidateQueries({ queryKey: ['calendar'] });
+        await qc.invalidateQueries({ queryKey: ['spaces'] });
+        const msg = `Đã thêm ${chosen.length} sự kiện vào Lịch`;
+        onApplied(msg);
+        toast.success(msg);
+        return;
+      }
+
       if (draft.kind === 'steps') {
         const chosen = draft.items.filter((_, i) => picked.has(i));
         if (chosen.length === 0) return;
@@ -167,6 +200,8 @@ export default function AiDraftCard({ draft, defaultSpaceId, decks = [], applied
   const titleIcon =
     draft.kind === 'tasks' ? (
       <CheckSquare size={14} />
+    ) : draft.kind === 'events' ? (
+      <Calendar size={14} />
     ) : draft.kind === 'steps' ? (
       <ListChecks size={14} />
     ) : draft.kind === 'cards' ? (
@@ -178,11 +213,13 @@ export default function AiDraftCard({ draft, defaultSpaceId, decks = [], applied
   const heading =
     draft.kind === 'tasks'
       ? `Bản nháp ${draft.items.length} việc cần làm`
-      : draft.kind === 'steps'
-        ? `Bản nháp ${draft.items.length} bước thực hiện`
-        : draft.kind === 'cards'
-          ? `Bản nháp ${draft.items.length} thẻ ôn tập`
-          : 'Bản nháp Ghi chú mới';
+      : draft.kind === 'events'
+        ? `Bản nháp ${draft.items.length} lịch hẹn / sự kiện`
+        : draft.kind === 'steps'
+          ? `Bản nháp ${draft.items.length} bước thực hiện`
+          : draft.kind === 'cards'
+            ? `Bản nháp ${draft.items.length} thẻ ôn tập`
+            : 'Bản nháp Ghi chú mới';
 
   return (
     <div className={styles.draftCard} role="region" aria-label={heading}>
@@ -208,6 +245,24 @@ export default function AiDraftCard({ draft, defaultSpaceId, decks = [], applied
                       {t.dueDate && <span className={styles.draftTag}>{t.dueDate}</span>}
                     </span>
                   )}
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {draft.kind === 'events' && (
+        <ul className={styles.draftList}>
+          {draft.items.map((ev, i) => (
+            <li key={i}>
+              <label className={styles.draftItem}>
+                <input type="checkbox" checked={picked.has(i)} onChange={() => toggle(i)} />
+                <span className={styles.draftItemText}>
+                  <span>{ev.title}</span>
+                  <span className={styles.draftMeta}>
+                    <span className={styles.draftTag}>{fmtEventRange(ev.startAt, ev.endAt)}</span>
+                  </span>
                 </span>
               </label>
             </li>
@@ -252,7 +307,7 @@ export default function AiDraftCard({ draft, defaultSpaceId, decks = [], applied
       )}
 
       <div className={styles.draftFooter}>
-        {(draft.kind === 'tasks' || draft.kind === 'note' || (draft.kind === 'cards' && targetDeckId === '__new__')) && liveSpaces.length > 0 && (
+        {(draft.kind === 'tasks' || draft.kind === 'events' || draft.kind === 'note' || (draft.kind === 'cards' && targetDeckId === '__new__')) && liveSpaces.length > 0 && (
           <select
             className={styles.draftSelect}
             value={targetSpaceId}
@@ -306,11 +361,13 @@ export default function AiDraftCard({ draft, defaultSpaceId, decks = [], applied
               ? 'Tạo Ghi chú'
               : draft.kind === 'tasks'
                 ? `Thêm ${picked.size} việc`
-                : draft.kind === 'steps'
-                  ? draft.targetTaskId
-                    ? `Thêm ${picked.size} bước`
-                    : 'Mở 1 việc để thêm'
-                  : `Thêm ${picked.size} thẻ`}
+                : draft.kind === 'events'
+                  ? `Thêm ${picked.size} sự kiện vào Lịch`
+                  : draft.kind === 'steps'
+                    ? draft.targetTaskId
+                      ? `Thêm ${picked.size} bước`
+                      : 'Mở 1 việc để thêm'
+                    : `Thêm ${picked.size} thẻ`}
         </button>
       </div>
     </div>

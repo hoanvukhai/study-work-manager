@@ -14,8 +14,15 @@ export interface DraftTaskItem {
   dueDate?: string; // YYYY-MM-DD
 }
 
+export interface DraftEventItem {
+  title: string;
+  startAt: string; // YYYY-MM-DDTHH:mm
+  endAt: string;   // YYYY-MM-DDTHH:mm
+}
+
 export type AiDraft =
   | { kind: 'tasks'; items: DraftTaskItem[] }
+  | { kind: 'events'; items: DraftEventItem[] }
   | { kind: 'steps'; items: string[]; targetTaskId?: string }
   | { kind: 'cards'; items: DraftCard[] }
   | { kind: 'note'; title: string; body: string };
@@ -128,6 +135,51 @@ export function parseStepsJson(text: string, existing: string[] = []): string[] 
 
 const VALID_PRIORITIES = new Set<DraftPriority>(['LOW', 'MEDIUM', 'HIGH', 'URGENT']);
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const LOCAL_DT_RE = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::\d{2})?/;
+
+function parseLocalDateTime(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const m = raw.trim().match(LOCAL_DT_RE);
+  if (!m) return null;
+  const normalized = `${m[1]}T${m[2]}`;
+  if (normalized.startsWith('0000-')) return null;
+  const d = new Date(`${normalized}:00+07:00`);
+  return Number.isNaN(d.getTime()) ? null : normalized;
+}
+
+function addMinutesLocal(localDt: string, mins: number): string {
+  const d = new Date(`${localDt}:00+07:00`);
+  const next = new Date(d.getTime() + mins * 60_000);
+  // Format lại theo múi giờ VN (+07:00)
+  const vn = new Date(next.getTime() + 7 * 3600 * 1000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${vn.getUTCFullYear()}-${pad(vn.getUTCMonth() + 1)}-${pad(vn.getUTCDate())}T${pad(vn.getUTCHours())}:${pad(vn.getUTCMinutes())}`;
+}
+
+function normalizeEvents(raw: unknown): DraftEventItem[] | null {
+  if (!Array.isArray(raw)) return null;
+  const seen = new Set<string>();
+  const out: DraftEventItem[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const r = item as Record<string, unknown>;
+    if (typeof r.title !== 'string') continue;
+    const title = r.title.replace(/\s+/g, ' ').trim();
+    if (!title || Array.from(title).length > TASK_TITLE_MAX) continue;
+    const startAt = parseLocalDateTime(r.startAt);
+    if (!startAt) continue;
+    let endAt = parseLocalDateTime(r.endAt);
+    if (!endAt || new Date(`${endAt}:00+07:00`).getTime() <= new Date(`${startAt}:00+07:00`).getTime()) {
+      endAt = addMinutesLocal(startAt, 60);
+    }
+    const key = `${fold(title)}@${startAt}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ title, startAt, endAt });
+    if (out.length >= MAX_TASKS) break;
+  }
+  return out.length > 0 ? out : null;
+}
 
 function normalizeTasks(raw: unknown): DraftTaskItem[] | null {
   if (!Array.isArray(raw)) return null;
@@ -143,7 +195,8 @@ function normalizeTasks(raw: unknown): DraftTaskItem[] | null {
     if (seen.has(key)) continue;
     seen.add(key);
     const pr = typeof r.priority === 'string' && VALID_PRIORITIES.has(r.priority.toUpperCase() as DraftPriority) ? (r.priority.toUpperCase() as DraftPriority) : undefined;
-    const due = typeof r.dueDate === 'string' && ISO_DATE_RE.test(r.dueDate.trim()) ? r.dueDate.trim() : undefined;
+    const rawDue = typeof r.dueDate === 'string' ? r.dueDate.trim() : '';
+    const due = ISO_DATE_RE.test(rawDue) && !rawDue.startsWith('0000-') ? rawDue : undefined;
     out.push({ title, ...(pr ? { priority: pr } : {}), ...(due ? { dueDate: due } : {}) });
     if (out.length >= MAX_TASKS) break;
   }
@@ -180,6 +233,10 @@ export function extractDraftBlock(fullText: string, activeTaskId?: string): { cl
   if (kind === 'tasks') {
     const items = normalizeTasks(obj.items);
     return { cleanText, draft: items ? { kind: 'tasks', items } : null };
+  }
+  if (kind === 'events') {
+    const items = normalizeEvents(obj.items);
+    return { cleanText, draft: items ? { kind: 'events', items } : null };
   }
   if (kind === 'steps') {
     const items = normalizeSteps(obj.items);

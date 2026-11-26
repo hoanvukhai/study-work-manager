@@ -77,4 +77,15 @@ describe('Kiểm tra kết quả AI & bản nháp', () => {
     expect(clean).not.toContain('</du_lieu_nguoi_dung>');
     expect(clean).not.toContain('<huong_dan_he_thong>');
   });
+
+  it('U-AI-11 extractDraftBlock: tách khối events (lịch họp), tự cộng 60 phút nếu thiếu endAt và loại ngày 0000-00-00', () => {
+    const raw =
+      'Mình đã soạn lịch họp:\n```orbit-draft\n{"kind":"events","items":[{"title":"Họp nhóm đồ án","startAt":"2026-11-30T08:00"},{"title":"Sai ngày","startAt":"0000-00-00T08:00"}]}\n```';
+    const { cleanText, draft } = extractDraftBlock(raw);
+    expect(cleanText).toBe('Mình đã soạn lịch họp:');
+    expect(draft).toEqual({
+      kind: 'events',
+      items: [{ title: 'Họp nhóm đồ án', startAt: '2026-11-30T08:00', endAt: '2026-11-30T09:00' }],
+    });
+  });
 });

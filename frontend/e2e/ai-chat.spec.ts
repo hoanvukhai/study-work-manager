@@ -140,6 +140,7 @@ test.describe('Trợ lý AI — Ngăn chat thống nhất Ngoài & Trong', () =>
 
     await page.setViewportSize({ width: 1366, height: 820 });
     await page.goto('/reports');
+    await expect(page.getByRole('button', { name: /Mở Trợ lý AI/i }).first()).toBeVisible();
     await expect(page.getByText('Tóm tắt tuần bằng AI')).toHaveCount(0);
 
     await page.keyboard.press('Control+j');

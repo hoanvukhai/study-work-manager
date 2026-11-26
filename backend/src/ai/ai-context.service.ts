@@ -42,6 +42,23 @@ const ORBIT_SYSTEM_GUIDE = `Tóm tắt tính năng hệ thống Orbit:
 
 const fmtDate = (d: Date | null | undefined) => (d ? toLocalDateKey(d) : null);
 
+const VN_DAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+
+/** Tạo bảng tra cứu thứ/ngày 14 ngày tới (múi giờ VN) để AI không bao giờ tính nhầm ngày hoặc sinh 0000-00-00. */
+function buildCalendarRef(now: Date): string {
+  const vnToday = new Date(now.getTime() + 7 * 3600 * 1000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const todayDow = vnToday.getUTCDay();
+  const todayIso = toLocalDateKey(now);
+  const nextDays: string[] = [];
+  for (let i = 1; i <= 13; i++) {
+    const d = new Date(vnToday.getTime() + i * 24 * 3600 * 1000);
+    const iso = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+    nextDays.push(`${VN_DAYS[d.getUTCDay()]} (${iso})`);
+  }
+  return `Hôm nay: ${VN_DAYS[todayDow]}, ${todayIso} (giờ VN +07:00). Bảng tra cứu 13 ngày tới: ${nextDays.join('; ')}.`;
+}
+
 /**
  * Bộ lắp ráp ngữ cảnh 3 tầng (có ngân sách ký tự & bảo vệ ranh giới dữ liệu):
  * - Toàn hệ thống (`global`): CHỈ đọc thống kê, tên/hạn việc & sự kiện, KHÔNG gửi nội dung ghi chú xuyên Không gian.
@@ -157,7 +174,7 @@ export class AiContextService {
     };
 
     const lines: string[] = [];
-    lines.push(`Hôm nay: ${todayKey}. Phạm vi: Toàn hệ thống (chỉ số liệu và tiêu đề/hạn, không đọc nội dung ghi chú xuyên Không gian).`);
+    lines.push(`${buildCalendarRef(now)} Phạm vi: Toàn hệ thống (chỉ số liệu và tiêu đề/hạn, không đọc nội dung ghi chú xuyên Không gian).`);
     lines.push(
       `Thống kê tuần này (${weekly.weekStart} → ${weekly.weekEnd}): hoàn thành ${weekly.tasks.completed} việc (đúng hạn ${weekly.tasks.onTimeRate ?? 'chưa có'}%), còn ${weekly.tasks.dueNotDone} việc đến hạn tuần này chưa xong; ôn ${weekly.study.reviews} lượt thẻ (${dueCardsCount} thẻ đang đến hạn); tập trung ${weekly.study.minutes} phút trong ${weekly.study.activeDays}/7 ngày.`,
     );
@@ -347,7 +364,7 @@ export class AiContextService {
     const doneTasksCount = tasks.filter((t) => t.status === TaskStatus.DONE).length;
     const overdueTasks = openTasks.filter((t) => t.dueDate && fmtDate(t.dueDate)! < todayKey);
 
-    lines.push(`Hôm nay: ${todayKey}. Phạm vi: Không gian «${sanitizeForPrompt(space.name, 80)}».`);
+    lines.push(`${buildCalendarRef(now)} Phạm vi: Không gian «${sanitizeForPrompt(space.name, 80)}».`);
     if (space.goal) lines.push(`Mục tiêu Không gian: ${sanitizeForPrompt(space.goal, 240)}`);
     if (space.dueDate) lines.push(`Hạn Không gian: ${fmtDate(space.dueDate)}`);
     lines.push(
