@@ -904,3 +904,17 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Hạn chế:** chưa có «ghi nhớ thiết bị này»; chưa có khoá bảo mật (passkey, WebAuthn). Đồng hồ điện thoại lệch hơn khoảng 30 giây thì mã bị báo sai.
 - **Commit:** `28dbc99` (máy chủ), `9d6b1b9` (giao diện). Test: `totp.spec`, `secret-box.spec`, `recovery-codes.spec`, `create-admin.spec`; e2e `two-factor` (E-2FA-01 → 06), `security` (sai cùng lúc); Playwright P100. Test tay CV72 → CV75.
 
+## QD-98 — Đợt bảo mật 2: thư viện có lỗ hổng, giới hạn tải lên, cấu hình chạy thật (28/11) ✅ phần làm được ngay
+
+- **Kiểm gì:** `npm audit` phần chạy thật của hai phía (dữ liệu tư vấn bảo mật ngày 28/11), rồi đọc từng tư vấn mức cao, nghiêm trọng để xem Orbit có dính không. Orbit chạy Linux (Docker), Next.js bản standalone, App Router; không dùng Server Action, `next/image`, middleware, rewrites hay route handler.
+- **Đã làm:**
+  - Backend (trước 1 nghiêm trọng, 9 cao, 7 trung bình; sau 0, 0, 7): bcrypt 5 → 6 (bỏ `node-pre-gyp` và `tar` dùng lúc cài; bản 6 có sẵn tệp dựng cho Linux, Windows, macOS, API không đổi, băm cũ vẫn kiểm được); `overrides` cùng bản chính cho `body-parser` 1.20.9, `multer` 2.5.0, `qs` 6.17.1, `lodash` 4.18.1, `uuid` 11.1.1, `js-yaml` 4.3.2 (của `@nestjs/swagger`). 7 mức trung bình còn lại: lỗi SSE của `@nestjs/core` (app không dùng `@Sse`) và `file-type` (chỉ `FileTypeValidator` dùng, app không dùng).
+  - Nhập ghi chú: tổng một lần tải lên ≤ 25 MB, chặn theo `Content-Length` trước khi multer đọc vào RAM (trước đây tối đa 500 tệp × 5 MB đều giữ trong RAM); tối đa 10 lần / phút (`THROTTLE_IMPORT_LIMIT`). Tệp `.zip` đọc bằng `common/zip-safe` như `.docx` của AI. Kiểm lại nhận định ở QD-93: `adm-zip` 0.6 tự dừng giải nén ở kích thước khai báo nên zip khai man không làm tràn RAM, chỉ gây lỗi 500; nay báo 400 «Giải nén vượt 20 MB» và không còn phụ thuộc chi tiết bên trong thư viện.
+  - JWT chỉ nhận HS256. Giao diện: tắt API tối ưu ảnh (`images.unoptimized`, `/_next/image` trả 404), bỏ header `X-Powered-By`, trang đặt lại mật khẩu bỏ token khỏi thanh địa chỉ. Hai Dockerfile chạy bằng người dùng `node`, không dùng root.
+- **Còn lại, chờ Hoàn quyết:**
+  - **Next.js 14.2.35** không còn được vá; mọi bản sửa nằm ở 15.5.x, 16.x. Đối chiếu với Orbit: RCE qua tối ưu ảnh SVG, AVIF → đã tắt `/_next/image`; RCE khi máy chủ chạy Windows → máy chủ là Linux; DoS qua Server Components (yêu cầu POST đặc biệt, chạm tới được dù app không có Server Action) và SSRF qua WebSocket upgrade → chặn ở Caddy khi triển khai (dưới); các lỗi còn lại cần rewrites, middleware, i18n, CSP nonce, `beforeInteractive`, Server Action hoặc CDN có bộ nhớ đệm, Orbit không dùng. Triệt để: lên Next 15.5 (kèm React 19) hoặc 16, làm một đợt riêng khi phần giao diện đang sửa đã ổn định.
+  - **NestJS 10** đã hết hỗ trợ; lên NestJS 11 (Express 5) là đợt riêng, không gấp vì phần còn lại không chạm tới.
+  - **Playwright 1.49** (chỉ dùng khi test): lỗi tải trình duyệt không kiểm chứng chỉ; nâng ≥ 1.55.1 rồi chạy lại `npx playwright install`.
+- **Khi triển khai (Caddy):** thêm HSTS; `/_next/image*` trả 404; tới Next chỉ cho GET, HEAD (405 cho phương thức khác); không chuyển yêu cầu `Upgrade` (WebSocket) tới Next; API giới hạn thân yêu cầu khoảng 30 MB (`request_body max_size`); cổng 3000, 3001 chỉ mở trên 127.0.0.1. Kiểm lại hai ảnh Docker chạy được bằng người dùng `node`.
+- **Commit:** `f6cf4ca` (máy chủ), `51a7de0` (giao diện). Test: `upload-limit.spec`; e2e `extras-b` E-IM-03 (zip khai man kích thước). Test tay CV76 → CV78.
+
