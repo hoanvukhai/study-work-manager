@@ -7,8 +7,8 @@ import { moveKanbanCard } from '@/lib/views-api';
 import { useMoveKanbanCard } from '@/hooks/useViews';
 import { useScope } from '@/lib/scope-context';
 import { useColumns } from '@/hooks/useColumns';
-import type { TaskColumn } from '@/lib/columns-api';
-import { updateObjectLifecycle } from '@/lib/objects-api';
+import { columnOf, GROUP_ORDER, type TaskColumn } from '@/lib/columns-api';
+import { type AppObject, updateObjectLifecycle } from '@/lib/objects-api';
 import { dueGroup } from '@/lib/datetime';
 import { fold } from '@/lib/text';
 import { stepsText } from '@/lib/steps';
@@ -23,14 +23,43 @@ const place = (objectId: string, p: BoardPlace) =>
     .catch(() => moveKanbanCard({ objectId, status: p.status, ...(p.columnId && { columnId: p.columnId }) }))
     .catch(() => moveKanbanCard({ objectId, status: p.status }));
 
+/** Sắp xếp danh sách ID thẻ khớp tìm kiếm theo đúng thứ tự cột Trái → Phải và thẻ Trên → Dưới trên Bảng. */
+export function orderBoardSearchMatches(tasks: AppObject[], columns: TaskColumn[], rawQuery: string): string[] {
+  const q = fold(rawQuery.trim());
+  if (!q) return [];
+  const matchesQuery = (t: AppObject) => fold(t.title).includes(q) || fold(stepsText(t.steps)).includes(q);
+
+  if (columns.length === 0) {
+    return tasks.filter(matchesQuery).map((t) => t.id);
+  }
+
+  const rank = (t: AppObject) => (t.boardRank === null || t.boardRank === undefined ? Number.POSITIVE_INFINITY : t.boardRank);
+  const doneAt = (t: AppObject) => new Date(t.completedAt ?? t.updatedAt).getTime() || 0;
+  const visibleCols = GROUP_ORDER.filter((g) => g !== 'CANCELLED').flatMap((g) => columns.filter((c) => c.group === g));
+
+  const ids: string[] = [];
+  for (const col of visibleCols) {
+    const colTasks = tasks.filter((t) => columnOf(t, columns)?.id === col.id && matchesQuery(t));
+    if (col.group === 'DONE') {
+      colTasks.sort((a, b) => doneAt(b) - doneAt(a));
+    } else {
+      colTasks.sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1));
+    }
+    for (const t of colTasks) ids.push(t.id);
+  }
+  return ids;
+}
+
 interface Props {
   onOpen?: (id: string) => void;
   query?: string;
   priorityFilter?: string;
   lens?: QuickTaskLens;
+  focusedTaskId?: string | null;
+  focusSignal?: number;
 }
 
-export default function KanbanScreen({ onOpen, query = '', priorityFilter = '', lens = 'all' }: Props = {}) {
+export default function KanbanScreen({ onOpen, query = '', priorityFilter = '', lens = 'all', focusedTaskId, focusSignal }: Props = {}) {
   const { spaceId: selectedSpaceId, space } = useScope();
   const canAdd = !!selectedSpaceId && !!space;
 
@@ -44,19 +73,23 @@ export default function KanbanScreen({ onOpen, query = '', priorityFilter = '', 
     spaceId: selectedSpaceId,
   });
 
-  const q = fold(query.trim());
+  // Giữ nguyên mọi thẻ thuộc bộ lọc ưu tiên/nhóm trên Bảng (không xoá thẻ khi gõ tìm kiếm để giữ ngữ cảnh không gian)
   const tasks = useMemo(() => {
     return rawTasks.filter((t) => {
       if (t.status === 'CANCELLED') return false;
       if (priorityFilter && (t.priority ?? 'MEDIUM') !== priorityFilter) return false;
-      if (q && !fold(t.title).includes(q) && !fold(stepsText(t.steps)).includes(q)) return false;
       if (lens === 'late') return t.status !== 'DONE' && dueGroup(t.dueDate) === 'late';
       if (lens === 'today') return t.status !== 'DONE' && dueGroup(t.dueDate) === 'today';
       if (lens === 'high') return t.status !== 'DONE' && (t.priority === 'URGENT' || t.priority === 'HIGH');
       if (lens === 'done') return t.status === 'DONE';
       return true;
     });
-  }, [rawTasks, q, priorityFilter, lens]);
+  }, [rawTasks, priorityFilter, lens]);
+
+  const matchedIds = useMemo(() => {
+    const ids = orderBoardSearchMatches(tasks, columns, query);
+    return query.trim() ? new Set(ids) : undefined;
+  }, [tasks, columns, query]);
 
   const moveMutation = useMoveKanbanCard();
   const trashWithUndo = useTrashWithUndo();
@@ -82,7 +115,7 @@ export default function KanbanScreen({ onOpen, query = '', priorityFilter = '', 
     <div className={styles.container}>
       <div className={styles.boardContainer}>
         {isLoading || columnsLoading ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', padding: '24px' }}>
             <Skeleton height="350px" />
             <Skeleton height="350px" />
             <Skeleton height="350px" />
@@ -100,6 +133,10 @@ export default function KanbanScreen({ onOpen, query = '', priorityFilter = '', 
             }
             spaceId={canAdd ? selectedSpaceId : undefined}
             onSelectTask={(task) => openDrawer(task.id)}
+            searchQuery={query}
+            matchedIds={matchedIds}
+            focusedTaskId={focusedTaskId}
+            focusSignal={focusSignal}
           />
         )}
       </div>

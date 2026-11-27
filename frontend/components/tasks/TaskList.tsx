@@ -8,6 +8,7 @@ import { useSpaces } from '@/hooks/useSpaces';
 import { dueGroup, formatDue, relativeDue, type DueGroup } from '@/lib/datetime';
 import type { AppObject } from '@/lib/objects-api';
 import { fold } from '@/lib/text';
+import { renderHighlightedText } from '@/lib/highlight-match';
 import { recurrenceText } from '@/lib/recurrence-text';
 import StepsChip from './StepsChip';
 import RescheduleMenu from './RescheduleMenu';
@@ -172,7 +173,8 @@ export default function TaskList({
     );
   }
 
-  const shownDone = lens === 'done' || showDone;
+  // Khi đang gõ tìm kiếm mà có việc đã hoàn thành khớp từ khoá thì tự bung «Xong gần đây» để thấy ngay kết quả
+  const shownDone = lens === 'done' || showDone || (!!q && done.length > 0);
   const shown = [
     ...GROUPS.flatMap((g) => open.filter((t) => dueGroup(t.dueDate) === g.key)),
     ...(shownDone ? done.slice(0, doneLimit) : []),
@@ -253,7 +255,7 @@ export default function TaskList({
             className={styles.main}
             onClick={(e) => (selecting ? pick(t, e.shiftKey) : onOpen(t.id))}
           >
-            <span className={styles.title}>{t.title}</span>
+            <span className={styles.title}>{q ? renderHighlightedText(t.title, query, styles.searchMark) : t.title}</span>
             {(label || pr || t.recurrence) && (
               <span className={styles.meta}>
                 {label && <span className={`${styles.chip} ${styles.chipBlue}`}>{label}</span>}
@@ -330,7 +332,9 @@ export default function TaskList({
           );
         })}
 
-      {lens !== 'done' && open.length === 0 && <p className={styles.allClear}>Không còn việc nào đang chờ — mọi thứ đều gọn gàng!</p>}
+      {lens !== 'done' && !hasFilter && open.length === 0 && (
+        <p className={styles.allClear}>Không còn việc nào đang chờ — mọi thứ đều gọn gàng!</p>
+      )}
 
       {done.length > 0 && (
         <section className={styles.group}>

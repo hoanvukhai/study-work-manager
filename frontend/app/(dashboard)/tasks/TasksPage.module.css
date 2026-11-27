@@ -141,11 +141,32 @@
 
 .searchWrap {
   position: relative;
-  flex: 1 1 220px;
-  max-width: 380px;
-  min-width: 180px;
+  flex: 1 1 240px;
+  max-width: 420px;
+  min-width: 200px;
+  height: 32px;
+  padding: 0 6px 0 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
   display: flex;
   align-items: center;
+  gap: 4px;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.searchWrap:hover {
+  border-color: var(--border-strong);
+}
+
+.searchWrap:focus-within {
+  background: var(--surface);
+  border-color: var(--space-accent, var(--primary-blue));
+  box-shadow: 0 0 0 2px var(--space-accent-soft, var(--primary-blue-subtle));
+}
+
+.searchWrapHasQuery {
+  background: var(--surface);
 }
 
 .searchIcon {
@@ -156,41 +177,83 @@
 }
 
 .searchInput {
-  width: 100%;
-  height: 32px;
-  padding: 0 28px 0 31px;
-  border-radius: 8px;
-  border: 1px solid var(--border-subtle);
-  background: var(--canvas-bg);
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
   color: var(--text-primary);
   font-size: 13px;
-  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+/* Ẩn nút × mặc định của trình duyệt trên input[type=search] để không trùng với cụm điều khiển bên phải */
+.searchInput::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .searchInput::placeholder {
   color: var(--text-muted);
 }
 
-.searchInput:hover {
-  border-color: var(--border-strong);
+.searchControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
 }
 
-.searchInput:focus {
-  outline: none;
-  background: var(--surface);
-  border-color: var(--space-accent, var(--primary-blue));
-  box-shadow: 0 0 0 2px var(--space-accent-soft, var(--primary-blue-subtle));
+.matchBadge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.matchBadgeZero {
+  background: var(--danger-subtle);
+  color: var(--danger);
+}
+
+.matchStepper {
+  display: inline-flex;
+  align-items: center;
+  border-left: 1px solid var(--border-subtle);
+  padding-left: 2px;
+}
+
+.stepBtn {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.stepBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
 .clearBtn {
-  position: absolute;
-  right: 5px;
   width: 22px;
   height: 22px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   color: var(--text-muted);
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .clearBtn:hover {

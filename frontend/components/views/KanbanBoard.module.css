@@ -47,6 +47,10 @@
   will-change: transform;
 }
 
+.worldSmooth {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .board {
   display: flex;
   gap: 22px;
@@ -323,6 +327,42 @@
 
 .cardDragging {
   opacity: 0.42;
+}
+
+/* Hiệu ứng Đèn rọi (Spotlight) khi tìm kiếm trên Bảng */
+.cardDimmed {
+  opacity: 0.25;
+  filter: grayscale(0.2);
+}
+
+.cardDimmed:hover {
+  opacity: 0.68;
+  filter: none;
+}
+
+.cardMatched {
+  border-color: color-mix(in srgb, var(--primary-blue) 68%, var(--border-subtle));
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--primary-blue) 35%, transparent), 0 6px 16px rgba(11, 87, 208, 0.12);
+}
+
+.cardFocusedMatch {
+  z-index: 3;
+  border-color: var(--primary-blue);
+  box-shadow: 0 0 0 2px var(--primary-blue), 0 0 0 6px var(--primary-blue-subtle), 0 10px 24px rgba(11, 87, 208, 0.18);
+  transform: translateY(-1px);
+}
+
+.searchMark {
+  background: #fef08a;
+  color: #1e293b;
+  padding: 0 2px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+:global([data-theme='dark']) .searchMark {
+  background: rgba(250, 204, 21, 0.35);
+  color: #fef9c3;
 }
 
 .cardTop {

@@ -621,11 +621,13 @@ test('P61 khu Công việc tinh giản & ngăn bên phải: chỉ còn Danh sác
   await expect(page.getByLabel('Tiêu đề')).toHaveCount(0);
 });
 
-test('P62 Mặt bàn Không gian Bảng (Spatial Kanban): nền 3 vùng trong suốt viền nét đứt, cột giữ bề rộng chuẩn không bóp méo, kéo chuột trượt chặn 2 đầu Cần làm ↔ Xong, thu phóng & Vừa khung, kéo thẻ khi đang thu nhỏ', async ({ page, request }) => {
+test('P62 Mặt bàn Không gian Bảng & Tìm kiếm Đèn rọi: nền 3 vùng viền nét đứt, kéo trượt chặn 2 đầu, thu phóng & Vừa khung, tìm kiếm làm mờ nền + tự lướt Camera tới thẻ khớp (1/N, Enter, Ctrl+Enter) đồng bộ với Danh sách', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Không gian Bảng' });
   const t = await api.post('/objects', { type: 'TASK', title: 'Thiết kế giao diện Bảng', spaceId: sp.id });
+  const tTodo = await api.post('/objects', { type: 'TASK', title: 'Thiết kế khung dữ liệu', spaceId: sp.id });
+  await api.post('/objects', { type: 'TASK', title: 'Ôn tập kiểm thử tích hợp', spaceId: sp.id });
   // Tạo thêm 3 cột trong nhóm Đang làm để bảng rộng hơn khung nhìn màn hình
   for (const name of ['Đang phác thảo', 'Đang kiểm thử', 'Chờ nghiệm thu']) {
     await api.post(`/spaces/${sp.id}/columns`, { name, group: 'IN_PROGRESS' });
@@ -683,13 +685,60 @@ test('P62 Mặt bàn Không gian Bảng (Spatial Kanban): nền 3 vùng trong su
   expect(doneFit.x + doneFit.width).toBeLessThanOrEqual(vpBox.x + vpBox.width + 4);
 
   // Ngay cả khi đang thu nhỏ (< 100%), kéo thả thẻ sang cột Xong vẫn chính xác tuyệt đối
-  const card = page.locator('[data-card-id]', { hasText: 'Thiết kế giao diện Bảng' });
-  await card.dragTo(doneCol);
+  const cardDone = page.locator(`[data-card-id="${t.id}"]`);
+  const cardTodo = page.locator(`[data-card-id="${tTodo.id}"]`);
+  const cardNoise = page.locator('[data-card-id]', { hasText: 'Ôn tập kiểm thử tích hợp' });
+  await cardDone.dragTo(doneCol);
   await expect.poll(async () => (await api.get(`/objects/${t.id}`)).status).toBe('DONE');
 
-  // Đặt lại 100%
+  // Đặt lại 100%: lúc này cột Cần làm ở bên trái còn thẻ ở cột Xong đang nằm khuất ngoài rìa phải màn hình
   await hud.getByRole('button', { name: 'Đặt lại thu phóng 100%' }).click();
   await expect(hud.getByRole('button', { name: 'Đặt lại thu phóng 100%' })).toHaveText('100%');
+  const beforeSearchDoneBox = (await cardDone.boundingBox())!;
+  expect(beforeSearchDoneBox.x).toBeGreaterThan(vpBox.x + vpBox.width);
+
+  // Tìm kiếm không dấu trên Bảng: KHÔNG làm biến mất thẻ không khớp, làm mờ nền, phát sáng <mark> và hiện bộ đếm 1/2
+  const searchInput = page.getByLabel('Tìm việc');
+  await searchInput.fill('thiet ke');
+  await expect(cardNoise).toBeVisible();
+  await expect(cardNoise).not.toHaveAttribute('data-search-match', 'true');
+  expect(Number(await cardNoise.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(0.5);
+  await expect(cardTodo).toHaveAttribute('data-search-match', 'true');
+  await expect(cardTodo).toHaveAttribute('data-search-focused', 'true');
+  await expect(cardTodo.locator('mark')).toHaveText('Thiết kế');
+  await expect(page.getByRole('search')).toContainText('1/2');
+  await expect(page.getByLabel('Tiêu đề')).toHaveCount(0);
+
+  // Nhấn Enter trên ô tìm kiếm khi có nhiều kết quả → tự lướt Camera sang phải đưa thẻ #2 ở cột Xong vào ngay giữa màn hình
+  await searchInput.press('Enter');
+  await expect(page.getByRole('search')).toContainText('2/2');
+  await expect(cardDone).toHaveAttribute('data-search-focused', 'true');
+  await expect
+    .poll(async () => {
+      const b = await cardDone.boundingBox();
+      return !!b && b.x >= vpBox.x && b.x + b.width <= vpBox.x + vpBox.width;
+    })
+    .toBe(true);
+  await expect(page.getByLabel('Tiêu đề')).toHaveCount(0);
+
+  // Nhấn Ctrl+Enter mở ngay khung chi tiết của thẻ đang được định vị; Escape xoá từ khoá khi đóng khung
+  await searchInput.press('Control+Enter');
+  await expect(page.getByLabel('Tiêu đề')).toHaveValue('Thiết kế giao diện Bảng');
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
+  await searchInput.focus();
+  await searchInput.press('Escape');
+  await expect(searchInput).toHaveValue('');
+
+  // Chuyển sang Danh sách: gõ tìm việc đã hoàn thành tự bung «Xong gần đây», tô sáng <mark> và Enter (khi duy nhất 1 kết quả) mở ngay khung sửa
+  await page.getByRole('tab', { name: 'Danh sách' }).click();
+  await expect(page.getByRole('button', { name: /Xong gần đây/ })).toHaveAttribute('aria-expanded', 'false');
+  await searchInput.fill('giao dien bang');
+  await expect(page.getByRole('button', { name: /Xong gần đây/ })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('search')).toContainText('1 việc');
+  await expect(page.locator('ul li mark')).toHaveText('giao diện Bảng');
+  await expect(page.getByText('Không còn việc nào đang chờ')).toHaveCount(0);
+  await searchInput.press('Enter');
+  await expect(page.getByLabel('Tiêu đề')).toHaveValue('Thiết kế giao diện Bảng');
 });
 
 test('P60 chọn nhiều việc (QD-73): «Chọn nhiều», bấm và Shift chọn một đoạn; Ưu tiên, Xong cho cả nhóm, mỗi thao tác một lần Hoàn tác; «Thôi chọn»', async ({ page, request }) => {

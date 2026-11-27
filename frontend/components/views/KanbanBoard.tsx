@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useColumnMutations } from '@/hooks/useColumns';
 import { countSteps } from '@/lib/steps';
 import { daysFromToday, formatDue } from '@/lib/datetime';
+import { renderHighlightedText } from '@/lib/highlight-match';
 import { ADDABLE_GROUPS, columnOf, GROUP_LABEL, GROUP_ORDER, MAX_PROGRESS_COLUMNS, type TaskColumn } from '@/lib/columns-api';
 import styles from './KanbanBoard.module.css';
 
@@ -34,6 +35,11 @@ interface Props {
   spaceId?: string;
   onSelectTask?: (task: AppObject) => void;
   showCancelled?: boolean;
+  /** Từ khoá tìm kiếm trên Bảng: làm mờ thẻ không khớp, phát sáng thẻ khớp và tự lướt Camera tới `focusedTaskId`. */
+  searchQuery?: string;
+  matchedIds?: Set<string>;
+  focusedTaskId?: string | null;
+  focusSignal?: number;
 }
 
 const DONE_PREVIEW = 10;
@@ -220,7 +226,20 @@ function AddColumn({ full, onAdd }: { full: boolean; onAdd: (name: string) => Pr
  * - Kéo chuột vào nền trống để di chuyển (Pan), chặn biên thông minh ở 2 đầu `Cần làm` ↔ `Xong`;
  *   `Ctrl + Lăn chuột` (hoặc cụm nút góc dưới phải) để thu phóng (Zoom) và căn `Vừa khung`.
  */
-export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onCopyTask, spaceId, onSelectTask, showCancelled = false }: Props) {
+export default function KanbanBoard({
+  tasks,
+  columns,
+  onMove,
+  onTaskDeleted,
+  onCopyTask,
+  spaceId,
+  onSelectTask,
+  showCancelled = false,
+  searchQuery = '',
+  matchedIds,
+  focusedTaskId,
+  focusSignal = 0,
+}: Props) {
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<string | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
@@ -231,7 +250,9 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: PAD_X, y: PAD_Y });
   const [isPanning, setIsPanning] = useState(false);
+  const [smoothGlide, setSmoothGlide] = useState(false);
   const [spaceHeld, setSpaceHeld] = useState(false);
+  const glideTimerRef = useRef<number | null>(null);
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
@@ -328,6 +349,47 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
     ro.observe(world);
     return () => ro.disconnect();
   }, [applyCamera, clampCamera, columns.length]);
+
+  useEffect(
+    () => () => {
+      if (glideTimerRef.current !== null) window.clearTimeout(glideTimerRef.current);
+    },
+    [],
+  );
+
+  /** Tự động lướt mượt Camera đưa thẻ đang được trỏ trong kết quả tìm kiếm vào ngay giữa khung nhìn. */
+  useEffect(() => {
+    if (!focusedTaskId) return;
+    const raf = requestAnimationFrame(() => {
+      const vp = viewportRef.current;
+      const world = worldRef.current;
+      if (!vp || !world) return;
+      const cardEl = world.querySelector<HTMLElement>(`[data-card-id="${focusedTaskId}"]`);
+      if (!cardEl) return;
+
+      const cur = cameraRef.current;
+      const worldRect = world.getBoundingClientRect();
+      const cardRect = cardEl.getBoundingClientRect();
+      // Toạ độ tâm thẻ trong hệ quy chiếu gốc của mặt bàn (bất biến ngay cả khi đang chạy hiệu ứng trượt)
+      const wxCenter = (cardRect.left - worldRect.left + cardRect.width / 2) / cur.zoom;
+      const wyCenter = (cardRect.top - worldRect.top + cardRect.height / 2) / cur.zoom;
+
+      const targetVpX = vp.clientWidth / 2;
+      const targetVpY = Math.min(vp.clientHeight * 0.42, Math.max(130, vp.clientHeight / 2));
+
+      const rawX = targetVpX - wxCenter * cur.zoom;
+      const rawY = targetVpY - wyCenter * cur.zoom;
+
+      if (glideTimerRef.current !== null) window.clearTimeout(glideTimerRef.current);
+      setSmoothGlide(true);
+      applyCamera(rawX, rawY, cur.zoom);
+      glideTimerRef.current = window.setTimeout(() => {
+        setSmoothGlide(false);
+        glideTimerRef.current = null;
+      }, 300);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [focusedTaskId, focusSignal, applyCamera]);
 
   /** Phím Space giữ để kéo mặt bàn ở bất kỳ đâu (khi không gõ chữ). */
   useEffect(() => {
@@ -604,6 +666,8 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
     return items;
   };
 
+  const hasSearch = !!searchQuery.trim();
+
   const renderCard = (task: AppObject, col: TaskColumn) => {
     const isDragging = draggedTaskId === task.id;
     const due = dueChip(task);
@@ -613,9 +677,14 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
     const closed = task.status === 'DONE' || task.status === 'CANCELLED';
     const isUrgentCard = !closed && (task.priority === 'URGENT' || due?.cls === styles.chipRed);
     const isHighCard = !closed && !isUrgentCard && task.priority === 'HIGH';
+    const isMatch = hasSearch && !!matchedIds?.has(task.id);
+    const isDimmed = hasSearch && !isMatch;
+    const isFocusedMatch = isMatch && focusedTaskId === task.id;
     return (
       <div
         data-card-id={task.id}
+        data-search-match={isMatch ? 'true' : undefined}
+        data-search-focused={isFocusedMatch ? 'true' : undefined}
         draggable={!spaceHeld}
         tabIndex={0}
         onDragStart={(e) => {
@@ -628,10 +697,12 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
         onKeyDown={(e) => {
           if (e.key === 'Enter' && e.target === e.currentTarget) onSelectTask?.(task);
         }}
-        className={`${styles.card} ${isDragging ? styles.cardDragging : ''} ${closed ? styles.cardClosed : ''} ${task.status === 'CANCELLED' ? styles.cardCancelled : ''} ${isUrgentCard ? styles.cardUrgent : isHighCard ? styles.cardHigh : ''}`}
+        className={`${styles.card} ${isDragging ? styles.cardDragging : ''} ${closed ? styles.cardClosed : ''} ${task.status === 'CANCELLED' ? styles.cardCancelled : ''} ${isUrgentCard ? styles.cardUrgent : isHighCard ? styles.cardHigh : ''} ${isDimmed ? styles.cardDimmed : ''} ${isMatch ? styles.cardMatched : ''} ${isFocusedMatch ? styles.cardFocusedMatch : ''}`}
       >
         <div className={styles.cardTop}>
-          <span className={styles.cardTitle}>{task.title}</span>
+          <span className={styles.cardTitle}>
+            {isMatch ? renderHighlightedText(task.title, searchQuery, styles.searchMark) : task.title}
+          </span>
           <PopMenu label={`Thao tác với «${task.title}»`} className={styles.cardMenuBtn} items={cardMenu(task, col)} />
         </div>
         {hasSteps && (
@@ -670,7 +741,8 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
   const renderColumn = (c: TaskColumn, o: { sub: boolean; manage: boolean; index: number; total: number }) => {
     const colTasks = sortedColumn(c);
     const isDone = c.group === 'DONE';
-    const shown = isDone && !showAllDone ? colTasks.slice(0, DONE_PREVIEW) : colTasks;
+    const hasHiddenDoneMatch = isDone && !showAllDone && hasSearch && colTasks.slice(DONE_PREVIEW).some((t) => matchedIds?.has(t.id));
+    const shown = isDone && !showAllDone && !hasHiddenDoneMatch ? colTasks.slice(0, DONE_PREVIEW) : colTasks;
     const isTarget = dragOverCol === c.id;
     const canAddHere = !!spaceId && (c.group === 'TODO' || c.group === 'IN_PROGRESS');
     const bar = <div className={styles.dropBar} aria-hidden="true" />;
@@ -747,7 +819,7 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
     >
       <div
         ref={worldRef}
-        className={styles.world}
+        className={`${styles.world} ${smoothGlide && !isPanning ? styles.worldSmooth : ''}`}
         style={{
           transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
         }}

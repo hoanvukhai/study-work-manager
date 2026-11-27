@@ -1,17 +1,20 @@
 'use client';
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, CheckSquare, ChevronDown, Flag, Folder, Hand, Kanban, List, Search, X } from 'lucide-react';
+import { Check, CheckSquare, ChevronDown, ChevronUp, Flag, Folder, Hand, Kanban, List, Search, X } from 'lucide-react';
 import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import TaskList, { type QuickTaskLens } from '@/components/tasks/TaskList';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { useScope } from '@/lib/scope-context';
 import { useObjects } from '@/hooks/useObjects';
+import { useColumns } from '@/hooks/useColumns';
 import { dueGroup } from '@/lib/datetime';
+import { fold } from '@/lib/text';
+import { stepsText } from '@/lib/steps';
 import type { Priority } from '@/lib/objects-api';
 import { Skeleton } from '@/components/ui/Skeleton';
 import SpacePickerList from '@/components/spaces/SpacePickerList';
-import KanbanScreen from '@/components/screens/KanbanScreen';
+import KanbanScreen, { orderBoardSearchMatches } from '@/components/screens/KanbanScreen';
 import styles from './TasksPage.module.css';
 
 const PRIO_OPTIONS: { value: Priority; label: string; dotCls: string }[] = [
@@ -38,6 +41,8 @@ function TasksInner() {
   const [lens, setLens] = useState<QuickTaskLens>('all');
   const [selecting, setSelecting] = useState(false);
   const [openFilterMenu, setOpenFilterMenu] = useState<'space' | 'prio' | null>(null);
+  const [activeMatchIdx, setActiveMatchIdx] = useState(0);
+  const [focusSignal, setFocusSignal] = useState(0);
   const toolbarRef = useRef<HTMLDivElement>(null);
 
   // Chuyển giữa Danh sách ↔ Bảng thì bỏ chế độ chọn nhiều và đóng khung chi tiết đang mở
@@ -46,6 +51,11 @@ function TasksInner() {
     setOpenId(null);
     setOpenFilterMenu(null);
   }, [view]);
+
+  // Đổi từ khoá hoặc bộ lọc thì quay về kết quả đầu tiên
+  useEffect(() => {
+    setActiveMatchIdx(0);
+  }, [q, prioF, lens, filterSpace, view]);
 
   useEffect(() => {
     if (!openFilterMenu) return;
@@ -75,6 +85,12 @@ function TasksInner() {
     type: 'TASK',
     ...(effectiveSpaceId ? { spaceId: effectiveSpaceId } : {}),
   });
+  // Dùng cùng khoá truy vấn với Bảng để tính thứ tự thẻ khớp mà không tốn thêm lượt gọi API
+  const { data: boardTasks = [] } = useObjects(
+    { type: 'TASK', plain: true, spaceId: inside ? spaceId : undefined },
+    { enabled: inside && view === 'board' },
+  );
+  const { data: columns = [] } = useColumns(inside ? spaceId : undefined);
 
   const stats = useMemo(() => {
     let open = 0;
@@ -97,9 +113,60 @@ function TasksInner() {
     return { open, late, soon, high, done };
   }, [rawTasks]);
 
+  // Danh sách ID kết quả khớp tìm kiếm (trên Bảng xếp Trái → Phải theo cột, Trên → Dưới theo thẻ)
+  const matchIds = useMemo(() => {
+    const trimmed = q.trim();
+    if (!trimmed) return [];
+    const filterByLensAndPrio = (list: typeof rawTasks) =>
+      list.filter((t) => {
+        if (t.status === 'CANCELLED') return false;
+        if (prioF && (t.priority ?? 'MEDIUM') !== prioF) return false;
+        if (lens === 'late') return t.status !== 'DONE' && dueGroup(t.dueDate) === 'late';
+        if (lens === 'today') return t.status !== 'DONE' && dueGroup(t.dueDate) === 'today';
+        if (lens === 'high') return t.status !== 'DONE' && (t.priority === 'URGENT' || t.priority === 'HIGH');
+        if (lens === 'done') return t.status === 'DONE';
+        return true;
+      });
+
+    if (view === 'board') {
+      const source = boardTasks.length > 0 ? boardTasks : rawTasks;
+      return orderBoardSearchMatches(filterByLensAndPrio(source), columns, trimmed);
+    }
+
+    const needle = fold(trimmed);
+    const matched = filterByLensAndPrio(rawTasks).filter(
+      (t) => fold(t.title).includes(needle) || fold(stepsText(t.steps)).includes(needle),
+    );
+    const prioRank: Record<string, number> = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+    const rankOf = (t: (typeof matched)[number]) => (t.priority ? (prioRank[t.priority] ?? 4) : 4);
+    const openMatches = matched
+      .filter((t) => t.status !== 'DONE')
+      .sort(
+        (a, b) =>
+          (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9') ||
+          rankOf(a) - rankOf(b) ||
+          (b.createdAt ?? '').localeCompare(a.createdAt ?? ''),
+      );
+    const doneMatches = matched
+      .filter((t) => t.status === 'DONE')
+      .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
+    return [...openMatches, ...doneMatches].map((t) => t.id);
+  }, [q, view, boardTasks, rawTasks, columns, prioF, lens]);
+
+  const safeMatchIdx = matchIds.length > 0 ? ((activeMatchIdx % matchIds.length) + matchIds.length) % matchIds.length : 0;
+  const focusedBoardTaskId = view === 'board' && q.trim() && matchIds.length > 0 ? matchIds[safeMatchIdx] : null;
+
+  const stepMatch = (delta: 1 | -1) => {
+    if (matchIds.length === 0) return;
+    setActiveMatchIdx((cur) => (((cur + delta) % matchIds.length) + matchIds.length) % matchIds.length);
+    setFocusSignal((n) => n + 1);
+  };
+
   const toggleLens = (next: QuickTaskLens) => {
     setLens((prev) => (prev === next ? 'all' : next));
   };
+
+  const hasQuery = !!q.trim();
 
   return (
     <div className={`${styles.page} ${view === 'board' ? styles.pageBoard : styles.pageList}`}>
@@ -176,20 +243,80 @@ function TasksInner() {
         </div>
 
         <div ref={toolbarRef} className={styles.toolbar} role="search">
-          <div className={styles.searchWrap}>
+          <div className={`${styles.searchWrap} ${hasQuery ? styles.searchWrapHasQuery : ''}`}>
             <Search size={14} className={styles.searchIcon} aria-hidden="true" />
             <input
               className={styles.searchInput}
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Tìm theo tên việc hoặc các bước…"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && q) {
+                  e.stopPropagation();
+                  setQ('');
+                  return;
+                }
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing && matchIds.length > 0) {
+                  e.preventDefault();
+                  if (e.ctrlKey || e.metaKey || matchIds.length === 1) {
+                    const targetId = view === 'board' ? matchIds[safeMatchIdx] : matchIds[0];
+                    if (targetId) setOpenId(targetId);
+                  } else if (view === 'board') {
+                    stepMatch(e.shiftKey ? -1 : 1);
+                  }
+                }
+              }}
+              placeholder={view === 'board' ? 'Tìm & định vị thẻ trên Bảng…' : 'Tìm theo tên việc hoặc các bước…'}
               aria-label="Tìm việc"
             />
-            {q && (
-              <button type="button" className={styles.clearBtn} onClick={() => setQ('')} aria-label="Xoá từ khoá tìm kiếm">
-                <X size={13} />
-              </button>
+
+            {hasQuery && (
+              <div className={styles.searchControls}>
+                <span
+                  className={`${styles.matchBadge} ${matchIds.length === 0 ? styles.matchBadgeZero : ''}`}
+                  aria-live="polite"
+                  title={
+                    matchIds.length === 1
+                      ? 'Nhấn Enter để mở ngay khung chỉnh sửa'
+                      : view === 'board' && matchIds.length > 1
+                        ? 'Nhấn Enter để tới thẻ khớp tiếp theo · Ctrl+Enter để mở sửa'
+                        : undefined
+                  }
+                >
+                  {matchIds.length === 0
+                    ? '0 kết quả'
+                    : view === 'board'
+                      ? `${safeMatchIdx + 1}/${matchIds.length}`
+                      : `${matchIds.length} việc`}
+                </span>
+
+                {view === 'board' && matchIds.length > 1 && (
+                  <span className={styles.matchStepper} role="group" aria-label="Điều hướng kết quả trên Bảng">
+                    <button
+                      type="button"
+                      className={styles.stepBtn}
+                      onClick={() => stepMatch(-1)}
+                      aria-label="Thẻ khớp trước"
+                      title="Thẻ khớp trước (Shift + Enter)"
+                    >
+                      <ChevronUp size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.stepBtn}
+                      onClick={() => stepMatch(1)}
+                      aria-label="Thẻ khớp tiếp theo"
+                      title="Thẻ khớp tiếp theo (Enter)"
+                    >
+                      <ChevronDown size={13} />
+                    </button>
+                  </span>
+                )}
+
+                <button type="button" className={styles.clearBtn} onClick={() => setQ('')} aria-label="Xoá từ khoá tìm kiếm" title="Xoá tìm kiếm (Esc)">
+                  <X size={13} />
+                </button>
+              </div>
             )}
           </div>
 
@@ -322,7 +449,14 @@ function TasksInner() {
         </div>
       ) : (
         <div className={styles.boardViewport}>
-          <KanbanScreen onOpen={setOpenId} query={q} priorityFilter={prioF} lens={lens} />
+          <KanbanScreen
+            onOpen={setOpenId}
+            query={q}
+            priorityFilter={prioF}
+            lens={lens}
+            focusedTaskId={focusedBoardTaskId}
+            focusSignal={focusSignal}
+          />
         </div>
       )}
 
