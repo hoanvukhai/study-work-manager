@@ -860,7 +860,7 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
   - S-2: tệp `.docx` vài MB có thể nở ra hàng GB khi giải nén, làm sập backend trên VPS 2 GB; tệp đính kèm AI trước đây chỉ giới hạn số tệp, không giới hạn tổng dung lượng.
   - S-3 → S-5: chạy sau proxy thì mọi người chung một IP nên chung giới hạn đăng nhập; seed không chạy ở production nên không có cách tạo admin; log không được chứa liên kết đặt lại mật khẩu; khoá ký JWT ngắn thì dò được.
   - S-6 → S-8: không để đo thời gian hay lỗi SMTP mà biết email nào có tài khoản; không để ai dùng app gửi hàng loạt thư vào hộp thư người khác; token cũ của tài khoản từng bị khoá không được sống lại.
-- **Chưa làm (chờ Hoàn):** nhập ghi chú `.md`/`.zip` (Cài đặt → Dữ liệu, `POST /import/markdown`) vẫn còn trong mã: bỏ hẳn hay giữ và giải nén bằng `zip-safe`. Mức 3: xác thực email (QD-31 chưa làm), đăng nhập Google (làm sau xác thực email để tránh chiếm trước tài khoản), xác nhận lại mật khẩu khi admin xoá tài khoản, xác thực hai lớp cho admin; token 7 ngày trong `localStorage` ghi là hạn chế.
+- **Chưa làm (chờ Hoàn):** nhập ghi chú `.md`/`.zip` (Cài đặt → Dữ liệu, `POST /import/markdown`) vẫn còn trong mã: bỏ hẳn hay giữ và giải nén bằng `zip-safe`. Mức 3: xác thực email (QD-31 chưa làm), đăng nhập Google (làm sau xác thực email để tránh chiếm trước tài khoản), xác nhận lại mật khẩu khi admin xoá tài khoản, xác thực hai lớp cho admin; token 7 ngày trong `localStorage` ghi là hạn chế. _(Cập nhật 27/11: mức 3 đã làm ở QD-94 → QD-97; phần nhập `.md`/`.zip` còn chờ.)_
 - **Ảnh hưởng:** backend `common/` (`safe-url`, `zip-safe`, `trust-proxy`), `auth/` (`jwt-secret`, `password-hash`, `auth.service`, `auth.controller`, `auth.module`, `jwt.strategy`), `cli/create-admin`, `mail.service`, `ai-attachment.service`, `ai.controller`, `admin.service`, `objects.service` và DTO, `main.ts`; frontend `lib/safe-url.ts` và 5 tệp hiện liên kết; `.env.example`, `.env.prod.example`, `docker-compose.prod.yml`. Test unit: `safe-url`, `zip-safe`, `ai-attachment`, `trust-proxy`, `jwt-secret`, `create-admin`, `mail.service`; e2e: `api` (QD-61), `password-reset`, `admin`. Test tay CV61 → CV64.
 
 ## QD-94 — Xác thực email «mềm» (27/11) ✅ (làm QD-31)
@@ -884,4 +884,23 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Vì sao:** Hoàn muốn có đăng nhập Google (27/11). Làm sau QD-94 để chặn được kiểu chiếm trước tài khoản bằng email chưa xác thực.
 - **Hạn chế:** cần mạng tới `accounts.google.com` ở trình duyệt và `googleapis.com` ở máy chủ; khi app còn ở chế độ thử (Testing) Google hiện cảnh báo trên màn hình đồng ý.
 - **Commit:** `b36949b` (máy chủ), `831d0a7` (giao diện). Test: `google-verifier.spec`; e2e `google-login` (E-GG-01 → 07, bộ kiểm giả); Playwright P99 (thư viện Google giả). Test tay CV67 → CV70.
+
+## QD-96 — Quản trị viên nhập lại mật khẩu khi xoá tài khoản người dùng (27/11) ✅
+
+- **Chọn gì:** `DELETE /admin/users/:id` nhận thêm `{ password }`. Quản trị viên có mật khẩu phải nhập đúng mật khẩu của chính mình; quản trị viên chỉ có Google phải vừa đăng nhập trong 10 phút (JWT `iat`). Kiểm sau các điều kiện cũ (không tự xoá mình, không xoá admin khác, gõ đúng email). Dùng chung `auth/reauth.ts` với xoá tài khoản của chính mình (QD-95). Sai mật khẩu trả 400 «Mật khẩu không đúng», không phải 401, để giao diện không coi là hết phiên.
+- **Vì sao:** xoá tài khoản không lấy lại được. Token admin bị lộ (đọc trộm `localStorage`) thì vẫn chưa đủ để xoá người dùng.
+- **Commit:** `0683171`. Test: `recent-login.spec`; e2e `admin` (thêm ca nhập lại mật khẩu); Playwright P89 (sai mật khẩu báo lỗi, đúng thì xoá). Test tay CV71.
+
+## QD-97 — Xác thực hai lớp bằng ứng dụng xác thực (TOTP) (27/11) ✅
+
+- **Chọn gì:** mọi tài khoản bật được ở Cài đặt → Bảo mật. Trang Quản trị nhắc admin bật; đặt `ADMIN_REQUIRE_2FA=1` thì bắt buộc (mặc định tắt, để admin đang chạy không bị khoá ngoài trước khi kịp cài).
+  - Chuẩn TOTP RFC 6238 (mã 6 số, bước 30 giây, cho lệch ±1 bước), dùng với Google Authenticator, Microsoft Authenticator… Tự viết theo RFC (`auth/totp.ts`, kiểm bằng bộ số mẫu của RFC), không thêm thư viện ở máy chủ. Mã đã dùng không dùng lại được (`totp_last_step`).
+  - CSDL: thêm 4 cột ở `users`, không thêm bảng: `totp_secret_enc` (khoá TOTP mã hoá AES-256-GCM bằng khoá con HKDF từ `JWT_SECRET`), `totp_enabled_at`, `totp_last_step`, `totp_recovery_hashes` (băm SHA-256 của 10 mã khôi phục). Migration `20261127020000_xac_thuc_hai_lop`.
+  - Bật: `POST /auth/2fa/setup` (trả khoá và `otpauth://` để vẽ mã QR) → `POST /auth/2fa/enable { code }` → trả 10 mã khôi phục, chỉ hiện một lần. Tắt: `POST /auth/2fa/disable { code, password }`; tài khoản chỉ có Google thì thay mật khẩu bằng «vừa đăng nhập trong 10 phút».
+  - Đăng nhập: mật khẩu (hoặc Google) đúng mà đã bật thì máy chủ chỉ trả `twoFactorRequired` và một vé tạm 5 phút. Vé ký bằng khoá con riêng nên không dùng làm token được. `POST /auth/2fa/login { ticket, code }` nhận mã 6 số hoặc một mã khôi phục. Sai mã đếm chung với sai mật khẩu (5 lần thì khoá tạm 15 phút). Bộ đếm tăng ngay trong CSDL nên gửi nhiều yêu cầu cùng lúc cũng không lách được. «Đăng xuất mọi thiết bị» làm vé cũ mất hiệu lực.
+  - Mất điện thoại thì dùng mã khôi phục. Admin mất cả mã khôi phục thì chạy `npx ts-node src/cli/create-admin.ts <email> --reset-2fa` trên máy chủ. Đổi `JWT_SECRET` thì mã 6 số cũ hết dùng được, mã khôi phục vẫn dùng được.
+  - Giao diện: mã QR vẽ thành SVG bằng `qrcode-generator` (^2.0.4, MIT, không phụ thuộc), nền trắng để quét được cả khi dùng giao diện tối; có dòng khoá để nhập tay.
+- **Vì sao:** Hoàn đồng ý làm phần bảo mật còn lại (27/11). Tài khoản admin khoá, xoá được người dùng; lộ mật khẩu (dùng lại ở trang khác, bị lừa) mà không có điện thoại thì vẫn chưa vào được.
+- **Hạn chế:** chưa có «ghi nhớ thiết bị này»; chưa có khoá bảo mật (passkey, WebAuthn). Đồng hồ điện thoại lệch hơn khoảng 30 giây thì mã bị báo sai.
+- **Commit:** `28dbc99` (máy chủ), `9d6b1b9` (giao diện). Test: `totp.spec`, `secret-box.spec`, `recovery-codes.spec`, `create-admin.spec`; e2e `two-factor` (E-2FA-01 → 06), `security` (sai cùng lúc); Playwright P100. Test tay CV72 → CV75.
 
