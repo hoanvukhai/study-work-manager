@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
@@ -12,6 +12,9 @@ import { PrismaService } from '../prisma/prisma.service';
  * 7: bỏ bảng `reflections` và các giá trị cũ đã dọn ở KT-1 (QD-84, 25/11).
  */
 export const EXPORT_FORMAT_VERSION = 7;
+
+/** Tài khoản không mật khẩu (chỉ Google) chỉ xoá được trong ngần này giây sau khi đăng nhập (QD-95). */
+export const RECENT_LOGIN_SECONDS = 10 * 60;
 
 /** Xuất TOÀN BỘ dữ liệu của chính người dùng (quyền sở hữu và mang dữ liệu đi). Không bao giờ chứa mật khẩu hay token. */
 @Injectable()
@@ -60,19 +63,33 @@ export class AccountService {
     };
   }
 
-  /** Xoá vĩnh viễn tài khoản và toàn bộ dữ liệu của người dùng (QD-33, CD-3). */
-  async deleteAccount(userId: string, password: string) {
+  /**
+   * Xoá vĩnh viễn tài khoản và toàn bộ dữ liệu của người dùng (QD-33, CD-3).
+   * Có mật khẩu: nhập đúng mật khẩu. Chỉ đăng nhập bằng Google (QD-95): gõ đúng email VÀ vừa đăng nhập trong 10 phút,
+   * để token bị lộ từ lâu không xoá được tài khoản.
+   */
+  async deleteAccount(userId: string, dto: { password?: string; confirmEmail?: string }, tokenIssuedAt?: number) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, passwordHash: true, role: true },
+      select: { id: true, email: true, passwordHash: true, role: true },
     });
     if (!user) throw new UnauthorizedException('Không tìm thấy tài khoản');
     if (user.role === Role.ADMIN) {
       throw new BadRequestException('Tài khoản quản trị không tự xoá được');
     }
-    const ok = await bcrypt.compare(password, user.passwordHash);
-    if (!ok) {
-      throw new BadRequestException('Mật khẩu không đúng');
+    if (user.passwordHash) {
+      if (!dto.password) throw new BadRequestException('Vui lòng nhập mật khẩu');
+      const ok = await bcrypt.compare(dto.password, user.passwordHash);
+      if (!ok) {
+        throw new BadRequestException('Mật khẩu không đúng');
+      }
+    } else {
+      if ((dto.confirmEmail ?? '').trim().toLowerCase() !== user.email) {
+        throw new BadRequestException('Hãy gõ đúng địa chỉ email của tài khoản để xác nhận');
+      }
+      if (!tokenIssuedAt || Date.now() / 1000 - tokenIssuedAt > RECENT_LOGIN_SECONDS) {
+        throw new ForbiddenException('Vì an toàn, hãy đăng xuất rồi đăng nhập lại bằng Google, sau đó xoá tài khoản trong vòng 10 phút');
+      }
     }
     await this.prisma.user.delete({ where: { id: userId } });
     return { message: 'Đã xoá tài khoản và toàn bộ dữ liệu' };

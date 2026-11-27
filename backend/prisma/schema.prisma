@@ -55,7 +55,10 @@ enum RelationType {
 model User {
   id               String    @id @default(uuid()) @db.Uuid
   email            String    @unique @db.VarChar(255)
-  passwordHash     String    @map("password_hash") @db.VarChar(255)
+  /// null = tài khoản chỉ đăng nhập bằng Google, chưa đặt mật khẩu (QD-95)
+  passwordHash     String?   @map("password_hash") @db.VarChar(255)
+  /// Mã tài khoản Google (`sub` trong ID token), có khi đã liên kết (QD-95)
+  googleId         String?   @unique @map("google_id") @db.VarChar(255)
   fullName         String    @map("full_name") @db.VarChar(100)
   avatarUrl        String?   @map("avatar_url")
   role             Role      @default(USER)

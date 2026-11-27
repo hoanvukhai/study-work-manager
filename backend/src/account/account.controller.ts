@@ -26,7 +26,7 @@ export class AccountController {
   @Throttle({ default: { limit: Number(process.env.THROTTLE_AUTH_LIMIT ?? 10), ttl: 60000 } })
   @HttpCode(HttpStatus.OK)
   @Delete()
-  remove(@CurrentUser('id') userId: string, @Body() dto: DeleteAccountDto) {
-    return this.accountService.deleteAccount(userId, dto.password);
+  remove(@CurrentUser() user: { id: string; tokenIssuedAt?: number }, @Body() dto: DeleteAccountDto) {
+    return this.accountService.deleteAccount(user.id, dto, user.tokenIssuedAt);
   }
 }

@@ -1,4 +1,16 @@
-import { ConflictException, HttpException, HttpStatus, Injectable, Logger, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { User } from '@prisma/client';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,6 +25,8 @@ import { ensureDefaultSpace } from '../space/default-space';
 import { passwordProblem } from './password-policy';
 import { hashPassword } from './password-hash';
 import { linkMailAllowed, RESET_MAX_PER_DAY } from './link-mail';
+import { GOOGLE_VERIFIER, GoogleIdentity, GoogleVerifier } from './google-verifier';
+import { isSafeHttpUrl } from '../common/safe-url';
 export { RESET_COOLDOWN_SECONDS, RESET_MAX_PER_DAY } from './link-mail';
 import { createHash, randomBytes } from 'crypto';
 
@@ -49,7 +63,23 @@ export class AuthService {
     private prisma: PrismaService,
     private jwtService: JwtService,
     private mail: MailService,
+    @Optional() @Inject(GOOGLE_VERIFIER) private readonly google: GoogleVerifier | null = null,
   ) {}
+
+  /** Thông tin tài khoản trả cho giao diện (không bao giờ có mật khẩu, token). */
+  private toSafeUser(user: Pick<User, 'id' | 'email' | 'fullName' | 'avatarUrl' | 'role' | 'createdAt' | 'emailVerifiedAt' | 'passwordHash' | 'googleId'>) {
+    return {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      avatarUrl: user.avatarUrl,
+      role: user.role,
+      createdAt: user.createdAt,
+      emailVerified: user.emailVerifiedAt !== null,
+      hasPassword: user.passwordHash !== null,
+      googleLinked: user.googleId !== null,
+    };
+  }
 
   async register(dto: RegisterDto) {
     const problem = passwordProblem(dto.password, dto.email);
@@ -92,7 +122,7 @@ export class AuthService {
 
     return {
       message: 'Đăng ký tài khoản thành công',
-      user: { ...user, emailVerified: false },
+      user: { ...user, emailVerified: false, hasPassword: true, googleLinked: false },
       accessToken,
     };
   }
@@ -137,15 +167,7 @@ export class AuthService {
       data: { lastLoginAt: new Date(), failedLoginCount: 0, lockoutUntil: null },
     });
 
-    const safeUser = {
-      id: user.id,
-      email: user.email,
-      fullName: user.fullName,
-      avatarUrl: user.avatarUrl,
-      role: user.role,
-      createdAt: user.createdAt,
-      emailVerified: user.emailVerifiedAt !== null,
-    };
+    const safeUser = this.toSafeUser(user);
 
     const accessToken = this.generateToken({ id: safeUser.id, email: safeUser.email, tokenVersion: user.tokenVersion });
 
@@ -167,6 +189,8 @@ export class AuthService {
         role: true,
         createdAt: true,
         emailVerifiedAt: true,
+        passwordHash: true,
+        googleId: true,
         _count: {
           select: {
             spaces: true,
@@ -180,8 +204,7 @@ export class AuthService {
       throw new UnauthorizedException('Không tìm thấy thông tin người dùng');
     }
 
-    const { emailVerifiedAt, ...rest } = user;
-    return { ...rest, emailVerified: emailVerifiedAt !== null };
+    return { ...this.toSafeUser(user), _count: user._count };
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
@@ -201,11 +224,12 @@ export class AuthService {
         role: true,
         createdAt: true,
         emailVerifiedAt: true,
+        passwordHash: true,
+        googleId: true,
       },
     });
 
-    const { emailVerifiedAt, ...rest } = updated;
-    return { ...rest, emailVerified: emailVerifiedAt !== null };
+    return this.toSafeUser(updated);
   }
 
   async changePassword(userId: string, dto: ChangePasswordDto) {
@@ -215,6 +239,10 @@ export class AuthService {
 
     if (!user) {
       throw new UnauthorizedException('Không tìm thấy tài khoản');
+    }
+    // Tài khoản chỉ đăng nhập bằng Google chưa có mật khẩu: đặt mật khẩu qua thư «Quên mật khẩu» (chứng minh giữ hộp thư)
+    if (!user.passwordHash) {
+      throw new BadRequestException('Tài khoản đăng nhập bằng Google chưa có mật khẩu. Hãy dùng «Quên mật khẩu» để đặt mật khẩu qua email.');
     }
 
     const isMatch = await bcrypt.compare(dto.oldPassword, user.passwordHash);
@@ -378,6 +406,93 @@ export class AuthService {
     ]);
     await this.notifyPasswordChanged(record.user);
     return { message: 'Đặt lại mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới.' };
+  }
+
+  // ---------- Đăng nhập bằng Google (QD-95) ----------
+
+  /** Cách đăng nhập đang bật (Client ID của Google là thông tin công khai, giao diện cần để hiện nút). */
+  providers() {
+    return { google: this.google ? { clientId: this.google.clientId } : null };
+  }
+
+  /**
+   * Đăng nhập (hoặc đăng ký) bằng ID token Google. Luật nối tài khoản:
+   * 1. Đã nối `googleId` → đăng nhập.
+   * 2. Email trùng tài khoản có sẵn → nối (Google đã xác thực email). Nếu tài khoản đó CHƯA xác thực email mà có mật khẩu,
+   *    mật khẩu có thể do người khác đặt trước để chờ chiếm tài khoản → huỷ mật khẩu, đăng xuất mọi phiên, báo qua thư.
+   * 3. Chưa có → tạo tài khoản mới không mật khẩu, email đã xác thực, kèm Không gian mặc định.
+   */
+  async loginWithGoogle(credential: string) {
+    if (!this.google) throw new ServiceUnavailableException('Chưa bật đăng nhập bằng Google');
+    let id: GoogleIdentity;
+    try {
+      id = await this.google.verify(credential);
+    } catch {
+      throw new UnauthorizedException('Đăng nhập Google không hợp lệ hoặc đã hết hạn, hãy thử lại');
+    }
+    if (!id.emailVerified) throw new UnauthorizedException('Email của tài khoản Google này chưa được Google xác thực');
+    const email = id.email.toLowerCase().trim();
+
+    let user = await this.prisma.user.findUnique({ where: { googleId: id.sub } });
+    let created = false;
+    if (!user) {
+      const byEmail = await this.prisma.user.findUnique({ where: { email } });
+      if (byEmail) {
+        if (byEmail.lockedAt) throw new UnauthorizedException('Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.');
+        if (byEmail.googleId && byEmail.googleId !== id.sub) {
+          throw new ConflictException('Email này đã liên kết với một tài khoản Google khác');
+        }
+        const preHijack = byEmail.emailVerifiedAt === null && byEmail.passwordHash !== null;
+        user = await this.prisma.user.update({
+          where: { id: byEmail.id },
+          data: {
+            googleId: id.sub,
+            emailVerifiedAt: byEmail.emailVerifiedAt ?? new Date(),
+            ...(preHijack && { passwordHash: null, tokenVersion: { increment: 1 }, failedLoginCount: 0, lockoutUntil: null }),
+          },
+        });
+        if (preHijack) this.notifyPasswordRevokedByGoogle(user);
+      } else {
+        user = await this.prisma.user.create({
+          data: {
+            email,
+            fullName: (id.name?.trim() || email.split('@')[0]).slice(0, 100),
+            avatarUrl: id.picture && id.picture.length <= 500 && id.picture.startsWith('https://') && isSafeHttpUrl(id.picture) ? id.picture : null,
+            passwordHash: null,
+            googleId: id.sub,
+            emailVerifiedAt: new Date(),
+          },
+        });
+        await ensureDefaultSpace(this.prisma, user.id);
+        created = true;
+      }
+    }
+    if (user.lockedAt) throw new UnauthorizedException('Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.');
+
+    user = await this.prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date(), failedLoginCount: 0, lockoutUntil: null },
+    });
+    return {
+      message: created ? 'Đã tạo tài khoản bằng Google' : 'Đăng nhập thành công',
+      created,
+      user: this.toSafeUser(user),
+      accessToken: this.generateToken({ id: user.id, email: user.email, tokenVersion: user.tokenVersion }),
+    };
+  }
+
+  private notifyPasswordRevokedByGoogle(user: { email: string; fullName: string }) {
+    void this.mail
+      .send({
+        to: user.email,
+        subject: `Tài khoản ${APP_NAME} đã được nối với Google`,
+        text:
+          `Xin chào ${user.fullName},\n\n` +
+          `Email này đã có một tài khoản ${APP_NAME} tạo bằng mật khẩu nhưng chưa từng được xác thực. ` +
+          `Vì không rõ ai đã đặt mật khẩu đó, mật khẩu cũ đã bị huỷ và mọi phiên đăng nhập cũ đã bị đăng xuất.\n\n` +
+          `Từ giờ bạn đăng nhập bằng Google, hoặc dùng «Quên mật khẩu» để đặt mật khẩu mới.`,
+      })
+      .catch((e) => this.logger.warn(`Không gửi được thư nối Google: ${e instanceof Error ? e.message : String(e)}`));
   }
 
   /** Đăng xuất khỏi mọi thiết bị: tăng tokenVersion khiến mọi token cũ bị JwtStrategy từ chối (QD-32). */

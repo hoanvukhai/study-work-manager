@@ -7,6 +7,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto, ResetPasswordDto } from './dto/password-reset.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
+import { GoogleLoginDto } from './dto/google-login.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 
@@ -42,6 +43,20 @@ export class AuthController {
   @Post('reset-password')
   async resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto.token, dto.newPassword);
+  }
+
+  /** Các cách đăng nhập đang bật (QD-95): giao diện đọc để hiện nút Google. */
+  @Get('providers')
+  providers() {
+    return this.authService.providers();
+  }
+
+  /** Đăng nhập / đăng ký bằng Google: gửi ID token từ nút «Đăng nhập bằng Google» (QD-95). */
+  @Throttle({ default: { limit: AUTH_LIMIT, ttl: 60000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post('google')
+  async google(@Body() dto: GoogleLoginDto) {
+    return this.authService.loginWithGoogle(dto.credential);
   }
 
   /** Mở liên kết xác thực email (QD-94): không cần đăng nhập. */

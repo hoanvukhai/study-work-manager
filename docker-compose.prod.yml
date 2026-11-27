@@ -47,6 +47,7 @@ services:
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-30}
       SWAGGER: ${SWAGGER:-}
       TRUST_PROXY: ${TRUST_PROXY:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     ports:
       - '3001:3001'
 

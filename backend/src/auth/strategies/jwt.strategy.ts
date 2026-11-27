@@ -9,6 +9,8 @@ export interface JwtPayload {
   sub: string;
   email: string;
   tv?: number;
+  /** Thời điểm cấp token (giây), dùng để đòi «vừa đăng nhập» khi xoá tài khoản không mật khẩu (QD-95) */
+  iat?: number;
 }
 
 @Injectable()
@@ -54,6 +56,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     const { tokenVersion: _tv, ...safe } = user;
-    return safe;
+    return { ...safe, tokenIssuedAt: payload.iat };
   }
 }
