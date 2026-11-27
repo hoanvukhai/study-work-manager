@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Plus, Search } from 'lucide-react';
+import { Check, ChevronDown, Pin, Plus, Search } from 'lucide-react';
 import { useScope } from '@/lib/scope-context';
 import { usePinnedSpaces } from '@/lib/pinned-spaces';
 import { fold } from '@/lib/text';
@@ -77,13 +77,18 @@ export default function SpaceSwitcher({ onCreate, compact = false, variant = 'fi
           <div className={styles.sep}>Không gian</div>
           <div className={styles.list}>
             {list.length === 0 && <div className={styles.empty}>{spaces.length === 0 ? 'Chưa có Không gian nào' : 'Không có kết quả'}</div>}
-            {list.map((s) => (
-              <button key={s.id} type="button" role="option" aria-selected={space?.id === s.id} className={`${styles.opt} ${space?.id === s.id ? styles.optOn : ''}`} onClick={() => pick(s.id)}>
-                <span className={styles.optIcon}>{s.icon || '📁'}</span>
-                <span className={styles.optName}>{s.name}</span>
-                {space?.id === s.id && <Check size={14} />}
-              </button>
-            ))}
+            {list.map((s) => {
+              const isCurrent = space?.id === s.id;
+              const isPinned = pins.ids.includes(s.id);
+              return (
+                <button key={s.id} type="button" role="option" aria-selected={isCurrent} className={`${styles.opt} ${isCurrent ? styles.optOn : ''}`} onClick={() => pick(s.id)}>
+                  <span className={styles.optIcon}>{s.icon || '📁'}</span>
+                  <span className={styles.optName}>{s.name}</span>
+                  {isPinned && !isCurrent && <Pin size={11} className={styles.pinMark} aria-hidden="true" />}
+                  {isCurrent && <Check size={14} />}
+                </button>
+              );
+            })}
           </div>
           <button
             type="button"

@@ -60,26 +60,31 @@
   left: 0;
   z-index: 60;
   width: max(100%, 260px);
-  max-height: 70vh;
   display: flex;
   flex-direction: column;
   padding: 6px;
   background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 60%, var(--border-subtle));
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16), 0 3px 8px rgba(15, 23, 42, 0.07);
 }
 
 .search {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 2px 2px 6px;
-  padding: 0 8px;
-  height: 32px;
+  margin: 2px 2px 4px;
+  padding: 0 9px;
+  height: 31px;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
+  border-radius: 8px;
+  background: var(--canvas-bg);
+  color: var(--text-muted);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.search:focus-within {
+  background: var(--surface);
+  border-color: var(--primary-blue);
 }
 .search input {
   flex: 1;
@@ -88,50 +93,72 @@
   outline: 0;
   background: transparent;
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .sep {
-  padding: 8px 8px 4px;
+  padding: 5px 9px 4px;
   font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--text-muted);
 }
 
 .list {
+  max-height: 224px;
   overflow-y: auto;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .opt {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   width: 100%;
   min-height: 34px;
-  padding: 6px 8px;
+  padding: 5px 9px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 9px;
   background: transparent;
   color: var(--text-primary);
   font-size: 13px;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
+  transition: background-color 0.12s ease;
 }
 .opt:hover {
   background: var(--surface-hover);
 }
 .optOn {
-  background: var(--primary-fill);
-  color: var(--on-primary-fill);
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 600;
 }
 .optOn:hover {
-  background: var(--primary-fill-hover);
+  background: var(--primary-blue-subtle);
 }
 
 .optIcon {
-  width: 18px;
-  text-align: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--canvas-bg);
+  border: 1px solid var(--border-subtle);
+  display: inline-grid;
+  place-items: center;
+  font-size: 12.5px;
   flex-shrink: 0;
+}
+
+.pinMark {
+  flex: none;
+  color: var(--text-muted);
+  opacity: 0.7;
 }
 
 .optName {
