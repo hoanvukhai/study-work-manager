@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import styles from '../Auth.module.css';
 import OrbitMark from '@/components/brand/OrbitMark';
+import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
 import { APP_NAME, APP_TAGLINE } from '@/lib/brand';
 
 export default function LoginPage() {
@@ -92,6 +93,8 @@ export default function LoginPage() {
             {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </Button>
         </form>
+
+        <GoogleSignInButton mode="signin" />
 
         <div className={styles.footerText}>
           Chưa có tài khoản?{' '}

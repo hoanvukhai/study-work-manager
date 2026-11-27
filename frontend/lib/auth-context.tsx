@@ -14,6 +14,10 @@ export interface User {
   createdAt: string;
   /** Đã xác thực email chưa (QD-94); thiếu = phiên cũ chưa tải lại hồ sơ. */
   emailVerified?: boolean;
+  /** false = tài khoản chỉ đăng nhập bằng Google, chưa đặt mật khẩu (QD-95). */
+  hasPassword?: boolean;
+  /** Đã nối với tài khoản Google (QD-95). */
+  googleLinked?: boolean;
 }
 
 interface AuthContextType {
@@ -21,6 +25,8 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, fullName: string) => Promise<void>;
+  /** Đăng nhập / đăng ký bằng ID token từ nút Google (QD-95). */
+  loginWithGoogle: (credential: string) => Promise<void>;
   logout: (redirect?: string) => void;
   logoutAll: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -67,6 +73,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       body: JSON.stringify({ email, password }),
     });
 
+    if (res.accessToken) {
+      localStorage.setItem('accessToken', res.accessToken);
+      localStorage.setItem('user', JSON.stringify(res.user));
+      setUser(res.user);
+      router.push('/');
+    }
+  };
+
+  const loginWithGoogle = async (credential: string) => {
+    const res = await apiRequest<{ message: string; user: User; accessToken: string }>('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ credential }),
+    });
     if (res.accessToken) {
       localStorage.setItem('accessToken', res.accessToken);
       localStorage.setItem('user', JSON.stringify(res.user));
@@ -144,7 +163,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, logoutAll, refreshUser, updateProfile, changePassword }}>
+    <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogle, logout, logoutAll, refreshUser, updateProfile, changePassword }}>
       {children}
     </AuthContext.Provider>
   );

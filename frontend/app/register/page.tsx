@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { PasswordStrengthBar } from '@/components/ui/PasswordStrengthBar';
 import styles from '../Auth.module.css';
+import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
 import OrbitMark from '@/components/brand/OrbitMark';
 import { APP_NAME, APP_TAGLINE } from '@/lib/brand';
 
@@ -111,6 +112,8 @@ export default function RegisterPage() {
             {loading ? 'Đang tạo tài khoản...' : 'Đăng ký tài khoản'}
           </Button>
         </form>
+
+        <GoogleSignInButton mode="signup" />
 
         <div className={styles.footerText}>
           Đã có tài khoản?{' '}

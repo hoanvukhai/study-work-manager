@@ -12,8 +12,10 @@ import styles from './Profile.module.css';
 
 /** Khu vực tự xoá vĩnh viễn tài khoản ở tab Bảo mật (QD-33, CD-3). */
 export default function DeleteAccountCard() {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const toast = useToast();
+  /** Tài khoản chỉ có Google (QD-95): xác nhận bằng cách gõ lại email, máy chủ còn đòi vừa đăng nhập trong 10 phút. */
+  const passwordless = user?.hasPassword === false;
   const [password, setPassword] = useState('');
   const [ack, setAck] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -26,7 +28,7 @@ export default function DeleteAccountCard() {
     try {
       await apiRequest('/account', {
         method: 'DELETE',
-        body: JSON.stringify({ password }),
+        body: JSON.stringify(passwordless ? { confirmEmail: password } : { password }),
       });
       if (typeof window !== 'undefined') {
         for (const key of Object.keys(localStorage)) {
@@ -65,17 +67,34 @@ export default function DeleteAccountCard() {
       <div className={styles.formGrid}>
         {error && <div className={styles.errorText}>● {error}</div>}
 
-        <div className={styles.formGroup}>
-          <label className={styles.label}>Mật khẩu hiện tại</label>
-          <input
-            type="password"
-            className={styles.input}
-            aria-label="Mật khẩu xác nhận xoá tài khoản"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Nhập mật khẩu để xác nhận..."
-          />
-        </div>
+        {passwordless ? (
+          <div className={styles.formGroup}>
+            <label className={styles.label}>Gõ lại email của bạn</label>
+            <input
+              type="email"
+              className={styles.input}
+              aria-label="Email xác nhận xoá tài khoản"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={user?.email}
+            />
+            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 4 }}>
+              Vì an toàn, chỉ xoá được trong 10 phút sau khi đăng nhập bằng Google.
+            </div>
+          </div>
+        ) : (
+          <div className={styles.formGroup}>
+            <label className={styles.label}>Mật khẩu hiện tại</label>
+            <input
+              type="password"
+              className={styles.input}
+              aria-label="Mật khẩu xác nhận xoá tài khoản"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Nhập mật khẩu để xác nhận..."
+            />
+          </div>
+        )}
 
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, color: 'var(--text-primary)', cursor: 'pointer' }}>
           <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />

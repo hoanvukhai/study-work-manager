@@ -3181,3 +3181,34 @@ test('P98 xác thực email (QD-94): Trang chủ nhắc xác thực, gửi lại
   await expect(page).toHaveURL(/\/verify-email$/); // token đã bị bỏ khỏi thanh địa chỉ
   await expect(page.getByRole('button', { name: 'Gửi lại thư xác thực' })).toBeVisible();
 });
+
+test('P99 đăng nhập Google (QD-95): máy chủ chưa bật thì không có nút; bật thì nút Google ở Đăng ký gửi ID token lên máy chủ rồi vào app', async ({ page, request }) => {
+  await page.route('**/api/v1/auth/providers', (r) => r.fulfill({ json: { google: null } }));
+  await page.goto('/login');
+  await expect(page.locator('form button[type="submit"]')).toBeVisible();
+  await expect(page.getByTestId('google-signin')).toHaveCount(0);
+
+  // Bật Google: thay thư viện nút Google bằng bản giả (test không gọi Google thật), máy chủ trả phiên của một người dùng thật
+  const u = await newUser(request);
+  let sentCredential = '';
+  await page.unroute('**/api/v1/auth/providers');
+  await page.route('**/api/v1/auth/providers', (r) => r.fulfill({ json: { google: { clientId: 'test.apps.googleusercontent.com' } } }));
+  await page.route('https://accounts.google.com/gsi/client', (r) =>
+    r.fulfill({
+      contentType: 'text/javascript',
+      body: `window.google = { accounts: { id: {
+        initialize(cfg) { window.__gsiCallback = cfg.callback; },
+        renderButton(el) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Đăng ký bằng Google'; b.onclick = () => window.__gsiCallback({ credential: 'id-token-gia' }); el.appendChild(b); }
+      } } };`,
+    }),
+  );
+  await page.route('**/api/v1/auth/google', async (r) => {
+    sentCredential = (r.request().postDataJSON() as { credential: string }).credential;
+    await r.fulfill({ json: { message: 'Đăng nhập thành công', created: true, user: u.user, accessToken: u.token } });
+  });
+
+  await page.goto('/register');
+  await page.getByRole('button', { name: 'Đăng ký bằng Google' }).click();
+  await expect(page).not.toHaveURL(/\/register/, { timeout: 15000 });
+  expect(sentCredential).toBe('id-token-gia');
+});
