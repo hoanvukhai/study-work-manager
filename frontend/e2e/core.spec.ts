@@ -588,10 +588,14 @@ test('P61 khu Công việc tinh giản & ngăn bên phải: chỉ còn Danh sác
   await expect(page.getByLabel('Ước lượng thời gian')).toHaveCount(0);
   await page.getByRole('button', { name: 'Trạng thái', exact: true }).click();
   await expect(page.getByRole('menuitem', { name: 'Đã huỷ' })).toHaveCount(0);
-  await page.keyboard.press('Escape');
+  // Bấm ngay vùng «Hạn chót» sát bên dưới trong cùng lưới thuộc tính → phải tắt ngay menu Trạng thái
+  await page.getByText('Hạn chót', { exact: true }).click();
   await expect(page.getByRole('menu', { name: 'Chọn trạng thái' })).toHaveCount(0);
 
-  // Kiểm tra bộ chọn Độ ưu tiên, chip Hạn chót nhanh & Kiểu lặp lại Popover mới trong Khung chi tiết
+  // Kiểm tra bộ chọn Độ ưu tiên, bấm sang bên cạnh cũng tắt ngay, chip Hạn chót nhanh & Kiểu lặp lại Popover mới
+  await page.getByRole('button', { name: 'Độ ưu tiên', exact: true }).click();
+  await page.getByText('Trạng thái', { exact: true }).click();
+  await expect(page.getByRole('menu', { name: 'Chọn độ ưu tiên' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Độ ưu tiên', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Khẩn cấp' }).click();
   await expect(page.getByRole('button', { name: 'Độ ưu tiên', exact: true })).toContainText('Khẩn cấp');
@@ -635,6 +639,12 @@ test('P61 khu Công việc tinh giản & ngăn bên phải: chỉ còn Danh sác
   await page.mouse.down();
   await page.mouse.move(vpBox.x + 180, vpBox.y + vpBox.height - 40, { steps: 5 });
   await page.mouse.up();
+  await expect(page.getByLabel('Tiêu đề')).toHaveValue('Viết chương 2');
+  // Nếu bên trong Khung chi tiết đang mở một dropdown (VD: Độ ưu tiên), click ra vùng trống ngoài cùng lần 1 chỉ đóng dropdown đó chứ KHÔNG tắt cả khung; click lần 2 mới đóng khung
+  await page.getByRole('button', { name: 'Độ ưu tiên', exact: true }).click();
+  await expect(page.getByRole('menu', { name: 'Chọn độ ưu tiên' })).toBeVisible();
+  await page.mouse.click(vpBox.x + 120, vpBox.y + vpBox.height - 40);
+  await expect(page.getByRole('menu', { name: 'Chọn độ ưu tiên' })).toHaveCount(0);
   await expect(page.getByLabel('Tiêu đề')).toHaveValue('Viết chương 2');
   await page.mouse.click(vpBox.x + 120, vpBox.y + vpBox.height - 40);
   await expect(page.getByLabel('Tiêu đề')).toHaveCount(0);

@@ -256,7 +256,10 @@ export default function ObjectDetailDrawer({
   const [saving, setSaving] = useState(false);
 
   const drawerRef = useRef<HTMLDivElement>(null);
-  const propsGridRef = useRef<HTMLDivElement>(null);
+  const statusAnchorRef = useRef<HTMLDivElement>(null);
+  const priorityAnchorRef = useRef<HTMLDivElement>(null);
+  const relationPickerRef = useRef<HTMLDivElement>(null);
+  const hadInnerLayerOnDownRef = useRef(false);
 
   // Sync state when object loads or changes
   useEffect(() => {
@@ -267,7 +270,8 @@ export default function ObjectDetailDrawer({
   useEffect(() => {
     if (!openPropMenu) return;
     const onDown = (e: MouseEvent) => {
-      if (propsGridRef.current?.contains(e.target as Node | null)) return;
+      const activeRef = openPropMenu === 'status' ? statusAnchorRef : priorityAnchorRef;
+      if (activeRef.current?.contains(e.target as Node | null)) return;
       setOpenPropMenu(null);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -283,6 +287,16 @@ export default function ObjectDetailDrawer({
       document.removeEventListener('keydown', onKey, true);
     };
   }, [openPropMenu]);
+
+  useEffect(() => {
+    if (!showAddRelation) return;
+    const onDown = (e: MouseEvent) => {
+      if (relationPickerRef.current?.contains(e.target as Node | null)) return;
+      setShowAddRelation(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [showAddRelation]);
 
   useEffect(() => {
     if (object) {
@@ -304,10 +318,26 @@ export default function ObjectDetailDrawer({
   const currentObjectIdRef = useRef(objectId);
   currentObjectIdRef.current = objectId;
 
-  // Máy tính: bấm nhả chuột tại chỗ vào vùng trống bên ngoài khung thì tự lưu & đóng (kéo trượt mặt bàn hoặc bấm sang mục khác thì không tắt nhầm)
+  const openPropMenuRef = useRef(openPropMenu);
+  openPropMenuRef.current = openPropMenu;
+  const showAddRelationRef = useRef(showAddRelation);
+  showAddRelationRef.current = showAddRelation;
+  const editingLabelIdRef = useRef(editingLabelId);
+  editingLabelIdRef.current = editingLabelId;
+
+  const hasOpenInnerLayer = () =>
+    Boolean(
+      openPropMenuRef.current ||
+        showAddRelationRef.current ||
+        editingLabelIdRef.current ||
+        document.querySelector('[data-modal-dialog], [role="dialog"], [role="alertdialog"], [role="menu"]') ||
+        drawerRef.current?.querySelector('input[aria-label="Bước mới"]'),
+    );
+
+  // Máy tính: bấm nhả chuột tại chỗ vào vùng trống bên ngoài khung thì tắt lớp con đang mở trước; nếu không còn lớp con nào mở thì tự lưu & đóng khung
   useEffect(() => {
     if (!isDesktop || !objectId) return;
-    let downInfo: { x: number; y: number; inside: boolean } | null = null;
+    let downInfo: { x: number; y: number; inside: boolean; hadInnerLayer: boolean } | null = null;
 
     const onMouseDown = (e: MouseEvent) => {
       if (e.button !== 0) {
@@ -315,7 +345,12 @@ export default function ObjectDetailDrawer({
         return;
       }
       const t = e.target as Node | null;
-      downInfo = { x: e.clientX, y: e.clientY, inside: !!(t && drawerRef.current?.contains(t)) };
+      downInfo = {
+        x: e.clientX,
+        y: e.clientY,
+        inside: !!(t && drawerRef.current?.contains(t)),
+        hadInnerLayer: hasOpenInnerLayer(),
+      };
     };
 
     const onMouseUp = (e: MouseEvent) => {
@@ -323,7 +358,18 @@ export default function ObjectDetailDrawer({
       downInfo = null;
       if (!start || start.inside || e.button !== 0) return;
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 5) return;
-      if (document.querySelector('[data-modal-dialog]')) return;
+      if (document.querySelector('[data-modal-dialog], [role="dialog"], [role="alertdialog"]')) return;
+
+      // Nếu lúc bắt đầu bấm đang có dropdown / menu / ô bước mới / ô chọn liên kết mở bên trong, cú click đầu tiên chỉ đóng gọn lớp con đó
+      if (start.hadInnerLayer) {
+        const activeSubInput = drawerRef.current?.querySelector<HTMLElement>(
+          'input[aria-label="Bước mới"], input[aria-label="Nhãn liên kết"]',
+        );
+        if (activeSubInput && document.activeElement === activeSubInput) {
+          activeSubInput.blur();
+        }
+        return;
+      }
 
       const el = e.target instanceof Element ? e.target : null;
       if (!el || drawerRef.current?.contains(el)) return;
@@ -628,7 +674,27 @@ export default function ObjectDetailDrawer({
 
   return (
     <>
-      {!isDesktop && <div className={styles.overlay} onClick={() => void closeSafely()} />}
+      {!isDesktop && (
+        <div
+          className={styles.overlay}
+          onMouseDownCapture={() => {
+            hadInnerLayerOnDownRef.current = hasOpenInnerLayer();
+          }}
+          onClick={() => {
+            if (hadInnerLayerOnDownRef.current) {
+              hadInnerLayerOnDownRef.current = false;
+              const activeSubInput = drawerRef.current?.querySelector<HTMLElement>(
+                'input[aria-label="Bước mới"], input[aria-label="Nhãn liên kết"]',
+              );
+              if (activeSubInput && document.activeElement === activeSubInput) {
+                activeSubInput.blur();
+              }
+              return;
+            }
+            void closeSafely();
+          }}
+        />
+      )}
       <div className={`${styles.drawer} ${isDesktop ? styles.docked : ''}`} ref={drawerRef}>
         {/* Mục đang ở Thùng rác (mở từ trang Thùng rác) */}
         {object?.lifecycle === 'TRASH' && (
@@ -763,7 +829,7 @@ export default function ObjectDetailDrawer({
             </div>
 
             {/* Properties Grid based on Object Type */}
-            <div ref={propsGridRef} className={styles.propsGrid}>
+            <div className={styles.propsGrid}>
               {object.type === 'TASK' &&
                 (() => {
                   const activeCol = columns.length > 0 ? columnOf({ status, columnId }, columns) : undefined;
@@ -790,7 +856,7 @@ export default function ObjectDetailDrawer({
                     <>
                       <div className={styles.propItem}>
                         <label className={styles.propLabel}>Trạng thái</label>
-                        <div className={styles.selectAnchor}>
+                        <div ref={statusAnchorRef} className={styles.selectAnchor}>
                           <button
                             type="button"
                             aria-label="Trạng thái"
@@ -880,7 +946,7 @@ export default function ObjectDetailDrawer({
 
                       <div className={styles.propItem}>
                         <label className={styles.propLabel}>Độ ưu tiên</label>
-                        <div className={styles.selectAnchor}>
+                        <div ref={priorityAnchorRef} className={styles.selectAnchor}>
                           <button
                             type="button"
                             aria-label="Độ ưu tiên"
@@ -1003,7 +1069,7 @@ export default function ObjectDetailDrawer({
                   </div>
                   <div className={styles.propItem}>
                     <label className={styles.propLabel}>Độ ưu tiên</label>
-                    <div className={styles.selectAnchor}>
+                    <div ref={priorityAnchorRef} className={styles.selectAnchor}>
                       <button
                         type="button"
                         aria-label="Độ ưu tiên"
@@ -1126,7 +1192,9 @@ export default function ObjectDetailDrawer({
               </div>
 
               {showAddRelation && !withNotes && (
-                <ObjectPicker candidates={relCandidates} label="Chọn mục liên quan" onPick={(id) => void handleCreateRelation(id)} onCancel={() => setShowAddRelation(false)} />
+                <div ref={relationPickerRef}>
+                  <ObjectPicker candidates={relCandidates} label="Chọn mục liên quan" onPick={(id) => void handleCreateRelation(id)} onCancel={() => setShowAddRelation(false)} />
+                </div>
               )}
 
               <div className={styles.relationsList}>
