@@ -27,6 +27,8 @@ import { hashPassword } from './password-hash';
 import { linkMailAllowed, RESET_MAX_PER_DAY } from './link-mail';
 import { GOOGLE_VERIFIER, GoogleIdentity, GoogleVerifier } from './google-verifier';
 import { isSafeHttpUrl } from '../common/safe-url';
+import { TwoFactorService } from './two-factor.service';
+import { derivedKey } from './secret-box';
 export { RESET_COOLDOWN_SECONDS, RESET_MAX_PER_DAY } from './link-mail';
 import { createHash, randomBytes } from 'crypto';
 
@@ -63,11 +65,37 @@ export class AuthService {
     private prisma: PrismaService,
     private jwtService: JwtService,
     private mail: MailService,
+    private readonly twoFactor: TwoFactorService,
     @Optional() @Inject(GOOGLE_VERIFIER) private readonly google: GoogleVerifier | null = null,
   ) {}
 
+  /** Vé tạm 5 phút cho bước nhập mã hai lớp (QD-97): ký bằng khoá con riêng nên KHÔNG dùng được làm token đăng nhập. */
+  private twoFactorTicket(user: { id: string; tokenVersion: number }): string {
+    return this.jwtService.sign({ sub: user.id, tv: user.tokenVersion, purpose: '2fa' }, { secret: derivedKey('2fa-ticket').toString('hex'), expiresIn: '5m' });
+  }
+
+  /**
+   * Sai mật khẩu hoặc sai mã hai lớp: đếm, đủ MAX_FAILED_LOGINS lần thì khoá tạm LOCKOUT_MINUTES phút.
+   * Tăng bộ đếm ngay trong CSDL (increment) để nhiều yêu cầu sai gửi cùng lúc vẫn bị đếm đủ, không lách được giới hạn.
+   */
+  private async registerFailedLogin(user: { id: string }) {
+    const { failedLoginCount } = await this.prisma.user.update({
+      where: { id: user.id },
+      data: { failedLoginCount: { increment: 1 } },
+      select: { failedLoginCount: true },
+    });
+    if (failedLoginCount >= MAX_FAILED_LOGINS) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { failedLoginCount: 0, lockoutUntil: new Date(Date.now() + LOCKOUT_MINUTES * 60000) },
+      });
+    }
+  }
+
   /** Thông tin tài khoản trả cho giao diện (không bao giờ có mật khẩu, token). */
-  private toSafeUser(user: Pick<User, 'id' | 'email' | 'fullName' | 'avatarUrl' | 'role' | 'createdAt' | 'emailVerifiedAt' | 'passwordHash' | 'googleId'>) {
+  private toSafeUser(
+    user: Pick<User, 'id' | 'email' | 'fullName' | 'avatarUrl' | 'role' | 'createdAt' | 'emailVerifiedAt' | 'passwordHash' | 'googleId' | 'totpEnabledAt'>,
+  ) {
     return {
       id: user.id,
       email: user.email,
@@ -78,6 +106,7 @@ export class AuthService {
       emailVerified: user.emailVerifiedAt !== null,
       hasPassword: user.passwordHash !== null,
       googleLinked: user.googleId !== null,
+      twoFactorEnabled: user.totpEnabledAt !== null,
     };
   }
 
@@ -122,7 +151,7 @@ export class AuthService {
 
     return {
       message: 'Đăng ký tài khoản thành công',
-      user: { ...user, emailVerified: false, hasPassword: true, googleLinked: false },
+      user: { ...user, emailVerified: false, hasPassword: true, googleLinked: false, twoFactorEnabled: false },
       accessToken,
     };
   }
@@ -144,21 +173,18 @@ export class AuthService {
     }
 
     if (!isMatch) {
-      const failed = user.failedLoginCount + 1;
-      const lock = failed >= MAX_FAILED_LOGINS;
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: {
-          failedLoginCount: lock ? 0 : failed,
-          lockoutUntil: lock ? new Date(Date.now() + LOCKOUT_MINUTES * 60000) : null,
-        },
-      });
+      await this.registerFailedLogin(user);
       throw new UnauthorizedException(LOGIN_FAILED_MESSAGE);
     }
 
     // Chỉ báo khoá (do Admin) sau khi đã xác thực đúng mật khẩu (tránh lộ trạng thái tài khoản)
     if (user.lockedAt) {
       throw new UnauthorizedException('Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.');
+    }
+
+    // Bật xác thực hai lớp: chưa cấp token, chỉ trả vé tạm để nhập mã (QD-97)
+    if (user.totpEnabledAt) {
+      return { message: 'Nhập mã xác thực hai lớp', twoFactorRequired: true, ticket: this.twoFactorTicket(user) };
     }
 
     // Cập nhật thời điểm đăng nhập gần nhất
@@ -191,6 +217,7 @@ export class AuthService {
         emailVerifiedAt: true,
         passwordHash: true,
         googleId: true,
+        totpEnabledAt: true,
         _count: {
           select: {
             spaces: true,
@@ -226,6 +253,7 @@ export class AuthService {
         emailVerifiedAt: true,
         passwordHash: true,
         googleId: true,
+        totpEnabledAt: true,
       },
     });
 
@@ -469,6 +497,11 @@ export class AuthService {
     }
     if (user.lockedAt) throw new UnauthorizedException('Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.');
 
+    // Bật xác thực hai lớp: Google chỉ thay cho mật khẩu, vẫn phải nhập mã (QD-97)
+    if (user.totpEnabledAt) {
+      return { message: 'Nhập mã xác thực hai lớp', created, twoFactorRequired: true, ticket: this.twoFactorTicket(user) };
+    }
+
     user = await this.prisma.user.update({
       where: { id: user.id },
       data: { lastLoginAt: new Date(), failedLoginCount: 0, lockoutUntil: null },
@@ -493,6 +526,39 @@ export class AuthService {
           `Từ giờ bạn đăng nhập bằng Google, hoặc dùng «Quên mật khẩu» để đặt mật khẩu mới.`,
       })
       .catch((e) => this.logger.warn(`Không gửi được thư nối Google: ${e instanceof Error ? e.message : String(e)}`));
+  }
+
+  // ---------- Xác thực hai lớp khi đăng nhập (QD-97) ----------
+
+  /** Bước hai: vé tạm (5 phút) + mã 6 số hoặc mã khôi phục. Sai mã cũng tính vào lần sai, đủ 5 lần thì khoá tạm. */
+  async completeTwoFactor(ticket: string, code: string) {
+    const expired = 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại';
+    let payload: { sub?: string; tv?: number; purpose?: string };
+    try {
+      payload = this.jwtService.verify(ticket, { secret: derivedKey('2fa-ticket').toString('hex') });
+    } catch {
+      throw new UnauthorizedException(expired);
+    }
+    if (payload.purpose !== '2fa' || !payload.sub) throw new UnauthorizedException(expired);
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+    if (!user || user.tokenVersion !== payload.tv || !user.totpEnabledAt) throw new UnauthorizedException(expired);
+    if (user.lockedAt) throw new UnauthorizedException('Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.');
+    if (user.lockoutUntil && user.lockoutUntil.getTime() > Date.now()) {
+      throw new UnauthorizedException('Nhập sai nhiều lần, tài khoản đang tạm khoá. Thử lại sau 15 phút.');
+    }
+    if (!(await this.twoFactor.consumeCode(user.id, code))) {
+      await this.registerFailedLogin(user);
+      throw new UnauthorizedException('Mã xác thực không đúng hoặc đã dùng. Hãy nhập mã mới nhất trong ứng dụng xác thực.');
+    }
+    const updated = await this.prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date(), failedLoginCount: 0, lockoutUntil: null },
+    });
+    return {
+      message: 'Đăng nhập thành công',
+      user: this.toSafeUser(updated),
+      accessToken: this.generateToken({ id: updated.id, email: updated.email, tokenVersion: updated.tokenVersion }),
+    };
   }
 
   /** Đăng xuất khỏi mọi thiết bị: tăng tokenVersion khiến mọi token cũ bị JwtStrategy từ chối (QD-32). */

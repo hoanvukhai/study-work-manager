@@ -8,6 +8,7 @@
  *
  * Mật khẩu nhập ẩn hai lần (chạy không tương tác thì đặt biến ADMIN_PASSWORD), phải đạt luật mật khẩu (QD-89).
  * Email đã có tài khoản thường: chỉ nâng quyền khi thêm --promote (giữ mật khẩu cũ, đăng xuất mọi phiên cũ).
+ * --reset-2fa: tắt xác thực hai lớp của tài khoản đó (mất điện thoại và hết mã khôi phục, QD-97).
  */
 import { PrismaClient, Role } from '@prisma/client';
 import * as readline from 'readline';
@@ -55,6 +56,14 @@ async function main() {
   try {
     const existing = await prisma.user.findUnique({ where: { email: args.email } });
     if (existing) {
+      if (args.resetTwoFactor) {
+        await prisma.user.update({
+          where: { id: existing.id },
+          data: { totpSecretEnc: null, totpEnabledAt: null, totpLastStep: null, totpRecoveryHashes: [], tokenVersion: { increment: 1 } },
+        });
+        console.log(`Đã tắt xác thực hai lớp của ${args.email}; các phiên đăng nhập cũ đã bị đăng xuất.`);
+        if (!args.promote) return;
+      }
       if (existing.role === Role.ADMIN) {
         console.log(`${args.email} đã là quản trị viên.`);
         return;

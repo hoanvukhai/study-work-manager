@@ -39,6 +39,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         lockedAt: true,
         tokenVersion: true,
         createdAt: true,
+        totpEnabledAt: true,
       },
     });
 
@@ -55,7 +56,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại.');
     }
 
-    const { tokenVersion: _tv, ...safe } = user;
-    return { ...safe, tokenIssuedAt: payload.iat };
+    const { tokenVersion: _tv, totpEnabledAt, ...safe } = user;
+    return { ...safe, twoFactorEnabled: totpEnabledAt !== null, tokenIssuedAt: payload.iat };
   }
 }

@@ -69,6 +69,13 @@ model User {
   tokenVersion     Int       @default(0) @map("token_version")
   /// Xác thực email «mềm» (QD-31, QD-94): null = chưa xác thực, vẫn dùng app nhưng không nhận thư nhắc, tổng kết
   emailVerifiedAt  DateTime? @map("email_verified_at") @db.Timestamptz
+  /// Xác thực hai lớp (QD-97): khoá TOTP đã mã hoá AES-GCM; có khoá mà totpEnabledAt null = đang cài, chưa bật
+  totpSecretEnc      String?   @map("totp_secret_enc") @db.Text
+  totpEnabledAt      DateTime? @map("totp_enabled_at") @db.Timestamptz
+  /// Bước thời gian của mã đã dùng gần nhất: mã đã dùng (hoặc cũ hơn) không dùng lại được
+  totpLastStep       Int?      @map("totp_last_step")
+  /// Băm SHA-256 của các mã khôi phục chưa dùng
+  totpRecoveryHashes String[]  @default([]) @map("totp_recovery_hashes")
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 

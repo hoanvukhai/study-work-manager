@@ -3,11 +3,12 @@ import { AdminService } from './admin.service';
 import { BroadcastDto, ListUsersDto } from './dto/admin.dto';
 import { AdminDeleteUserDto } from './dto/admin-delete.dto';
 import { Roles, RolesGuard } from './roles.guard';
+import { AdminTwoFactorGuard } from './admin-two-factor.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
 @Controller('admin')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, AdminTwoFactorGuard)
 @Roles('ADMIN')
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}

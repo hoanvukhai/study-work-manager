@@ -8,6 +8,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { requireJwtSecret } from './jwt-secret';
 import { createGoogleVerifierFromEnv, GOOGLE_VERIFIER } from './google-verifier';
+import { TwoFactorService } from './two-factor.service';
 
 @Module({
   imports: [
@@ -27,7 +28,7 @@ import { createGoogleVerifierFromEnv, GOOGLE_VERIFIER } from './google-verifier'
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, JwtAuthGuard, { provide: GOOGLE_VERIFIER, useFactory: createGoogleVerifierFromEnv }],
+  providers: [AuthService, TwoFactorService, JwtStrategy, JwtAuthGuard, { provide: GOOGLE_VERIFIER, useFactory: createGoogleVerifierFromEnv }],
   exports: [AuthService, JwtAuthGuard, PassportModule],
 })
 export class AuthModule {}

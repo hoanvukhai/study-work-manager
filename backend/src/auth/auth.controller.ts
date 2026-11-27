@@ -8,6 +8,8 @@ import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto, ResetPasswordDto } from './dto/password-reset.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { GoogleLoginDto } from './dto/google-login.dto';
+import { TwoFactorCodeDto, TwoFactorDisableDto, TwoFactorLoginDto } from './dto/two-factor.dto';
+import { TwoFactorService } from './two-factor.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 
@@ -16,7 +18,10 @@ const AUTH_LIMIT = Number(process.env.THROTTLE_AUTH_LIMIT ?? 10);
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly twoFactor: TwoFactorService,
+  ) {}
 
   @Throttle({ default: { limit: AUTH_LIMIT, ttl: 60000 } })
   @Post('register')
@@ -57,6 +62,40 @@ export class AuthController {
   @Post('google')
   async google(@Body() dto: GoogleLoginDto) {
     return this.authService.loginWithGoogle(dto.credential);
+  }
+
+  // ---------- Xác thực hai lớp (QD-97) ----------
+
+  /** Bước hai của đăng nhập khi đã bật xác thực hai lớp. */
+  @Throttle({ default: { limit: AUTH_LIMIT, ttl: 60000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post('2fa/login')
+  async twoFactorLogin(@Body() dto: TwoFactorLoginDto) {
+    return this.authService.completeTwoFactor(dto.ticket, dto.code);
+  }
+
+  @Throttle({ default: { limit: AUTH_LIMIT, ttl: 60000 } })
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('2fa/setup')
+  async twoFactorSetup(@CurrentUser('id') userId: string) {
+    return this.twoFactor.setup(userId);
+  }
+
+  @Throttle({ default: { limit: AUTH_LIMIT, ttl: 60000 } })
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('2fa/enable')
+  async twoFactorEnable(@CurrentUser('id') userId: string, @Body() dto: TwoFactorCodeDto) {
+    return this.twoFactor.enable(userId, dto.code);
+  }
+
+  @Throttle({ default: { limit: AUTH_LIMIT, ttl: 60000 } })
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('2fa/disable')
+  async twoFactorDisable(@CurrentUser() user: { id: string; tokenIssuedAt?: number }, @Body() dto: TwoFactorDisableDto) {
+    return this.twoFactor.disable(user.id, dto.code, { password: dto.password, tokenIssuedAt: user.tokenIssuedAt });
   }
 
   /** Mở liên kết xác thực email (QD-94): không cần đăng nhập. */

@@ -6,8 +6,10 @@ describe('create-admin: đọc tham số (S-4)', () => {
       email: 'admin@orbit.id.vn',
       name: 'Hoàn',
       promote: true,
+      resetTwoFactor: false,
     });
-    expect(parseCreateAdminArgs(['a@b.vn'])).toEqual({ email: 'a@b.vn', name: 'Quản trị viên', promote: false });
+    expect(parseCreateAdminArgs(['a@b.vn'])).toEqual({ email: 'a@b.vn', name: 'Quản trị viên', promote: false, resetTwoFactor: false });
+    expect(parseCreateAdminArgs(['a@b.vn', '--reset-2fa'])).toMatchObject({ resetTwoFactor: true });
   });
   it('thiếu hoặc sai tham số thì trả lỗi', () => {
     expect(typeof parseCreateAdminArgs([])).toBe('string');
