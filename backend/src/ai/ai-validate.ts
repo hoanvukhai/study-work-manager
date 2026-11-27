@@ -27,26 +27,29 @@ export type AiDraft =
   | { kind: 'cards'; items: DraftCard[] }
   | { kind: 'note'; title: string; body: string };
 
-export const MAX_CARDS = 10;
+export const MAX_CARDS = 15;
 export const FRONT_MAX = 200;
 export const BACK_MAX = 500;
-export const MAX_STEPS = 8;
-export const STEP_MAX = 120;
-export const MAX_TASKS = 10;
+export const MAX_STEPS = 10;
+export const STEP_MAX = 140;
+export const MAX_TASKS = 20;
+export const MAX_EVENTS = 20;
 export const TASK_TITLE_MAX = 200;
 export const NOTE_TITLE_MAX = 200;
-export const NOTE_BODY_MAX = 8000;
+export const NOTE_BODY_MAX = 12000;
 
 export function clampText(text: string | null | undefined, max: number): string {
   const chars = Array.from((text ?? '').replace(/\r\n?/g, '\n'));
   return chars.length <= max ? chars.join('') : chars.slice(0, max).join('');
 }
 
-/** Chống chèn thẻ đóng giả làm vỡ ranh giới dữ liệu người dùng trong prompt. */
+/** Chống chèn thẻ đóng giả làm vỡ ranh giới dữ liệu người dùng hoặc tệp đính kèm trong prompt. */
 export function sanitizeForPrompt(text: string | null | undefined, max: number): string {
   return clampText(text, max)
     .replace(/<\/?du_lieu_nguoi_dung[^>]*>/gi, '[thẻ đã lọc]')
-    .replace(/<\/?huong_dan_he_thong[^>]*>/gi, '[thẻ đã lọc]');
+    .replace(/<\/?huong_dan_he_thong[^>]*>/gi, '[thẻ đã lọc]')
+    .replace(/<\/?tep_dinh_kem[^>]*>/gi, '[thẻ đã lọc]')
+    .replace(/<\/?ban_nhap_hien_tai[^>]*>/gi, '[thẻ đã lọc]');
 }
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -176,7 +179,7 @@ function normalizeEvents(raw: unknown): DraftEventItem[] | null {
     if (seen.has(key)) continue;
     seen.add(key);
     out.push({ title, startAt, endAt });
-    if (out.length >= MAX_TASKS) break;
+    if (out.length >= MAX_EVENTS) break;
   }
   return out.length > 0 ? out : null;
 }

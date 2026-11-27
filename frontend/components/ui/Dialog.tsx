@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 import { X } from 'lucide-react';
 import styles from './Dialog.module.css';
 
@@ -28,6 +28,7 @@ export const Dialog: React.FC<DialogProps> = ({
   className = '',
   zIndex,
 }) => {
+  const titleId = useId();
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -42,7 +43,15 @@ export const Dialog: React.FC<DialogProps> = ({
   if (!open) return null;
 
   return (
-    <div className={styles.overlay} onClick={onClose} role="dialog" aria-modal="true" data-modal-dialog="true" style={zIndex ? { zIndex } : undefined}>
+    <div
+      className={styles.overlay}
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={title ? titleId : undefined}
+      data-modal-dialog="true"
+      style={zIndex ? { zIndex } : undefined}
+    >
       <div
         className={`${styles.content} ${className}`}
         style={maxWidth ? { maxWidth: typeof maxWidth === 'number' ? `${maxWidth}px` : maxWidth } : undefined}
@@ -51,7 +60,11 @@ export const Dialog: React.FC<DialogProps> = ({
         {(title || description) && (
           <div className={styles.header}>
             <div className={styles.titleArea}>
-              {title && <h2 className={styles.title}>{title}</h2>}
+              {title && (
+                <h2 id={titleId} className={styles.title}>
+                  {title}
+                </h2>
+              )}
               {description && <p className={styles.description}>{description}</p>}
             </div>
             <button

@@ -1,10 +1,24 @@
-import { Body, Controller, Get, HttpCode, HttpException, HttpStatus, Post, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpException,
+  HttpStatus,
+  Post,
+  Res,
+  UploadedFiles,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { AiAttachmentService, MAX_ATTACHMENTS_PER_MESSAGE, MAX_DOC_BYTES } from './ai-attachment.service';
 import { AiService } from './ai.service';
 
 export class ChatMessageDto {
@@ -14,9 +28,16 @@ export class ChatMessageDto {
 
   @ApiProperty()
   @IsString()
-  @MinLength(1, { message: 'Nội dung tin nhắn không được để trống' })
-  @MaxLength(4000, { message: 'Tin nhắn quá dài' })
+  @MaxLength(12000, { message: 'Tin nhắn quá dài (tối đa 4.000 ký tự cho câu hỏi)' })
   content: string;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_ATTACHMENTS_PER_MESSAGE, { message: `Tối đa ${MAX_ATTACHMENTS_PER_MESSAGE} tệp mỗi tin nhắn` })
+  @IsString({ each: true })
+  @MaxLength(64, { each: true })
+  attachmentIds?: string[];
 }
 
 export class ChatStreamDto {
@@ -47,11 +68,29 @@ export class ChatStreamDto {
 @Controller('ai')
 @UseGuards(JwtAuthGuard)
 export class AiController {
-  constructor(private readonly ai: AiService) {}
+  constructor(
+    private readonly ai: AiService,
+    private readonly attachments: AiAttachmentService,
+  ) {}
 
   @Get('status')
   status(@CurrentUser('id') userId: string) {
     return this.ai.status(userId);
+  }
+
+  /** Tải tệp đính kèm tạm thời theo phiên (TTL 20 phút, tối đa 3 tệp, ≤ 5MB ảnh / 8MB tài liệu). */
+  @Post('attachments')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(
+    FilesInterceptor('files', MAX_ATTACHMENTS_PER_MESSAGE, {
+      limits: { fileSize: MAX_DOC_BYTES },
+    }),
+  )
+  uploadAttachments(
+    @CurrentUser('id') userId: string,
+    @UploadedFiles() files: Array<{ originalname?: string; mimetype?: string; size?: number; buffer?: Buffer }>,
+  ) {
+    return this.attachments.ingestFiles(userId, files);
   }
 
   /** Luồng chat AI theo phiên (SSE): hỗ trợ Toàn hệ thống & Trong Không gian, trích nguồn và bản nháp có duyệt. */

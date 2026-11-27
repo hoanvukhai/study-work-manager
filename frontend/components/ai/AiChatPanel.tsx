@@ -7,22 +7,28 @@ import {
   ArrowDown,
   ArrowUp,
   BarChart3,
+  Calendar,
   Check,
   CheckSquare,
   ChevronDown,
   Compass,
   Copy,
+  FileSpreadsheet,
   FileText,
   Globe,
   History,
+  Image as ImageIcon,
   Layers,
   ListChecks,
+  Loader2,
+  Paperclip,
   Pencil,
   RotateCcw,
   Sparkles,
   Square,
   SquarePen,
   Trash2,
+  UploadCloud,
   X,
 } from 'lucide-react';
 import { useScope } from '@/lib/scope-context';
@@ -30,7 +36,11 @@ import { useLayout } from '@/lib/layout-context';
 import { spaceUrl } from '@/lib/space-url';
 import { useItemOpener } from '@/components/objects/ItemOpener';
 import { useToast } from '@/components/ui/Toast';
-import type { AiSourceRef } from '@/lib/ai-api';
+import {
+  uploadAiAttachments,
+  type AiSourceRef,
+  type AiUploadedAttachment,
+} from '@/lib/ai-api';
 import { useAi } from './AiProvider';
 import AiMarkdown from './AiMarkdown';
 import AiDraftCard from './AiDraftCard';
@@ -41,6 +51,47 @@ interface StarterPrompt {
   tone: 'blue' | 'violet' | 'amber' | 'green';
   title: string;
   prompt: string;
+}
+
+const ACCEPTED_FILES = '.png,.jpg,.jpeg,.webp,.pdf,.docx,.md,.txt,.csv';
+const MAX_CHAT_CHARS = 4000;
+const MAX_ATTACHMENTS = 3;
+
+const FILE_QUICK_ACTIONS: Array<{ icon: React.ReactNode; label: string; prompt: string }> = [
+  {
+    icon: <Calendar size={12} />,
+    label: 'Tách Lịch / TKB',
+    prompt: 'Hãy đọc kỹ tệp đính kèm và tách toàn bộ lịch học / lịch họp thành bản nháp Sự kiện theo đúng ngày giờ.',
+  },
+  {
+    icon: <CheckSquare size={12} />,
+    label: 'Tách Việc cần làm',
+    prompt: 'Hãy đọc tệp đính kèm và bóc tách các đầu việc cần làm thành bản nháp Công việc kèm độ ưu tiên và hạn chót nếu có.',
+  },
+  {
+    icon: <Layers size={12} />,
+    label: 'Tạo Flashcard',
+    prompt: 'Hãy đọc kỹ tệp đính kèm và tạo các thẻ ôn tập (Flashcard) ngắn gọn, trọng tâm nhất.',
+  },
+  {
+    icon: <FileText size={12} />,
+    label: 'Tóm tắt thành Ghi chú',
+    prompt: 'Hãy đọc kỹ tệp đính kèm và tóm tắt có cấu trúc rõ ràng thành bản nháp Ghi chú Markdown.',
+  },
+];
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function fileBadgeOf(att: AiUploadedAttachment): { label: string; tone: string } {
+  if (att.kind === 'pdf') return { label: 'PDF', tone: styles.attBadgePdf };
+  if (att.name.toLowerCase().endsWith('.docx')) return { label: 'DOCX', tone: styles.attBadgeDoc };
+  if (att.name.toLowerCase().endsWith('.csv')) return { label: 'CSV', tone: styles.attBadgeCsv };
+  if (att.kind === 'image') return { label: 'IMG', tone: styles.attBadgeImg };
+  return { label: 'TXT', tone: styles.attBadgeTxt };
 }
 
 export default function AiChatPanel() {
@@ -65,6 +116,7 @@ export default function AiChatPanel() {
     newSession,
     selectSession,
     deleteSession,
+    updateDraft,
     markDraftApplied,
   } = useAi();
 
@@ -76,6 +128,9 @@ export default function AiChatPanel() {
   const toast = useToast();
 
   const [input, setInput] = useState('');
+  const [pendingFiles, setPendingFiles] = useState<AiUploadedAttachment[]>([]);
+  const [uploadingCount, setUploadingCount] = useState(0);
+  const [dragOver, setDragOver] = useState(false);
   const [showScopeMenu, setShowScopeMenu] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -83,11 +138,15 @@ export default function AiChatPanel() {
 
   const feedRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const scopeMenuRef = useRef<HTMLDivElement | null>(null);
   const historyRef = useRef<HTMLDivElement | null>(null);
+  const dragDepthRef = useRef(0);
 
   const liveSpaces = useMemo(() => spaces.filter((s) => !s.archivedAt), [spaces]);
   const activeSpace = useMemo(() => liveSpaces.find((s) => s.id === selectedSpaceId), [liveSpaces, selectedSpaceId]);
+  const activeNoteForDraft =
+    scopeMode === 'space' && includeActiveObject && activeObject?.type === 'NOTE' ? activeObject : null;
 
   // Điền sẵn câu hỏi khi mở từ lối gọi ngoài
   useEffect(() => {
@@ -105,6 +164,8 @@ export default function AiChatPanel() {
     } else {
       setShowScopeMenu(false);
       setShowHistory(false);
+      setDragOver(false);
+      dragDepthRef.current = 0;
     }
   }, [open]);
 
@@ -131,7 +192,7 @@ export default function AiChatPanel() {
     el.style.height = `${Math.min(140, Math.max(40, el.scrollHeight))}px`;
   }, [input, open]);
 
-  // Chống cuộn giật (Smart Auto-scroll): chỉ tự cuộn xuống khi người dùng đang ở gần đáy
+  // Chống cuộn giật (Smart Auto-scroll)
   const lastContentLen = currentSession.messages[currentSession.messages.length - 1]?.content.length ?? 0;
   useEffect(() => {
     if (!open || !pinnedToBottom || !feedRef.current) return;
@@ -152,7 +213,6 @@ export default function AiChatPanel() {
     }
   };
 
-  // Gợi ý mở đầu động theo phạm vi & trang đang đứng (thay thế hoàn toàn nút bấm mù cũ)
   const starters = useMemo<StarterPrompt[]>(() => {
     if (scopeMode === 'global') {
       return [
@@ -256,6 +316,91 @@ export default function AiChatPanel() {
     ];
   }, [scopeMode, activeObject, includeActiveObject, pathname]);
 
+  const disabled = !status?.enabled || (status?.remainingToday ?? 0) <= 0;
+
+  const handleIncomingFiles = async (rawFiles: FileList | File[] | null) => {
+    if (!rawFiles || disabled || isStreaming) return;
+    const list = Array.from(rawFiles);
+    if (list.length === 0) return;
+
+    const slotsLeft = MAX_ATTACHMENTS - pendingFiles.length;
+    if (slotsLeft <= 0) {
+      toast.info(`Mỗi tin nhắn chỉ đính kèm tối đa ${MAX_ATTACHMENTS} tệp`);
+      return;
+    }
+    const accepted = list.slice(0, slotsLeft);
+    if (list.length > slotsLeft) {
+      toast.info(`Chỉ lấy ${slotsLeft} tệp đầu tiên (tối đa ${MAX_ATTACHMENTS} tệp mỗi lượt)`);
+    }
+
+    setUploadingCount((c) => c + accepted.length);
+    try {
+      const uploaded = await uploadAiAttachments(accepted);
+      setPendingFiles((prev) => [...prev, ...uploaded].slice(0, MAX_ATTACHMENTS));
+      textareaRef.current?.focus();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Không tải được tệp lên');
+    } finally {
+      setUploadingCount((c) => Math.max(0, c - accepted.length));
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const items = Array.from(e.clipboardData?.items ?? []);
+    const fileItems = items.filter((it) => it.kind === 'file');
+    if (fileItems.length === 0) return;
+    const files: File[] = [];
+    for (const it of fileItems) {
+      const f = it.getAsFile();
+      if (!f) continue;
+      if (!f.name || f.name === 'image.png') {
+        const stamp = new Date().toTimeString().slice(0, 8).replace(/:/g, '');
+        const ext = f.type === 'image/jpeg' ? 'jpg' : f.type === 'image/webp' ? 'webp' : 'png';
+        files.push(new File([f], `anh-chup-${stamp}.${ext}`, { type: f.type || 'image/png' }));
+      } else {
+        files.push(f);
+      }
+    }
+    if (files.length > 0) {
+      e.preventDefault();
+      void handleIncomingFiles(files);
+    }
+  };
+
+  const handleDragEnter = (e: React.DragEvent<HTMLElement>) => {
+    if (!e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+    dragDepthRef.current += 1;
+    if (!disabled) setDragOver(true);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLElement>) => {
+    if (!e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLElement>) => {
+    if (!e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    dragDepthRef.current = 0;
+    setDragOver(false);
+    if (e.dataTransfer?.files?.length) {
+      void handleIncomingFiles(e.dataTransfer.files);
+    }
+  };
+
+  const removePendingFile = (id: string) => {
+    setPendingFiles((prev) => prev.filter((f) => f.id !== id));
+  };
+
   const handleOpenSource = (src: AiSourceRef) => {
     if (src.type === 'NOTE') {
       router.push(spaceUrl(src.spaceId ?? undefined, `/notes/${src.id}`));
@@ -278,15 +423,21 @@ export default function AiChatPanel() {
     }
   };
 
-  const disabled = !status?.enabled || (status?.remainingToday ?? 0) <= 0;
-  const canSend = !disabled && !isStreaming && input.trim().length > 0;
+  const canSend =
+    !disabled &&
+    !isStreaming &&
+    uploadingCount === 0 &&
+    (input.trim().length > 0 || pendingFiles.length > 0);
 
-  const submit = () => {
-    if (!canSend) return;
-    const text = input.trim();
+  const submit = (overridePrompt?: string) => {
+    if (disabled || isStreaming || uploadingCount > 0) return;
+    const text = (overridePrompt ?? input).trim();
+    if (!text && pendingFiles.length === 0) return;
+    const filesToSend = pendingFiles.length > 0 ? [...pendingFiles] : undefined;
     setInput('');
+    setPendingFiles([]);
     setPinnedToBottom(true);
-    sendMessage(text);
+    sendMessage(text, filesToSend);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -303,6 +454,9 @@ export default function AiChatPanel() {
     const lastUser = [...msgs].reverse().find((m) => m.role === 'user');
     if (lastUser) {
       setInput(lastUser.content);
+      if (lastUser.attachments?.length) {
+        setPendingFiles(lastUser.attachments);
+      }
       textareaRef.current?.focus();
     }
   };
@@ -311,12 +465,31 @@ export default function AiChatPanel() {
 
   const savedHistory = sessions.filter((s) => s.messages.length > 0);
   const outOfQuota = !!status?.enabled && status.remainingToday <= 0;
+  const allMessages = currentSession.messages;
 
   return (
     <>
       {!isDesktop && <div className={styles.backdrop} onClick={closeAi} aria-hidden="true" />}
 
-      <aside className={styles.panel} role="complementary" aria-label="Trợ lý AI">
+      <aside
+        className={styles.panel}
+        role="complementary"
+        aria-label="Trợ lý AI"
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        {dragOver && (
+          <div className={styles.dropOverlay} aria-hidden="true">
+            <div className={styles.dropOverlayBox}>
+              <UploadCloud size={28} />
+              <strong>Thả tệp vào đây để AI đọc</strong>
+              <span>Hỗ trợ Ảnh (PNG, JPG, WEBP), PDF, Word (.docx), .md, .txt, .csv</span>
+            </div>
+          </div>
+        )}
+
         {/* Thanh tiêu đề trên cùng */}
         <header className={styles.header}>
           <div className={styles.brand}>
@@ -485,7 +658,7 @@ export default function AiChatPanel() {
         {/* Luồng hội thoại */}
         <div className={styles.feedWrap}>
           <div className={styles.feed} ref={feedRef} onScroll={handleFeedScroll}>
-            {currentSession.messages.length === 0 ? (
+            {allMessages.length === 0 ? (
               <div className={styles.welcome}>
                 <div className={styles.welcomeOrb} aria-hidden="true">
                   <Sparkles size={22} />
@@ -495,8 +668,8 @@ export default function AiChatPanel() {
                 </h3>
                 <p className={styles.welcomeDesc}>
                   {scopeMode === 'global'
-                    ? 'Hỏi về tiến độ tuần, thứ tự ưu tiên giữa các Không gian hoặc cách dùng tính năng Orbit.'
-                    : 'Hỏi đáp trên ghi chú & sơ đồ, phân tích việc ưu tiên, hoặc nhờ soạn bản nháp việc, bước & thẻ ôn.'}
+                    ? 'Hỏi về tiến độ tuần, gửi ảnh Thời khoá biểu / tài liệu để bóc tách lịch & việc, hoặc tra cứu tính năng Orbit.'
+                    : 'Hỏi đáp trên ghi chú & sơ đồ, hoặc gửi Ảnh / PDF / Word để tóm tắt, tách việc, lịch & thẻ ôn tập.'}
                 </p>
 
                 {status && !status.enabled && (
@@ -528,23 +701,63 @@ export default function AiChatPanel() {
                       <span className={styles.starterText}>{st.title}</span>
                     </button>
                   ))}
+
+                  <button
+                    type="button"
+                    className={styles.starterCard}
+                    disabled={disabled}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <span className={`${styles.starterIcon} ${styles.tone_green}`}>
+                      <Paperclip size={15} />
+                    </span>
+                    <span className={styles.starterText}>Đính kèm Ảnh TKB, PDF hoặc Word để đọc & tách dữ liệu</span>
+                  </button>
                 </div>
 
                 <p className={styles.privacyNote}>
-                  AI chỉ đọc phạm vi đang chọn và không bao giờ tự xoá hay tự lưu dữ liệu nếu bạn chưa bấm <strong>Áp dụng</strong>.
+                  Hỗ trợ <strong>Ảnh, PDF, .docx, .md, .txt, .csv</strong> (tối đa 3 tệp/lượt). AI không bao giờ tự xoá hay sửa đè dữ liệu thật khi bạn chưa bấm <strong>Áp dụng</strong>.
                 </p>
               </div>
             ) : (
               <div className={styles.messages}>
-                {currentSession.messages.map((m, idx) => {
-                  const isLast = idx === currentSession.messages.length - 1;
+                {allMessages.map((m, idx) => {
+                  const isLast = idx === allMessages.length - 1;
                   if (m.role === 'user') {
                     return (
                       <div key={m.id} className={styles.userRow}>
-                        <div className={styles.userBubble}>{m.content}</div>
+                        <div className={styles.userMsgStack}>
+                          {m.attachments && m.attachments.length > 0 && (
+                            <div className={styles.userAttList}>
+                              {m.attachments.map((att) => {
+                                const badge = fileBadgeOf(att);
+                                return (
+                                  <div key={att.id} className={styles.userAttChip} title={`${att.name} (${formatFileSize(att.size)})`}>
+                                    {att.previewDataUrl ? (
+                                      // eslint-disable-next-line @next/next/no-img-element
+                                      <img src={att.previewDataUrl} alt={att.name} className={styles.userAttThumb} />
+                                    ) : (
+                                      <span className={`${styles.attBadge} ${badge.tone}`}>{badge.label}</span>
+                                    )}
+                                    <span className={styles.userAttName}>{att.name}</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                          {m.content && <div className={styles.userBubble}>{m.content}</div>}
+                        </div>
                       </div>
                     );
                   }
+
+                  const superseded =
+                    Boolean(m.draft) &&
+                    !m.draftApplied &&
+                    allMessages
+                      .slice(idx + 1)
+                      .some((later) => later.role === 'assistant' && !later.streaming && later.draft?.kind === m.draft?.kind);
+
                   return (
                     <div key={m.id} className={styles.assistantRow}>
                       <div className={styles.assistantAvatar} aria-hidden="true">
@@ -590,7 +803,10 @@ export default function AiChatPanel() {
                             draft={m.draft}
                             defaultSpaceId={m.spaceIdUsed ?? selectedSpaceId}
                             decks={m.decks}
+                            activeNote={activeNoteForDraft}
+                            superseded={superseded}
                             appliedLabel={m.draftApplied}
+                            onDraftChange={(next) => updateDraft(m.id, next)}
                             onApplied={(label) => markDraftApplied(m.id, label)}
                           />
                         )}
@@ -645,7 +861,7 @@ export default function AiChatPanel() {
             )}
           </div>
 
-          {!pinnedToBottom && currentSession.messages.length > 0 && (
+          {!pinnedToBottom && allMessages.length > 0 && (
             <button type="button" className={styles.jumpDownBtn} onClick={scrollToBottom} aria-label="Cuộn xuống cuối">
               <ArrowDown size={15} />
             </button>
@@ -660,32 +876,113 @@ export default function AiChatPanel() {
             </div>
           )}
 
+          {pendingFiles.length > 0 && uploadingCount === 0 && (
+            <div className={styles.fileQuickRow} aria-label="Gợi ý thao tác nhanh với tệp">
+              {FILE_QUICK_ACTIONS.map((act, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className={styles.fileQuickChip}
+                  disabled={disabled || isStreaming}
+                  onClick={() => submit(act.prompt)}
+                >
+                  {act.icon}
+                  <span>{act.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className={styles.composer}>
-            {scopeMode === 'space' && activeObject && includeActiveObject && (
+            {((scopeMode === 'space' && activeObject && includeActiveObject) ||
+              pendingFiles.length > 0 ||
+              uploadingCount > 0) && (
               <div className={styles.activeChipRow}>
-                <span className={styles.activeChip}>
-                  <FileText size={12} />
-                  <span className={styles.activeChipText}>Đang xem: {activeObject.title}</span>
-                  <button
-                    type="button"
-                    className={styles.activeChipClose}
-                    onClick={() => setIncludeActiveObject(false)}
-                    aria-label="Gỡ ngữ cảnh mục đang mở"
-                    title="Gỡ mục này khỏi ngữ cảnh"
-                  >
-                    <X size={11} />
-                  </button>
-                </span>
+                {scopeMode === 'space' && activeObject && includeActiveObject && (
+                  <span className={styles.activeChip}>
+                    <FileText size={12} />
+                    <span className={styles.activeChipText}>Đang xem: {activeObject.title}</span>
+                    <button
+                      type="button"
+                      className={styles.activeChipClose}
+                      onClick={() => setIncludeActiveObject(false)}
+                      aria-label="Gỡ ngữ cảnh mục đang mở"
+                      title="Gỡ mục này khỏi ngữ cảnh"
+                    >
+                      <X size={11} />
+                    </button>
+                  </span>
+                )}
+
+                {pendingFiles.map((att) => {
+                  const badge = fileBadgeOf(att);
+                  return (
+                    <span key={att.id} className={styles.pendingFileChip}>
+                      {att.previewDataUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={att.previewDataUrl} alt={att.name} className={styles.pendingThumb} />
+                      ) : att.kind === 'image' ? (
+                        <ImageIcon size={13} className={styles.pendingIcon} />
+                      ) : att.name.toLowerCase().endsWith('.csv') ? (
+                        <FileSpreadsheet size={13} className={styles.pendingIcon} />
+                      ) : (
+                        <span className={`${styles.attBadge} ${badge.tone}`}>{badge.label}</span>
+                      )}
+                      <span className={styles.pendingFileMeta}>
+                        <span className={styles.pendingFileName}>{att.name}</span>
+                        <span className={styles.pendingFileSize}>{formatFileSize(att.size)}</span>
+                      </span>
+                      <button
+                        type="button"
+                        className={styles.pendingFileRemove}
+                        onClick={() => removePendingFile(att.id)}
+                        aria-label={`Gỡ tệp ${att.name}`}
+                        title="Gỡ tệp này"
+                      >
+                        <X size={12} />
+                      </button>
+                    </span>
+                  );
+                })}
+
+                {uploadingCount > 0 && (
+                  <span className={styles.uploadingPill}>
+                    <Loader2 size={12} className={styles.spinIcon} />
+                    <span>Đang chuẩn bị {uploadingCount} tệp…</span>
+                  </span>
+                )}
               </div>
             )}
 
             <div className={styles.composerRow}>
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept={ACCEPTED_FILES}
+                hidden
+                aria-label="Chọn tệp đính kèm cho Trợ lý AI"
+                onChange={(e) => void handleIncomingFiles(e.target.files)}
+              />
+              <button
+                type="button"
+                className={styles.attachBtn}
+                disabled={disabled || isStreaming || pendingFiles.length >= MAX_ATTACHMENTS}
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="Đính kèm ảnh hoặc tài liệu"
+                title="Đính kèm Ảnh, PDF, Word, Markdown, TXT, CSV (hoặc dán ảnh Ctrl+V)"
+              >
+                <Paperclip size={16} />
+              </button>
+
               <textarea
                 ref={textareaRef}
                 className={styles.textarea}
                 rows={1}
+                maxLength={MAX_CHAT_CHARS}
                 value={input}
                 disabled={disabled}
+                onPaste={handlePaste}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder={
@@ -693,9 +990,11 @@ export default function AiChatPanel() {
                     ? 'Trợ lý AI chưa được cấu hình khoá API…'
                     : outOfQuota
                       ? 'Đã hết lượt AI hôm nay…'
-                      : scopeMode === 'global'
-                        ? 'Hỏi về việc, tiến độ tuần hoặc cách dùng Orbit…'
-                        : `Hỏi gì đó về «${activeSpace?.name || 'Không gian này'}»…`
+                      : pendingFiles.length > 0
+                        ? 'Nhập yêu cầu cho tệp đính kèm (hoặc bấm Enter để tóm tắt)…'
+                        : scopeMode === 'global'
+                          ? 'Hỏi về việc, dán ảnh TKB hoặc gửi tài liệu…'
+                          : `Hỏi hoặc gửi Ảnh/PDF vào «${activeSpace?.name || 'Không gian này'}»…`
                 }
                 aria-label="Nhập câu hỏi cho Trợ lý AI"
               />
@@ -705,7 +1004,7 @@ export default function AiChatPanel() {
                   <Square size={13} fill="currentColor" />
                 </button>
               ) : (
-                <button type="button" className={styles.sendBtn} disabled={!canSend} onClick={submit} aria-label="Gửi câu hỏi" title="Gửi (Enter)">
+                <button type="button" className={styles.sendBtn} disabled={!canSend} onClick={() => submit()} aria-label="Gửi câu hỏi" title="Gửi (Enter)">
                   <ArrowUp size={16} />
                 </button>
               )}
@@ -713,7 +1012,12 @@ export default function AiChatPanel() {
           </div>
 
           <div className={styles.composerFoot}>
-            <span>Enter gửi · Shift+Enter xuống dòng · Ctrl+J đóng/mở</span>
+            <span>Enter gửi · Ctrl+V dán ảnh · Kéo thả PDF/Word</span>
+            {input.length >= 3200 && (
+              <span className={`${styles.charCounter} ${input.length >= 3900 ? styles.charCounterWarn : ''}`}>
+                {input.length.toLocaleString('vi-VN')}/{MAX_CHAT_CHARS.toLocaleString('vi-VN')}
+              </span>
+            )}
           </div>
         </div>
       </aside>

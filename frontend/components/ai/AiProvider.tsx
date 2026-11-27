@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth-context';
 import { useScope } from '@/lib/scope-context';
 import { useLayout } from '@/lib/layout-context';
-import { AiDraft, AiSourceRef, AiStatus, getAiStatus, streamAiChat } from '@/lib/ai-api';
+import { AiChatMessagePayload, AiDraft, AiSourceRef, AiStatus, AiUploadedAttachment, getAiStatus, streamAiChat } from '@/lib/ai-api';
 import AiChatPanel from './AiChatPanel';
 
 export interface ActiveAiObject {
@@ -19,6 +19,7 @@ export interface UiChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  attachments?: AiUploadedAttachment[];
   streaming?: boolean;
   statusLabel?: string;
   /** Nguồn thực sự được AI trích dẫn [1], [2] (chỉ hiện thanh «Nguồn» khi khác rỗng). */
@@ -62,12 +63,13 @@ interface AiContextValue {
   isStreaming: boolean;
   prefillInput: string;
   consumePrefill: () => void;
-  sendMessage: (text: string) => void;
+  sendMessage: (text: string, attachments?: AiUploadedAttachment[]) => void;
   stopStreaming: () => void;
   retryLast: () => void;
   newSession: () => void;
   selectSession: (id: string) => void;
   deleteSession: (id: string) => void;
+  updateDraft: (messageId: string, nextDraft: AiDraft) => void;
   markDraftApplied: (messageId: string, label: string) => void;
 }
 
@@ -114,6 +116,45 @@ function saveSessions(userId: string, list: UiChatSession[]) {
   } catch {
     /* bộ nhớ đầy thì bỏ qua */
   }
+}
+
+/**
+ * Chuyển danh sách tin nhắn UI sang payload gửi lên máy chủ:
+ * - Gắn `attachmentIds` cho các tin nhắn người dùng có tệp đính kèm.
+ * - Gắn thẻ `<ban_nhap_hien_tai>` vào tin nhắn AI có bản nháp mới nhất chưa lưu (kể cả phần người dùng vừa sửa tay)
+ *   để khi người dùng chat yêu cầu AI chỉnh sửa lại bản nháp, AI nhớ chính xác 100% nội dung đang nháp.
+ */
+function buildServerHistory(messages: UiChatMessage[]): AiChatMessagePayload[] {
+  const valid = messages.filter(
+    (m) => !m.error && (m.content.trim().length > 0 || (m.attachments && m.attachments.length > 0)),
+  );
+  let latestUnappliedDraftMsgId: string | null = null;
+  for (let i = valid.length - 1; i >= 0; i--) {
+    const m = valid[i];
+    if (m.role === 'assistant' && m.draft && !m.draftApplied) {
+      latestUnappliedDraftMsgId = m.id;
+      break;
+    }
+  }
+
+  return valid.map((m) => {
+    if (m.role === 'user') {
+      const attIds = m.attachments?.map((a) => a.id).filter(Boolean);
+      return {
+        role: 'user',
+        content: m.content,
+        ...(attIds && attIds.length > 0 ? { attachmentIds: attIds } : {}),
+      };
+    }
+    if (m.id === latestUnappliedDraftMsgId && m.draft) {
+      const serializedDraft = JSON.stringify(m.draft).slice(0, 6000);
+      return {
+        role: 'assistant',
+        content: `${m.content}\n\n<ban_nhap_hien_tai>\n${serializedDraft}\n</ban_nhap_hien_tai>`,
+      };
+    }
+    return { role: 'assistant', content: m.content };
+  });
 }
 
 const Ctx = createContext<AiContextValue | null>(null);
@@ -323,6 +364,22 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
     [currentId, scopeMode, selectedSpaceId],
   );
 
+  const updateDraft = useCallback(
+    (messageId: string, nextDraft: AiDraft) => {
+      setSessions((prev) =>
+        prev.map((s) =>
+          s.id !== currentSession.id
+            ? s
+            : {
+                ...s,
+                messages: s.messages.map((m) => (m.id === messageId ? { ...m, draft: nextDraft } : m)),
+              },
+        ),
+      );
+    },
+    [currentSession.id],
+  );
+
   const markDraftApplied = useCallback(
     (messageId: string, label: string) => {
       setSessions((prev) =>
@@ -340,7 +397,7 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
   );
 
   const runStream = useCallback(
-    (sessionId: string, historyForServer: { role: 'user' | 'assistant'; content: string }[], assistantMsgId: string) => {
+    (sessionId: string, historyForServer: AiChatMessagePayload[], assistantMsgId: string) => {
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
@@ -436,26 +493,41 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
   );
 
   const sendMessage = useCallback(
-    (rawText: string) => {
+    (rawText: string, attachments?: AiUploadedAttachment[]) => {
       const text = rawText.trim();
-      if (!text || isStreaming) return;
+      const atts = attachments && attachments.length > 0 ? attachments.slice(0, 3) : undefined;
+      if ((!text && !atts) || isStreaming) return;
 
-      const userMsg: UiChatMessage = { id: newId(), role: 'user', content: text, createdAt: Date.now() };
+      const userMsg: UiChatMessage = {
+        id: newId(),
+        role: 'user',
+        content: text,
+        ...(atts ? { attachments: atts } : {}),
+        createdAt: Date.now(),
+      };
       const assistantMsg: UiChatMessage = {
         id: newId(),
         role: 'assistant',
         content: '',
         streaming: true,
-        statusLabel: scopeMode === 'space' ? 'Đang kết nối Không gian…' : 'Đang tổng hợp dữ liệu…',
+        statusLabel: atts
+          ? 'Đang chuẩn bị đọc tệp đính kèm…'
+          : scopeMode === 'space'
+            ? 'Đang kết nối Không gian…'
+            : 'Đang tổng hợp dữ liệu…',
         createdAt: Date.now() + 1,
       };
 
       const sessId = currentSession.id;
-      const priorValid = currentSession.messages
-        .filter((m) => m.content.trim().length > 0 && !m.error)
-        .map((m) => ({ role: m.role, content: m.content }));
+      const historyForServer = buildServerHistory([...currentSession.messages, userMsg]);
 
-      const nextTitle = currentSession.messages.length === 0 ? (text.length > 42 ? `${text.slice(0, 42)}…` : text) : currentSession.title;
+      const titleSeed = text || (atts ? `📎 ${atts[0].name}` : 'Cuộc trò chuyện mới');
+      const nextTitle =
+        currentSession.messages.length === 0
+          ? titleSeed.length > 42
+            ? `${titleSeed.slice(0, 42)}…`
+            : titleSeed
+          : currentSession.title;
 
       setSessions((prev) => {
         const exists = prev.some((s) => s.id === sessId);
@@ -472,7 +544,7 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
       });
       setCurrentId(sessId);
 
-      runStream(sessId, [...priorValid, { role: 'user', content: text }], assistantMsg.id);
+      runStream(sessId, historyForServer, assistantMsg.id);
     },
     [isStreaming, currentSession, scopeMode, selectedSpaceId, runStream],
   );
@@ -485,10 +557,7 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
     const prevUser = msgs[msgs.length - 2];
     if (last.role !== 'assistant' || prevUser.role !== 'user') return;
 
-    const priorValid = msgs
-      .slice(0, -1)
-      .filter((m) => m.content.trim().length > 0 && !m.error)
-      .map((m) => ({ role: m.role, content: m.content }));
+    const historyForServer = buildServerHistory(msgs.slice(0, -1));
 
     const newAssistantId = newId();
     const freshAssistant: UiChatMessage = {
@@ -504,7 +573,7 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
       prev.map((s) => (s.id !== currentSession.id ? s : { ...s, messages: [...s.messages.slice(0, -1), freshAssistant] })),
     );
 
-    runStream(currentSession.id, priorValid, newAssistantId);
+    runStream(currentSession.id, historyForServer, newAssistantId);
   }, [isStreaming, currentSession, runStream]);
 
   const value = useMemo<AiContextValue>(
@@ -532,6 +601,7 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
       newSession,
       selectSession,
       deleteSession,
+      updateDraft,
       markDraftApplied,
     }),
     [
@@ -556,6 +626,7 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
       newSession,
       selectSession,
       deleteSession,
+      updateDraft,
       markDraftApplied,
     ],
   );

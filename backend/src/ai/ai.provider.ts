@@ -7,9 +7,16 @@ import { AiModelScheduler } from './ai-scheduler';
 
 export const AI_PROVIDER = Symbol('AI_PROVIDER');
 
+export interface AiInlinePart {
+  mimeType: string;
+  base64: string;
+  name: string;
+}
+
 export interface AiChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  attachments?: AiInlinePart[];
 }
 
 export interface AiStreamOptions {
@@ -309,7 +316,14 @@ export class GeminiProvider implements AiProvider {
           systemInstruction: { parts: [{ text: system }] },
           contents: messages.map((m) => ({
             role: m.role === 'assistant' ? 'model' : 'user',
-            parts: [{ text: m.content }],
+            parts: [
+              ...(m.role === 'user' && m.attachments && m.attachments.length > 0
+                ? m.attachments.map((att) => ({
+                    inlineData: { mimeType: att.mimeType, data: att.base64 },
+                  }))
+                : []),
+              { text: m.content },
+            ],
           })),
           generationConfig: { maxOutputTokens: opts.maxTokens },
         };
@@ -394,10 +408,28 @@ export class AnthropicProvider implements AiProvider {
         let emittedAny = false;
 
         try {
+          const formattedMessages = messages.map((m) => {
+            if (m.role === 'user' && m.attachments && m.attachments.length > 0) {
+              const blocks: Array<Record<string, unknown>> = m.attachments.map((att) =>
+                att.mimeType === 'application/pdf'
+                  ? {
+                      type: 'document',
+                      source: { type: 'base64', media_type: 'application/pdf', data: att.base64 },
+                    }
+                  : {
+                      type: 'image',
+                      source: { type: 'base64', media_type: att.mimeType, data: att.base64 },
+                    },
+              );
+              blocks.push({ type: 'text', text: m.content });
+              return { role: m.role, content: blocks };
+            }
+            return { role: m.role, content: m.content };
+          });
           const { res, cleanup, ctrl, reasonRef } = await openStream(
             'https://api.anthropic.com/v1/messages',
             { 'x-api-key': this.apiKey, 'anthropic-version': '2023-06-01' },
-            { model: chosen, max_tokens: opts.maxTokens, stream: true, system, messages: messages.map((m) => ({ role: m.role, content: m.content })) },
+            { model: chosen, max_tokens: opts.maxTokens, stream: true, system, messages: formattedMessages },
             opts,
             !hasMoreBackups,
           );

@@ -1,8 +1,10 @@
 import { HttpException } from '@nestjs/common';
+import AdmZip = require('adm-zip');
+import { AiAttachmentService } from './ai-attachment.service';
 import { AiService } from './ai.service';
-import { AiProvider, AiRequestError } from './ai.provider';
+import { AiChatMessage, AiProvider, AiRequestError } from './ai.provider';
 
-function makeMocks(provider: AiProvider | null) {
+function makeMocks(provider: AiProvider | null, attachments = new AiAttachmentService()) {
   let count = 0;
   const prisma: any = {
     aiUsage: {
@@ -30,8 +32,8 @@ function makeMocks(provider: AiProvider | null) {
       decks: [{ id: 'deck-1', title: 'Bộ thẻ Đồ án' }],
     })),
   };
-  const service = new AiService(prisma, contextBuilder, provider);
-  return { service, prisma, contextBuilder, getCount: () => count };
+  const service = new AiService(prisma, contextBuilder, provider, attachments);
+  return { service, prisma, contextBuilder, attachments, getCount: () => count };
 }
 
 describe('AiService — khoá đồng thời, hoàn lượt khi lỗi & trích nguồn/bản nháp', () => {
@@ -99,5 +101,67 @@ describe('AiService — khoá đồng thời, hoàn lượt khi lỗi & trích n
     ).rejects.toBeInstanceOf(HttpException);
     release();
     await p1;
+  });
+
+  it('U-AIS-04 đọc tệp ảnh đa phương thức + bóc chữ từ .docx, cô lập tệp theo userId', async () => {
+    const zip = new AdmZip();
+    zip.addFile(
+      'word/document.xml',
+      Buffer.from(
+        '<?xml version="1.0"?><w:document><w:body><w:p><w:r><w:t>Đề cương môn Trí tuệ nhân tạo</w:t></w:r></w:p><w:tr><w:tc><w:t>Thứ 2</w:t></w:tc><w:tc><w:t>07:00</w:t></w:tc></w:tr></w:body></w:document>',
+        'utf8',
+      ),
+    );
+    const docxBuf = zip.toBuffer();
+    const pngBuf = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
+    let capturedMsgs: AiChatMessage[] = [];
+    const inspectProvider: AiProvider = {
+      name: 'test',
+      model: 'test-mm',
+      async *stream(_sys, msgs) {
+        capturedMsgs = msgs;
+        yield 'Đã đọc ảnh và đề cương thành công.';
+      },
+    };
+    const { service, attachments, getCount } = makeMocks(inspectProvider);
+    const uploaded = attachments.ingestFiles('u1', [
+      { originalname: 'tkb.png', mimetype: 'image/png', size: pngBuf.length, buffer: pngBuf },
+      { originalname: 'de-cuong.docx', mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', size: docxBuf.length, buffer: docxBuf },
+    ]);
+    expect(uploaded.items).toHaveLength(2);
+    expect(uploaded.items[0].kind).toBe('image');
+    expect(uploaded.items[1].kind).toBe('text');
+
+    // Người dùng u2 không thể lấy attachmentId của u1 (bị từ chối và hoàn lượt)
+    const u2Errors: any[] = [];
+    await service.streamChat(
+      'u2',
+      { scope: 'global', messages: [{ role: 'user', content: '', attachmentIds: [uploaded.items[0].id] }] },
+      { status: jest.fn(), meta: jest.fn(), delta: jest.fn(), done: jest.fn(), error: (e) => u2Errors.push(e) },
+      new AbortController().signal,
+    );
+    expect(u2Errors).toHaveLength(1);
+    expect(getCount()).toBe(0);
+
+    // Người dùng u1 gửi không cần gõ chữ (chỉ đính kèm 2 tệp) → tự động truyền inline image + thẻ <tep_dinh_kem>
+    let doneData: any = null;
+    await service.streamChat(
+      'u1',
+      {
+        scope: 'space',
+        spaceId: 'sp-1',
+        messages: [{ role: 'user', content: '', attachmentIds: uploaded.items.map((x) => x.id) }],
+      },
+      { status: jest.fn(), meta: jest.fn(), delta: jest.fn(), done: (d) => (doneData = d), error: jest.fn() },
+      new AbortController().signal,
+    );
+    expect(doneData?.text).toContain('Đã đọc ảnh và đề cương');
+    expect(capturedMsgs).toHaveLength(1);
+    expect(capturedMsgs[0].attachments).toHaveLength(1);
+    expect(capturedMsgs[0].attachments?.[0].mimeType).toBe('image/png');
+    expect(capturedMsgs[0].content).toContain('<tep_dinh_kem ten="de-cuong.docx">');
+    expect(capturedMsgs[0].content).toContain('Đề cương môn Trí tuệ nhân tạo');
+    expect(capturedMsgs[0].content).toContain('Thứ 2 | 07:00');
   });
 });
