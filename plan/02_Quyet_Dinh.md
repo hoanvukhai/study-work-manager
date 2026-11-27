@@ -49,7 +49,7 @@
 | QD-37 | Header bảo mật cho frontend, chưa giới hạn script | ✅ (25/11) |
 | QD-38 | Một tên sản phẩm ở mọi chỗ người dùng thấy (tên nay là «Orbit», QD-40) | 🟨 (13/11) |
 | QD-39 | Tệp trong Không gian chung: Người xem tải về, Biên tập viên thêm và xoá tệp của mình, chủ mục xoá mọi tệp | ⛔ thay bằng QD-41 (22/11) |
-| QD-40 | Tên trong ứng dụng «Orbit», dòng phụ «Học tập và làm việc»; báo cáo, slide vẫn không nêu tên | ✅ (20/11) |
+| QD-40 | Tên trong ứng dụng «Orbit», dòng phụ «Học tập và làm việc»; báo cáo, slide vẫn không nêu tên | ✅ (20/11); phần báo cáo, slide thay bằng QD-92 (27/11) |
 | QD-41 | Bỏ mời thành viên; chia sẻ chỉ còn Riêng tư / Công khai (liên kết chỉ xem); thiết kế lại chia sẻ để sau | ✅ (22/11) |
 | QD-42 | Bên trong Không gian không có Thùng rác riêng: xoá ngay, không hỏi, kèm «Hoàn tác»; Thùng rác ở ngoài gom theo Không gian | ✅ (22/11) |
 | QD-43 | Bỏ Lưu trữ cho từng mục; chỉ còn Lưu trữ cả Không gian | ✅ (22/11) |
@@ -838,4 +838,13 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Ảnh hưởng:** `backend/src/common/text.ts` (`stripMarkdown`), `backend/src/search/*`, `app.module.ts`, `test/search.e2e-spec.ts`; `search-api.ts`, `SearchDialog.tsx`/`.module.css`, `app/(dashboard)/layout.tsx`, `SpaceTopBar.tsx`/`.module.css`, `Header.tsx`. Test: `match.spec.ts` (`U-SR-01 → 04`), `search.e2e-spec.ts` (`E-SR-01 → 03`), Playwright `P90`.
 - **Hướng phát triển:** dùng chỉ mục tìm kiếm toàn văn PostgreSQL / `pg_trgm` nếu số mục mỗi người dùng vượt ngưỡng vài nghìn mục.
 
+## QD-92 — Báo cáo, slide được nêu tên «Orbit» (27/11) ✅ (thay phần báo cáo, slide của QD-40)
+
+- **Chọn gì:** (Hoàn chốt 27/11) tên «Orbit» đã cố định nên báo cáo và slide được nêu tên:
+  - giới thiệu **một lần** ở Mở đầu (hoặc đầu Chương 3), kiểu «hệ thống, đặt tên là Orbit»; slide được ghi tên ở trang bìa và trang demo;
+  - phần còn lại vẫn gọi là «hệ thống» cho thống nhất (một khái niệm, một cách gọi);
+  - tên đề tài giữ đúng từng chữ theo phiếu giao đề tài; «Tri Hành» không xuất hiện nữa;
+  - ảnh chụp màn hình, sơ đồ, tên miền triển khai có tên Orbit đều được.
+- **Vì sao:** quy ước cũ (plan/12 mục 1.1) sinh ra khi tên còn tạm («Tri Hành»), để đổi tên không phải sửa báo cáo. Nay tên đã chốt, hội đồng vẫn thấy tên trên giao diện khi demo, nên nêu tên một lần cho rõ.
+- **Ảnh hưởng:** `README.md`; `docs/bao-cao/` 00, 04, 12, 14, 16, 17 (quy ước tên). Mã nguồn không đổi.
 

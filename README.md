@@ -1,6 +1,6 @@
 # Orbit — study-work-manager
 
-Đồ án tốt nghiệp — **Hệ thống quản lý học tập và công việc cá nhân** (Personal Study & Work Management System). Tên trong ứng dụng: **Orbit** — *Học tập và làm việc* (báo cáo và slide không nêu tên sản phẩm, xem QD-40).
+Đồ án tốt nghiệp — **Hệ thống quản lý học tập và công việc cá nhân** (Personal Study & Work Management System). Tên trong ứng dụng: **Orbit** — *Học tập và làm việc* (báo cáo và slide giới thiệu tên một lần, phần còn lại gọi là «hệ thống», xem QD-92).
 
 > **Ý tưởng chính:** một nơi quản lý cả việc học và việc làm, nhưng **hai bên tách riêng, không tự động liên kết**: Học (ghi chú, thẻ ôn, ôn tập ngắt quãng SM-2, tập trung) và Làm (việc, lịch, Kanban, mốc). Muốn nối thì người dùng tự tạo liên kết. Việc, ghi chú, sự kiện và tài liệu là các Object độc lập; mỗi mục thuộc đúng một Không gian, nối giữa các Không gian bằng liên kết.
 >
