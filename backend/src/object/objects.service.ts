@@ -12,6 +12,9 @@ import { SpacesService } from '../space/spaces.service';
 import { RecurrenceDto } from './dto/recurrence.dto';
 import { copyTitle, uncheckSteps } from './copy';
 import { asJson, cleanSteps, uncheckAll } from './steps';
+import { isSafeHttpUrl } from '../common/safe-url';
+
+const URL_INVALID_MESSAGE = 'Đường dẫn không hợp lệ (chỉ nhận liên kết bắt đầu bằng http:// hoặc https://)';
 
 /** Giới hạn cứng số mục trả về một lần (chống truy vấn quá nặng). */
 export const MAX_PAGE_SIZE = 500;
@@ -56,15 +59,10 @@ export class ObjectsService {
       if (dto.startAt && dto.dueDate && new Date(dto.startAt).getTime() > new Date(dto.dueDate).getTime()) {
         throw new BadRequestException('Ngày bắt đầu phải trước hoặc cùng ngày với hạn');
       }
-    } else if (dto.type === ObjectType.NOTE) {
-      // Ghi chú có thể có nguồn (liên kết, video; QD-61): không bắt buộc, có thì phải hợp lệ
-      if (dto.url?.trim()) {
-        try {
-          new URL(dto.url);
-        } catch {
-          throw new BadRequestException('Đường dẫn URL không hợp lệ');
-        }
-      }
+    }
+    // Liên kết của mục (nguồn ghi chú QD-61…): không bắt buộc, có thì phải là http/https (QD-93, S-1)
+    if (dto.url?.trim() && !isSafeHttpUrl(dto.url.trim())) {
+      throw new BadRequestException(URL_INVALID_MESSAGE);
     }
 
     this.assertRecurrenceAllowed(dto.type, dto.recurrence, dto.type === ObjectType.TASK ? dto.dueDate : dto.startAt);
@@ -256,12 +254,8 @@ export class ObjectsService {
       throw new BadRequestException('Ngày bắt đầu phải trước hoặc cùng ngày với hạn');
     }
 
-    if (existing.type === ObjectType.NOTE && dto.url !== undefined && dto.url) {
-      try {
-        new URL(dto.url);
-      } catch {
-        throw new BadRequestException('Đường dẫn URL không hợp lệ');
-      }
+    if (dto.url?.trim() && !isSafeHttpUrl(dto.url.trim())) {
+      throw new BadRequestException(URL_INVALID_MESSAGE);
     }
 
     // Luật lặp: kiểm tra theo kết quả sau khi sửa (luật mới + ngày mới)

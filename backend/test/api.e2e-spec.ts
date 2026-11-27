@@ -180,6 +180,11 @@ describe('API (e2e) — cách ly dữ liệu, vòng đời, ràng buộc', () =>
       const plain = (await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'NOTE', title: 'Sách giáo trình' }).expect(201)).body;
       expect(plain.url).toBeNull();
       await http.patch(`/api/v1/objects/${plain.id}`).set(auth(tokenA)).send({ url: 'khong-phai-url' }).expect(400);
+      // QD-93 (S-1): liên kết chạy mã hoặc nhúng dữ liệu bị chặn ở mọi loại mục, cả khi sửa
+      await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'NOTE', title: 'N', url: 'javascript:alert(1)' }).expect(400);
+      await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'TASK', title: 'T', url: 'javascript:alert(1)' }).expect(400);
+      await http.patch(`/api/v1/objects/${plain.id}`).set(auth(tokenA)).send({ url: 'data:text/html,<b>x</b>' }).expect(400);
+      await http.patch(`/api/v1/objects/${plain.id}`).set(auth(tokenA)).send({ url: 'https://a.com/' + 'x'.repeat(2048) }).expect(400);
       const withSource = (await http.patch(`/api/v1/objects/${plain.id}`).set(auth(tokenA)).send({ url: 'https://example.com/giao-trinh' }).expect(200)).body;
       expect(withSource.url).toBe('https://example.com/giao-trinh');
     });

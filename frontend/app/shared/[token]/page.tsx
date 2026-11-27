@@ -8,6 +8,7 @@ import { getSharedSpace, SharedSpaceView } from '@/lib/extras-api';
 import MarkdownView from '@/components/knowledge/MarkdownView';
 import OrbitMark from '@/components/brand/OrbitMark';
 import { APP_NAME } from '@/lib/brand';
+import { safeHref } from '@/lib/safe-url';
 import styles from './SharedSpace.module.css';
 
 const TYPE_LABEL = { TASK: 'Việc', NOTE: 'Ghi chú', EVENT: 'Sự kiện', DECK: 'Bộ thẻ' } as const;
@@ -124,7 +125,7 @@ export default function SharedSpacePage() {
                 {metaText && <p className={styles.itemMeta}>{metaText}</p>}
 
                 {o.url && (
-                  <a href={o.url} target="_blank" rel="noopener noreferrer nofollow" className={styles.extLink}>
+                  <a href={safeHref(o.url)} target="_blank" rel="noopener noreferrer nofollow" className={styles.extLink}>
                     <ExternalLink size={12} aria-hidden="true" />
                     <span>{o.url}</span>
                   </a>

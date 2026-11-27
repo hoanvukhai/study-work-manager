@@ -6,6 +6,7 @@ import { forceLayout, Point } from '@/lib/graph-layout';
 import { formatDue } from '@/lib/datetime';
 import { resourceLabel } from '@/lib/link-source';
 import type { GraphEdge, GraphNode } from '@/lib/knowledge-api';
+import { safeHref } from '@/lib/safe-url';
 import styles from './Knowledge.module.css';
 
 export const TYPE_COLOR: Record<string, string> = {
@@ -634,7 +635,7 @@ export default function GraphView({
                         </span>
                         {n.kind === 'link' && n.url ? (
                           <a
-                            href={n.url}
+                            href={safeHref(n.url)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className={styles.mapCardOpen}

@@ -5,6 +5,7 @@ import { ExternalLink, Globe, Pencil, Plus, X } from 'lucide-react';
 import { resourceLabel } from '@/lib/link-source';
 import { normalizeUrl } from '@/components/capture/AddForms';
 import styles from './NoteLinks.module.css';
+import { safeHref } from '@/lib/safe-url';
 import own from './NoteSource.module.css';
 
 const hostOf = (url: string) => {
@@ -97,7 +98,7 @@ export default function NoteSource({ url, onSave }: { url: string | null; onSave
         </span>
       ) : url ? (
         <span className={`${styles.chip} ${own.source}`}>
-          <a href={url} target="_blank" rel="noopener noreferrer" className={own.open} title={url}>
+          <a href={safeHref(url)} target="_blank" rel="noopener noreferrer" className={own.open} title={url}>
             <ExternalLink size={12} aria-hidden="true" />
             {resourceLabel(url)} · {hostOf(url)}
           </a>

@@ -24,6 +24,7 @@ import { useCreateRelation, useDeleteRelation, useObjectRelations } from '@/hook
 import { useToast } from '@/components/ui/Toast';
 import { fold } from '@/lib/text';
 import type { RelatedObjectSummary } from '@/lib/relations-api';
+import { safeHref } from '@/lib/safe-url';
 import styles from './TaskNotes.module.css';
 
 const LINK_TYPES = new Set(['RELATES_TO']);
@@ -289,7 +290,7 @@ export default function TaskNotes({
                 </button>
                 {isLink && item.url && (
                   <a
-                    href={item.url}
+                    href={safeHref(item.url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={styles.extLink}

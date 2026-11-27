@@ -52,6 +52,7 @@ export class CreateObjectDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(2048, { message: 'Liên kết tối đa 2048 ký tự' })
   url?: string;
 
   @IsOptional()

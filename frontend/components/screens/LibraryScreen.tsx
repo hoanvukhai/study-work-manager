@@ -31,6 +31,7 @@ import { Button } from '@/components/ui/Button';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import type { LibraryItem, LibraryKind, LibraryParams } from '@/lib/library-api';
 import { resourceColor, resourceLabel } from '@/lib/link-source';
+import { safeHref } from '@/lib/safe-url';
 import styles from '@/components/shared/Shared.module.css';
 
 const PAGE = 24;
@@ -131,7 +132,7 @@ function PadletLinkCard({
         <div className={styles.padletActions}>
           {it.url && (
             <a
-              href={it.url}
+              href={safeHref(it.url)}
               target="_blank"
               rel="noopener noreferrer"
               className={styles.padletOpenLink}
