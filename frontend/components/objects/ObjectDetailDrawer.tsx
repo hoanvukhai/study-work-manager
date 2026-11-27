@@ -325,16 +325,31 @@ export default function ObjectDetailDrawer({
   const editingLabelIdRef = useRef(editingLabelId);
   editingLabelIdRef.current = editingLabelId;
 
+  /** Trả về ô nhập chữ/số/ngày đang giữ con trỏ nhấp nháy bên trong Khung chi tiết (Tiêu đề, Các bước, Hạn chót, Khoảng lặp…). */
+  const getFocusedInputInsideDrawer = (): HTMLElement | null => {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || !drawerRef.current?.contains(active)) return null;
+    if (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable) {
+      if (active instanceof HTMLInputElement && (active.type === 'checkbox' || active.type === 'radio')) {
+        return null;
+      }
+      return active;
+    }
+    return null;
+  };
+
+  /** Kiểm tra xem bên trong Khung chi tiết có đang mở bất kỳ Popover / Bảng lịch nào hoặc đang đặt con trỏ sửa ô chữ nào không. */
   const hasOpenInnerLayer = () =>
     Boolean(
       openPropMenuRef.current ||
         showAddRelationRef.current ||
         editingLabelIdRef.current ||
-        document.querySelector('[data-modal-dialog], [role="dialog"], [role="alertdialog"], [role="menu"]') ||
-        drawerRef.current?.querySelector('input[aria-label="Bước mới"]'),
+        document.querySelector('[data-modal-dialog], [role="dialog"], [role="alertdialog"], [role="menu"], [data-calendar-popover]') ||
+        drawerRef.current?.querySelector('input[aria-label="Bước mới"]') ||
+        getFocusedInputInsideDrawer(),
     );
 
-  // Máy tính: bấm nhả chuột tại chỗ vào vùng trống bên ngoài khung thì tắt lớp con đang mở trước; nếu không còn lớp con nào mở thì tự lưu & đóng khung
+  // Máy tính: bấm nhả chuột tại chỗ vào vùng trống bên ngoài khung thì tắt lớp con / thoát ô đang sửa trước; lần bấm sau mới tự lưu & đóng khung
   useEffect(() => {
     if (!isDesktop || !objectId) return;
     let downInfo: { x: number; y: number; inside: boolean; hadInnerLayer: boolean } | null = null;
@@ -358,16 +373,12 @@ export default function ObjectDetailDrawer({
       downInfo = null;
       if (!start || start.inside || e.button !== 0) return;
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 5) return;
-      if (document.querySelector('[data-modal-dialog], [role="dialog"], [role="alertdialog"]')) return;
+      if (document.querySelector('[data-modal-dialog], [role="alertdialog"]')) return;
 
-      // Nếu lúc bắt đầu bấm đang có dropdown / menu / ô bước mới / ô chọn liên kết mở bên trong, cú click đầu tiên chỉ đóng gọn lớp con đó
+      // Nếu lúc bắt đầu bấm đang mở Popover / Lịch hoặc đang đặt con trỏ sửa Tiêu đề / Các bước / Ngày giờ, cú click 1 chỉ đóng Popover hoặc chốt thoát ô sửa đó
       if (start.hadInnerLayer) {
-        const activeSubInput = drawerRef.current?.querySelector<HTMLElement>(
-          'input[aria-label="Bước mới"], input[aria-label="Nhãn liên kết"]',
-        );
-        if (activeSubInput && document.activeElement === activeSubInput) {
-          activeSubInput.blur();
-        }
+        const stillFocused = getFocusedInputInsideDrawer();
+        if (stillFocused) stillFocused.blur();
         return;
       }
 
@@ -375,7 +386,7 @@ export default function ObjectDetailDrawer({
       if (!el || drawerRef.current?.contains(el)) return;
       if (
         el.closest(
-          'button, a, input, select, textarea, label, [role="button"], [role="tab"], [role="menu"], [role="menuitem"], [role="option"], [role="checkbox"], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="status"], [data-card-id], [data-modal-dialog]',
+          'button, a, input, select, textarea, label, [role="button"], [role="tab"], [role="menu"], [role="menuitem"], [role="option"], [role="checkbox"], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="status"], [data-card-id], [data-modal-dialog], [data-calendar-popover]',
         )
       ) {
         return;
@@ -410,11 +421,17 @@ export default function ObjectDetailDrawer({
     return () => window.removeEventListener('orbit:close-detail-drawer', onExternalClose);
   }, [objectId]);
 
-  // Handle ESC key to close
+  // Handle ESC key to close layer by layer
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (document.querySelector('[data-modal-dialog], [role="menu"]')) return;
+        if (document.querySelector('[data-modal-dialog], [role="menu"], [data-calendar-popover]')) return;
+        const focusedInput = getFocusedInputInsideDrawer();
+        if (focusedInput) {
+          e.stopPropagation();
+          focusedInput.blur();
+          return;
+        }
         if (showAddRelation) setShowAddRelation(false);
         else {
           if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -683,12 +700,8 @@ export default function ObjectDetailDrawer({
           onClick={() => {
             if (hadInnerLayerOnDownRef.current) {
               hadInnerLayerOnDownRef.current = false;
-              const activeSubInput = drawerRef.current?.querySelector<HTMLElement>(
-                'input[aria-label="Bước mới"], input[aria-label="Nhãn liên kết"]',
-              );
-              if (activeSubInput && document.activeElement === activeSubInput) {
-                activeSubInput.blur();
-              }
+              const stillFocused = getFocusedInputInsideDrawer();
+              if (stillFocused) stillFocused.blur();
               return;
             }
             void closeSafely();

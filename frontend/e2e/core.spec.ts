@@ -640,12 +640,49 @@ test('P61 khu Công việc tinh giản & ngăn bên phải: chỉ còn Danh sác
   await page.mouse.move(vpBox.x + 180, vpBox.y + vpBox.height - 40, { steps: 5 });
   await page.mouse.up();
   await expect(page.getByLabel('Tiêu đề')).toHaveValue('Viết chương 2');
-  // Nếu bên trong Khung chi tiết đang mở một dropdown (VD: Độ ưu tiên), click ra vùng trống ngoài cùng lần 1 chỉ đóng dropdown đó chứ KHÔNG tắt cả khung; click lần 2 mới đóng khung
+  // Nếu bên trong Khung chi tiết đang mở Popover / Bảng lịch hoặc đang đặt con trỏ sửa Tiêu đề / Các bước:
+  // click ra vùng trống ngoài cùng lần 1 chỉ đóng Popover / thoát chế độ sửa ô đó (giữ nguyên khung); click lần 2 mới đóng khung
   await page.getByRole('button', { name: 'Độ ưu tiên', exact: true }).click();
   await expect(page.getByRole('menu', { name: 'Chọn độ ưu tiên' })).toBeVisible();
   await page.mouse.click(vpBox.x + 120, vpBox.y + vpBox.height - 40);
   await expect(page.getByRole('menu', { name: 'Chọn độ ưu tiên' })).toHaveCount(0);
   await expect(page.getByLabel('Tiêu đề')).toHaveValue('Viết chương 2');
+
+  // Kiểm tra Popover Lịch tiếng Việt mới («Chọn từ lịch»): chọn giờ 17:00, mở lại rồi click ra ngoài lần 1 chỉ tắt Lịch
+  await page.getByRole('button', { name: 'Chọn từ lịch' }).click();
+  const calPop = page.getByRole('dialog', { name: 'Bảng chọn lịch' });
+  await expect(calPop).toBeVisible();
+  await calPop.getByRole('button', { name: '17:00' }).click();
+  await calPop.getByRole('button', { name: 'Xong' }).click();
+  await expect(calPop).toHaveCount(0);
+  await expect(page.getByLabel('Hạn chót', { exact: true })).toHaveValue(/\d{2}\/\d{2}\/\d{4} 17:00/);
+  await page.getByRole('button', { name: 'Chọn từ lịch' }).click();
+  await expect(calPop).toBeVisible();
+  await page.mouse.click(vpBox.x + 120, vpBox.y + vpBox.height - 40);
+  await expect(calPop).toHaveCount(0);
+  await expect(page.getByLabel('Tiêu đề')).toBeVisible();
+
+  // Đang đặt con trỏ sửa «Tiêu đề» → click ra ngoài lần 1 chỉ thoát focus ô Tiêu đề, giữ nguyên Khung chi tiết
+  const titleBox = page.getByLabel('Tiêu đề');
+  await titleBox.click();
+  await titleBox.fill('Viết chương 2 bản mới');
+  await expect(titleBox).toBeFocused();
+  await page.mouse.click(vpBox.x + 120, vpBox.y + vpBox.height - 40);
+  await expect(titleBox).not.toBeFocused();
+  await expect(titleBox).toHaveValue('Viết chương 2 bản mới');
+
+  // Đang sửa một bước trong «Các bước» → click ra ngoài lần 1 chốt bước và thoát focus, click lần 2 mới đóng Khung chi tiết
+  await page.getByRole('button', { name: 'Thêm bước' }).click();
+  await page.getByLabel('Bước mới').fill('Rà soát bố cục');
+  await page.getByLabel('Bước mới').press('Enter');
+  await page.getByLabel('Bước mới').press('Escape');
+  const stepInput = page.getByLabel('Sửa bước Rà soát bố cục');
+  await stepInput.click();
+  await stepInput.fill('Rà soát bố cục cuối');
+  await expect(stepInput).toBeFocused();
+  await page.mouse.click(vpBox.x + 120, vpBox.y + vpBox.height - 40);
+  await expect(page.getByLabel('Tiêu đề')).toBeVisible();
+  await expect(page.getByLabel('Sửa bước Rà soát bố cục cuối')).not.toBeFocused();
   await page.mouse.click(vpBox.x + 120, vpBox.y + vpBox.height - 40);
   await expect(page.getByLabel('Tiêu đề')).toHaveCount(0);
 });

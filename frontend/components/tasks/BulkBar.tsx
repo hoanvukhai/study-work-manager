@@ -100,6 +100,7 @@ export default function BulkBar({ tasks, totalVisible, allSelected, onToggleAll,
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node | null;
       if (t && barRef.current?.contains(t)) return;
+      if (t instanceof Element && t.closest('[data-calendar-popover]')) return;
       setOpenMenu(null);
     };
     document.addEventListener('mousedown', onDown);

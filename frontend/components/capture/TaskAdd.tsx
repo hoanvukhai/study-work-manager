@@ -305,6 +305,8 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
       }}
       onBlur={(e) => {
         if (pointerInside.current || wrapRef.current?.contains(e.relatedTarget as Node | null)) return;
+        if ((e.relatedTarget as Element | null)?.closest?.('[data-calendar-popover]')) return;
+        if (document.querySelector('[data-calendar-popover]')) return;
         if (variant === 'row') {
           // Hoãn thu gọn thanh meta khi rời ô dòng thêm việc để thao tác bấm nút trên danh sách phía dưới không bị nhảy vị trí giữa mousedown và mouseup
           if (blurTimer.current !== null) window.clearTimeout(blurTimer.current);
