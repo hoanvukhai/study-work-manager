@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { requireJwtSecret } from './jwt-secret';
 
 @Module({
   imports: [
@@ -14,10 +15,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: async (configService: ConfigService) => {
-        const secret = configService.get<string>('JWT_SECRET');
-        if (!secret) {
-          throw new Error('Biến môi trường JWT_SECRET chưa được cấu hình');
-        }
+        const secret = requireJwtSecret(configService.get<string>('JWT_SECRET'));
         return {
           secret,
           signOptions: {
