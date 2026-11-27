@@ -9,27 +9,78 @@
   flex: 1;
   min-width: 0;
   width: 100%;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  padding: 6px 34px 6px 9px;
+  height: 36px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 6px 36px 6px 11px;
   background: var(--surface);
   color: var(--text-primary);
   font: inherit;
   font-size: 13px;
+  outline: none;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+.text:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.text:focus {
+  border-color: var(--primary-blue);
+  box-shadow: 0 0 0 3px var(--primary-blue-subtle);
+}
+
+.text:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: var(--surface-hover);
+}
+
+.text::placeholder {
+  color: var(--text-muted);
+}
+
+.hasClear .text {
+  padding-right: 60px;
 }
 
 .bad .text {
   border-color: var(--danger);
 }
 
-.pick {
+.actions {
   position: absolute;
-  right: 4px;
+  right: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.clear,
+.pick {
+  width: 26px;
+  height: 26px;
   border: 0;
+  border-radius: 6px;
   background: none;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
   cursor: pointer;
-  font-size: 14px;
-  padding: 2px 4px;
+  padding: 0;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.clear:hover:not(:disabled),
+.pick:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.pick:disabled,
+.clear:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .native {
@@ -44,7 +95,7 @@
 
 .err {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 2px);
   left: 2px;
   font-size: 11.5px;
   color: var(--danger);

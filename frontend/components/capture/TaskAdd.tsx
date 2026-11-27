@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, Flag, Info, Plus, Repeat, X } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, Info, Plus, Repeat, X } from 'lucide-react';
 import { useToast } from '@/components/ui';
 import DateTimeInput from '@/components/ui/DateTimeInput';
 import { useItemOpener } from '@/components/objects/ItemOpener';
@@ -156,9 +156,31 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
   const repeatKey = (r?: { freq: string; interval: number } | null) => (r ? `${r.freq}-${r.interval}` : '');
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(false);
+  const [prioOpen, setPrioOpen] = useState(false);
   const [lastAdded, setLastAdded] = useState<AppObject | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const prioRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!prioOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (prioRef.current?.contains(e.target as Node | null)) return;
+      setPrioOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setPrioOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [prioOpen]);
 
   useEffect(() => {
     if (autoFocus) inputRef.current?.focus();
@@ -351,16 +373,43 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
             </span>
           )}
           <DueField value={effDue} onChange={(v) => setDue(v)} />
-          <label className={styles.selectChip} title="Ưu tiên">
-            <Flag size={13} aria-hidden />
-            <select aria-label="Ưu tiên" value={effPriority ?? 'MEDIUM'} onChange={(e) => setPriority(e.target.value as Priority)}>
-              {PRIORITIES.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div ref={prioRef} className={styles.prioAnchor}>
+            <button
+              type="button"
+              aria-label="Ưu tiên"
+              aria-haspopup="menu"
+              aria-expanded={prioOpen}
+              className={`${styles.prioTrigger} ${(effPriority ?? 'MEDIUM') !== 'MEDIUM' ? styles.prioTriggerActive : ''}`}
+              onClick={() => setPrioOpen((v) => !v)}
+            >
+              <span className={`${styles.prioDot} ${styles[`prioDot${effPriority ?? 'MEDIUM'}`]}`} aria-hidden="true" />
+              <span>{PRIORITIES.find((p) => p.value === (effPriority ?? 'MEDIUM'))?.label ?? 'Trung bình'}</span>
+              <ChevronDown size={12} className={`${styles.prioCaret} ${prioOpen ? styles.prioCaretOpen : ''}`} aria-hidden="true" />
+            </button>
+            {prioOpen && (
+              <div className={styles.prioPopover} role="menu" aria-label="Chọn ưu tiên">
+                {PRIORITIES.map((p) => {
+                  const cur = (effPriority ?? 'MEDIUM') === p.value;
+                  return (
+                    <button
+                      key={p.value}
+                      type="button"
+                      role="menuitem"
+                      className={`${styles.prioOption} ${cur ? styles.prioOptionCurrent : ''}`}
+                      onClick={() => {
+                        setPriority(p.value);
+                        setPrioOpen(false);
+                      }}
+                    >
+                      <span className={`${styles.prioDot} ${styles[`prioDot${p.value}`]}`} aria-hidden="true" />
+                      <span className={styles.prioOptionLabel}>{p.label}</span>
+                      {cur && <Check size={13} className={styles.prioCheck} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
           {shown?.recurrence && repeatKey(shown.recurrence) !== repeatOff && effDue && (
             <span className={`${styles.chip} ${styles.chipOn}`} title="Lặp lại (đọc từ câu gõ)">
               <span className={styles.chipMain}>

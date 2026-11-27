@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Calendar } from 'lucide-react';
+import { Calendar, X } from 'lucide-react';
 import styles from './DateTimeInput.module.css';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -49,6 +49,7 @@ interface Props {
   value: string;
   onChange: (value: string) => void;
   dateOnly?: boolean;
+  clearable?: boolean;
   className?: string;
   'aria-label'?: string;
   required?: boolean;
@@ -59,7 +60,7 @@ interface Props {
  * Ô ngày giờ kiểu Việt: gõ "06/11/2026 17:00" (hoặc "6/11 17h") hoặc bấm biểu tượng lịch để chọn.
  * Thay cho <input type="datetime-local"> vì ô gốc hiện kiểu Mỹ (mm/dd/yyyy, AM/PM) theo ngôn ngữ trình duyệt.
  */
-export default function DateTimeInput({ value, onChange, dateOnly = false, className, disabled, required, ...rest }: Props) {
+export default function DateTimeInput({ value, onChange, dateOnly = false, clearable = false, className, disabled, required, ...rest }: Props) {
   const [text, setText] = useState(toDisplay(value));
   const [bad, setBad] = useState(false);
   const native = useRef<HTMLInputElement>(null);
@@ -83,8 +84,10 @@ export default function DateTimeInput({ value, onChange, dateOnly = false, class
     else setText(toDisplay(parsed));
   };
 
+  const showClear = clearable && !!value && !disabled;
+
   return (
-    <span className={`${styles.wrap} ${bad ? styles.bad : ''} ${className ?? ''}`}>
+    <span className={`${styles.wrap} ${showClear ? styles.hasClear : ''} ${bad ? styles.bad : ''} ${className ?? ''}`}>
       <input
         type="text"
         inputMode="numeric"
@@ -101,21 +104,40 @@ export default function DateTimeInput({ value, onChange, dateOnly = false, class
           if (e.key === 'Enter') commit();
         }}
       />
-      <button
-        type="button"
-        className={styles.pick}
-        tabIndex={-1}
-        disabled={disabled}
-        aria-label="Chọn từ lịch"
-        onClick={() => {
-          const el = native.current;
-          if (!el) return;
-          if (typeof el.showPicker === 'function') el.showPicker();
-          else el.focus();
-        }}
-      >
-        <Calendar size={15} />
-      </button>
+      <span className={styles.actions}>
+        {showClear && (
+          <button
+            type="button"
+            className={styles.clear}
+            tabIndex={-1}
+            aria-label="Xoá ngày"
+            title="Xoá ngày"
+            onClick={() => {
+              setText('');
+              setBad(false);
+              onChange('');
+            }}
+          >
+            <X size={13} />
+          </button>
+        )}
+        <button
+          type="button"
+          className={styles.pick}
+          tabIndex={-1}
+          disabled={disabled}
+          aria-label="Chọn từ lịch"
+          title="Chọn từ lịch"
+          onClick={() => {
+            const el = native.current;
+            if (!el) return;
+            if (typeof el.showPicker === 'function') el.showPicker();
+            else el.focus();
+          }}
+        >
+          <Calendar size={15} />
+        </button>
+      </span>
       <input
         ref={native}
         className={styles.native}
@@ -125,7 +147,7 @@ export default function DateTimeInput({ value, onChange, dateOnly = false, class
         aria-hidden
         onChange={(e) => e.target.value && onChange(e.target.value)}
       />
-      {bad && <span className={styles.err}>Gõ dạng 06/11/2026 17:00</span>}
+      {bad && <span className={styles.err}>{dateOnly ? 'Gõ dạng 06/11/2026' : 'Gõ dạng 06/11/2026 17:00'}</span>}
     </span>
   );
 }

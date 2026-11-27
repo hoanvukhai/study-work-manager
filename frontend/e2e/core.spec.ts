@@ -586,7 +586,26 @@ test('P61 khu Công việc tinh giản & ngăn bên phải: chỉ còn Danh sác
   await expect(page.getByLabel('Tiêu đề')).toHaveValue('Viết chương 2');
   await expect(page.getByLabel('Ngày bắt đầu')).toHaveCount(0);
   await expect(page.getByLabel('Ước lượng thời gian')).toHaveCount(0);
-  await expect(page.getByLabel('Trạng thái').locator('option', { hasText: 'Đã huỷ' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Trạng thái', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Đã huỷ' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu', { name: 'Chọn trạng thái' })).toHaveCount(0);
+
+  // Kiểm tra bộ chọn Độ ưu tiên, chip Hạn chót nhanh & Kiểu lặp lại Popover mới trong Khung chi tiết
+  await page.getByRole('button', { name: 'Độ ưu tiên', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Khẩn cấp' }).click();
+  await expect(page.getByRole('button', { name: 'Độ ưu tiên', exact: true })).toContainText('Khẩn cấp');
+  await expect(page.getByRole('button', { name: 'Kiểu lặp lại' })).toBeDisabled();
+  await page.getByRole('group', { name: 'Chọn nhanh hạn chót' }).getByRole('button', { name: 'Ngày mai' }).click();
+  await expect(page.getByRole('button', { name: 'Kiểu lặp lại' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Kiểu lặp lại' }).click();
+  await page.getByRole('menuitem', { name: 'Hằng tuần' }).click();
+  await expect(page.getByRole('button', { name: 'Kiểu lặp lại' })).toContainText('Hằng tuần');
+  await expect(page.getByLabel('Lặp đến hết ngày')).toBeVisible();
+  await page.getByRole('button', { name: 'Kiểu lặp lại' }).click();
+  await page.getByRole('menuitem', { name: 'Không lặp lại' }).click();
+  await page.getByRole('button', { name: 'Xoá ngày' }).click();
+  await expect(page.getByLabel('Hạn chót', { exact: true })).toHaveValue('');
 
   // Mở Trợ lý AI (Ctrl+J) → Khung chi tiết tự đóng ngay, giữ lại chip «Đang xem: Viết chương 2» trong AI
   await page.keyboard.press('Control+j');
@@ -2179,11 +2198,13 @@ test('P38 cột tự đặt (QD-49, QD-51, QD-52): chỉ nhóm Đang làm chia c
   expect((await api.get(`/objects/${t.id}`)).status).toBe('IN_PROGRESS');
   await expect(page.locator(`[data-column-id="${cho.id}"]`)).toContainText('Chương 1 tổng quan');
 
-  // Khung chi tiết: ô Trạng thái liệt kê các cột theo nhóm
+  // Khung chi tiết: ô Trạng thái liệt kê các cột theo nhóm qua Popover Menu
   await page.locator('[data-card-id]', { hasText: 'Chương 1 tổng quan' }).click();
-  await page.getByLabel('Trạng thái', { exact: true }).selectOption({ label: 'Đang làm' });
+  await page.getByRole('button', { name: 'Trạng thái', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Đang làm', exact: true }).click();
   await expect.poll(async () => (await api.get(`/objects/${t.id}`)).columnId).not.toBe(cho.id);
-  await page.getByLabel('Trạng thái', { exact: true }).selectOption({ label: 'Chờ duyệt' });
+  await page.getByRole('button', { name: 'Trạng thái', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Chờ duyệt', exact: true }).click();
   await expect.poll(async () => (await api.get(`/objects/${t.id}`)).columnId).toBe(cho.id);
   await page.getByRole('button', { name: 'Đóng', exact: true }).click();
 

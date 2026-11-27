@@ -378,32 +378,124 @@ span.chipMain {
   opacity: 1;
 }
 
-.selectChip {
+.prioAnchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.prioTrigger {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
-  padding: 0 4px 0 10px;
+  padding: 3px 9px 3px 10px;
   background: var(--surface);
   color: var(--text-secondary);
+  font: inherit;
   font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
 }
 
-.selectChip:focus-within {
-  border-color: var(--space-accent, var(--primary-blue));
+.prioTrigger:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
-.selectChip select {
-  border: 0;
-  outline: 0;
+.prioTriggerActive {
+  border-color: color-mix(in srgb, var(--primary-blue) 45%, var(--border-subtle));
+  color: var(--text-primary);
+}
+
+.prioCaret {
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.prioCaretOpen {
+  transform: rotate(180deg);
+}
+
+.prioPopover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 45;
+  min-width: 164px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 55%, var(--border-subtle));
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.prioOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 9px;
+  border: none;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-primary);
   font: inherit;
-  font-size: 12.5px;
-  padding: 3px 2px;
-  max-width: 180px;
+  font-size: 12.75px;
+  font-weight: 500;
+  text-align: left;
   cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.prioOption:hover,
+.prioOption:focus-visible {
+  background: var(--surface-hover);
+  outline: none;
+}
+
+.prioOptionCurrent {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 600;
+}
+
+.prioOptionLabel {
+  flex: 1;
+}
+
+.prioCheck {
+  color: var(--primary-blue);
+  flex-shrink: 0;
+}
+
+.prioDot {
+  width: 7.5px;
+  height: 7.5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.prioDotURGENT {
+  background: var(--danger);
+}
+
+.prioDotHIGH {
+  background: #f59e0b;
+}
+
+.prioDotMEDIUM {
+  background: var(--primary-blue);
+}
+
+.prioDotLOW {
+  background: #94a3b8;
 }
 
 .dueEdit {

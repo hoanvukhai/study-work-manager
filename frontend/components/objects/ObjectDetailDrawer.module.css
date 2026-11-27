@@ -603,3 +603,235 @@
   font-size: 12.5px;
   color: var(--text-secondary);
 }
+
+/* ---- Popover chọn Trạng thái, Độ ưu tiên & dải chọn nhanh Hạn chót ---- */
+.selectAnchor {
+  position: relative;
+  width: 100%;
+}
+
+.selectTrigger {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.selectTrigger:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.selectTrigger:focus-visible {
+  outline: none;
+  border-color: var(--primary-blue);
+  box-shadow: 0 0 0 3px var(--primary-blue-subtle);
+}
+
+.selectTrigger:disabled {
+  opacity: 0.6;
+  background: var(--surface-hover);
+  cursor: not-allowed;
+}
+
+.selectTriggerDone {
+  border-color: color-mix(in srgb, var(--success) 45%, var(--border-subtle));
+  background: color-mix(in srgb, var(--success-subtle) 60%, var(--surface));
+  color: var(--success);
+  font-weight: 600;
+}
+
+.selectTriggerProgress {
+  border-color: color-mix(in srgb, var(--primary-blue) 40%, var(--border-subtle));
+}
+
+.selectTriggerUrgent {
+  border-color: color-mix(in srgb, var(--danger) 42%, var(--border-subtle));
+  background: color-mix(in srgb, var(--danger-subtle) 45%, var(--surface));
+}
+
+.selectTriggerHigh {
+  border-color: color-mix(in srgb, var(--warning) 45%, var(--border-subtle));
+}
+
+.selectTriggerLabel {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selectCaret {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.selectCaretOpen {
+  transform: rotate(180deg);
+}
+
+.selectPopover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  min-width: 184px;
+  max-height: 280px;
+  overflow-y: auto;
+  z-index: 65;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 55%, var(--border-subtle));
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.selectGroupLabel {
+  padding: 6px 9px 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.selectGroupSep {
+  margin-top: 3px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.selectOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.selectOption:hover,
+.selectOption:focus-visible {
+  background: var(--surface-hover);
+  outline: none;
+}
+
+.selectOptionCurrent {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 600;
+}
+
+.selectOptionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selectCheck {
+  color: var(--primary-blue);
+  flex-shrink: 0;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.statusDotTODO {
+  background: #94a3b8;
+}
+
+.statusDotIN_PROGRESS {
+  background: var(--primary-blue);
+}
+
+.statusDotDONE {
+  background: var(--success);
+}
+
+.statusDotCANCELLED {
+  background: var(--text-muted);
+}
+
+.prioDotURGENT {
+  background: var(--danger);
+}
+
+.prioDotHIGH {
+  background: #f59e0b;
+}
+
+.prioDotMEDIUM {
+  background: var(--primary-blue);
+}
+
+.prioDotLOW {
+  background: #94a3b8;
+}
+
+.dueQuickRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.dueQuickPill {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.dueQuickPill:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.dueQuickPillActive {
+  border-color: color-mix(in srgb, var(--primary-blue) 55%, var(--border-subtle));
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 600;
+}

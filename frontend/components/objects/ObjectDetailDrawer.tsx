@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { formatMinutes, isoToLocalInput, localInputToIso } from '@/lib/datetime';
+import { formatMinutes, isoToLocalInput, localDateKey, localInputToIso } from '@/lib/datetime';
 import {
   X,
+  Check,
+  ChevronDown,
   CheckSquare,
   FileText,
   Calendar,
@@ -97,10 +99,10 @@ const TYPE_CONFIG: Record<
 };
 
 const PRIORITIES: { value: Priority; label: string }[] = [
-  { value: 'LOW', label: 'Thấp' },
-  { value: 'MEDIUM', label: 'Trung bình' },
-  { value: 'HIGH', label: 'Cao' },
   { value: 'URGENT', label: 'Khẩn cấp' },
+  { value: 'HIGH', label: 'Cao' },
+  { value: 'MEDIUM', label: 'Trung bình' },
+  { value: 'LOW', label: 'Thấp' },
 ];
 
 /** Khi chưa tải được cột của Không gian: chọn theo nhóm (ẩn Đã huỷ khỏi thao tác tay, chỉ giữ khi mục cũ đã mang trạng thái đó). */
@@ -249,15 +251,38 @@ export default function ObjectDetailDrawer({
   // UI state
   const [showAddRelation, setShowAddRelation] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [openPropMenu, setOpenPropMenu] = useState<'status' | 'priority' | null>(null);
   const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const drawerRef = useRef<HTMLDivElement>(null);
+  const propsGridRef = useRef<HTMLDivElement>(null);
 
   // Sync state when object loads or changes
   useEffect(() => {
     setShowAddRelation(false);
+    setOpenPropMenu(null);
   }, [objectId]);
+
+  useEffect(() => {
+    if (!openPropMenu) return;
+    const onDown = (e: MouseEvent) => {
+      if (propsGridRef.current?.contains(e.target as Node | null)) return;
+      setOpenPropMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpenPropMenu(null);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [openPropMenu]);
 
   useEffect(() => {
     if (object) {
@@ -738,98 +763,224 @@ export default function ObjectDetailDrawer({
             </div>
 
             {/* Properties Grid based on Object Type */}
-            <div className={styles.propsGrid}>
-              {object.type === 'TASK' && (
-                <>
-                  <div className={styles.propItem}>
-                    <label className={styles.propLabel}>Trạng thái</label>
-                    {columns.length > 0 ? (
-                      // Các cột của Không gian, gom theo nhóm (QD-49)
-                      <select
-                        className={styles.propInput}
-                        aria-label="Trạng thái"
-                        value={columnOf({ status, columnId }, columns)?.id ?? ''}
-                        onChange={(e) => {
-                          const c = columns.find((x) => x.id === e.target.value);
-                          if (!c) return;
-                          setStatus(c.group);
-                          setColumnId(c.id);
-                          setColumnTouched(true);
-                          setIsDirty(true);
-                        }}
-                      >
-                        {GROUP_ORDER.filter((g) => g !== 'CANCELLED' || status === 'CANCELLED').map((g) => {
-                          const list = columns.filter((c) => c.group === g);
-                          return list.length > 0 ? (
-                            <optgroup key={g} label={GROUP_LABEL[g]}>
-                              {list.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                  {c.name}
-                                </option>
-                              ))}
-                            </optgroup>
-                          ) : null;
-                        })}
-                      </select>
-                    ) : (
-                      <select
-                        className={styles.propInput}
-                        aria-label="Trạng thái"
-                        value={status}
-                        onChange={(e) => {
-                          setStatus(e.target.value as TaskStatus);
-                          setIsDirty(true);
-                        }}
-                      >
-                        {STATUSES.map((s) => (
-                          <option key={s.value} value={s.value}>
-                            {s.label}
-                          </option>
-                        ))}
-                        {status === 'CANCELLED' && <option value="CANCELLED">Đã huỷ</option>}
-                      </select>
-                    )}
-                  </div>
-                  <div className={styles.propItem}>
-                    <label className={styles.propLabel}>Độ ưu tiên</label>
-                    <select
-                      className={styles.propInput}
-                      value={priority}
-                      onChange={(e) => {
-                        setPriority(e.target.value as Priority);
-                        setIsDirty(true);
-                      }}
-                    >
-                      {PRIORITIES.map((p) => (
-                        <option key={p.value} value={p.value}>
-                          {p.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
-                    <label className={styles.propLabel}>Hạn chót</label>
-                    <DateTimeInput
-                      value={dueDate}
-                      onChange={(v) => {
-                        setDueDate(v);
-                        setIsDirty(true);
-                      }}
-                    />
-                    {focus && focus.minutes > 0 && (
-                      <span className={styles.focusLine} title="Cộng các phiên Tập trung đã chọn việc này">
-                        <Timer size={13} aria-hidden="true" /> Đã tập trung {formatMinutes(focus.minutes)} ({focus.sessions} phiên)
-                      </span>
-                    )}
-                  </div>
-                </>
-              )}
+            <div ref={propsGridRef} className={styles.propsGrid}>
+              {object.type === 'TASK' &&
+                (() => {
+                  const activeCol = columns.length > 0 ? columnOf({ status, columnId }, columns) : undefined;
+                  const activeGroup: TaskStatus = activeCol?.group ?? status;
+                  const activeStatusLabel =
+                    columns.length > 0
+                      ? activeCol?.name ?? GROUP_LABEL[status]
+                      : STATUSES.find((s) => s.value === status)?.label ?? 'Đã huỷ';
+                  const visibleGroups = GROUP_ORDER.filter((g) => g !== 'CANCELLED' || status === 'CANCELLED');
+                  const hasMultiSubCols = columns.some(
+                    (c) => columns.filter((x) => x.group === c.group && (x.group !== 'CANCELLED' || status === 'CANCELLED')).length > 1,
+                  );
+
+                  const now = new Date();
+                  const toMon = (8 - now.getDay()) % 7 || 7;
+                  const quickDues = [
+                    { label: 'Hôm nay', day: localDateKey(now) },
+                    { label: 'Ngày mai', day: localDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)) },
+                    { label: 'Đầu tuần sau', day: localDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + toMon)) },
+                  ];
+                  const activeDueDay = dueDate.slice(0, 10);
+
+                  return (
+                    <>
+                      <div className={styles.propItem}>
+                        <label className={styles.propLabel}>Trạng thái</label>
+                        <div className={styles.selectAnchor}>
+                          <button
+                            type="button"
+                            aria-label="Trạng thái"
+                            aria-haspopup="menu"
+                            aria-expanded={openPropMenu === 'status'}
+                            disabled={readOnly}
+                            className={`${styles.selectTrigger} ${
+                              activeGroup === 'DONE'
+                                ? styles.selectTriggerDone
+                                : activeGroup === 'IN_PROGRESS'
+                                  ? styles.selectTriggerProgress
+                                  : ''
+                            }`}
+                            onClick={() => setOpenPropMenu((cur) => (cur === 'status' ? null : 'status'))}
+                          >
+                            <span className={`${styles.dot} ${styles[`statusDot${activeGroup}`]}`} aria-hidden="true" />
+                            <span className={styles.selectTriggerLabel}>{activeStatusLabel}</span>
+                            <ChevronDown
+                              size={14}
+                              className={`${styles.selectCaret} ${openPropMenu === 'status' ? styles.selectCaretOpen : ''}`}
+                              aria-hidden="true"
+                            />
+                          </button>
+
+                          {openPropMenu === 'status' && (
+                            <div className={styles.selectPopover} role="menu" aria-label="Chọn trạng thái">
+                              {columns.length > 0
+                                ? visibleGroups.map((g, gIdx) => {
+                                    const list = columns.filter((c) => c.group === g);
+                                    if (list.length === 0) return null;
+                                    return (
+                                      <React.Fragment key={g}>
+                                        {hasMultiSubCols && (
+                                          <div className={`${styles.selectGroupLabel} ${gIdx > 0 ? styles.selectGroupSep : ''}`}>
+                                            {GROUP_LABEL[g]}
+                                          </div>
+                                        )}
+                                        {list.map((c) => {
+                                          const current = activeCol?.id === c.id;
+                                          return (
+                                            <button
+                                              key={c.id}
+                                              type="button"
+                                              role="menuitem"
+                                              className={`${styles.selectOption} ${current ? styles.selectOptionCurrent : ''}`}
+                                              onClick={() => {
+                                                setStatus(c.group);
+                                                setColumnId(c.id);
+                                                setColumnTouched(true);
+                                                setIsDirty(true);
+                                                setOpenPropMenu(null);
+                                              }}
+                                            >
+                                              <span className={`${styles.dot} ${styles[`statusDot${c.group}`]}`} aria-hidden="true" />
+                                              <span className={styles.selectOptionLabel}>{c.name}</span>
+                                              {current && <Check size={14} className={styles.selectCheck} aria-hidden="true" />}
+                                            </button>
+                                          );
+                                        })}
+                                      </React.Fragment>
+                                    );
+                                  })
+                                : [...STATUSES, ...(status === 'CANCELLED' ? [{ value: 'CANCELLED' as TaskStatus, label: 'Đã huỷ' }] : [])].map((s) => {
+                                    const current = status === s.value;
+                                    return (
+                                      <button
+                                        key={s.value}
+                                        type="button"
+                                        role="menuitem"
+                                        className={`${styles.selectOption} ${current ? styles.selectOptionCurrent : ''}`}
+                                        onClick={() => {
+                                          setStatus(s.value);
+                                          setIsDirty(true);
+                                          setOpenPropMenu(null);
+                                        }}
+                                      >
+                                        <span className={`${styles.dot} ${styles[`statusDot${s.value}`]}`} aria-hidden="true" />
+                                        <span className={styles.selectOptionLabel}>{s.label}</span>
+                                        {current && <Check size={14} className={styles.selectCheck} aria-hidden="true" />}
+                                      </button>
+                                    );
+                                  })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className={styles.propItem}>
+                        <label className={styles.propLabel}>Độ ưu tiên</label>
+                        <div className={styles.selectAnchor}>
+                          <button
+                            type="button"
+                            aria-label="Độ ưu tiên"
+                            aria-haspopup="menu"
+                            aria-expanded={openPropMenu === 'priority'}
+                            disabled={readOnly}
+                            className={`${styles.selectTrigger} ${
+                              priority === 'URGENT' ? styles.selectTriggerUrgent : priority === 'HIGH' ? styles.selectTriggerHigh : ''
+                            }`}
+                            onClick={() => setOpenPropMenu((cur) => (cur === 'priority' ? null : 'priority'))}
+                          >
+                            <span className={`${styles.dot} ${styles[`prioDot${priority}`]}`} aria-hidden="true" />
+                            <span className={styles.selectTriggerLabel}>
+                              {PRIORITIES.find((p) => p.value === priority)?.label ?? 'Trung bình'}
+                            </span>
+                            <ChevronDown
+                              size={14}
+                              className={`${styles.selectCaret} ${openPropMenu === 'priority' ? styles.selectCaretOpen : ''}`}
+                              aria-hidden="true"
+                            />
+                          </button>
+
+                          {openPropMenu === 'priority' && (
+                            <div className={styles.selectPopover} role="menu" aria-label="Chọn độ ưu tiên">
+                              {PRIORITIES.map((p) => {
+                                const current = priority === p.value;
+                                return (
+                                  <button
+                                    key={p.value}
+                                    type="button"
+                                    role="menuitem"
+                                    className={`${styles.selectOption} ${current ? styles.selectOptionCurrent : ''}`}
+                                    onClick={() => {
+                                      setPriority(p.value);
+                                      setIsDirty(true);
+                                      setOpenPropMenu(null);
+                                    }}
+                                  >
+                                    <span className={`${styles.dot} ${styles[`prioDot${p.value}`]}`} aria-hidden="true" />
+                                    <span className={styles.selectOptionLabel}>{p.label}</span>
+                                    {current && <Check size={14} className={styles.selectCheck} aria-hidden="true" />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
+                        <label className={styles.propLabel}>Hạn chót</label>
+                        <DateTimeInput
+                          clearable
+                          disabled={readOnly}
+                          aria-label="Hạn chót"
+                          value={dueDate}
+                          onChange={(v) => {
+                            setDueDate(v);
+                            setIsDirty(true);
+                          }}
+                        />
+                        {!readOnly && (
+                          <div className={styles.dueQuickRow} role="group" aria-label="Chọn nhanh hạn chót">
+                            {quickDues.map((qItem) => {
+                              const activeDay = activeDueDay === qItem.day;
+                              return (
+                                <button
+                                  key={qItem.label}
+                                  type="button"
+                                  className={`${styles.dueQuickPill} ${activeDay ? styles.dueQuickPillActive : ''}`}
+                                  onClick={() => {
+                                    const timePart = dueDate.length >= 16 ? dueDate.slice(11, 16) : '23:59';
+                                    setDueDate(`${qItem.day}T${timePart}`);
+                                    setIsDirty(true);
+                                  }}
+                                >
+                                  {qItem.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {focus && focus.minutes > 0 && (
+                          <span className={styles.focusLine} title="Cộng các phiên Tập trung đã chọn việc này">
+                            <Timer size={13} aria-hidden="true" /> Đã tập trung {formatMinutes(focus.minutes)} ({focus.sessions} phiên)
+                          </span>
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
 
               {object.type === 'EVENT' && (
                 <>
                   <div className={styles.propItem}>
                     <label className={styles.propLabel}>Bắt đầu</label>
                     <DateTimeInput
+                      clearable
+                      disabled={readOnly}
+                      aria-label="Bắt đầu"
                       value={startAt}
                       onChange={(v) => {
                         setStartAt(v);
@@ -840,6 +991,9 @@ export default function ObjectDetailDrawer({
                   <div className={styles.propItem}>
                     <label className={styles.propLabel}>Kết thúc</label>
                     <DateTimeInput
+                      clearable
+                      disabled={readOnly}
+                      aria-label="Kết thúc"
                       value={endAt}
                       onChange={(v) => {
                         setEndAt(v);
@@ -849,20 +1003,54 @@ export default function ObjectDetailDrawer({
                   </div>
                   <div className={styles.propItem}>
                     <label className={styles.propLabel}>Độ ưu tiên</label>
-                    <select
-                      className={styles.propInput}
-                      value={priority}
-                      onChange={(e) => {
-                        setPriority(e.target.value as Priority);
-                        setIsDirty(true);
-                      }}
-                    >
-                      {PRIORITIES.map((p) => (
-                        <option key={p.value} value={p.value}>
-                          {p.label}
-                        </option>
-                      ))}
-                    </select>
+                    <div className={styles.selectAnchor}>
+                      <button
+                        type="button"
+                        aria-label="Độ ưu tiên"
+                        aria-haspopup="menu"
+                        aria-expanded={openPropMenu === 'priority'}
+                        disabled={readOnly}
+                        className={`${styles.selectTrigger} ${
+                          priority === 'URGENT' ? styles.selectTriggerUrgent : priority === 'HIGH' ? styles.selectTriggerHigh : ''
+                        }`}
+                        onClick={() => setOpenPropMenu((cur) => (cur === 'priority' ? null : 'priority'))}
+                      >
+                        <span className={`${styles.dot} ${styles[`prioDot${priority}`]}`} aria-hidden="true" />
+                        <span className={styles.selectTriggerLabel}>
+                          {PRIORITIES.find((p) => p.value === priority)?.label ?? 'Trung bình'}
+                        </span>
+                        <ChevronDown
+                          size={14}
+                          className={`${styles.selectCaret} ${openPropMenu === 'priority' ? styles.selectCaretOpen : ''}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+
+                      {openPropMenu === 'priority' && (
+                        <div className={styles.selectPopover} role="menu" aria-label="Chọn độ ưu tiên">
+                          {PRIORITIES.map((p) => {
+                            const current = priority === p.value;
+                            return (
+                              <button
+                                key={p.value}
+                                type="button"
+                                role="menuitem"
+                                className={`${styles.selectOption} ${current ? styles.selectOptionCurrent : ''}`}
+                                onClick={() => {
+                                  setPriority(p.value);
+                                  setIsDirty(true);
+                                  setOpenPropMenu(null);
+                                }}
+                              >
+                                <span className={`${styles.dot} ${styles[`prioDot${p.value}`]}`} aria-hidden="true" />
+                                <span className={styles.selectOptionLabel}>{p.label}</span>
+                                {current && <Check size={14} className={styles.selectCheck} aria-hidden="true" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </>
               )}
@@ -873,6 +1061,7 @@ export default function ObjectDetailDrawer({
                 <span className={styles.sectionTitle}>Lặp lại</span>
                 <RecurrenceField
                   value={recurrence}
+                  disabled={readOnly}
                   onChange={(v) => {
                     setRecurrence(v);
                     setIsDirty(true);
