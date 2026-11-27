@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import FullCalendar, {
   useCalendarController,
   type DateSelectInfo,
@@ -34,6 +35,8 @@ const VIEWS = [
 ] as const;
 type ViewId = (typeof VIEWS)[number]['id'];
 const VIEW_KEY = 'orbit.calendar.view';
+const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] as const;
+const POPOVER_W = 268;
 
 type Kind = 'event' | 'task' | 'block';
 const FILTERS: { kind: Kind; label: string }[] = [
@@ -50,6 +53,7 @@ export interface TimePatch {
 }
 
 interface Props {
+  headerTop?: React.ReactNode;
   items: AppObject[];
   /** Ở Lịch ngoài (mọi Không gian): mỗi mục kèm tên Không gian. */
   showSpace?: boolean;
@@ -75,6 +79,22 @@ const addDaysKey = (key: string, n: number) => {
 };
 /** Hạn chỉ có ngày (23:59, hoặc 00:00 của dữ liệu cũ) thì nằm ở hàng «Cả ngày». */
 const isDateOnly = (d: Date) => (d.getHours() === 23 && d.getMinutes() === 59) || (d.getHours() === 0 && d.getMinutes() === 0);
+
+function buildMonthCells(year: number, month0: number) {
+  const firstOfMonth = new Date(year, month0, 1);
+  const startOffset = (firstOfMonth.getDay() + 6) % 7;
+  const startDate = new Date(year, month0, 1 - startOffset);
+  const cells: { key: string; day: number; outside: boolean }[] = [];
+  for (let i = 0; i < 42; i++) {
+    const cur = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+    cells.push({
+      key: localDateKey(cur),
+      day: cur.getDate(),
+      outside: cur.getMonth() !== month0,
+    });
+  }
+  return cells;
+}
 
 /**
  * Mục của app → mục của lịch. Sự kiện là khối màu theo thời lượng (cả ngày: 00:00–23:59 thì ở hàng «Cả ngày»); khối giờ
@@ -103,7 +123,6 @@ function toInput(o: AppObject): EventInput | null {
   if (o.type === 'TASK' && o.dueDate && o.status !== 'CANCELLED') {
     const d = new Date(o.dueDate);
     const dateOnly = isDateOnly(d);
-    // Không có giờ kết thúc: lịch vẽ khối 30 phút (defaultTimedEventDuration) và chỉ ghi giờ hạn, không ghi «đến»
     return {
       id: o.id,
       title: o.title,
@@ -130,7 +149,6 @@ export function timePatch(type: AppObject['type'], ev: { start: Date; end: Date 
     const lastKey = ev.end ? addDaysKey(localDateKey(ev.end), -1) : startKey;
     return { startAt: dayToIso(startKey, '00:00'), endAt: dayToIso(lastKey < startKey ? startKey : lastKey, '23:59') };
   }
-  // Kéo một mục cả ngày vào lưới giờ: chưa có giờ kết thúc, mặc định một tiếng
   const end = ev.end ?? new Date(ev.start.getTime() + 3600000);
   return { startAt: ev.start.toISOString(), endAt: end.toISOString() };
 }
@@ -142,23 +160,23 @@ function initialView(): ViewId {
   } catch {
     /* trình duyệt chặn bộ nhớ: dùng mặc định */
   }
-  // Điện thoại: danh sách dễ đọc hơn lưới giờ
   return window.innerWidth < 768 ? 'agenda' : 'timeGridWeek';
 }
 
-/**
- * Lịch của khu Thời gian (QD-64), học theo Google Lịch: thanh trên (Hôm nay ‹ › tên khoảng thời gian, lọc, cách xem),
- * bốn cách xem Ngày · Tuần · Tháng · Lịch biểu. Ngày, Tuần là lưới giờ: hàng «Cả ngày», đường đỏ «bây giờ», tự cuộn tới
- * giờ hiện tại. Bấm hoặc kéo chọn ô trống để thêm sự kiện đúng giờ đó; kéo để dời, kéo mép dưới để đổi thời lượng;
- * kéo việc sang ngày khác là đổi hạn. Dùng FullCalendar (bản chuẩn, MIT), màu chữ theo app.
- */
-export default function TimeCalendar({ items, showSpace, onAdd, onOpen, onToggleTask, onMove, onRangeChange, tools }: Props) {
+export default function TimeCalendar({ headerTop, items, showSpace, onAdd, onOpen, onToggleTask, onMove, onRangeChange, tools }: Props) {
   const controller = useCalendarController();
-  // Chỉ vẽ sau khi gắn vào trang: cách xem đã lưu, cỡ màn hình chỉ có ở trình duyệt
   const [view, setView] = useState<ViewId | null>(null);
   useEffect(() => setView(initialView()), []);
   const [shown, setShown] = useState<Record<Kind, boolean>>({ event: true, task: true, block: true });
-  const dateRef = useRef<HTMLInputElement>(null);
+
+  // Popover chọn ngày kiểu Việt thay thế <input type="date"> trình duyệt
+  const [focusDate, setFocusDate] = useState<Date>(() => new Date());
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerYear, setPickerYear] = useState(() => new Date().getFullYear());
+  const [pickerMonth, setPickerMonth] = useState(() => new Date().getMonth());
+  const [pickerPos, setPickerPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const titleAnchorRef = useRef<HTMLSpanElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   const events = useMemo(
     () =>
@@ -168,8 +186,64 @@ export default function TimeCalendar({ items, showSpace, onAdd, onOpen, onToggle
     [items, shown],
   );
 
-  // Cuộn lưới giờ tới trước giờ hiện tại một tiếng
   const scrollTime = useMemo(() => `${pad(Math.max(0, new Date().getHours() - 1))}:00:00`, []);
+
+  const updatePickerPos = useCallback(() => {
+    const el = titleAnchorRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const w = Math.min(POPOVER_W, window.innerWidth - 20);
+    const left = Math.max(10, Math.min(r.left, window.innerWidth - w - 10));
+    setPickerPos({ top: Math.round(r.bottom + 6), left: Math.round(left) });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!pickerOpen) return;
+    updatePickerPos();
+    window.addEventListener('resize', updatePickerPos);
+    window.addEventListener('scroll', updatePickerPos, true);
+    return () => {
+      window.removeEventListener('resize', updatePickerPos);
+      window.removeEventListener('scroll', updatePickerPos, true);
+    };
+  }, [pickerOpen, updatePickerPos]);
+
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node | null;
+      if (t && (titleAnchorRef.current?.contains(t) || popoverRef.current?.contains(t))) return;
+      setPickerOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setPickerOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [pickerOpen]);
+
+  const togglePicker = () => {
+    if (pickerOpen) {
+      setPickerOpen(false);
+      return;
+    }
+    setPickerYear(focusDate.getFullYear());
+    setPickerMonth(focusDate.getMonth());
+    setPickerOpen(true);
+  };
+
+  const shiftPickerMonth = (delta: -1 | 1) => {
+    const next = new Date(pickerYear, pickerMonth + delta, 1);
+    setPickerYear(next.getFullYear());
+    setPickerMonth(next.getMonth());
+  };
 
   const switchView = (id: ViewId) => {
     setView(id);
@@ -184,15 +258,12 @@ export default function TimeCalendar({ items, showSpace, onAdd, onOpen, onToggle
   const renderEvent = (info: EventDisplayInfo) => {
     const { kind, obj } = info.event.extendedProps as { kind?: Kind; obj?: AppObject };
     const space = showSpace ? obj?.spaceObjects?.[0]?.space : undefined;
-    // Giờ: FullCalendar chỉ đưa khi cần (mục cả ngày không có, trừ «Cả ngày» ở Lịch biểu)
     const time = info.timeText ? <span className={styles.time}>{info.timeText}</span> : null;
     if (kind === 'task' && obj) {
       const done = obj.status === 'DONE';
-      // Ở Lịch biểu (danh sách) việc là một dòng như các mục khác, không viền thẻ
       const inList = info.view.type === 'agenda';
       return (
         <span className={`${styles.row} ${inList ? styles.inList : ''}`}>
-          {/* Ô tick: bấm ở đây là đổi trạng thái (xử lý trong eventClick), bấm chỗ khác là mở khung chi tiết */}
           <span role="checkbox" aria-checked={done} aria-label={`Xong «${obj.title}»`} data-tick="true" className={`${styles.tick} ${done ? styles.tickOn : ''}`}>
             {done && <Check size={10} strokeWidth={3} />}
           </span>
@@ -202,7 +273,6 @@ export default function TimeCalendar({ items, showSpace, onAdd, onOpen, onToggle
         </span>
       );
     }
-    // Sự kiện đủ cao trên lưới giờ (Ngày, Tuần): tên trên, giờ dưới; sự kiện lặp hoặc lần dự kiến có ↻
     const stack = info.view.type.startsWith('timeGrid') && !info.event.allDay && !info.isShort;
     const repeat =
       obj?.recurrence || obj?.virtual ? (
@@ -247,11 +317,9 @@ export default function TimeCalendar({ items, showSpace, onAdd, onOpen, onToggle
     if (!onAdd) return;
     const date = localDateKey(info.start);
     if (info.allDay) {
-      // Hàng «Cả ngày» của lưới giờ: sự kiện cả ngày; ô ngày của Tháng: sự kiện trong ngày đó, giờ mặc định
       onAdd({ date, allDay: info.view.type !== 'dayGridMonth' });
       return;
     }
-    // Bấm một ô (30 phút) thì mặc định một tiếng; kéo chọn thì đúng khoảng đã kéo
     const end = info.end.getTime() - info.start.getTime() <= 30 * 60000 ? new Date(info.start.getTime() + 3600000) : info.end;
     onAdd({ date, startTime: hhmm(info.start), endTime: localDateKey(end) === date ? hhmm(end) : '23:59' });
   };
@@ -264,110 +332,191 @@ export default function TimeCalendar({ items, showSpace, onAdd, onOpen, onToggle
     if (!ok) info.revert();
   };
 
-  const openPicker = () => {
-    const el = dateRef.current as (HTMLInputElement & { showPicker?: () => void }) | null;
-    if (!el) return;
-    if (el.showPicker) el.showPicker();
-    else el.focus();
-  };
+  const cells = useMemo(() => buildMonthCells(pickerYear, pickerMonth), [pickerYear, pickerMonth]);
+  const todayKey = localDateKey(new Date());
+  const activeKey = localDateKey(focusDate);
 
   return (
     <div className={styles.root}>
-      <div className={styles.toolbar}>
-        <div className={styles.nav}>
-          <button type="button" className={styles.todayBtn} onClick={() => controller.today()}>
-            Hôm nay
-          </button>
-          <button type="button" className={styles.iconBtn} aria-label="Trước" title="Trước" onClick={() => controller.prev()}>
-            <ChevronLeft size={18} />
-          </button>
-          <button type="button" className={styles.iconBtn} aria-label="Sau" title="Sau" onClick={() => controller.next()}>
-            <ChevronRight size={18} />
-          </button>
-          <span className={styles.titleWrap}>
-            <button type="button" className={styles.titleBtn} onClick={openPicker} title="Chọn ngày">
-              <span aria-live="polite">{capitalize(controller.view?.title ?? '')}</span>
-              <ChevronDown size={16} aria-hidden="true" />
+      <div className={styles.headerBand}>
+        {headerTop}
+        <div className={styles.toolbar}>
+          <div className={styles.nav}>
+            <button type="button" className={styles.todayBtn} onClick={() => controller.today()}>
+              Hôm nay
             </button>
-            <input
-              ref={dateRef}
-              type="date"
-              className={styles.dateInput}
-              aria-label="Chọn ngày"
-              tabIndex={-1}
-              onChange={(e) => e.target.value && controller.gotoDate(e.target.value)}
-            />
-          </span>
-        </div>
-        <div className={styles.right}>
-          <div className={styles.filters} role="group" aria-label="Hiện trên lịch">
-            {FILTERS.map((f) => (
-              <button
-                key={f.kind}
-                type="button"
-                className={`${styles.filterBtn} ${shown[f.kind] ? styles.filterOn : ''}`}
-                aria-pressed={shown[f.kind]}
-                onClick={() => setShown((s) => ({ ...s, [f.kind]: !s[f.kind] }))}
-              >
-                <i className={`${styles.swatch} ${styles[`swatch_${f.kind}`]}`} aria-hidden="true" />
-                {f.label}
+            <div className={styles.arrowCluster}>
+              <button type="button" className={styles.iconBtn} aria-label="Trước" title="Trước" onClick={() => controller.prev()}>
+                <ChevronLeft size={17} />
               </button>
-            ))}
+              <button type="button" className={styles.iconBtn} aria-label="Sau" title="Sau" onClick={() => controller.next()}>
+                <ChevronRight size={17} />
+              </button>
+            </div>
+            <span ref={titleAnchorRef} className={styles.titleWrap}>
+              <button
+                type="button"
+                className={`${styles.titleBtn} ${pickerOpen ? styles.titleBtnOpen : ''}`}
+                aria-expanded={pickerOpen}
+                aria-haspopup="dialog"
+                onClick={togglePicker}
+                title="Chọn ngày"
+              >
+                <span aria-live="polite">{capitalize(controller.view?.title ?? '')}</span>
+                <ChevronDown size={15} className={pickerOpen ? styles.caretOpen : ''} aria-hidden="true" />
+              </button>
+            </span>
           </div>
-          {tools}
-          <div className={styles.views} role="group" aria-label="Cách xem lịch">
-            {VIEWS.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                className={`${styles.viewBtn} ${view === v.id ? styles.viewOn : ''}`}
-                aria-pressed={view === v.id}
-                onClick={() => switchView(v.id)}
-              >
-                {v.label}
-              </button>
-            ))}
+          <div className={styles.right}>
+            <div className={styles.filters} role="group" aria-label="Hiện trên lịch">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.kind}
+                  type="button"
+                  className={`${styles.filterBtn} ${shown[f.kind] ? styles.filterOn : ''}`}
+                  aria-pressed={shown[f.kind]}
+                  onClick={() => setShown((s) => ({ ...s, [f.kind]: !s[f.kind] }))}
+                >
+                  <i className={`${styles.swatch} ${styles[`swatch_${f.kind}`]}`} aria-hidden="true" />
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            {tools}
+            <div className={styles.views} role="group" aria-label="Cách xem lịch">
+              {VIEWS.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  className={`${styles.viewBtn} ${view === v.id ? styles.viewOn : ''}`}
+                  aria-pressed={view === v.id}
+                  onClick={() => switchView(v.id)}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
-      <div className={styles.cal}>
-        {!view ? (
-          <Skeleton height="100%" />
-        ) : (
-          <FullCalendar
-            controller={controller}
-            plugins={[themePlugin, dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
-            locale={viLocale}
-            initialView={view}
-            views={{ agenda: { type: 'list', duration: { days: 30 } } }}
-            headerToolbar={false}
-            height="100%"
-            events={events}
-            firstDay={1}
-            nowIndicator
-            allDaySlot
-            allDayText="Cả ngày"
-            slotDuration="00:30:00"
-            scrollTime={scrollTime}
-            slotHeaderFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
-            eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
-            defaultTimedEventDuration="00:30:00"
-            dayMaxEvents={3}
-            moreLinkText={(n: number) => `+${n} nữa`}
-            noEventsContent="Không có gì trong khoảng này"
-            selectable={!!onAdd}
-            selectMirror
-            editable
-            eventContent={renderEvent}
-            eventClick={onEventClick}
-            select={onSelect}
-            datesSet={(info: DatesSetInfo) => onRangeChange?.({ from: info.start.toISOString(), to: info.end.toISOString() })}
-            eventDrop={(info) => void onChange(info, 'move')}
-            eventResize={(info) => void onChange(info, 'resize')}
-          />
-        )}
+      <div className={styles.calViewport}>
+        <div className={styles.cal}>
+          {!view ? (
+            <Skeleton height="100%" />
+          ) : (
+            <FullCalendar
+              controller={controller}
+              plugins={[themePlugin, dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
+              locale={viLocale}
+              initialView={view}
+              views={{ agenda: { type: 'list', duration: { days: 30 } } }}
+              headerToolbar={false}
+              height="100%"
+              events={events}
+              firstDay={1}
+              nowIndicator
+              allDaySlot
+              allDayText="Cả ngày"
+              slotDuration="00:30:00"
+              scrollTime={scrollTime}
+              slotHeaderFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
+              eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
+              defaultTimedEventDuration="00:30:00"
+              dayMaxEvents={3}
+              moreLinkText={(n: number) => `+${n} nữa`}
+              noEventsContent="Không có gì trong khoảng này"
+              selectable={!!onAdd}
+              selectMirror
+              editable
+              eventContent={renderEvent}
+              eventClick={onEventClick}
+              select={onSelect}
+              datesSet={(info: DatesSetInfo) => {
+                setFocusDate(info.view.currentStart);
+                onRangeChange?.({ from: info.start.toISOString(), to: info.end.toISOString() });
+              }}
+              eventDrop={(info) => void onChange(info, 'move')}
+              eventResize={(info) => void onChange(info, 'resize')}
+            />
+          )}
+        </div>
       </div>
+
+      {pickerOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            role="dialog"
+            aria-label="Chọn ngày trên lịch"
+            data-calendar-popover="true"
+            className={styles.datePopover}
+            style={{
+              width: Math.min(POPOVER_W, typeof window !== 'undefined' ? window.innerWidth - 20 : POPOVER_W),
+              top: pickerPos.top,
+              left: pickerPos.left,
+            }}
+          >
+            <div className={styles.popHeader}>
+              <span className={styles.popMonthTitle}>
+                Tháng {pickerMonth + 1}, {pickerYear}
+              </span>
+              <span className={styles.popNav}>
+                <button type="button" className={styles.popNavBtn} aria-label="Tháng trước" onClick={() => shiftPickerMonth(-1)}>
+                  <ChevronLeft size={15} />
+                </button>
+                <button type="button" className={styles.popNavBtn} aria-label="Tháng sau" onClick={() => shiftPickerMonth(1)}>
+                  <ChevronRight size={15} />
+                </button>
+              </span>
+            </div>
+
+            <div className={styles.popWeekdays} aria-hidden="true">
+              {WEEKDAYS.map((w) => (
+                <span key={w} className={styles.popWeekday}>
+                  {w}
+                </span>
+              ))}
+            </div>
+
+            <div className={styles.popDaysGrid}>
+              {cells.map((c) => {
+                const isSelected = c.key === activeKey;
+                const isToday = c.key === todayKey;
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    className={`${styles.popDayBtn} ${c.outside ? styles.popDayOutside : ''} ${isToday ? styles.popDayToday : ''} ${
+                      isSelected ? styles.popDaySelected : ''
+                    }`}
+                    onClick={() => {
+                      controller.gotoDate(c.key);
+                      setPickerOpen(false);
+                    }}
+                  >
+                    {c.day}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className={styles.popFooter}>
+              <button
+                type="button"
+                className={styles.popTodayBtn}
+                onClick={() => {
+                  controller.today();
+                  setPickerOpen(false);
+                }}
+              >
+                Về hôm nay
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

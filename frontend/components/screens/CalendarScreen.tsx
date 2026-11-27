@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CalendarClock } from 'lucide-react';
+import { CalendarClock, Plus } from 'lucide-react';
 import { useSetStatusWithUndo, useUpdateObject } from '@/hooks/useObjects';
 import { useScope } from '@/lib/scope-context';
 import { useCalendar } from '@/hooks/useViews';
@@ -16,12 +16,16 @@ import { Dialog, useToast } from '@/components/ui';
 import styles from './CalendarPage.module.css';
 
 /**
- * Tab «Lịch» của khu Thời gian (trong) và trang Lịch mọi Không gian (ngoài). Lịch là nơi quản lý sự kiện (QD-63), hiện cả
- * việc có hạn (một mục, hiện ở cả Công việc). Thiết kế lại theo Google Lịch (QD-64): Ngày · Tuần · Tháng · Lịch biểu.
- * Bấm hoặc kéo chọn ô trống mở hộp «Thêm vào lịch» điền sẵn ngày giờ; ở ngoài không thêm được (plan/12 7.3).
- * Kéo dời, đổi thời lượng có Hoàn tác. «Gợi ý xếp lịch» chỉ có bên trong, là một nút trên thanh.
+ * Khu Thời gian (trong Không gian) và trang Lịch mọi Không gian (ngoài).
+ * Đồng bộ thanh đầu trang 2 tầng gọn gàng và mặt bàn xám đá dịu với Công việc & Ghi chú.
  */
-export default function CalendarScreen() {
+export default function CalendarScreen({
+  title = 'Thời gian',
+  sub = 'Một lịch cho cả việc và sự kiện.',
+}: {
+  title?: string;
+  sub?: string;
+}) {
   const { spaceId: selectedSpaceId, space } = useScope();
   const capture = useCapture();
   const canAdd = !!selectedSpaceId && !!space;
@@ -74,9 +78,35 @@ export default function CalendarScreen() {
     return true;
   };
 
+  const headerTop = (
+    <div className={styles.topRow}>
+      <div className={styles.titleGroup}>
+        <h1 className={styles.pageTitle}>{title}</h1>
+        {sub && <p className={styles.pageSub}>{sub}</p>}
+      </div>
+      {canAdd && (
+        <div className={styles.actionsCluster}>
+          <button type="button" className={styles.toolBtn} onClick={() => setSuggest(true)}>
+            <CalendarClock size={14} aria-hidden="true" />
+            <span>Gợi ý xếp lịch</span>
+          </button>
+          <button
+            type="button"
+            className={styles.primaryBtn}
+            onClick={() => capture.open({ type: 'EVENT', spaceId: selectedSpaceId, fromCalendar: true })}
+          >
+            <Plus size={15} aria-hidden="true" />
+            <span>＋ Sự kiện</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
   return (
-    <div className={styles.container}>
+    <div className={styles.stageRoot}>
       <TimeCalendar
+        headerTop={headerTop}
         items={objects}
         showSpace={!selectedSpaceId}
         onAdd={canAdd ? (at) => capture.open({ type: 'EVENT', spaceId: selectedSpaceId, fromCalendar: true, ...at }) : undefined}
@@ -84,14 +114,6 @@ export default function CalendarScreen() {
         onToggleTask={toggleTask}
         onMove={move}
         onRangeChange={handleRangeChange}
-        tools={
-          canAdd ? (
-            <button type="button" className={styles.suggestBtn} onClick={() => setSuggest(true)}>
-              <CalendarClock size={14} aria-hidden="true" />
-              Gợi ý xếp lịch
-            </button>
-          ) : null
-        }
       />
 
       {suggest && (

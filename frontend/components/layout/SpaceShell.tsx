@@ -14,7 +14,11 @@ export default function SpaceShell({ children }: { children: React.ReactNode }) 
   const pathname = usePathname();
   const isOverview = pathname === '/';
   const isSettings = pathname === '/space-settings' || pathname.startsWith('/space-settings/');
-  const isFullStage = pathname === '/tasks' || pathname === '/notes' || pathname.startsWith('/notes/');
+  const isFullStage =
+    pathname === '/tasks' ||
+    pathname === '/notes' ||
+    pathname.startsWith('/notes/') ||
+    pathname === '/calendar';
 
   return (
     <>

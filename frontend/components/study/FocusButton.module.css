@@ -27,7 +27,7 @@
   top: calc(100% + 8px);
   right: 0;
   z-index: 60;
-  width: 280px;
+  width: min(280px, calc(100vw - 24px));
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -35,7 +35,13 @@
   background: var(--surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg, 12px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+:global([data-theme='dark']) .pop {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.42);
 }
 
 .clock {

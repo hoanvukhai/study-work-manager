@@ -1,15 +1,15 @@
 'use client';
 
 import React, { Suspense } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import PageHead from '@/components/layout/PageHead';
+import { CalendarDays } from 'lucide-react';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { featureOn } from '@/lib/features';
-import { useCapture } from '@/components/capture/CaptureProvider';
-import { Button } from '@/components/ui/Button';
 import { useScope } from '@/lib/scope-context';
 import CalendarScreen from '@/components/screens/CalendarScreen';
 import FocusTab from '@/components/study/FocusTab';
+import styles from '@/components/screens/CalendarPage.module.css';
 
 /**
  * Ngoài: Lịch của mọi Không gian.
@@ -17,27 +17,40 @@ import FocusTab from '@/components/study/FocusTab';
  */
 function CalendarInner() {
   const params = useSearchParams();
-  const { level, space, spaceId } = useScope();
-  const capture = useCapture();
+  const { level, space, href } = useScope();
   const inside = level === 'inside';
-  const canAdd = inside && !!space;
   const focusEnabled = inside && featureOn(space?.settings, 'enableFocus');
   const isFocus = focusEnabled && params.get('view') === 'focus';
 
+  if (isFocus) {
+    return (
+      <div className={styles.stageRoot}>
+        <div className={styles.headerBand}>
+          <div className={styles.topRow}>
+            <div className={styles.titleGroup}>
+              <h1 className={styles.pageTitle}>Tập trung</h1>
+              <p className={styles.pageSub}>Bấm giờ làm một việc, thời gian thật được ghi lại vào báo cáo tuần.</p>
+            </div>
+            <div className={styles.actionsCluster}>
+              <Link href={href('/calendar')} className={styles.toolBtn}>
+                <CalendarDays size={14} aria-hidden="true" />
+                <span>Xem lịch</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+        <div className={styles.focusViewport}>
+          <FocusTab />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div>
-      <PageHead
-        title={isFocus ? 'Tập trung' : inside ? 'Thời gian' : 'Lịch — mọi Không gian'}
-        sub={isFocus ? 'Bấm giờ làm một việc, thời gian thật được ghi lại vào báo cáo tuần.' : 'Một lịch cho cả việc và sự kiện.'}
-      >
-        {canAdd && !isFocus && (
-          <Button variant="primary" onClick={() => capture.open({ type: 'EVENT', spaceId, fromCalendar: true })}>
-            ＋ Sự kiện
-          </Button>
-        )}
-      </PageHead>
-      {isFocus ? <FocusTab /> : <CalendarScreen />}
-    </div>
+    <CalendarScreen
+      title={inside ? 'Thời gian' : 'Lịch — mọi Không gian'}
+      sub="Một lịch cho cả việc và sự kiện."
+    />
   );
 }
 

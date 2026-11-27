@@ -48,3 +48,12 @@ body {
   --fc-monarch-border: var(--border-subtle);
   --fc-monarch-strong-border: var(--border-strong);
 }
+
+[data-theme='dark'] body {
+  --cal-event: #1e8e3e;
+  --cal-event-text: #ffffff;
+  --fc-monarch-background: #20242d;
+  --fc-monarch-popover: #252932;
+  --fc-monarch-border: rgba(255, 255, 255, 0.08);
+  --fc-monarch-strong-border: rgba(255, 255, 255, 0.16);
+}

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Check, ChevronDown, Repeat } from 'lucide-react';
 import { useToast } from '@/components/ui';
 import DateTimeInput from '@/components/ui/DateTimeInput';
 import { useCreateObject } from '@/hooks/useObjects';
@@ -88,8 +89,37 @@ export function EventAdd({
   const [to, setTo] = useState(() => endTime ?? plusHour(startTime ?? defaultStart(startDay)));
   const [toTouched, setToTouched] = useState(() => !!endTime);
   const [repeat, setRepeat] = useState<'' | 'DAILY' | 'WEEKLY' | 'MONTHLY'>('');
+  const [repeatOpen, setRepeatOpen] = useState(false);
   const [err, setErr] = useState('');
   const inputRef = useAutoFocus<HTMLInputElement>();
+  const repeatAnchorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!repeatOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (repeatAnchorRef.current && !repeatAnchorRef.current.contains(e.target as Node)) setRepeatOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setRepeatOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [repeatOpen]);
+
+  const repeatOptions: { value: '' | 'DAILY' | 'WEEKLY' | 'MONTHLY'; label: string }[] = [
+    { value: '', label: 'Không lặp' },
+    { value: 'DAILY', label: 'Hằng ngày' },
+    { value: 'WEEKLY', label: 'Hằng tuần' },
+    { value: 'MONTHLY', label: 'Hằng tháng' },
+  ];
+  const currentRepeatLabel = repeatOptions.find((o) => o.value === repeat)?.label ?? 'Không lặp';
 
   // Chỉ chuẩn hoá ô «Từ»; giờ kết thúc chỉ tự dời khi đang gõ ô «Từ» và người dùng chưa tự sửa ô «Đến» (TG-5)
   const tidyFrom = () => {
@@ -205,15 +235,46 @@ export function EventAdd({
         <label className={styles.check}>
           <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> Cả ngày
         </label>
-        <label className={styles.field}>
+        <div className={styles.field}>
           <span>Lặp lại</span>
-          <select value={repeat} aria-label="Lặp lại" onChange={(e) => setRepeat(e.target.value as typeof repeat)}>
-            <option value="">Không lặp</option>
-            <option value="DAILY">Hằng ngày</option>
-            <option value="WEEKLY">Hằng tuần</option>
-            <option value="MONTHLY">Hằng tháng</option>
-          </select>
-        </label>
+          <div ref={repeatAnchorRef} className={styles.prioAnchor}>
+            <button
+              type="button"
+              className={`${styles.selectTrigger} ${repeat ? styles.prioTriggerActive : ''}`}
+              aria-label="Lặp lại"
+              aria-haspopup="menu"
+              aria-expanded={repeatOpen}
+              onClick={() => setRepeatOpen((v) => !v)}
+            >
+              <Repeat size={13} aria-hidden="true" />
+              <span>{currentRepeatLabel}</span>
+              <ChevronDown size={14} className={`${styles.prioCaret} ${repeatOpen ? styles.prioCaretOpen : ''}`} aria-hidden="true" />
+            </button>
+            {repeatOpen && (
+              <div className={styles.prioPopover} role="menu" aria-label="Chọn kiểu lặp lại" data-inner-popover="true">
+                {repeatOptions.map((opt) => {
+                  const selected = repeat === opt.value;
+                  return (
+                    <button
+                      key={opt.value || 'none'}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={selected}
+                      className={`${styles.prioOption} ${selected ? styles.prioOptionCurrent : ''}`}
+                      onClick={() => {
+                        setRepeat(opt.value);
+                        setRepeatOpen(false);
+                      }}
+                    >
+                      <span className={styles.prioOptionLabel}>{opt.label}</span>
+                      {selected && <Check size={14} className={styles.prioCheck} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
       {err && (
         <p className={styles.err} role="alert">
