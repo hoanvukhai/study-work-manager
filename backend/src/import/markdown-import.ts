@@ -3,6 +3,10 @@
 export const MAX_FILES = 500;
 export const MAX_ZIP_BYTES = 5 * 1024 * 1024;
 export const MAX_UNZIPPED_BYTES = 20 * 1024 * 1024;
+/** Tổng dung lượng một lần tải lên để nhập (A-3, QD-98): multer giữ mọi tệp trong RAM nên phải có trần tổng. */
+export const MAX_IMPORT_REQUEST_BYTES = 25 * 1024 * 1024;
+/** Số mục tối đa trong một tệp zip (đọc mục lục trước khi giải nén). */
+export const MAX_ZIP_ENTRIES = 2000;
 export const MAX_NOTE_CHARS = 100000;
 
 export interface ParsedNote {

@@ -24,6 +24,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
       secretOrKey: secret,
+      // Chỉ nhận đúng thuật toán đang ký (A-3, QD-98): không để token đổi «alg» được chấp nhận
+      algorithms: ['HS256'],
     });
   }
 

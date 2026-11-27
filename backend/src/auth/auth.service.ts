@@ -535,7 +535,7 @@ export class AuthService {
     const expired = 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại';
     let payload: { sub?: string; tv?: number; purpose?: string };
     try {
-      payload = this.jwtService.verify(ticket, { secret: derivedKey('2fa-ticket').toString('hex') });
+      payload = this.jwtService.verify(ticket, { secret: derivedKey('2fa-ticket').toString('hex'), algorithms: ['HS256'] });
     } catch {
       throw new UnauthorizedException(expired);
     }

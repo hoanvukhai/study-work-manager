@@ -6,7 +6,8 @@ import { KnowledgeService } from '../knowledge/knowledge.service';
 import { StudyService } from '../study/study.service';
 import { ensureDefaultSpace } from '../space/default-space';
 import { fixMulterName } from './file-name';
-import { MAX_FILES, MAX_NOTE_CHARS, MAX_UNZIPPED_BYTES, MAX_ZIP_BYTES, parseMarkdownNote, safeMarkdownName } from './markdown-import';
+import { MAX_FILES, MAX_NOTE_CHARS, MAX_UNZIPPED_BYTES, MAX_ZIP_BYTES, MAX_ZIP_ENTRIES, parseMarkdownNote, safeMarkdownName } from './markdown-import';
+import { openZip, readEntryCapped, ZipTooLargeError } from '../common/zip-safe';
 
 export interface UploadedFile {
   originalname: string;
@@ -42,11 +43,12 @@ export class ImportService {
         }
         let zip: AdmZip;
         try {
-          zip = new AdmZip(f.buffer);
-        } catch {
-          skipped.push({ file: name, reason: 'Không đọc được tệp zip' });
+          zip = openZip(f.buffer, MAX_ZIP_ENTRIES);
+        } catch (err) {
+          skipped.push({ file: name, reason: err instanceof ZipTooLargeError ? `Tệp zip có quá ${MAX_ZIP_ENTRIES} mục` : 'Không đọc được tệp zip' });
           continue;
         }
+        // Đếm theo số byte giải nén THẬT (không tin kích thước khai báo trong tệp zip): chống «bom zip» (A-3, QD-98)
         let total = 0;
         for (const e of zip.getEntries()) {
           if (e.isDirectory) continue;
@@ -54,9 +56,16 @@ export class ImportService {
             if (/\.md$/i.test(e.entryName)) skipped.push({ file: e.entryName, reason: 'Đường dẫn không an toàn hoặc tệp ẩn' });
             continue;
           }
-          total += e.header.size;
-          if (total > MAX_UNZIPPED_BYTES) throw new BadRequestException('Giải nén vượt 20 MB');
-          entries.push({ name: e.entryName, text: e.getData().toString('utf8') });
+          let data: Buffer;
+          try {
+            data = readEntryCapped(e, MAX_UNZIPPED_BYTES - total);
+          } catch (err) {
+            if (err instanceof ZipTooLargeError) throw new BadRequestException('Giải nén vượt 20 MB');
+            skipped.push({ file: e.entryName, reason: 'Không giải nén được' });
+            continue;
+          }
+          total += data.length;
+          entries.push({ name: e.entryName, text: data.toString('utf8') });
         }
       } else if (/\.md$/i.test(name)) {
         entries.push({ name, text: f.buffer.toString('utf8') });

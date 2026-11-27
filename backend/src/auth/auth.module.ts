@@ -21,8 +21,10 @@ import { TwoFactorService } from './two-factor.service';
         return {
           secret,
           signOptions: {
+            algorithm: 'HS256',
             expiresIn: configService.get<string>('JWT_ACCESS_EXPIRES_IN') || '7d',
           },
+          verifyOptions: { algorithms: ['HS256'] },
         };
       },
     }),

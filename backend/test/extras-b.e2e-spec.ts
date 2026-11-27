@@ -150,6 +150,20 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       await api.up(u.token, '/import/markdown').expect(400);
       await api.up(u.token, '/import/markdown').field('spaceId', '11111111-1111-4111-8111-111111111111').attach('files', Buffer.from('# x'), 'x.md').expect(404);
     });
+
+    it('E-IM-03 «bom zip» khai man kích thước: bị chặn ở 20 MB giải nén thật, máy chủ vẫn chạy (A-3, QD-98)', async () => {
+      const u = await api.newUser();
+      const zip = new AdmZip();
+      zip.addFile('bom.md', Buffer.alloc(30 * 1024 * 1024, 0x61));
+      const buf = zip.toBuffer();
+      // Khai man kích thước giải nén = 10 byte ở tiêu đề cục bộ (vị trí +22) và mục lục trung tâm (+24)
+      buf.writeUInt32LE(10, buf.indexOf(Buffer.from([0x50, 0x4b, 0x03, 0x04])) + 22);
+      buf.writeUInt32LE(10, buf.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02])) + 24);
+      expect(buf.length).toBeLessThan(1024 * 1024);
+      const res = await api.up(u.token, '/import/markdown').attach('files', buf, 'bom.zip').expect(400);
+      expect(res.body.message).toContain('Giải nén vượt 20 MB');
+      await api.up(u.token, '/import/markdown').attach('files', Buffer.from('# Vẫn chạy'), 'ok.md').expect(201);
+    });
   });
 
   describe('B3 — tệp đính kèm (đã bỏ, QD-45)', () => {
