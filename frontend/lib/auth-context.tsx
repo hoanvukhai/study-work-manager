@@ -18,6 +18,17 @@ export interface User {
   hasPassword?: boolean;
   /** Đã nối với tài khoản Google (QD-95). */
   googleLinked?: boolean;
+  /** Đã bật xác thực hai lớp (QD-97). */
+  twoFactorEnabled?: boolean;
+}
+
+/** Kết quả bước một của đăng nhập: có token, hoặc phải nhập mã hai lớp (QD-97). */
+interface LoginResponse {
+  message: string;
+  user?: User;
+  accessToken?: string;
+  twoFactorRequired?: boolean;
+  ticket?: string;
 }
 
 interface AuthContextType {
@@ -27,6 +38,10 @@ interface AuthContextType {
   register: (email: string, password: string, fullName: string) => Promise<void>;
   /** Đăng nhập / đăng ký bằng ID token từ nút Google (QD-95). */
   loginWithGoogle: (credential: string) => Promise<void>;
+  /** Đang chờ nhập mã hai lớp sau khi mật khẩu / Google đã đúng (QD-97). */
+  pendingTwoFactor: boolean;
+  verifyTwoFactor: (code: string) => Promise<void>;
+  cancelTwoFactor: () => void;
   logout: (redirect?: string) => void;
   logoutAll: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -67,32 +82,50 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     loadUserFromToken();
   }, []);
 
+  /** Vé tạm của bước hai (giữ trong bộ nhớ, không lưu localStorage; hết hạn sau 5 phút). */
+  const [twoFactorTicket, setTwoFactorTicket] = useState<string | null>(null);
+
+  /** Có token thì vào app; phải nhập mã hai lớp thì giữ vé, trang đăng nhập hiện bước hai. */
+  const finishLogin = (res: LoginResponse) => {
+    if (res.twoFactorRequired && res.ticket) {
+      setTwoFactorTicket(res.ticket);
+      return;
+    }
+    if (res.accessToken && res.user) {
+      setTwoFactorTicket(null);
+      localStorage.setItem('accessToken', res.accessToken);
+      localStorage.setItem('user', JSON.stringify(res.user));
+      setUser(res.user);
+      router.push('/');
+    }
+  };
+
   const login = async (email: string, password: string) => {
-    const res = await apiRequest<{ message: string; user: User; accessToken: string }>('/auth/login', {
+    const res = await apiRequest<LoginResponse>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
-
-    if (res.accessToken) {
-      localStorage.setItem('accessToken', res.accessToken);
-      localStorage.setItem('user', JSON.stringify(res.user));
-      setUser(res.user);
-      router.push('/');
-    }
+    finishLogin(res);
   };
 
   const loginWithGoogle = async (credential: string) => {
-    const res = await apiRequest<{ message: string; user: User; accessToken: string }>('/auth/google', {
+    const res = await apiRequest<LoginResponse>('/auth/google', {
       method: 'POST',
       body: JSON.stringify({ credential }),
     });
-    if (res.accessToken) {
-      localStorage.setItem('accessToken', res.accessToken);
-      localStorage.setItem('user', JSON.stringify(res.user));
-      setUser(res.user);
-      router.push('/');
-    }
+    finishLogin(res);
   };
+
+  const verifyTwoFactor = async (code: string) => {
+    if (!twoFactorTicket) throw new Error('Phiên đăng nhập đã hết hạn, hãy đăng nhập lại');
+    const res = await apiRequest<LoginResponse>('/auth/2fa/login', {
+      method: 'POST',
+      body: JSON.stringify({ ticket: twoFactorTicket, code }),
+    });
+    finishLogin(res);
+  };
+
+  const cancelTwoFactor = () => setTwoFactorTicket(null);
 
   const register = async (email: string, password: string, fullName: string) => {
     const res = await apiRequest<{ message: string; user: User; accessToken: string }>('/auth/register', {
@@ -163,7 +196,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogle, logout, logoutAll, refreshUser, updateProfile, changePassword }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        login,
+        register,
+        loginWithGoogle,
+        pendingTwoFactor: twoFactorTicket !== null,
+        verifyTwoFactor,
+        cancelTwoFactor,
+        logout,
+        logoutAll,
+        refreshUser,
+        updateProfile,
+        changePassword,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

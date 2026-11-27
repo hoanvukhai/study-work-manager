@@ -13,6 +13,7 @@ import PushCard from '@/components/notifications/PushCard';
 import ImportCard from '@/components/notifications/ImportCard';
 import SessionsCard from './SessionsCard';
 import DeleteAccountCard from './DeleteAccountCard';
+import TwoFactorCard from './TwoFactorCard';
 import VerifyEmailNotice from '@/components/auth/VerifyEmailNotice';
 import { apiRequest } from '@/lib/api';
 
@@ -315,6 +316,7 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
 
       {show('security') && (
         <>
+          <TwoFactorCard />
           <SessionsCard />
           <DeleteAccountCard />
         </>

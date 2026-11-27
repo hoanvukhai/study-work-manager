@@ -14,7 +14,7 @@ import { APP_NAME, APP_TAGLINE } from '@/lib/brand';
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { user, register } = useAuth();
+  const { user, register, pendingTwoFactor } = useAuth();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,6 +27,11 @@ export default function RegisterPage() {
       router.replace('/');
     }
   }, [user, router]);
+
+  // Đăng ký bằng Google mà tài khoản đã có và đã bật xác thực hai lớp: sang trang đăng nhập để nhập mã (QD-97)
+  useEffect(() => {
+    if (pendingTwoFactor) router.replace('/login');
+  }, [pendingTwoFactor, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

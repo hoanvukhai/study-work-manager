@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Shield, Search, Lock } from 'lucide-react';
@@ -462,6 +463,14 @@ export default function AdminPage() {
 
       <div className={styles.stageViewport}>
         <div className={styles.stageInner}>
+          {user && !user.twoFactorEnabled && (
+            <div className={styles.privacy} role="note" style={{ marginBottom: 16 }}>
+              <Lock size={14} className={styles.privacyIcon} />
+              <span>
+                Tài khoản quản trị nên bật xác thực hai lớp: <Link href="/settings?tab=security">Cài đặt → Bảo mật</Link>.
+              </span>
+            </div>
+          )}
           {tab === 'users' && <UsersTab />}
           {tab === 'stats' && <StatsTab />}
           {tab === 'broadcast' && <BroadcastTab />}

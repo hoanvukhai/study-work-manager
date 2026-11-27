@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { API, client, newUser, signIn } from './helpers';
+import { API, client, newUser, signIn, totpCode } from './helpers';
 
 test('P1 đăng ký bằng giao diện rồi vào Tổng quan', async ({ page }) => {
   const email = `pw-reg-${Date.now()}@test.local`;
@@ -3217,3 +3217,51 @@ test('P99 đăng nhập Google (QD-95): máy chủ chưa bật thì không có n
   await expect(page).not.toHaveURL(/\/register/, { timeout: 15000 });
   expect(sentCredential).toBe('id-token-gia');
 });
+
+test('P100 xác thực hai lớp (QD-97): bật ở Cài đặt → Bảo mật bằng mã QR + mã 6 số, nhận 10 mã khôi phục; đăng nhập phải nhập mã, mã sai báo lỗi; tắt cần mật khẩu + mã', async ({ page, request }) => {
+  const u = await newUser(request);
+  // Đặt phiên một lần (không dùng signIn: script đó chạy lại mỗi lần tải trang nên không đăng xuất được)
+  await page.goto('/login');
+  await page.evaluate(([t, usr]) => {
+    localStorage.setItem('accessToken', t as string);
+    localStorage.setItem('user', JSON.stringify(usr));
+  }, [u.token, u.user]);
+
+  await page.goto('/settings?tab=security');
+  await page.getByRole('button', { name: 'Bật xác thực hai lớp' }).click();
+  await expect(page.getByRole('img', { name: 'Mã QR để thêm tài khoản vào ứng dụng xác thực' })).toBeVisible();
+  const secret = (await page.getByTestId('totp-secret').innerText()).replace(/\s/g, '');
+  await page.getByLabel('Mã 6 số để bật xác thực hai lớp').fill(totpCode(secret));
+  await page.getByRole('button', { name: 'Xác nhận và bật' }).click();
+  const codes = page.getByRole('list', { name: 'Mã khôi phục' }).getByRole('listitem');
+  await expect(codes).toHaveCount(10);
+  const recovery = (await codes.first().innerText()).trim();
+  await page.getByRole('button', { name: 'Tôi đã lưu, xong' }).click();
+  await expect(page.getByText('Đang bật', { exact: true })).toBeVisible();
+
+  // Đăng nhập lại: mật khẩu đúng chưa đủ, phải nhập mã
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/login');
+  await page.getByPlaceholder('ví dụ: demo@example.com').fill(u.email);
+  await page.getByPlaceholder('Nhập mật khẩu...').fill('Password123!');
+  await page.locator('form button[type="submit"]').click();
+  const codeInput = page.getByLabel('Mã xác thực', { exact: true });
+  await expect(codeInput).toBeVisible();
+  await codeInput.fill(totpCode(secret, 5)); // mã của 2,5 phút sau: sai
+  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await expect(page.getByText('Mã xác thực không đúng')).toBeVisible();
+  await expect(page).toHaveURL(/\/login/); // lỗi mã không bị coi là hết phiên
+  await codeInput.fill(totpCode(secret, 1)); // mã vừa bật đã dùng; mã bước kế tiếp vẫn trong cửa sổ cho phép
+  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await expect(page).not.toHaveURL(/\/login/, { timeout: 15000 });
+
+  // Tắt: cần mật khẩu + một mã (ở đây dùng mã khôi phục)
+  await page.goto('/settings?tab=security');
+  await page.getByLabel('Mật khẩu để tắt xác thực hai lớp').fill('Password123!');
+  await page.getByLabel('Mã để tắt xác thực hai lớp').fill(recovery);
+  await page.getByRole('button', { name: 'Tắt xác thực hai lớp' }).click();
+  await expect(page.getByRole('button', { name: 'Bật xác thực hai lớp' })).toBeVisible();
+  const me = await (await request.get(`${API}/auth/me`, { headers: { Authorization: `Bearer ${u.token}` } })).json();
+  expect(me.twoFactorEnabled).toBe(false);
+});
+
