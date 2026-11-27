@@ -15,13 +15,30 @@ export interface ParsedNote {
   body: string;
 }
 
-/** Tên tệp trong zip có an toàn không (chống zip slip) và có phải `.md` không. */
-export function safeMarkdownName(name: string): boolean {
+/** Tệp nhận làm ghi chú: Markdown `.md` và văn bản thuần `.txt` (QD-100). */
+export const NOTE_FILE_RE = /\.(md|txt)$/i;
+
+/** Tên tệp trong zip có an toàn không (chống zip slip, bỏ tệp ẩn) và có phải `.md` / `.txt` không. */
+export function safeNoteFileName(name: string): boolean {
   const n = name.replace(/\\/g, '/');
   if (n.startsWith('/') || /^[a-zA-Z]:/.test(n)) return false;
   if (n.split('/').some((seg) => seg === '..')) return false;
   if (n.split('/').some((seg) => seg.startsWith('.') && seg !== '.')) return false; // .obsidian/, .git/ ...
-  return /\.md$/i.test(n);
+  return NOTE_FILE_RE.test(n);
+}
+
+/**
+ * Đọc chữ của tệp: UTF-8 (có hoặc không BOM), hoặc UTF-16 khi có BOM — Notepad trên Windows lưu kiểu «Unicode»
+ * là UTF-16 LE (QD-100).
+ */
+export function decodeNoteText(buf: Buffer): string {
+  if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) return buf.subarray(2).toString('utf16le');
+  if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) {
+    // UTF-16 BE: chép ra (độ dài chẵn) rồi đảo từng cặp byte thành LE
+    const even = buf.length - 2 - ((buf.length - 2) % 2);
+    return Buffer.from(buf.subarray(2, 2 + even)).swap16().toString('utf16le');
+  }
+  return buf.toString('utf8');
 }
 
 /** Bỏ khối YAML front-matter ở đầu tệp. */
@@ -44,7 +61,7 @@ export function parseMarkdownNote(fileName: string, raw: string): ParsedNote | n
   }
   if (!title) {
     const base = fileName.replace(/\\/g, '/').split('/').pop() ?? fileName;
-    title = base.replace(/\.md$/i, '').trim();
+    title = base.replace(NOTE_FILE_RE, '').trim();
   }
   const body = rest.trim();
   if (!title && !body) return null;

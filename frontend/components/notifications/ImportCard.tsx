@@ -9,7 +9,7 @@ import { useSpaces } from '@/hooks/useSpaces';
 import { importMarkdown } from '@/lib/extras-api';
 import profileStyles from '@/components/settings/Profile.module.css';
 
-/** B7: nhập ghi chú từ các tệp .md hoặc một tệp .zip (ví dụ nén thư mục Obsidian). */
+/** B7: nhập ghi chú từ các tệp .md, .txt hoặc một tệp .zip (ví dụ nén thư mục Obsidian; QD-100). */
 export default function ImportCard() {
   const toast = useToast();
   const qc = useQueryClient();
@@ -66,7 +66,7 @@ export default function ImportCard() {
         <h3 className={profileStyles.cardTitle}>Nhập ghi chú từ Markdown / Obsidian</h3>
       </div>
       <p className={profileStyles.cardDesc}>
-        Chọn nhiều tệp <code>.md</code> hoặc một tệp <code>.zip</code> (mỗi lần tối đa 25 MB, tệp zip tối đa 5 MB, 500 ghi chú). Tiêu đề lấy từ <code>#</code> đầu tiên hoặc tên tệp; <code>[[liên kết]]</code> được nối tự động; các dòng <code>Hỏi :: Đáp</code> thành một bộ thẻ nối với ghi chú đó.
+        Chọn nhiều tệp <code>.md</code>, <code>.txt</code> hoặc một tệp <code>.zip</code> (mỗi lần tối đa 25 MB, tệp zip tối đa 5 MB, 500 ghi chú). Tiêu đề lấy từ <code>#</code> đầu tiên hoặc tên tệp; <code>[[liên kết]]</code> được nối tự động; các dòng <code>Hỏi :: Đáp</code> thành một bộ thẻ nối với ghi chú đó.
       </p>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
         {activeSpaces.length > 0 && (
@@ -116,7 +116,7 @@ export default function ImportCard() {
         <Button size="sm" onClick={() => input.current?.click()} loading={busy}>
           Chọn tệp để nhập
         </Button>
-        <input ref={input} type="file" multiple accept=".md,.zip" hidden onChange={(e) => void run(e.target.files)} />
+        <input ref={input} type="file" multiple accept=".md,.txt,.zip" hidden onChange={(e) => void run(e.target.files)} />
       </div>
       {skipped.length > 0 && (
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: 'var(--text-secondary)' }}>

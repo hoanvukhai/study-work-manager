@@ -1,3 +1,6 @@
+// Nhiều lượt nhập ghi chú trong file này: nới giới hạn 10 lần / phút (QD-98), đặt trước khi nạp AppModule
+process.env.THROTTLE_IMPORT_LIMIT = '30';
+
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
@@ -137,9 +140,9 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       zip.addFile('notes/a.md', Buffer.from('# A\nnội dung'));
       zip.addFile('.obsidian/cfg.md', Buffer.from('# ẩn'));
       zip.addFile('../evil.md', Buffer.from('# Evil'));
-      zip.addFile('readme.txt', Buffer.from('bỏ'));
+      zip.addFile('anh.png', Buffer.from('bỏ'));
       const res = await api.up(u.token, '/import/markdown').attach('files', zip.toBuffer(), 'vault.zip').expect(201);
-      // Chỉ đọc trong bộ nhớ, không ghi ra đĩa nên '../' không gây hại; thư viện zip còn tự chuẩn hoá tên. Tệp ẩn và .txt phải bị bỏ.
+      // Chỉ đọc trong bộ nhớ, không ghi ra đĩa nên '../' không gây hại; thư viện zip còn tự chuẩn hoá tên. Tệp ẩn và tệp không phải .md / .txt bị bỏ.
       const titles = res.body.notes.map((n: { title: string }) => n.title).sort();
       expect(titles).toContain('A');
       expect(titles).not.toContain('ẩn');
@@ -163,6 +166,28 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       const res = await api.up(u.token, '/import/markdown').attach('files', buf, 'bom.zip').expect(400);
       expect(res.body.message).toContain('Giải nén vượt 20 MB');
       await api.up(u.token, '/import/markdown').attach('files', Buffer.from('# Vẫn chạy'), 'ok.md').expect(201);
+    });
+
+    it('E-IM-04 tệp .txt (QD-100): tải thẳng và nằm trong zip; tiêu đề theo tên tệp; đọc được UTF-16 của Notepad', async () => {
+      const u = await api.newUser();
+      const utf16 = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('Lưu kiểu Unicode của Notepad', 'utf16le')]);
+      const res = await api
+        .up(u.token, '/import/markdown')
+        .attach('files', Buffer.from('Mua sách\nGọi thầy Cường'), 'việc cần nhớ.txt')
+        .attach('files', utf16, 'notepad.txt')
+        .attach('files', Buffer.from('x'), 'bao-cao.docx')
+        .expect(201);
+      expect(res.body.created).toBe(2);
+      expect(res.body.skipped).toEqual([{ file: 'bao-cao.docx', reason: 'Chỉ nhận .md, .txt hoặc .zip' }]);
+      const n = await prisma.object.findFirst({ where: { userId: u.id, title: 'việc cần nhớ' } });
+      expect(n!.body).toBe('Mua sách\nGọi thầy Cường');
+      expect((await prisma.object.findFirst({ where: { userId: u.id, title: 'notepad' } }))!.body).toBe('Lưu kiểu Unicode của Notepad');
+
+      const zip = new AdmZip();
+      zip.addFile('ghi-chu/so-tay.txt', Buffer.from('Trong zip'));
+      zip.addFile('ghi-chu/a.md', Buffer.from('# Từ md'));
+      const z = await api.up(u.token, '/import/markdown').attach('files', zip.toBuffer(), 'kho.zip').expect(201);
+      expect(z.body.notes.map((x: { title: string }) => x.title).sort()).toEqual(['Từ md', 'so-tay']);
     });
   });
 

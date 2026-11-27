@@ -6,7 +6,17 @@ import { KnowledgeService } from '../knowledge/knowledge.service';
 import { StudyService } from '../study/study.service';
 import { ensureDefaultSpace } from '../space/default-space';
 import { fixMulterName } from './file-name';
-import { MAX_FILES, MAX_NOTE_CHARS, MAX_UNZIPPED_BYTES, MAX_ZIP_BYTES, MAX_ZIP_ENTRIES, parseMarkdownNote, safeMarkdownName } from './markdown-import';
+import {
+  decodeNoteText,
+  MAX_FILES,
+  MAX_NOTE_CHARS,
+  MAX_UNZIPPED_BYTES,
+  MAX_ZIP_BYTES,
+  MAX_ZIP_ENTRIES,
+  NOTE_FILE_RE,
+  parseMarkdownNote,
+  safeNoteFileName,
+} from './markdown-import';
 import { openZip, readEntryCapped, ZipTooLargeError } from '../common/zip-safe';
 
 export interface UploadedFile {
@@ -23,9 +33,9 @@ export class ImportService {
     private readonly study: StudyService,
   ) {}
 
-  /** Nhập nhiều tệp `.md` hoặc một `.zip` thành Ghi chú; `[[ ]]` giữa các tệp được nối sau khi tạo hết. */
+  /** Nhập nhiều tệp `.md` / `.txt` hoặc một `.zip` thành Ghi chú (QD-100); `[[ ]]` giữa các tệp được nối sau khi tạo hết. */
   async importMarkdown(userId: string, files: UploadedFile[], spaceId?: string) {
-    if (!files || files.length === 0) throw new BadRequestException('Hãy chọn ít nhất một tệp .md hoặc một tệp .zip');
+    if (!files || files.length === 0) throw new BadRequestException('Hãy chọn ít nhất một tệp .md, .txt hoặc một tệp .zip');
     if (spaceId) {
       const sp = await this.prisma.space.findFirst({ where: { id: spaceId, userId, deletedAt: null }, select: { id: true } });
       if (!sp) throw new NotFoundException('Không tìm thấy Không gian được chọn');
@@ -52,8 +62,8 @@ export class ImportService {
         let total = 0;
         for (const e of zip.getEntries()) {
           if (e.isDirectory) continue;
-          if (!safeMarkdownName(e.entryName)) {
-            if (/\.md$/i.test(e.entryName)) skipped.push({ file: e.entryName, reason: 'Đường dẫn không an toàn hoặc tệp ẩn' });
+          if (!safeNoteFileName(e.entryName)) {
+            if (NOTE_FILE_RE.test(e.entryName)) skipped.push({ file: e.entryName, reason: 'Đường dẫn không an toàn hoặc tệp ẩn' });
             continue;
           }
           let data: Buffer;
@@ -65,12 +75,12 @@ export class ImportService {
             continue;
           }
           total += data.length;
-          entries.push({ name: e.entryName, text: data.toString('utf8') });
+          entries.push({ name: e.entryName, text: decodeNoteText(data) });
         }
-      } else if (/\.md$/i.test(name)) {
-        entries.push({ name, text: f.buffer.toString('utf8') });
+      } else if (NOTE_FILE_RE.test(name)) {
+        entries.push({ name, text: decodeNoteText(f.buffer) });
       } else {
-        skipped.push({ file: name, reason: 'Chỉ nhận .md hoặc .zip' });
+        skipped.push({ file: name, reason: 'Chỉ nhận .md, .txt hoặc .zip' });
       }
     }
     if (entries.length > MAX_FILES) throw new BadRequestException(`Tối đa ${MAX_FILES} ghi chú một lần`);
