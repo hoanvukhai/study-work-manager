@@ -311,6 +311,7 @@
   left: 0;
   z-index: 40;
   min-width: 196px;
+  max-width: calc(100vw - 24px);
   max-height: 280px;
   overflow-y: auto;
   padding: 6px;
@@ -321,6 +322,12 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+:global([data-theme='dark']) .filterPopover {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
 .filterPopoverSpace {
@@ -472,7 +479,7 @@
 }
 
 :global([data-theme='dark']) .listViewport {
-  --tasks-list-bg: #111317;
+  --tasks-list-bg: #0e1015;
 }
 
 .listInner {
@@ -500,22 +507,48 @@
 
 @media (max-width: 768px) {
   .headerBand {
-    padding: 12px 16px 10px;
+    padding: 10px 14px 9px;
+    gap: 8px;
+  }
+  .topRow {
+    gap: 8px;
+  }
+  .pageTitle {
+    font-size: 18.5px;
+  }
+  .summaryStrip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 1px;
+  }
+  .summaryStrip::-webkit-scrollbar {
+    display: none;
+  }
+  .statPill {
+    flex-shrink: 0;
+    height: 26px;
+    padding: 0 9px;
+    font-size: 12px;
   }
   .searchWrap {
+    flex: 1 1 100%;
     max-width: none;
+    min-width: 0;
   }
   .rightTools {
-    margin-left: 0;
+    margin-left: auto;
   }
   .listStage {
     overflow: visible;
   }
   .listViewport {
-    padding: 14px 16px 84px;
+    padding: 12px 12px 92px;
     overflow: visible;
   }
   .boardViewport {
-    min-height: calc(100dvh - 220px);
+    min-height: calc(100dvh - 210px);
   }
 }

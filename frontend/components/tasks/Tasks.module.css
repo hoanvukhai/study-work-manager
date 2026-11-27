@@ -83,6 +83,12 @@
   overflow: hidden;
 }
 
+:global([data-theme='dark']) .list {
+  background: #20242d;
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.36);
+}
+
 .item + .item {
   border-top: 1px solid var(--border-subtle);
 }
@@ -211,6 +217,11 @@
   font-size: 12px;
   line-height: 1.35;
   color: var(--text-secondary);
+}
+
+:global([data-theme='dark']) .stepMatchLine {
+  background: rgba(138, 180, 248, 0.12);
+  border-left-color: var(--primary-blue);
 }
 
 .stepMatchPrefix {
@@ -528,11 +539,42 @@
   background: color-mix(in srgb, var(--primary-blue-subtle) 65%, var(--surface));
 }
 
+.side:empty {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .row {
-    padding: 10px 10px;
+    padding: 10px 12px;
   }
   .spacePill {
     display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px 10px;
+  }
+  .check,
+  .selBox {
+    margin-top: 2px;
+  }
+  .main {
+    flex: 1 1 calc(100% - 34px);
+  }
+  .title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .side {
+    width: 100%;
+    padding-left: 30px;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 }

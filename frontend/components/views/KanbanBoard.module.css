@@ -20,12 +20,13 @@
   background-image: radial-gradient(var(--board-dot-color) 1.15px, transparent 1.15px);
   cursor: grab;
   user-select: none;
+  touch-action: none;
 }
 
 :global([data-theme='dark']) .viewport {
-  --board-desk-bg: #111317;
-  --board-zone-bg: rgba(24, 27, 32, 0.88);
-  --board-dot-color: rgba(148, 163, 184, 0.2);
+  --board-desk-bg: #0e1015;
+  --board-zone-bg: rgba(23, 27, 35, 0.92);
+  --board-dot-color: rgba(148, 163, 184, 0.22);
   --board-todo-border: #64748b;
 }
 
@@ -293,6 +294,18 @@
   transform: translateY(-1px);
 }
 
+:global([data-theme='dark']) .card {
+  background: #20242d;
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
+}
+
+:global([data-theme='dark']) .card:hover {
+  background: #262b36;
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48);
+}
+
 .cardUrgent {
   border-left: 3.5px solid var(--danger);
 }
@@ -378,6 +391,11 @@
   line-height: 1.35;
   color: var(--text-secondary);
   min-width: 0;
+}
+
+:global([data-theme='dark']) .stepMatchLine {
+  background: rgba(138, 180, 248, 0.12);
+  border-left-color: var(--primary-blue);
 }
 
 .stepMatchPrefix {
@@ -675,12 +693,37 @@
   margin: 0 3px;
 }
 
+:global([data-theme='dark']) .hud {
+  background: rgba(32, 36, 45, 0.94);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
 @media (max-width: 768px) {
   .viewport {
     min-height: 440px;
   }
   .hud {
-    right: 12px;
-    bottom: 12px;
+    right: 10px;
+    bottom: 10px;
+    padding: 3px;
+  }
+}
+
+@media (max-width: 640px) {
+  .col {
+    flex: 0 0 276px;
+    width: 276px;
+    min-width: 276px;
+  }
+  .colSub {
+    flex: 0 0 290px;
+    width: 290px;
+    min-width: 290px;
+  }
+  .colSub:first-child {
+    flex: 0 0 280px;
+    width: 280px;
+    min-width: 280px;
   }
 }

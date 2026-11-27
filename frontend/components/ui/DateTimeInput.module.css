@@ -111,6 +111,12 @@
   user-select: none;
 }
 
+:global([data-theme='dark']) .popover {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
 .calHeader {
   display: flex;
   align-items: center;

@@ -260,6 +260,7 @@ export default function KanbanBoard({
   cameraRef.current = { x: pan.x, y: pan.y, zoom };
   const initializedRef = useRef(false);
   const panDragRef = useRef<{ startX: number; startY: number; origX: number; origY: number; active: boolean } | null>(null);
+  const justTouchPannedRef = useRef(false);
 
   const m = useColumnMutations(spaceId ?? '');
   const toast = useToast();
@@ -443,6 +444,99 @@ export default function KanbanBoard({
 
     vp.addEventListener('wheel', onWheel, { passive: false });
     return () => vp.removeEventListener('wheel', onWheel);
+  }, [applyCamera]);
+
+  /** Màn hình cảm ứng (Điện thoại / Tablet): vuốt 1 ngón để kéo trượt mặt bàn, chụm 2 ngón để thu phóng quanh tâm. */
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+
+    let oneFinger: { startX: number; startY: number; origX: number; origY: number; active: boolean } | null = null;
+    let pinch: { startDist: number; origZoom: number; wx: number; wy: number } | null = null;
+
+    const onTouchStart = (e: TouchEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [role="menu"], [data-no-pan]')) return;
+
+      if (e.touches.length === 2) {
+        oneFinger = null;
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        if (dist < 8) return;
+        const rect = vp.getBoundingClientRect();
+        const mx = (t1.clientX + t2.clientX) / 2 - rect.left;
+        const my = (t1.clientY + t2.clientY) / 2 - rect.top;
+        const cur = cameraRef.current;
+        pinch = {
+          startDist: dist,
+          origZoom: cur.zoom,
+          wx: (mx - cur.x) / cur.zoom,
+          wy: (my - cur.y) / cur.zoom,
+        };
+        return;
+      }
+
+      if (e.touches.length === 1) {
+        pinch = null;
+        const t = e.touches[0];
+        const cur = cameraRef.current;
+        oneFinger = { startX: t.clientX, startY: t.clientY, origX: cur.x, origY: cur.y, active: false };
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 2 && pinch) {
+        e.preventDefault();
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        const rect = vp.getBoundingClientRect();
+        const mx = (t1.clientX + t2.clientX) / 2 - rect.left;
+        const my = (t1.clientY + t2.clientY) / 2 - rect.top;
+        const nextZ = Math.round(clampNum(pinch.origZoom * (dist / pinch.startDist), MIN_ZOOM, MAX_ZOOM) * 100) / 100;
+        justTouchPannedRef.current = true;
+        applyCamera(mx - pinch.wx * nextZ, my - pinch.wy * nextZ, nextZ);
+        return;
+      }
+
+      if (e.touches.length === 1 && oneFinger) {
+        const t = e.touches[0];
+        const dx = t.clientX - oneFinger.startX;
+        const dy = t.clientY - oneFinger.startY;
+        if (!oneFinger.active && Math.hypot(dx, dy) > 6) {
+          oneFinger.active = true;
+          justTouchPannedRef.current = true;
+          setIsPanning(true);
+        }
+        if (oneFinger.active) {
+          e.preventDefault();
+          applyCamera(oneFinger.origX + dx, oneFinger.origY + dy, cameraRef.current.zoom);
+        }
+      }
+    };
+
+    const onTouchEnd = () => {
+      oneFinger = null;
+      pinch = null;
+      setIsPanning(false);
+      if (justTouchPannedRef.current) {
+        window.setTimeout(() => {
+          justTouchPannedRef.current = false;
+        }, 80);
+      }
+    };
+
+    vp.addEventListener('touchstart', onTouchStart, { passive: true });
+    vp.addEventListener('touchmove', onTouchMove, { passive: false });
+    vp.addEventListener('touchend', onTouchEnd);
+    vp.addEventListener('touchcancel', onTouchEnd);
+    return () => {
+      vp.removeEventListener('touchstart', onTouchStart);
+      vp.removeEventListener('touchmove', onTouchMove);
+      vp.removeEventListener('touchend', onTouchEnd);
+      vp.removeEventListener('touchcancel', onTouchEnd);
+    };
   }, [applyCamera]);
 
   /** Nhấn giữ chuột vào vùng nền trống (hoặc chuột giữa / giữ Space) để kéo trượt mặt bàn. */
@@ -694,7 +788,10 @@ export default function KanbanBoard({
           setDraggedTaskId(task.id);
         }}
         onDragEnd={resetDrag}
-        onClick={() => onSelectTask?.(task)}
+        onClick={() => {
+          if (justTouchPannedRef.current) return;
+          onSelectTask?.(task);
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && e.target === e.currentTarget) onSelectTask?.(task);
         }}

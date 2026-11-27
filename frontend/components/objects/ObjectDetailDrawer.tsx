@@ -344,7 +344,9 @@ export default function ObjectDetailDrawer({
       openPropMenuRef.current ||
         showAddRelationRef.current ||
         editingLabelIdRef.current ||
-        document.querySelector('[data-modal-dialog], [role="dialog"], [role="alertdialog"], [role="menu"], [data-calendar-popover]') ||
+        document.querySelector(
+          '[data-modal-dialog], [role="dialog"], [role="alertdialog"], [role="menu"], [data-calendar-popover], [data-inner-popover]',
+        ) ||
         drawerRef.current?.querySelector('input[aria-label="Bước mới"]') ||
         getFocusedInputInsideDrawer(),
     );
@@ -618,6 +620,14 @@ export default function ObjectDetailDrawer({
     if (isDirty && title.trim()) await handleSave(true);
     onClose();
     router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/notes/new?for=${object.id}`));
+  };
+
+  /** Tạo Sơ đồ tư duy / Bảng vẽ mới nối sẵn với mục này. */
+  const newDiagram = async (mode: 'mindmap' | 'whiteboard') => {
+    if (!object) return;
+    if (isDirty && title.trim()) await handleSave(true);
+    onClose();
+    router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/notes/new?for=${object.id}&kind=diagram&mode=${mode}`));
   };
 
   /** «Xem tất cả» (G-1): sang khu Ghi chú, lọc theo mục này. */
@@ -1009,7 +1019,7 @@ export default function ObjectDetailDrawer({
                         </div>
                       </div>
 
-                      <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
+                      <div className={styles.propItem} style={{ gridColumn: '1 / -1' }}>
                         <label className={styles.propLabel}>Hạn chót</label>
                         <DateTimeInput
                           clearable
@@ -1174,18 +1184,20 @@ export default function ObjectDetailDrawer({
               </div>
             )}
 
-            {/* Việc, sự kiện: mục «Ghi chú» (nối với ghi chú, QD-56, QD-63) */}
+            {/* Việc, sự kiện: mục «Ghi chú & Tài liệu» (ghi chú, liên kết, sơ đồ + gắn nhanh mục có sẵn) */}
             {withNotes && (
               <div className={styles.section}>
                 <div className={styles.sectionHeader}>
-                  <span className={styles.sectionTitle}>Ghi chú</span>
+                  <span className={styles.sectionTitle}>Ghi chú & Tài liệu</span>
                 </div>
                 <TaskNotes
                   taskId={object.id}
+                  spaceId={currentSpaceId}
                   itemType={isEvent ? 'EVENT' : 'TASK'}
                   readOnly={readOnly}
                   onOpenNote={openNote}
                   onNewNote={currentSpaceId ? newNote : undefined}
+                  onNewDiagram={currentSpaceId ? newDiagram : undefined}
                   onViewAll={currentSpaceId ? viewNotes : undefined}
                   onOpenMap={currentSpaceId ? openMap : undefined}
                 />

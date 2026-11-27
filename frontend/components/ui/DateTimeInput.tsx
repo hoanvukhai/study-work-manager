@@ -140,10 +140,11 @@ export default function DateTimeInput({
     const el = wrapRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
+    const w = Math.min(POPOVER_W, window.innerWidth - 20);
     const estH = popoverRef.current?.offsetHeight || (dateOnly ? 308 : 394);
     const spaceBelow = window.innerHeight - r.bottom;
     const spaceAbove = r.top;
-    const left = Math.max(12, Math.min(r.left, window.innerWidth - POPOVER_W - 12));
+    const left = Math.max(10, Math.min(r.left, window.innerWidth - w - 10));
 
     if (spaceBelow >= estH + 10 || spaceBelow >= spaceAbove) {
       setPos({ top: Math.round(r.bottom + 6), left: Math.round(left) });
@@ -300,7 +301,7 @@ export default function DateTimeInput({
             data-calendar-popover="true"
             className={styles.popover}
             style={{
-              width: POPOVER_W,
+              width: Math.min(POPOVER_W, typeof window !== 'undefined' ? window.innerWidth - 20 : POPOVER_W),
               left: pos.left,
               ...(pos.top !== undefined ? { top: pos.top } : { bottom: pos.bottom }),
             }}

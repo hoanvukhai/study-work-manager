@@ -826,6 +826,24 @@ test('P62 Mặt bàn Không gian Bảng & Tìm kiếm Đèn rọi: nền 3 vùng
   await expect(page.getByText('Không còn việc nào đang chờ')).toHaveCount(0);
   await searchInput.press('Enter');
   await expect(page.getByLabel('Tiêu đề')).toHaveValue('Thiết kế giao diện Bảng');
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
+  await searchInput.fill('');
+
+  // Kiểm tra Responsive Mobile (375×667) & Dark Mode: dải thống kê 1 hàng gọn không rớt tầng, vuốt ngón tay kéo trượt được Bảng
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  await page.setViewportSize({ width: 375, height: 667 });
+  const stripBox = (await page.getByLabel('Tổng quan nhanh công việc').boundingBox())!;
+  expect(stripBox.height).toBeLessThanOrEqual(36);
+  await page.getByRole('tab', { name: 'Bảng' }).click();
+  const mobileTodoBefore = (await todoLane.boundingBox())!;
+  await vp.evaluate((el) => {
+    const mk = (x: number, y: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y, pageX: x, pageY: y });
+    el.dispatchEvent(new TouchEvent('touchstart', { touches: [mk(300, 320)], changedTouches: [mk(300, 320)], bubbles: true }));
+    el.dispatchEvent(new TouchEvent('touchmove', { touches: [mk(120, 320)], changedTouches: [mk(120, 320)], bubbles: true, cancelable: true }));
+    el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [mk(120, 320)], bubbles: true }));
+  });
+  const mobileTodoAfter = (await todoLane.boundingBox())!;
+  expect(mobileTodoAfter.x).toBeLessThan(mobileTodoBefore.x - 80);
 });
 
 test('P60 chọn nhiều việc (QD-73): «Chọn nhiều», bấm và Shift chọn một đoạn; Ưu tiên, Xong cho cả nhóm, mỗi thao tác một lần Hoàn tác; «Thôi chọn»', async ({ page, request }) => {
@@ -2298,6 +2316,16 @@ test('P63 Ghi chú của việc (QD-78): «＋ Ghi chú mới» mở trang viế
   await expect.poll(async () => (await api.get(`/relations/object/${t.id}`)).outgoing.length, { timeout: 8000 }).toBe(1);
   await page.getByRole('link', { name: '← Về việc' }).click();
   await expect(page.getByRole('button', { name: 'Tóm tắt chương 3', exact: true })).toBeVisible();
+
+  // Từ ngay trong Khung chi tiết việc: đính kèm nhanh Liên kết (URL) & gắn mục có sẵn («Dàn ý chương 3») mà không cần rời trang
+  await page.getByRole('button', { name: 'Thêm loại tài liệu khác' }).click();
+  await page.getByRole('menuitem', { name: 'Đính kèm liên kết (URL)…' }).click();
+  await page.getByLabel('Địa chỉ liên kết đính kèm').fill('https://docs.google.com/document/d/de-cuong');
+  await page.getByRole('button', { name: 'Đính kèm', exact: true }).click();
+  await expect(page.getByText('Đã đính kèm liên kết')).toBeVisible();
+  await page.getByRole('button', { name: 'Gắn mục có sẵn' }).click();
+  await page.getByRole('menuitem', { name: 'Dàn ý chương 3' }).click();
+  await expect(page.getByRole('button', { name: 'Dàn ý chương 3', exact: true })).toBeVisible();
 
   // Việc đã huỷ vốn không có trên bản đồ: «Nối trên bản đồ» vẫn đưa nó tới, nối được rồi bỏ nối
   await page.goto(`/map?space=${sp.id}&from=${cancelled.id}`, { waitUntil: 'networkidle' });

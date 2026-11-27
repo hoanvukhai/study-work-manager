@@ -435,6 +435,12 @@ span.chipMain {
   gap: 2px;
 }
 
+:global([data-theme='dark']) .prioPopover {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
 .prioOption {
   display: flex;
   align-items: center;

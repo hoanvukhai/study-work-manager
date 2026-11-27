@@ -1,10 +1,10 @@
 .wrap {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
-.row {
+.chipList {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -15,11 +15,24 @@
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  padding-left: 8px;
+  min-height: 28px;
+  padding: 2px 4px 2px 10px;
   border-radius: var(--radius-full);
   background: var(--tag-note-bg);
   color: var(--tag-note-text);
-  font-size: 13px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  font-size: 12.75px;
+  font-weight: 500;
+}
+
+.chipLink {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+}
+
+.chipDiagram {
+  background: var(--tag-deck-bg);
+  color: var(--tag-deck-text);
 }
 
 .icon {
@@ -28,7 +41,7 @@
 
 .open {
   min-width: 0;
-  padding: 4px 4px 4px 6px;
+  padding: 3px 5px 3px 6px;
   border: none;
   background: none;
   font: inherit;
@@ -43,6 +56,24 @@
   text-decoration: underline;
 }
 
+.extLink {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: inherit;
+  opacity: 0.72;
+  transition: opacity 0.12s ease, background-color 0.12s ease;
+}
+
+.extLink:hover {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
 .remove {
   flex: none;
   display: inline-flex;
@@ -50,63 +81,18 @@
   justify-content: center;
   width: 22px;
   height: 22px;
-  margin-right: 2px;
   border: none;
   border-radius: 50%;
   background: none;
   color: inherit;
-  opacity: 0.6;
+  opacity: 0.65;
   cursor: pointer;
+  transition: opacity 0.12s ease, background-color 0.12s ease;
 }
 
 .remove:hover {
   opacity: 1;
-  background: color-mix(in srgb, currentColor 14%, transparent);
-}
-
-.add {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-full);
-  background: none;
-  font: inherit;
-  font-size: 13px;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.add:hover {
-  border-color: var(--primary-blue);
-  color: var(--primary-blue);
-  background: var(--primary-blue-subtle);
-}
-
-.empty {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-/* «Nối trên bản đồ» (QD-58): chữ nhỏ như ở trang ghi chú */
-.mapLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: 4px;
-  padding: 4px 2px;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 12px;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.mapLink:hover {
-  color: var(--primary-blue);
-  text-decoration: underline;
+  background: color-mix(in srgb, currentColor 15%, transparent);
 }
 
 .expand {
@@ -123,11 +109,318 @@
   cursor: pointer;
 }
 
+.empty {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Hàng nút thao tác đồng bộ chiều cao 32px, cân đối và hiện đại */
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.splitWrap,
+.pickWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.addPrimary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--primary-blue) 38%, var(--border-subtle));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--primary-blue-subtle) 55%, var(--surface));
+  color: var(--primary-blue);
+  font: inherit;
+  font-size: 12.75px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.13s ease, border-color 0.13s ease;
+}
+
+.addPrimarySplit {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  padding-right: 10px;
+}
+
+.addPrimary:hover {
+  background: var(--primary-blue-subtle);
+  border-color: var(--primary-blue);
+}
+
+.addMoreBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 32px;
+  margin-left: -1px;
+  border: 1px solid color-mix(in srgb, var(--primary-blue) 38%, var(--border-subtle));
+  border-top-right-radius: 9px;
+  border-bottom-right-radius: 9px;
+  background: color-mix(in srgb, var(--primary-blue-subtle) 55%, var(--surface));
+  color: var(--primary-blue);
+  cursor: pointer;
+  transition: background-color 0.13s ease, border-color 0.13s ease;
+}
+
+.addMoreBtn:hover,
+.addMoreBtnOpen {
+  background: var(--primary-blue-subtle);
+  border-color: var(--primary-blue);
+}
+
+.secondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.13s ease, background-color 0.13s ease, color 0.13s ease;
+}
+
+.secondaryBtn:hover,
+.secondaryBtnActive {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+/* Popover chọn loại mới & tìm gắn mục có sẵn */
+.popover {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 70;
+  min-width: 224px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 58%, var(--border-subtle));
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.15), 0 3px 8px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+:global([data-theme='dark']) .popover {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.pickerPopover {
+  width: 268px;
+  max-width: calc(100vw - 40px);
+}
+
+.pickerSearchWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.pickerSearchIcon {
+  position: absolute;
+  left: 9px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.pickerSearchInput {
+  width: 100%;
+  height: 32px;
+  padding: 0 9px 0 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.pickerSearchInput:focus {
+  background: var(--surface);
+  border-color: var(--primary-blue);
+}
+
+.pickerList {
+  max-height: 196px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pickerEmpty {
+  padding: 12px 10px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.menuOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.75px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.menuOption:hover,
+.menuOption:focus-visible {
+  background: var(--surface-hover);
+  outline: none;
+}
+
+.menuOptionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.candIconNote {
+  flex: none;
+  color: var(--warning);
+}
+
+.candIconLink {
+  flex: none;
+  color: var(--primary-blue);
+}
+
+.candIconDiagram {
+  flex: none;
+  color: var(--tag-deck-text);
+}
+
+.candIconDeck {
+  flex: none;
+  color: var(--tag-deck-text);
+}
+
+.candIconEvent {
+  flex: none;
+  color: var(--success);
+}
+
+.candIconTask {
+  flex: none;
+  color: var(--primary-blue);
+}
+
+/* Thẻ dán liên kết trực tiếp ngay trong khung chi tiết */
+.linkCard {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--canvas-bg);
+  border: 1px solid var(--border-subtle);
+}
+
+.linkInput {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.75px;
+  outline: none;
+  transition: border-color 0.13s ease, box-shadow 0.13s ease;
+}
+
+.linkInput:focus {
+  border-color: var(--primary-blue);
+  box-shadow: 0 0 0 2px var(--primary-blue-subtle);
+}
+
+.linkError {
+  margin: 0;
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.linkActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.linkCancelBtn,
+.linkSubmitBtn {
+  height: 28px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.linkCancelBtn {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.linkCancelBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.linkSubmitBtn {
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
+}
+
+.linkSubmitBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .preview {
   padding: 10px 12px;
-  background: var(--surface);
+  background: var(--canvas-bg);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: 10px;
   font-size: 13.5px;
   max-height: 320px;
   overflow: auto;
@@ -140,6 +433,7 @@
   background: none;
   font: inherit;
   font-size: 12.5px;
+  font-weight: 600;
   color: var(--primary-blue);
   cursor: pointer;
 }
