@@ -109,6 +109,7 @@ export function useUpdateObjectLifecycle() {
       queryClient.invalidateQueries({ queryKey: ['kanban'] });
       queryClient.invalidateQueries({ queryKey: ['calendar'] });
       queryClient.invalidateQueries({ queryKey: ['spaces'] });
+      queryClient.invalidateQueries({ queryKey: ['relations'] });
     },
   });
 }
@@ -229,6 +230,7 @@ export function useDeleteObject() {
       queryClient.invalidateQueries({ queryKey: ['kanban'] });
       queryClient.invalidateQueries({ queryKey: ['calendar'] });
       queryClient.invalidateQueries({ queryKey: ['spaces'] });
+      queryClient.invalidateQueries({ queryKey: ['relations'] });
     },
   });
 }
@@ -236,7 +238,10 @@ export function useDeleteObject() {
 export function useEmptyTrash() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (spaceId?: string) => emptyTrash(spaceId),
+    mutationFn: (arg?: string | { spaceId?: string; type?: 'NOTE' | 'DECK' }) =>
+      typeof arg === 'string' || arg === undefined
+        ? emptyTrash(arg)
+        : emptyTrash(arg.spaceId, arg.type),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: OBJECTS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: ['library'] });
@@ -245,6 +250,7 @@ export function useEmptyTrash() {
       queryClient.invalidateQueries({ queryKey: ['planning'] });
       queryClient.invalidateQueries({ queryKey: ['knowledge'] });
       queryClient.invalidateQueries({ queryKey: ['study'] });
+      queryClient.invalidateQueries({ queryKey: ['relations'] });
     },
   });
 }

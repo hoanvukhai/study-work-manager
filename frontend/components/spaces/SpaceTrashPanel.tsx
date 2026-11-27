@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { FileText, Layers, Link2, RotateCcw, Trash2, Workflow } from 'lucide-react';
+import { FileText, GitBranch, Layers, Link2, PenTool, RotateCcw, Trash2 } from 'lucide-react';
 import { useDeleteObject, useEmptyTrash, useObjects, useUpdateObjectLifecycle } from '@/hooks/useObjects';
 import { type AppObject, TRASH_KEEP_DAYS, trashDaysLeft } from '@/lib/objects-api';
 import { Button } from '@/components/ui/Button';
@@ -25,8 +25,12 @@ function kindMeta(obj: AppObject): { label: string; icon: React.ReactNode; color
   if (obj.type === 'DECK') {
     return { label: 'Bộ thẻ', icon: <Layers size={16} />, color: 'var(--tag-deck-text)' };
   }
-  if (obj.metadata?.kind === 'whiteboard') {
-    return { label: 'Sơ đồ', icon: <Workflow size={16} />, color: 'var(--tag-note-text)' };
+  const meta = obj.metadata && typeof obj.metadata === 'object' ? (obj.metadata as Record<string, unknown>) : null;
+  if (meta?.kind === 'diagram' || meta?.kind === 'whiteboard') {
+    if (meta.diagramType === 'whiteboard' || meta.kind === 'whiteboard') {
+      return { label: 'Bảng vẽ', icon: <PenTool size={16} />, color: 'var(--tag-deck-text)' };
+    }
+    return { label: 'Sơ đồ tư duy', icon: <GitBranch size={16} />, color: 'var(--tag-deck-text)' };
   }
   if (obj.url) {
     return { label: 'Liên kết', icon: <Link2 size={16} />, color: 'var(--tag-note-text)' };

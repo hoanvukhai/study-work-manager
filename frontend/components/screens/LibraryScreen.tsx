@@ -17,21 +17,26 @@ import {
   Library as LibraryIcon,
   Link2,
   List,
+  MoreHorizontal,
   Search,
   Waypoints,
   X,
 } from 'lucide-react';
 import { useLibrary } from '@/hooks/useLibrary';
-import { useObject } from '@/hooks/useObjects';
+import { useCopyWithUndo, useMoveToSpaceWithUndo, useObject, useTrashWithUndo } from '@/hooks/useObjects';
+import { useSpaces } from '@/hooks/useSpaces';
 import { useScope } from '@/lib/scope-context';
 import { renderHighlightedText } from '@/lib/highlight-match';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
+import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
+import SpacePickerList from '@/components/spaces/SpacePickerList';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import type { LibraryItem, LibraryKind, LibraryParams } from '@/lib/library-api';
 import { resourceColor, resourceLabel } from '@/lib/link-source';
 import { safeHref } from '@/lib/safe-url';
+import { spaceUrl } from '@/lib/space-url';
 import styles from '@/components/shared/Shared.module.css';
 
 const PAGE = 24;
@@ -97,11 +102,13 @@ function PadletLinkCard({
   showSpace,
   query,
   onOpen,
+  menuItems,
 }: {
   it: LibraryItem;
   showSpace: boolean;
   query: string;
   onOpen: () => void;
+  menuItems: PopMenuItem[];
 }) {
   const label = resourceLabel(it.url);
   const color = resourceColor(it.url);
@@ -142,6 +149,7 @@ function PadletLinkCard({
               Mở link <ExternalLink size={11} aria-hidden="true" />
             </a>
           )}
+          <PopMenu label="Thao tác khác" className={styles.cardMenuBtn} icon={<MoreHorizontal size={15} />} items={menuItems} />
         </div>
       </div>
     </article>
@@ -176,9 +184,69 @@ export default function LibraryScreen({
   const sortMenuRef = useRef<HTMLDivElement>(null);
 
   const linkedObj = useObject(linkedTo ?? '');
+  const { data: spaces = [] } = useSpaces();
+  const trashWithUndo = useTrashWithUndo();
+  const moveWithUndo = useMoveToSpaceWithUndo();
+  const copyWithUndo = useCopyWithUndo();
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(null);
   const q = useDebounced(search.trim(), 220);
+
+  const buildMenuItems = (it: LibraryItem): PopMenuItem[] => {
+    const ownSpaceId = it.spaces[0]?.id ?? spaceId;
+    const otherSpaces = spaces.filter((sp) => sp.id !== ownSpaceId && !sp.archivedAt);
+    const copyTargets = [...spaces.filter((sp) => sp.id === ownSpaceId), ...otherSpaces];
+    return [
+      {
+        label: 'Mở',
+        onSelect: () => openItem(it),
+      },
+      {
+        label: 'Chuyển sang Không gian',
+        dividerBefore: true,
+        disabled: otherSpaces.length === 0 || !ownSpaceId,
+        hint: otherSpaces.length === 0 ? 'chưa có' : undefined,
+        submenuTitle: 'Chuyển sang Không gian',
+        submenuRender:
+          otherSpaces.length > 0 && ownSpaceId
+            ? (close) => (
+                <SpacePickerList
+                  spaces={otherSpaces}
+                  ariaLabelPrefix="Chuyển sang"
+                  onSelect={(sp) => {
+                    close();
+                    void moveWithUndo({ id: it.id, title: it.title, fromSpaceId: ownSpaceId }, sp);
+                  }}
+                />
+              )
+            : undefined,
+      },
+      {
+        label: 'Tạo bản sao ở…',
+        submenuTitle: 'Tạo bản sao ở',
+        submenuRender: (close) => (
+          <SpacePickerList
+            spaces={copyTargets}
+            pinFirstId={ownSpaceId}
+            ariaLabelPrefix="Tạo bản sao ở"
+            hintFor={(sp) => (sp.id === ownSpaceId ? 'đang ở đây' : undefined)}
+            onSelect={(sp) => {
+              close();
+              void copyWithUndo({ id: it.id, title: it.title }, sp, (cid) => router.push(spaceUrl(sp.id, `/notes/${cid}`)));
+            }}
+          />
+        ),
+      },
+      {
+        label: it.kind === 'diagram' ? 'Xoá sơ đồ' : it.kind === 'link' ? 'Xoá liên kết' : 'Xoá ghi chú',
+        danger: true,
+        dividerBefore: true,
+        onSelect: () => {
+          void trashWithUndo({ id: it.id, title: it.title });
+        },
+      },
+    ];
+  };
 
   const isLinkTab = kind === 'link';
 
@@ -482,6 +550,7 @@ export default function LibraryScreen({
                         query={activeQuery}
                         showSpace={!spaceId}
                         onOpen={() => router.push(href(`/notes/${it.id}`))}
+                        menuItems={buildMenuItems(it)}
                       />
                     ))}
                   </section>
@@ -496,6 +565,7 @@ export default function LibraryScreen({
                     query={activeQuery}
                     showSpace={!spaceId}
                     onOpen={() => router.push(href(`/notes/${it.id}`))}
+                    menuItems={buildMenuItems(it)}
                   />
                 ))}
               </div>
@@ -504,20 +574,53 @@ export default function LibraryScreen({
             <div className={dense ? styles.libraryRows : styles.libraryGrid}>
               {visibleItems.map((it) => {
                 const KindIcon = it.kind === 'diagram' ? GitBranch : it.kind === 'link' ? Link2 : FileText;
-                return (
-                  <button
-                    key={it.id}
-                    type="button"
-                    className={dense ? styles.libraryRow : styles.libraryCard}
-                    onClick={() => openItem(it)}
-                  >
-                    <div className={styles.libraryTitleRow}>
-                      {dense && <KindIcon size={14} className={styles.libraryRowIcon} aria-hidden="true" />}
-                      <div className={styles.libraryTitle}>
-                        {activeQuery ? renderHighlightedText(it.title, activeQuery, styles.searchMark) : it.title}
+                const menuItems = buildMenuItems(it);
+                if (dense) {
+                  return (
+                    <div key={it.id} className={styles.libraryRowWrap}>
+                      <button type="button" className={styles.libraryRow} onClick={() => openItem(it)}>
+                        <div className={styles.libraryTitleRow}>
+                          <KindIcon size={14} className={styles.libraryRowIcon} aria-hidden="true" />
+                          <div className={styles.libraryTitle}>
+                            {activeQuery ? renderHighlightedText(it.title, activeQuery, styles.searchMark) : it.title}
+                          </div>
+                        </div>
+                        <LinkChips it={it} />
+                        {(it.kind === 'diagram' || it.kind === 'link') && (
+                          <div className={styles.libraryChips}>
+                            {it.kind === 'diagram' && (
+                              <span className={`${styles.chip} ${styles.chipDiagram}`}>
+                                <GitBranch size={11} aria-hidden="true" />
+                                Sơ đồ
+                              </span>
+                            )}
+                            {it.kind === 'link' && (
+                              <span className={`${styles.chip} ${styles.chipLink}`}>
+                                <Link2 size={11} aria-hidden="true" />
+                                {resourceLabel(it.url)}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        <div className={styles.libraryFoot}>
+                          <span>{spaceId ? '' : it.spaces.map((s) => `${s.icon} ${s.name}`).join(' · ')}</span>
+                          <span>Sửa {fmt(it.updatedAt)}</span>
+                        </div>
+                      </button>
+                      <div className={styles.libraryRowMenu}>
+                        <PopMenu label="Thao tác khác" className={styles.cardMenuBtn} icon={<MoreHorizontal size={15} />} items={menuItems} />
                       </div>
                     </div>
-                    {!dense && (
+                  );
+                }
+                return (
+                  <article key={it.id} className={styles.libraryCard}>
+                    <button type="button" className={styles.libraryCardMain} onClick={() => openItem(it)}>
+                      <div className={styles.libraryTitleRow}>
+                        <div className={styles.libraryTitle}>
+                          {activeQuery ? renderHighlightedText(it.title, activeQuery, styles.searchMark) : it.title}
+                        </div>
+                      </div>
                       <p className={styles.libraryExcerpt}>
                         {it.excerpt ? (
                           activeQuery ? (
@@ -531,29 +634,29 @@ export default function LibraryScreen({
                           <em>(chưa có nội dung)</em>
                         )}
                       </p>
-                    )}
-                    <LinkChips it={it} />
-                    {(it.kind === 'diagram' || it.kind === 'link') && (
-                      <div className={styles.libraryChips}>
-                        {it.kind === 'diagram' && (
-                          <span className={`${styles.chip} ${styles.chipDiagram}`}>
-                            <GitBranch size={11} aria-hidden="true" />
-                            Sơ đồ
-                          </span>
-                        )}
-                        {it.kind === 'link' && (
-                          <span className={`${styles.chip} ${styles.chipLink}`}>
-                            <Link2 size={11} aria-hidden="true" />
-                            {resourceLabel(it.url)}
-                          </span>
-                        )}
-                      </div>
-                    )}
+                      <LinkChips it={it} />
+                      {(it.kind === 'diagram' || it.kind === 'link') && (
+                        <div className={styles.libraryChips}>
+                          {it.kind === 'diagram' && (
+                            <span className={`${styles.chip} ${styles.chipDiagram}`}>
+                              <GitBranch size={11} aria-hidden="true" />
+                              Sơ đồ
+                            </span>
+                          )}
+                          {it.kind === 'link' && (
+                            <span className={`${styles.chip} ${styles.chipLink}`}>
+                              <Link2 size={11} aria-hidden="true" />
+                              {resourceLabel(it.url)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </button>
                     <div className={styles.libraryFoot}>
-                      <span>{spaceId ? '' : it.spaces.map((s) => `${s.icon} ${s.name}`).join(' · ')}</span>
-                      <span>Sửa {fmt(it.updatedAt)}</span>
+                      <span>{spaceId ? `Sửa ${fmt(it.updatedAt)}` : `${it.spaces.map((s) => `${s.icon} ${s.name}`).join(' · ')} · Sửa ${fmt(it.updatedAt)}`}</span>
+                      <PopMenu label="Thao tác khác" className={styles.cardMenuBtn} icon={<MoreHorizontal size={15} />} items={menuItems} />
                     </div>
-                  </button>
+                  </article>
                 );
               })}
             </div>

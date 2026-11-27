@@ -33,6 +33,7 @@ export default function SpaceTopBar() {
 
   const isOverview = pathname === '/';
   const isSettings = pathname === '/space-settings' || pathname.startsWith('/space-settings/');
+  const isNoteEditor = pathname.startsWith('/notes/');
   const isWorkZone = !isOverview && !isSettings;
 
   return (
@@ -41,7 +42,7 @@ export default function SpaceTopBar() {
         <SpaceSwitcher variant="title" onCreate={() => setCreating(true)} />
       </div>
       <div className={styles.right}>
-        {isWorkZone && <UndoButtons className={styles.iconBtn} />}
+        {isWorkZone && !isNoteEditor && <UndoButtons className={styles.iconBtn} />}
         {space && !isSettings && (
           <button
             type="button"

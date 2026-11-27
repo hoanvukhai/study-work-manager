@@ -4,8 +4,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Layers, MoreHorizontal } from 'lucide-react';
-import { OBJECTS_QUERY_KEY, useCopyWithUndo, useCreateObject, useMoveToSpaceWithUndo, useObject, useTrashWithUndo, useUpdateObject } from '@/hooks/useObjects';
+import { ArrowLeft, Layers, MoreHorizontal, RotateCcw, Trash2 } from 'lucide-react';
+import { OBJECTS_QUERY_KEY, useCopyWithUndo, useCreateObject, useDeleteObject, useMoveToSpaceWithUndo, useObject, useTrashWithUndo, useUpdateObject, useUpdateObjectLifecycle } from '@/hooks/useObjects';
+import { trashDaysLeft } from '@/lib/objects-api';
+import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useSpaces } from '@/hooks/useSpaces';
 import SpacePickerList from '@/components/spaces/SpacePickerList';
 import { useScope } from '@/lib/scope-context';
@@ -61,7 +64,10 @@ export default function NotePage() {
   const { spaceId: scopeId, space: scopeSpace, href } = useScope();
   const update = useUpdateObject();
   const create = useCreateObject();
+  const lifecycleMut = useUpdateObjectLifecycle();
+  const deleteMut = useDeleteObject();
   const trashWithUndo = useTrashWithUndo();
+  const [confirmPurge, setConfirmPurge] = useState(false);
   const moveWithUndo = useMoveToSpaceWithUndo();
   const copyWithUndo = useCopyWithUndo();
   const createRel = useCreateRelation();
@@ -160,7 +166,7 @@ export default function NotePage() {
       );
       return;
     }
-    if (!note || readyId !== note.id) return;
+    if (!note || readyId !== note.id || note.lifecycle === 'TRASH') return;
     if (effTitle === server.current.title && body === server.current.body) return;
     const payload = { title: effTitle, body };
     setSave('saving');
@@ -218,6 +224,82 @@ export default function NotePage() {
   }
   if (note && note.type !== 'NOTE') return null;
   if (ownSpaceId && scopeId !== ownSpaceId) return <Skeleton height={360} />;
+  if (note && note.lifecycle === 'TRASH') {
+    const days = trashDaysLeft(note.deletedAt);
+    const kindWord = isDiagram ? (diagramType === 'whiteboard' ? 'Bảng vẽ' : 'Sơ đồ tư duy') : note.url ? 'Liên kết' : 'Ghi chú';
+    return (
+      <div className={`${styles.page} ${styles.pageDoc}`}>
+        <header className={styles.topBar}>
+          <div className={styles.crumbLeft}>
+            <Link href={href(isDiagram ? '/notes?view=diagram' : '/notes')} className={styles.backLink}>
+              <ArrowLeft size={14} aria-hidden="true" />
+              <span>{isDiagram ? 'Sơ đồ' : 'Ghi chú'}</span>
+            </Link>
+          </div>
+        </header>
+        <div className={styles.docViewport}>
+          <div className={styles.trashedBox} role="status" aria-label="Mục đang ở Thùng rác">
+            <span className={styles.trashedIcon} aria-hidden="true">
+              <Trash2 size={24} />
+            </span>
+            <h1 className={styles.trashedTitle}>{kindWord} này đang ở Thùng rác</h1>
+            <p className={styles.trashedName}>«{note.title}»</p>
+            <p className={styles.trashedDesc}>
+              {days === 0 ? 'Sẽ tự xoá hẳn trong hôm nay.' : `Còn ${days} ngày trước khi tự xoá vĩnh viễn.`} Khôi phục để tiếp tục chỉnh sửa và tự động nối lại các liên kết cũ trên Bản đồ và Công việc.
+            </p>
+            <div className={styles.trashedActions}>
+              <Button
+                variant="primary"
+                size="sm"
+                loading={lifecycleMut.isPending}
+                onClick={() =>
+                  lifecycleMut.mutate(
+                    { id: note.id, action: 'RESTORE' },
+                    {
+                      onSuccess: () => toast.success(`Đã khôi phục «${note.title}» cùng các liên kết cũ`),
+                      onError: (e) => toast.error(e instanceof Error ? e.message : 'Không khôi phục được'),
+                    },
+                  )
+                }
+              >
+                <RotateCcw size={14} /> Khôi phục ngay
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                style={{ color: 'var(--danger)' }}
+                onClick={() => setConfirmPurge(true)}
+              >
+                <Trash2 size={14} /> Xoá vĩnh viễn
+              </Button>
+              <Link href={href(isDiagram ? '/notes?view=diagram' : '/notes')} className={styles.trashedBackLink}>
+                ← Về danh sách
+              </Link>
+            </div>
+          </div>
+        </div>
+        <ConfirmDialog
+          isOpen={confirmPurge}
+          title="Xoá vĩnh viễn mục này?"
+          message={`«${note.title}» và mọi đường nối tới nó sẽ bị xoá hoàn toàn, không thể khôi phục. Thẻ ôn tập đã tạo vẫn được giữ lại trong Bộ thẻ.`}
+          confirmLabel="Xoá vĩnh viễn"
+          cancelLabel="Hủy"
+          variant="danger"
+          onConfirm={() => {
+            deleteMut.mutate(note.id, {
+              onSuccess: () => {
+                setConfirmPurge(false);
+                toast.success(`Đã xoá vĩnh viễn «${note.title}»`);
+                router.push(href(isDiagram ? '/notes?view=diagram' : '/notes'));
+              },
+              onError: () => toast.error('Không thể xoá vĩnh viễn'),
+            });
+          }}
+          onCancel={() => setConfirmPurge(false)}
+        />
+      </div>
+    );
+  }
 
   const saveSource = (next: string | null) =>
     new Promise<boolean>((resolve) => {

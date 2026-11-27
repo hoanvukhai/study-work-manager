@@ -170,9 +170,15 @@ export async function deleteObject(id: string): Promise<{ message: string }> {
   });
 }
 
-export async function emptyTrash(spaceId?: string): Promise<{ message: string; count: number; spaces?: number }> {
-  const qs = spaceId ? `?spaceId=${encodeURIComponent(spaceId)}` : '';
-  return apiRequest<{ message: string; count: number; spaces?: number }>(`/objects/trash/empty${qs}`, {
+export async function emptyTrash(
+  spaceId?: string,
+  type?: 'NOTE' | 'DECK',
+): Promise<{ message: string; count: number; spaces?: number }> {
+  const query = new URLSearchParams();
+  if (spaceId) query.set('spaceId', spaceId);
+  if (type) query.set('type', type);
+  const qs = query.toString();
+  return apiRequest<{ message: string; count: number; spaces?: number }>(`/objects/trash/empty${qs ? `?${qs}` : ''}`, {
     method: 'DELETE',
   });
 }

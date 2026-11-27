@@ -38,8 +38,8 @@ export class ObjectsController {
   }
 
   @Delete('trash/empty')
-  emptyTrash(@CurrentUser('id') userId: string, @Query('spaceId') spaceId?: string) {
-    return this.objectsService.emptyTrash(userId, spaceId);
+  emptyTrash(@CurrentUser('id') userId: string, @Query('spaceId') spaceId?: string, @Query('type') type?: string) {
+    return this.objectsService.emptyTrash(userId, spaceId, type);
   }
 
   @Get(':id')

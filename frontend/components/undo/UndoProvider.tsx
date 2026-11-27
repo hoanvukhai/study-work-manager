@@ -1,9 +1,20 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/ui/Toast';
 import { useScope } from '@/lib/scope-context';
+
+/** Phân khu độc lập cho chồng Hoàn tác/Làm lại: thao tác ở khu nào chỉ hoàn tác trong khu đó, không lẫn sang nhau. */
+function zoneOf(pathname: string): string {
+  if (pathname === '/tasks' || pathname.startsWith('/tasks/')) return 'tasks';
+  if (pathname === '/notes' || pathname.startsWith('/notes/')) return 'notes';
+  if (pathname === '/calendar' || pathname.startsWith('/focus')) return 'calendar';
+  if (pathname === '/map') return 'map';
+  if (pathname === '/review' || pathname.startsWith('/review/')) return 'review';
+  return 'other';
+}
 
 /**
  * Hoàn tác / Làm lại trong phiên (plan/12 «Xoá, hoàn tác và chia sẻ», QD-44): nút ↶ ↷ ở thanh trên của Không gian,
@@ -63,9 +74,12 @@ export function UndoProvider({ children }: { children: React.ReactNode }) {
   const toast = useToast();
   const qc = useQueryClient();
   const { spaceId } = useScope();
-  const scope = spaceId ?? '';
+  const pathname = usePathname();
+  const scope = `${spaceId ?? ''}::${zoneOf(pathname)}`;
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
   const stacks = useRef(new Map<string, Stack>());
   const seq = useRef(0);
   const busyRef = useRef(false);
@@ -143,6 +157,8 @@ export function UndoProvider({ children }: { children: React.ReactNode }) {
       const isUndo = k === 'z' && !e.shiftKey;
       const isRedo = (k === 'z' && e.shiftKey) || (k === 'y' && !e.shiftKey && !e.metaKey);
       if (!isUndo && !isRedo) return;
+      // Trong trang soạn thảo Ghi chú / Sơ đồ tư duy / Bảng vẽ: nhường hoàn toàn Ctrl+Z / Ctrl+Y cho trình soạn thảo
+      if (pathnameRef.current.startsWith('/notes/')) return;
       if (isTyping(e.target) || isTyping(document.activeElement)) return;
       if (document.querySelector('[data-modal-dialog="true"], [role="alertdialog"]')) return;
       const st = stacks.current.get(scopeRef.current);

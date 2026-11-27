@@ -438,6 +438,66 @@
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48);
 }
 
+.libraryCardMain {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.libraryRowWrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+  transition: background-color 0.12s ease;
+}
+
+.libraryRowWrap + .libraryRowWrap {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.libraryRowWrap:hover {
+  background: var(--surface-hover);
+}
+
+.libraryRowWrap .libraryRow {
+  flex: 1;
+  min-width: 0;
+}
+
+.libraryRowMenu {
+  flex-shrink: 0;
+}
+
+.cardMenuBtn {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.cardMenuBtn:hover,
+.cardMenuBtn[aria-expanded='true'] {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
 .libraryTitleRow {
   display: flex;
   align-items: center;

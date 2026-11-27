@@ -1,12 +1,13 @@
 'use client';
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import { useScope } from '@/lib/scope-context';
 import { useCapture } from '@/components/capture/CaptureProvider';
+import { useObjects } from '@/hooks/useObjects';
 import PopMenu from '@/components/ui/PopMenu';
-import { CalendarDays, FileStack, GitBranch, Link2, Plus } from 'lucide-react';
+import { CalendarDays, FileStack, GitBranch, Link2, Plus, Trash2 } from 'lucide-react';
 import { getLibrary } from '@/lib/library-api';
 import { NOTE_TEMPLATES, templateById, todayVN } from '@/lib/note-templates';
 import { useToast } from '@/components/ui/Toast';
@@ -14,6 +15,7 @@ import { spaceUrl } from '@/lib/space-url';
 import styles from './Notes.module.css';
 import { Skeleton } from '@/components/ui/Skeleton';
 import LibraryScreen from '@/components/screens/LibraryScreen';
+import NotesTrashDialog from '@/components/notes/NotesTrashDialog';
 import type { LibraryKind } from '@/lib/library-api';
 
 /** Khu Ghi chú chia rõ: Tất cả · Ghi chú · Liên kết · Sơ đồ. */
@@ -34,6 +36,12 @@ function NotesInner() {
   const params = useSearchParams();
   const linkedTo = params.get('task') || undefined;
   const toast = useToast();
+  const [trashOpen, setTrashOpen] = useState(false);
+  const { data: trashedNotes = [] } = useObjects(
+    { lifecycle: 'TRASH', type: 'NOTE', spaceId },
+    { enabled: Boolean(spaceId) },
+  );
+  const trashCount = trashedNotes.filter((o) => o.type === 'NOTE').length;
 
   /** «Hôm nay» (Y-04): đã có ghi chú của hôm nay trong Không gian thì mở, chưa có thì viết mới từ mẫu. */
   const openToday = async () => {
@@ -127,6 +135,18 @@ function NotesInner() {
 
           <button
             type="button"
+            className={`${styles.toolBtn} ${trashCount > 0 ? styles.trashBtnHasItems : ''}`}
+            onClick={() => setTrashOpen(true)}
+            aria-label={trashCount > 0 ? `Thùng rác Ghi chú (${trashCount})` : 'Thùng rác Ghi chú'}
+            title="Xem và khôi phục Ghi chú, Liên kết, Sơ đồ đã xoá"
+          >
+            <Trash2 size={14} aria-hidden="true" />
+            <span>Thùng rác</span>
+            {trashCount > 0 && <span className={styles.trashBadge}>{trashCount}</span>}
+          </button>
+
+          <button
+            type="button"
             className={styles.primaryBtn}
             onClick={() => capture.open({ type: 'NOTE', spaceId })}
           >
@@ -147,6 +167,14 @@ function NotesInner() {
         linkedTo={linkedTo}
         onClearLinked={clearLinked}
       />
+      {spaceId && (
+        <NotesTrashDialog
+          open={trashOpen}
+          onClose={() => setTrashOpen(false)}
+          spaceId={spaceId}
+          spaceName={space?.name ?? 'Không gian'}
+        />
+      )}
     </div>
   );
 }

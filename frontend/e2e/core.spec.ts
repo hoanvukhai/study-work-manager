@@ -3265,3 +3265,102 @@ test('P100 xác thực hai lớp (QD-97): bật ở Cài đặt → Bảo mật 
   expect(me.twoFactorEnabled).toBe(false);
 });
 
+test('P101 Ghi chú: cô lập Hoàn tác theo khu & ẩn trên trang soạn; Thùng rác riêng Ghi chú bảo toàn quan hệ & không xoá Bộ thẻ; cảnh báo ghi chú đã xoá', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const headers = { Authorization: `Bearer ${u.token}` };
+  const sp = await api.post('/spaces', { name: 'Khu Ghi Chú', settings: { enableReview: true } });
+  const task = await api.post('/objects', { type: 'TASK', title: 'Việc liên kết', spaceId: sp.id });
+  const note = await api.post('/objects', { type: 'NOTE', title: 'Ghi chú quan hệ', body: 'Nội dung quan trọng', spaceId: sp.id });
+  const mindmap = await api.post('/objects', {
+    type: 'NOTE',
+    title: 'Sơ đồ nhánh',
+    spaceId: sp.id,
+    metadata: {
+      kind: 'diagram',
+      diagramType: 'mindmap',
+      diagramData: { rootId: 'r', nodes: { r: { id: 'r', text: 'Gốc', children: [] } } },
+    },
+  });
+  const deck = await api.post('/objects', { type: 'DECK', title: 'Bộ thẻ trong rác', spaceId: sp.id });
+  await api.post('/relations', { fromObjectId: note.id, toObjectId: task.id, relationType: 'RELATES_TO' });
+  expect((await request.patch(`${API}/objects/${deck.id}/lifecycle`, { headers, data: { action: 'TRASH' } })).ok()).toBeTruthy();
+
+  await signIn(page, u);
+
+  // 1. Cô lập Hoàn tác (↶ ↷) theo khu: thêm việc ở /tasks không làm sáng nút ↶ ở /notes
+  await page.goto(`/tasks?space=${sp.id}`, { waitUntil: 'networkidle' });
+  const undoBtn = page.getByRole('button', { name: 'Hoàn tác thao tác trước' });
+  await expect(undoBtn).toBeDisabled();
+  const taskInput = page.getByLabel('Việc mới', { exact: true });
+  await taskInput.fill('Việc kiểm tra cô lập khu');
+  await taskInput.press('Enter');
+  await expect(undoBtn).toBeEnabled();
+
+  await page.locator('aside').getByRole('link', { name: 'Ghi chú', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/notes\\?space=${sp.id}`));
+  await expect(undoBtn).toBeDisabled();
+
+  // 2. Trang soạn thảo (/notes/[id]) ẩn ↶ ↷ của SpaceTopBar để trình soạn tự giữ lịch sử riêng
+  await page.getByRole('button', { name: /Ghi chú quan hệ/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/notes/${note.id}`));
+  await expect(page.getByRole('button', { name: 'Hoàn tác thao tác trước' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Hoàn tác (Ctrl+Z)', exact: true })).toBeVisible();
+
+  // 3. Quay về /notes, xoá Ghi chú qua menu ⋯ trên thẻ -> badge Thùng rác = 1, ẩn quan hệ & Bản đồ
+  await page.getByRole('link', { name: 'Ghi chú', exact: true }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/notes\\?space=${sp.id}`));
+  const noteCard = page.locator('article', { hasText: 'Ghi chú quan hệ' });
+  await noteCard.getByRole('button', { name: 'Thao tác khác' }).click();
+  await page.getByRole('menuitem', { name: 'Xoá ghi chú' }).click();
+  await expect(noteCard).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Thùng rác Ghi chú (1)' })).toBeVisible();
+
+  // Quan hệ tạm ẩn khỏi API /relations/object/:taskId khi ghi chú đang ở Thùng rác
+  const relsWhileTrashed = await api.get(`/relations/object/${task.id}`);
+  expect(relsWhileTrashed.incoming.length + relsWhileTrashed.outgoing.length).toBe(0);
+
+  // 4. Mở trực tiếp /notes/[id] đang ở Thùng rác -> hiện màn hình cảnh báo thay vì trình soạn
+  await page.goto(`/notes/${note.id}?space=${sp.id}`, { waitUntil: 'networkidle' });
+  const guard = page.getByRole('status', { name: 'Mục đang ở Thùng rác' });
+  await expect(guard).toContainText('Ghi chú này đang ở Thùng rác');
+  await expect(guard.getByRole('button', { name: /Khôi phục ngay/ })).toBeVisible();
+  await expect(guard.getByRole('button', { name: /Xoá vĩnh viễn/ })).toBeVisible();
+
+  // 5. Mở Thùng rác riêng ở /notes -> không hiện Bộ thẻ, Khôi phục nối lại quan hệ với Việc
+  await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Thùng rác Ghi chú (1)' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Thùng rác Ghi chú' });
+  await expect(dlg).toContainText('Ghi chú quan hệ');
+  await expect(dlg).not.toContainText('Bộ thẻ trong rác');
+  await dlg.getByRole('button', { name: /Khôi phục/ }).click();
+  await expect(dlg).toContainText('Thùng rác Ghi chú trống');
+  await dlg.getByRole('button', { name: 'Xong', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Ghi chú quan hệ/ })).toBeVisible();
+
+  await expect.poll(async () => {
+    const r = await api.get(`/relations/object/${task.id}`);
+    return r.incoming.length + r.outgoing.length;
+  }).toBe(1);
+
+  // 6. Xoá Sơ đồ tư duy -> nhãn đúng «Sơ đồ tư duy»; Dọn sạch Thùng rác Ghi chú không xoá Bộ thẻ đã xoá
+  const mapCard = page.locator('article', { hasText: 'Sơ đồ nhánh' });
+  await mapCard.getByRole('button', { name: 'Thao tác khác' }).click();
+  await page.getByRole('menuitem', { name: 'Xoá sơ đồ' }).click();
+  await expect(mapCard).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Thùng rác Ghi chú (1)' }).click();
+  await expect(dlg).toContainText('Sơ đồ nhánh');
+  await expect(dlg).toContainText('Sơ đồ tư duy');
+  await dlg.getByRole('button', { name: /Dọn sạch Thùng rác Ghi chú/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Dọn sạch', exact: true }).click();
+  await expect(dlg).toContainText('Thùng rác Ghi chú trống');
+  await dlg.getByRole('button', { name: 'Xong', exact: true }).click();
+
+  // Kiểm tra Sơ đồ đã bị xoá hẳn nhưng Bộ thẻ trong Thùng rác Không gian vẫn còn nguyên
+  const mindmapRes = await request.get(`${API}/objects/${mindmap.id}`, { headers });
+  expect(mindmapRes.status()).toBe(404);
+  await page.goto(`/space-settings?space=${sp.id}&tab=trash`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('list', { name: 'Đã xoá trong Khu Ghi Chú' })).toContainText('Bộ thẻ trong rác');
+});
+

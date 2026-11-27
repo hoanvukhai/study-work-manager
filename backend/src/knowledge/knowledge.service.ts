@@ -167,8 +167,8 @@ export class KnowledgeService {
       where: {
         ...scope,
         type: ObjectType.EVENT,
-        outgoingRel: { none: { toObject: { type: ObjectType.NOTE } } },
-        incomingRel: { none: { fromObject: { type: ObjectType.NOTE } } },
+        outgoingRel: { none: { toObject: { type: ObjectType.NOTE, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null } } },
+        incomingRel: { none: { fromObject: { type: ObjectType.NOTE, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null } } },
       },
       select: { id: true, metadata: true, recurrenceSpawned: true },
     });
