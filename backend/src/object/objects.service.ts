@@ -13,6 +13,7 @@ import { RecurrenceDto } from './dto/recurrence.dto';
 import { copyTitle, uncheckSteps } from './copy';
 import { asJson, cleanSteps, uncheckAll } from './steps';
 import { isSafeHttpUrl } from '../common/safe-url';
+import { MAX_NOTE_SOURCES, readNoteSources } from '../common/note-sources';
 
 const URL_INVALID_MESSAGE = 'Đường dẫn không hợp lệ (chỉ nhận liên kết bắt đầu bằng http:// hoặc https://)';
 
@@ -64,6 +65,13 @@ export class ObjectsService {
     if (dto.url?.trim() && !isSafeHttpUrl(dto.url.trim())) {
       throw new BadRequestException(URL_INVALID_MESSAGE);
     }
+    const normalizedCreate = this.normalizeNoteSourcesForWrite(
+      dto.type,
+      dto.url,
+      dto.metadata,
+      undefined,
+      undefined,
+    );
 
     this.assertRecurrenceAllowed(dto.type, dto.recurrence, dto.type === ObjectType.TASK ? dto.dueDate : dto.startAt);
     this.assertBodyAndSteps(dto.type, dto.body, dto.steps);
@@ -96,11 +104,11 @@ export class ObjectsService {
           dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
           startAt: dto.startAt ? new Date(dto.startAt) : null,
           endAt: dto.endAt ? new Date(dto.endAt) : null,
-          url: dto.url?.trim() || null,
+          url: normalizedCreate.url !== undefined ? normalizedCreate.url : (dto.url?.trim() || null),
           estimatedMinutes: dto.type === ObjectType.TASK ? (dto.estimatedMinutes ?? null) : null,
           ...(dto.recurrence && { recurrence: dto.recurrence as unknown as Prisma.InputJsonValue }),
           completedAt: defaultStatus === TaskStatus.DONE ? new Date() : null,
-          metadata: dto.metadata ?? {},
+          metadata: (normalizedCreate.metadata ?? dto.metadata ?? {}) as Prisma.InputJsonValue,
           lifecycle: ObjectLifecycle.ACTIVE,
         },
       });
@@ -201,6 +209,73 @@ export class ObjectsService {
   }
 
   /**
+   * Chuẩn hoá và đồng bộ hai chiều `url` <-> `metadata.sources` cho Ghi chú:
+   * - Kiểm tra an toàn http/https cho mọi đường dẫn trong `metadata.sources`, chống trùng lặp, tối đa 10 nguồn.
+   * - Đảm bảo `url` luôn bằng nguồn đầu tiên (`sources[0] ?? null`) để mọi API/giao diện cũ & mới nhất quán tuyệt đối.
+   */
+  private normalizeNoteSourcesForWrite(
+    type: ObjectType,
+    dtoUrl: string | null | undefined,
+    dtoMeta: Record<string, unknown> | undefined,
+    existingUrl: string | null | undefined,
+    existingMeta: unknown,
+  ): { url?: string | null; metadata?: Record<string, unknown> } {
+    if (type !== ObjectType.NOTE) return {};
+    const hasMetaObj = dtoMeta !== undefined && dtoMeta !== null && typeof dtoMeta === 'object' && !Array.isArray(dtoMeta);
+    const hasSourcesField = hasMetaObj && 'sources' in dtoMeta;
+
+    if (hasSourcesField) {
+      const rawSources = dtoMeta.sources;
+      if (rawSources !== null && rawSources !== undefined && !Array.isArray(rawSources)) {
+        throw new BadRequestException('Danh sách nguồn của ghi chú phải là một mảng đường dẫn');
+      }
+      const list = Array.isArray(rawSources) ? rawSources : [];
+      if (list.length > MAX_NOTE_SOURCES) {
+        throw new BadRequestException(`Mỗi ghi chú gắn tối đa ${MAX_NOTE_SOURCES} liên kết nguồn`);
+      }
+      const seen = new Set<string>();
+      const clean: string[] = [];
+      for (const item of list) {
+        if (typeof item !== 'string') throw new BadRequestException(URL_INVALID_MESSAGE);
+        const trimmed = item.trim();
+        if (!trimmed) continue;
+        if (!isSafeHttpUrl(trimmed)) throw new BadRequestException(URL_INVALID_MESSAGE);
+        if (!seen.has(trimmed)) {
+          seen.add(trimmed);
+          clean.push(trimmed);
+        }
+      }
+      const baseMeta =
+        existingMeta && typeof existingMeta === 'object' && !Array.isArray(existingMeta)
+          ? { ...(existingMeta as Record<string, unknown>), ...dtoMeta }
+          : { ...dtoMeta };
+      if (clean.length > 0) baseMeta.sources = clean;
+      else delete baseMeta.sources;
+      return { url: clean[0] ?? null, metadata: baseMeta };
+    }
+
+    if (dtoUrl !== undefined) {
+      const cleanUrl = dtoUrl?.trim() || null;
+      const baseMeta =
+        hasMetaObj
+          ? { ...(existingMeta && typeof existingMeta === 'object' && !Array.isArray(existingMeta) ? (existingMeta as Record<string, unknown>) : {}), ...dtoMeta }
+          : existingMeta && typeof existingMeta === 'object' && !Array.isArray(existingMeta)
+            ? { ...(existingMeta as Record<string, unknown>) }
+            : {};
+      if (!cleanUrl) {
+        delete baseMeta.sources;
+        return { url: null, metadata: baseMeta };
+      }
+      const prev = readNoteSources(existingUrl, existingMeta).filter((u) => u !== cleanUrl);
+      const merged = [cleanUrl, ...prev].slice(0, MAX_NOTE_SOURCES);
+      baseMeta.sources = merged;
+      return { url: cleanUrl, metadata: baseMeta };
+    }
+
+    return {};
+  }
+
+  /**
    * «Bỏ qua lần này» của việc lặp (24/11, plan/13 K22): lần này thành Đã huỷ, sinh lần sau theo lịch cũ như khi xong
    * (xong muộn hay bỏ qua đều không làm lệch lịch lặp). Chỉ cho việc lặp chưa xong, chưa huỷ.
    */
@@ -257,6 +332,13 @@ export class ObjectsService {
     if (dto.url?.trim() && !isSafeHttpUrl(dto.url.trim())) {
       throw new BadRequestException(URL_INVALID_MESSAGE);
     }
+    const normalizedUpdate = this.normalizeNoteSourcesForWrite(
+      existing.type,
+      dto.url,
+      dto.metadata,
+      existing.url,
+      existing.metadata,
+    );
 
     // Luật lặp: kiểm tra theo kết quả sau khi sửa (luật mới + ngày mới)
     const finalRule = dto.recurrence !== undefined ? dto.recurrence : (existing.recurrence as unknown);
@@ -291,9 +373,13 @@ export class ObjectsService {
         ...(dto.dueDate !== undefined && { dueDate: dto.dueDate ? new Date(dto.dueDate) : null }),
         ...(dto.startAt !== undefined && { startAt: dto.startAt ? new Date(dto.startAt) : null }),
         ...(dto.endAt !== undefined && { endAt: dto.endAt ? new Date(dto.endAt) : null }),
-        ...(dto.url !== undefined && { url: dto.url?.trim() || null }),
+        ...(normalizedUpdate.url !== undefined
+          ? { url: normalizedUpdate.url }
+          : dto.url !== undefined && { url: dto.url?.trim() || null }),
         ...(dto.estimatedMinutes !== undefined && existing.type === ObjectType.TASK && { estimatedMinutes: dto.estimatedMinutes }),
-        ...(dto.metadata !== undefined && { metadata: dto.metadata }),
+        ...(normalizedUpdate.metadata !== undefined
+          ? { metadata: normalizedUpdate.metadata as Prisma.InputJsonValue }
+          : dto.metadata !== undefined && { metadata: dto.metadata as Prisma.InputJsonValue }),
         // Chỉ ghi khi luật thật sự đổi — Drawer gửi lại nguyên luật mỗi lần lưu, không được làm "quên" việc đã sinh lần kế tiếp
         ...(ruleChanged && {
           recurrence: dto.recurrence === null ? Prisma.DbNull : (dto.recurrence as unknown as Prisma.InputJsonValue),

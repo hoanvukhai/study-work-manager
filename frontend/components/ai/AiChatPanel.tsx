@@ -146,7 +146,7 @@ export default function AiChatPanel() {
   const liveSpaces = useMemo(() => spaces.filter((s) => !s.archivedAt), [spaces]);
   const activeSpace = useMemo(() => liveSpaces.find((s) => s.id === selectedSpaceId), [liveSpaces, selectedSpaceId]);
   const activeNoteForDraft =
-    scopeMode === 'space' && includeActiveObject && activeObject?.type === 'NOTE' ? activeObject : null;
+    scopeMode === 'space' && includeActiveObject && activeObject?.type === 'NOTE' && !activeObject.isDiagram ? activeObject : null;
 
   // Điền sẵn câu hỏi khi mở từ lối gọi ngoài
   useEffect(() => {

@@ -1,6 +1,9 @@
 // Kiểm tra và làm sạch kết quả AI trước khi trả cho người dùng — HÀM THUẦN.
 // Nguyên tắc: kết quả của AI luôn chỉ là BẢN NHÁP; mọi thứ phải qua kiểm tra, người dùng duyệt rồi mới lưu.
 
+import { isSafeHttpUrl } from '../common/safe-url';
+import { MAX_NOTE_SOURCES } from '../common/note-sources';
+
 export interface DraftCard {
   front: string;
   back: string;
@@ -25,7 +28,7 @@ export type AiDraft =
   | { kind: 'events'; items: DraftEventItem[] }
   | { kind: 'steps'; items: string[]; targetTaskId?: string }
   | { kind: 'cards'; items: DraftCard[] }
-  | { kind: 'note'; title: string; body: string };
+  | { kind: 'note'; title: string; body: string; sources?: string[] };
 
 export const MAX_CARDS = 15;
 export const FRONT_MAX = 200;
@@ -255,7 +258,24 @@ export function extractDraftBlock(fullText: string, activeTaskId?: string): { cl
     const title = typeof obj.title === 'string' ? clampText(obj.title.replace(/\s+/g, ' ').trim(), NOTE_TITLE_MAX) : '';
     const body = typeof obj.body === 'string' ? clampText(obj.body.trim(), NOTE_BODY_MAX) : '';
     if (!title || !body) return { cleanText, draft: null };
-    return { cleanText, draft: { kind: 'note', title, body } };
+    const rawSources: unknown[] = Array.isArray(obj.sources)
+      ? obj.sources
+      : typeof obj.url === 'string'
+        ? [obj.url]
+        : typeof obj.source === 'string'
+          ? [obj.source]
+          : [];
+    const seen = new Set<string>();
+    const sources: string[] = [];
+    for (const s of rawSources) {
+      if (typeof s !== 'string') continue;
+      const trimmed = s.trim();
+      if (!trimmed || !isSafeHttpUrl(trimmed) || seen.has(trimmed)) continue;
+      seen.add(trimmed);
+      sources.push(trimmed);
+      if (sources.length >= MAX_NOTE_SOURCES) break;
+    }
+    return { cleanText, draft: { kind: 'note', title, body, ...(sources.length > 0 ? { sources } : {}) } };
   }
 
   return { cleanText, draft: null };

@@ -11,6 +11,7 @@ export interface GraphNode {
   /** Đoạn trích ngắn hoặc tóm tắt nhánh sơ đồ cho chế độ Bảng thẻ (Canvas). */
   excerpt?: string | null;
   url?: string | null;
+  sourceCount?: number;
   status: TaskStatus | null;
   /** Hạn của việc, giờ bắt đầu của sự kiện (khung bên phải của Bản đồ, QD-65). */
   dueDate?: string | null;

@@ -13,6 +13,8 @@ export interface ActiveAiObject {
   id: string;
   type: 'TASK' | 'NOTE' | 'EVENT' | 'DECK';
   title: string;
+  /** True nếu mục NOTE đang mở là Sơ đồ tư duy hoặc Bảng vẽ tự do (không hỗ trợ chèn nối văn bản Markdown). */
+  isDiagram?: boolean;
 }
 
 export interface UiChatMessage {

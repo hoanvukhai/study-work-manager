@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ObjectLifecycle, ObjectType, Prisma, RelationType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { plainExcerpt } from '../common/text';
+import { readNoteSources } from '../common/note-sources';
 import { diagramExcerpt, isDiagramMeta } from '../library/kind';
 import { parseMentions } from './mentions';
 
@@ -124,6 +125,7 @@ export class KnowledgeService {
       truncated,
       nodes: nodes.map((n) => {
         const kind = n.type === ObjectType.NOTE ? (isDiagramMeta(n.metadata) ? 'diagram' : null) : null;
+        const sources = n.type === ObjectType.NOTE && kind !== 'diagram' ? readNoteSources(n.url, n.metadata) : [];
         const excerpt =
           n.type === ObjectType.NOTE
             ? kind === 'diagram'
@@ -136,7 +138,8 @@ export class KnowledgeService {
           kind,
           title: n.title,
           excerpt,
-          url: n.url ?? null,
+          url: sources[0] ?? n.url ?? null,
+          sourceCount: sources.length,
           status: n.status,
           // Hạn của việc, giờ bắt đầu của sự kiện: khung bên phải khi bấm một mục (QD-65)
           dueDate: n.dueDate,

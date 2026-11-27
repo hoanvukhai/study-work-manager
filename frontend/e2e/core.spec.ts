@@ -1501,7 +1501,7 @@ test('P12d QD-61 Ghi chú kèm nguồn (URL): dán liên kết, tên tự điề
   await expect(page.getByRole('button', { name: /Tài liệu Google Docs/ })).toBeVisible();
 });
 
-test('P46 dòng «Nguồn» trên trang ghi chú: thêm liên kết, sửa, bỏ (có Hoàn tác); ghi chú có nguồn vẫn nằm ngay ở tab Ghi chú', async ({ page, request }) => {
+test('P46 dòng «Nguồn» trên trang ghi chú: gắn nhiều liên kết, chống trùng, sửa/bỏ có Hoàn tác; danh sách hiện đủ chip & menu Mở nguồn (n)', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Học Docker' });
@@ -1518,16 +1518,31 @@ test('P46 dòng «Nguồn» trên trang ghi chú: thêm liên kết, sửa, bỏ
   await expect(source.getByRole('link', { name: /YouTube · youtube\.com/ })).toHaveAttribute('href', 'https://youtube.com/watch?v=abc');
   await expect.poll(async () => (await api.get(`/objects/${n.id}`)).url).toBe('https://youtube.com/watch?v=abc');
 
-  // Bỏ nguồn rồi Hoàn tác
-  await source.getByRole('button', { name: 'Bỏ nguồn' }).click();
-  await expect(source.getByRole('button', { name: 'Thêm nguồn' })).toBeVisible();
+  // Gắn thêm nguồn thứ 2 (Google Docs) trên cùng một ghi chú + chặn dán trùng link cũ
+  await source.getByRole('button', { name: 'Thêm nguồn' }).click();
+  await source.getByLabel('Liên kết nguồn').fill('youtube.com/watch?v=abc');
+  await source.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(source.getByRole('alert')).toContainText('đã có trong danh sách nguồn');
+  await source.getByLabel('Liên kết nguồn').fill('https://docs.google.com/document/d/slide-docker/edit');
+  await source.getByLabel('Liên kết nguồn').press('Enter');
+  await expect(source.getByRole('link', { name: /Google Docs · docs\.google\.com/ })).toBeVisible();
+
+  // Bỏ nguồn Google Docs rồi Hoàn tác -> cả 2 nguồn trở lại
+  await source.getByRole('button', { name: 'Bỏ nguồn Google Docs' }).click();
+  await expect(source.getByRole('link', { name: /Google Docs/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
+  await expect(source.getByRole('link', { name: /Google Docs/ })).toBeVisible();
   await expect(source.getByRole('link', { name: /YouTube/ })).toBeVisible();
 
-  // Ghi chú có nguồn vẫn nằm trong tab Ghi chú (đường dẫn cũ ?view=link tự chuyển về ?view=note)
+  // Danh sách Ghi chú hiện cả 2 nhãn nguồn & nút «Mở nguồn (2)» (đường dẫn cũ ?view=link tự chuyển về ?view=note)
   await page.goto(`/notes?space=${sp.id}&view=link`);
   await expect(page).toHaveURL(/\/notes\?.*view=note/);
-  await expect(page.getByRole('button', { name: /Bài giảng Docker/ }).getByText('YouTube', { exact: true })).toBeVisible();
+  const card = page.locator('article', { hasText: 'Bài giảng Docker' });
+  await expect(card.getByText('YouTube', { exact: true })).toBeVisible();
+  await expect(card.getByText('Google Docs', { exact: true })).toBeVisible();
+  await card.getByRole('button', { name: 'Mở nguồn đính kèm' }).click();
+  await expect(page.getByRole('menuitem', { name: /YouTube · youtube\.com/ })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /Google Docs · docs\.google\.com/ })).toBeVisible();
 });
 
 test('P13 trang ghi chú: tự lưu nội dung', async ({ page, request }) => {

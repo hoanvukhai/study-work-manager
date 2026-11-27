@@ -213,7 +213,10 @@ export default function SpaceOverview() {
                         {n.kind === 'diagram' ? (
                           <span className={styles.noteTag}>Sơ đồ</span>
                         ) : n.url ? (
-                          <span className={styles.noteTag}>{resourceLabel(n.url)}</span>
+                          <span className={styles.noteTag}>
+                            {resourceLabel(n.url)}
+                            {(n.sources?.length ?? 1) > 1 ? ` +${(n.sources?.length ?? 1) - 1}` : ''}
+                          </span>
                         ) : (
                           n.cards.total > 0 && <span className={styles.noteTag}>{n.cards.total} thẻ</span>
                         )}

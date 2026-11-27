@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ObjectLifecycle, ObjectType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { readNoteSources } from '../common/note-sources';
 import { plainExcerpt } from '../common/text';
 import { LibraryQueryDto } from './dto/library-query.dto';
 import { diagramExcerpt, diagramPlainText, isDiagramMeta } from './kind';
@@ -100,12 +101,14 @@ export class LibraryService {
 
     let items = base.map((o) => {
       const kind: 'diagram' | null = isDiagramMeta(o.metadata) ? 'diagram' : null;
+      const sources = kind === 'diagram' ? [] : readNoteSources(o.url, o.metadata);
       return {
         id: o.id,
         type: o.type,
         title: o.title,
         excerpt: kind === 'diagram' ? diagramExcerpt(o.body, 200) : plainExcerpt(o.body, 200),
-        url: o.url,
+        url: sources[0] ?? o.url,
+        sources,
         kind,
         updatedAt: o.updatedAt,
         spaces: o.spaceObjects.map((s) => s.space),
@@ -125,11 +128,11 @@ export class LibraryService {
 
     if (q.kind) {
       items = items.filter((i) =>
-        q.kind === 'diagram' ? i.kind === 'diagram' : q.kind === 'link' ? i.kind === null && Boolean(i.url) : i.kind === null,
+        q.kind === 'diagram' ? i.kind === 'diagram' : q.kind === 'link' ? i.kind === null && i.sources.length > 0 : i.kind === null,
       );
     }
     if (q.has === 'cards') items = items.filter((i) => i.cards.due > 0);
-    if (q.has === 'source') items = items.filter((i) => Boolean(i.url));
+    if (q.has === 'source') items = items.filter((i) => i.sources.length > 0);
     if (q.sort === 'title') items.sort((a, b) => a.title.localeCompare(b.title, 'vi'));
 
     const offset = q.offset ?? 0;

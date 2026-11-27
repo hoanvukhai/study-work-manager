@@ -630,7 +630,7 @@ export default function GraphView({
                       <div className={styles.mapCardHead}>
                         <span className={styles.mapCardType} style={{ color: accent }}>
                           {n.type === 'NOTE' && n.kind !== 'diagram' && n.url
-                            ? `Ghi chú · ${resourceLabel(n.url)}`
+                            ? `Ghi chú · ${resourceLabel(n.url)}${(n.sourceCount ?? 1) > 1 ? ` +${(n.sourceCount ?? 1) - 1}` : ''}`
                             : (TYPE_LABEL[visual] ?? visual)}
                         </span>
                         <button

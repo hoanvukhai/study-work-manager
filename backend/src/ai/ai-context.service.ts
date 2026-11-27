@@ -3,6 +3,7 @@ import { ObjectLifecycle, ObjectType, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReportsService } from '../reports/reports.service';
 import { fold } from '../search/match';
+import { readNoteSources } from '../common/note-sources';
 import { stripMarkdown } from '../common/text';
 import { toLocalDateKey } from '../common/timezone';
 import { diagramPlainText, isDiagramMeta, libraryKind } from '../library/kind';
@@ -431,8 +432,14 @@ export class AiContextService {
       if (activeObj.type === ObjectType.NOTE) {
         const k = noteKind(activeObj.url, activeObj.metadata);
         const content = isDiagramMeta(activeObj.metadata) ? diagramPlainText(activeObj.body) : stripMarkdown(activeObj.body);
+        const sources = k === 'diagram' ? [] : readNoteSources(activeObj.url, activeObj.metadata);
         lines.push(`\n=== MỤC ĐANG MỞ [${ref}] (${k === 'diagram' ? 'Sơ đồ' : 'Ghi chú'}): ${sanitizeForPrompt(activeObj.title, 160)} ===`);
-        if (activeObj.url) lines.push(`URL: ${sanitizeForPrompt(activeObj.url, 300)}`);
+        if (sources.length === 1) {
+          lines.push(`Nguồn đính kèm: ${sanitizeForPrompt(sources[0], 300)}`);
+        } else if (sources.length > 1) {
+          lines.push(`Nguồn đính kèm (${sources.length} liên kết):`);
+          sources.forEach((u, idx) => lines.push(`- Nguồn ${idx + 1}: ${sanitizeForPrompt(u, 300)}`));
+        }
         lines.push(content ? sanitizeForPrompt(content, 4500) : '(Chưa có nội dung chữ)');
       } else if (activeObj.type === ObjectType.TASK) {
         activeTaskId = activeObj.id;
@@ -472,7 +479,9 @@ export class AiContextService {
               kind: noteKind(ln.url, ln.metadata),
             });
             const body = isDiagramMeta(ln.metadata) ? diagramPlainText(ln.body) : stripMarkdown(ln.body);
-            lines.push(`[${lref}] ${sanitizeForPrompt(ln.title, 120)}: ${sanitizeForPrompt(body, 900)}`);
+            const lnSources = isDiagramMeta(ln.metadata) ? [] : readNoteSources(ln.url, ln.metadata);
+            const srcTag = lnSources.length > 0 ? ` [Nguồn: ${lnSources.map((u) => sanitizeForPrompt(u, 180)).join(', ')}]` : '';
+            lines.push(`[${lref}] ${sanitizeForPrompt(ln.title, 120)}${srcTag}: ${sanitizeForPrompt(body, 900)}`);
           }
         }
       } else if (activeObj.type === ObjectType.EVENT) {
@@ -518,9 +527,11 @@ export class AiContextService {
       lines.push('\nMục lục Ghi chú / Sơ đồ gần đây:');
       for (const n of recentNotes.slice(0, 18)) {
         const k = noteKind(n.url, n.metadata);
+        const srcCount = k === 'diagram' ? 0 : readNoteSources(n.url, n.metadata).length;
         const ref = addSource({ id: n.id, type: 'NOTE', title: n.title, spaceId: space.id, spaceName: space.name, kind: k === 'diagram' ? 'diagram' : 'note' });
         const badge = k === 'diagram' ? 'Sơ đồ' : 'Ghi chú';
-        lines.push(`[${ref}] (${badge}) ${sanitizeForPrompt(n.title, 120)}${n.url ? ` [có nguồn]` : ''}`);
+        const srcInfo = srcCount > 1 ? ` [có ${srcCount} nguồn]` : srcCount === 1 ? ' [có nguồn]' : '';
+        lines.push(`[${ref}] (${badge}) ${sanitizeForPrompt(n.title, 120)}${srcInfo}`);
       }
     }
 

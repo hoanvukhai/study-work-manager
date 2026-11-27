@@ -6,10 +6,15 @@ export function noteFileName(title: string, ext = 'md'): string {
   return `${base}.${ext}`;
 }
 
-/** Nội dung tệp `.md`: tiêu đề là dòng `#` đầu tiên, rồi nội dung; nguồn (link, video) ở dòng cuối nếu có. */
-export function noteMarkdown(title: string, body: string, url?: string | null): string {
+/** Nội dung tệp `.md`: tiêu đề là dòng `#` đầu tiên, rồi nội dung; các đường dẫn nguồn (nếu có) ở cuối tệp. */
+export function noteMarkdown(title: string, body: string, sources?: string | string[] | null): string {
   const parts = [`# ${title.trim() || 'Ghi chú'}`, body.trim()];
-  if (url) parts.push(`Nguồn: ${url}`);
+  const list = Array.isArray(sources) ? sources.filter(Boolean) : sources ? [sources] : [];
+  if (list.length === 1) {
+    parts.push(`Nguồn: ${list[0]}`);
+  } else if (list.length > 1) {
+    parts.push(`Nguồn:\n${list.map((u) => `- ${u}`).join('\n')}`);
+  }
   return `${parts.filter(Boolean).join('\n\n')}\n`;
 }
 

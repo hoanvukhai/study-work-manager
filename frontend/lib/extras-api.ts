@@ -67,6 +67,7 @@ export interface SharedSpaceView {
     startAt: string | null;
     endAt: string | null;
     url: string | null;
+    sources?: string[];
   }[];
 }
 export const getSharedSpace = (token: string) => apiRequest<SharedSpaceView>(`/shared/${encodeURIComponent(token)}`);

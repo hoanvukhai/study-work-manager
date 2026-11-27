@@ -51,7 +51,7 @@ export type AiDraft =
   | { kind: 'events'; items: DraftEventItem[] }
   | { kind: 'steps'; items: string[]; targetTaskId?: string }
   | { kind: 'cards'; items: DraftCardItem[] }
-  | { kind: 'note'; title: string; body: string };
+  | { kind: 'note'; title: string; body: string; sources?: string[] };
 
 export type AiAttachmentKind = 'image' | 'pdf' | 'text';
 

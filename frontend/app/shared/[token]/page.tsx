@@ -124,12 +124,12 @@ export default function SharedSpacePage() {
 
                 {metaText && <p className={styles.itemMeta}>{metaText}</p>}
 
-                {o.url && (
-                  <a href={safeHref(o.url)} target="_blank" rel="noopener noreferrer nofollow" className={styles.extLink}>
+                {(o.sources && o.sources.length > 0 ? o.sources : o.url ? [o.url] : []).map((u) => (
+                  <a key={u} href={safeHref(u)} target="_blank" rel="noopener noreferrer nofollow" className={styles.extLink}>
                     <ExternalLink size={12} aria-hidden="true" />
-                    <span>{o.url}</span>
+                    <span>{u}</span>
                   </a>
-                )}
+                ))}
 
                 {o.body && (
                   <div className={styles.bodyWrap}>

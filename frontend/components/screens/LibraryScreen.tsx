@@ -419,9 +419,23 @@ export default function LibraryScreen({
         <>
           <div className={dense ? styles.libraryRows : styles.libraryGrid}>
             {visibleItems.map((it) => {
-              const hasUrl = Boolean(it.url);
+              const sources = it.sources && it.sources.length > 0 ? it.sources : it.url ? [it.url] : [];
+              const hasUrl = sources.length > 0;
               const KindIcon = it.kind === 'diagram' ? GitBranch : hasUrl ? Link2 : FileText;
               const menuItems = buildMenuItems(it);
+              const sourceMenuItems: PopMenuItem[] =
+                sources.length > 1
+                  ? [
+                      { heading: `Nguồn đính kèm (${sources.length})` },
+                      ...sources.map((u) => ({
+                        label: `${resourceLabel(u)} · ${hostOf(u)}`,
+                        onSelect: () => {
+                          const hrefUrl = safeHref(u);
+                          if (hrefUrl !== '#') window.open(hrefUrl, '_blank', 'noopener,noreferrer');
+                        },
+                      })),
+                    ]
+                  : [];
               if (dense) {
                 return (
                   <div key={it.id} className={styles.libraryRowWrap}>
@@ -441,11 +455,14 @@ export default function LibraryScreen({
                               Sơ đồ
                             </span>
                           )}
-                          {hasUrl && (
-                            <span className={`${styles.chip} ${styles.chipLink}`}>
+                          {sources.slice(0, 2).map((u) => (
+                            <span key={u} className={`${styles.chip} ${styles.chipLink}`}>
                               <Link2 size={11} aria-hidden="true" />
-                              {resourceLabel(it.url)}
+                              {resourceLabel(u)}
                             </span>
+                          ))}
+                          {sources.length > 2 && (
+                            <span className={`${styles.chip} ${styles.chipLink}`}>+{sources.length - 2}</span>
                           )}
                         </div>
                       )}
@@ -455,17 +472,30 @@ export default function LibraryScreen({
                       </div>
                     </button>
                     <div className={styles.libraryRowMenu}>
-                      {hasUrl && it.url && (
+                      {sources.length === 1 && (
                         <a
-                          href={safeHref(it.url)}
+                          href={safeHref(sources[0])}
                           target="_blank"
                           rel="noopener noreferrer"
                           className={styles.padletOpenLink}
-                          title={`Mở ${hostOf(it.url) || 'nguồn'} ở tab mới`}
+                          title={`Mở ${hostOf(sources[0]) || 'nguồn'} ở tab mới`}
                           onClick={(e) => e.stopPropagation()}
                         >
                           Mở nguồn <ExternalLink size={11} aria-hidden="true" />
                         </a>
+                      )}
+                      {sources.length > 1 && (
+                        <PopMenu
+                          label="Mở nguồn đính kèm"
+                          className={styles.padletOpenLink}
+                          width={240}
+                          icon={
+                            <>
+                              Mở nguồn ({sources.length}) <ChevronDown size={11} aria-hidden="true" />
+                            </>
+                          }
+                          items={sourceMenuItems}
+                        />
                       )}
                       <PopMenu label="Thao tác khác" className={styles.cardMenuBtn} icon={<MoreHorizontal size={15} />} items={menuItems} />
                     </div>
@@ -487,8 +517,8 @@ export default function LibraryScreen({
                         ) : (
                           it.excerpt
                         )
-                      ) : it.url ? (
-                        hostOf(it.url)
+                      ) : sources[0] ? (
+                        hostOf(sources[0])
                       ) : (
                         <em>(chưa có nội dung)</em>
                       )}
@@ -502,11 +532,14 @@ export default function LibraryScreen({
                             Sơ đồ
                           </span>
                         )}
-                        {hasUrl && (
-                          <span className={`${styles.chip} ${styles.chipLink}`}>
+                        {sources.slice(0, 2).map((u) => (
+                          <span key={u} className={`${styles.chip} ${styles.chipLink}`}>
                             <Link2 size={11} aria-hidden="true" />
-                            {resourceLabel(it.url)}
+                            {resourceLabel(u)}
                           </span>
+                        ))}
+                        {sources.length > 2 && (
+                          <span className={`${styles.chip} ${styles.chipLink}`}>+{sources.length - 2}</span>
                         )}
                       </div>
                     )}
@@ -514,17 +547,30 @@ export default function LibraryScreen({
                   <div className={styles.libraryFoot}>
                     <span>{spaceId ? `Sửa ${fmt(it.updatedAt)}` : `${it.spaces.map((s) => `${s.icon} ${s.name}`).join(' · ')} · Sửa ${fmt(it.updatedAt)}`}</span>
                     <div className={styles.padletActions}>
-                      {hasUrl && it.url && (
+                      {sources.length === 1 && (
                         <a
-                          href={safeHref(it.url)}
+                          href={safeHref(sources[0])}
                           target="_blank"
                           rel="noopener noreferrer"
                           className={styles.padletOpenLink}
-                          title={`Mở ${hostOf(it.url) || 'nguồn'} ở tab mới`}
+                          title={`Mở ${hostOf(sources[0]) || 'nguồn'} ở tab mới`}
                           onClick={(e) => e.stopPropagation()}
                         >
                           Mở nguồn <ExternalLink size={11} aria-hidden="true" />
                         </a>
+                      )}
+                      {sources.length > 1 && (
+                        <PopMenu
+                          label="Mở nguồn đính kèm"
+                          className={styles.padletOpenLink}
+                          width={240}
+                          icon={
+                            <>
+                              Mở nguồn ({sources.length}) <ChevronDown size={11} aria-hidden="true" />
+                            </>
+                          }
+                          items={sourceMenuItems}
+                        />
                       )}
                       <PopMenu label="Thao tác khác" className={styles.cardMenuBtn} icon={<MoreHorizontal size={15} />} items={menuItems} />
                     </div>

@@ -23,21 +23,44 @@ import { normalizeUrl, titleFromUrl } from '@/components/capture/AddForms';
 import { useCreateRelation, useDeleteRelation, useObjectRelations } from '@/hooks/useRelations';
 import { useToast } from '@/components/ui/Toast';
 import { fold } from '@/lib/text';
+import { readNoteSources } from '@/lib/note-sources';
+import { resourceLabel } from '@/lib/link-source';
 import type { RelatedObjectSummary } from '@/lib/relations-api';
 import { safeHref } from '@/lib/safe-url';
 import styles from './TaskNotes.module.css';
 
 const LINK_TYPES = new Set(['RELATES_TO']);
 
-/** Nội dung một ghi chú đọc ngay dưới chip (G-2), chỉ xem; sửa thì «Mở ghi chú». */
+/** Nội dung một ghi chú đọc ngay dưới chip (G-2), chỉ xem; sửa thì «Mở ghi chú». Hiển thị cả danh sách nguồn nếu có. */
 function NotePreview({ id, onOpen }: { id: string; onOpen: () => void }) {
   const { data, isLoading } = useObject(id);
+  const sources = data ? readNoteSources(data.url, data.metadata) : [];
   return (
     <div className={styles.preview} role="region" aria-label={`Nội dung «${data?.title ?? ''}»`}>
       {isLoading ? (
         <span className={styles.empty}>Đang tải…</span>
       ) : (
-        <MarkdownView text={data?.body ?? ''} emptyText="(Ghi chú chưa có nội dung)" compact />
+        <>
+          {sources.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+              {sources.map((u) => (
+                <a
+                  key={u}
+                  href={safeHref(u)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.chip}
+                  style={{ fontSize: 12, textDecoration: 'none' }}
+                  title={u}
+                >
+                  <ExternalLink size={11} aria-hidden="true" />
+                  <span>{resourceLabel(u)}</span>
+                </a>
+              ))}
+            </div>
+          )}
+          <MarkdownView text={data?.body ?? ''} emptyText="(Ghi chú chưa có nội dung)" compact />
+        </>
       )}
       <button type="button" className={styles.previewOpen} onClick={onOpen}>
         Mở ghi chú để sửa →

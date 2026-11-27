@@ -98,4 +98,17 @@ describe('Kiểm tra kết quả AI & bản nháp', () => {
     expect(hit).toBeGreaterThan(10);
     expect(miss).toBe(0);
   });
+
+  it('U-AI-13 extractDraftBlock: tách bản nháp ghi chú kèm nhiều liên kết nguồn, loại bỏ javascript: và khử trùng lặp', () => {
+    const raw =
+      'Đã tạo bản nháp:\n```orbit-draft\n{"kind":"note","title":"Tổng hợp Docker","body":"Nội dung học","sources":["https://youtube.com/watch?v=1","javascript:alert(1)","https://docs.docker.com/get-started","https://youtube.com/watch?v=1"]}\n```';
+    const { cleanText, draft } = extractDraftBlock(raw);
+    expect(cleanText).toBe('Đã tạo bản nháp:');
+    expect(draft).toEqual({
+      kind: 'note',
+      title: 'Tổng hợp Docker',
+      body: 'Nội dung học',
+      sources: ['https://youtube.com/watch?v=1', 'https://docs.docker.com/get-started'],
+    });
+  });
 });

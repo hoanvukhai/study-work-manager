@@ -24,6 +24,7 @@ import NoteCards from '@/components/knowledge/NoteCards';
 import type { Editor } from '@tiptap/react';
 import { extractToc } from '@/lib/toc';
 import { downloadText, noteFileName, noteMarkdown, printNote } from '@/lib/note-export';
+import { buildSourcesPatch, readNoteSources } from '@/lib/note-sources';
 import { createDefaultMindmap, mindmapPlainText, mindmapToMarkdown, mindmapToSvg, parseMindmap, serializeMindmap } from '@/lib/mindmap';
 import { createDefaultWhiteboard, parseWhiteboard, serializeWhiteboard, whiteboardPlainText, whiteboardToMarkdown, whiteboardToSvg } from '@/lib/whiteboard';
 import { templateById, todayVN } from '@/lib/note-templates';
@@ -57,9 +58,10 @@ export default function NotePage() {
   aiRef.current = ai;
   useEffect(() => {
     if (!aiRef.current || !note?.id) return;
-    aiRef.current.setActiveObject({ id: note.id, type: 'NOTE', title: note.title || 'Ghi chú chưa đặt tên' });
+    const diag = Boolean(note.metadata && typeof note.metadata === 'object' && (note.metadata as Record<string, unknown>).kind === 'diagram');
+    aiRef.current.setActiveObject({ id: note.id, type: 'NOTE', title: note.title || 'Ghi chú chưa đặt tên', isDiagram: diag });
     return () => aiRef.current?.setActiveObject(null);
-  }, [note?.id, note?.title]);
+  }, [note?.id, note?.title, note?.metadata]);
   const { data: spaces = [] } = useSpaces();
   const { spaceId: scopeId, space: scopeSpace, href } = useScope();
   const update = useUpdateObject();
@@ -131,6 +133,20 @@ export default function NotePage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [isDiagram]);
+
+  // Khi Trợ lý AI «Chèn nối vào bài đang mở», cập nhật ngay nội dung trình soạn để không bị autosave cũ ghi đè
+  useEffect(() => {
+    if (!note?.id) return;
+    const onExternalUpdate = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ id?: string; body?: string }>).detail;
+      if (!detail || detail.id !== note.id || typeof detail.body !== 'string') return;
+      server.current.body = detail.body;
+      setBody(detail.body);
+      setEditorKey(`${note.id}:${Date.now()}`);
+    };
+    window.addEventListener('orbit:note-external-update', onExternalUpdate);
+    return () => window.removeEventListener('orbit:note-external-update', onExternalUpdate);
+  }, [note?.id]);
 
   useEffect(() => {
     if (!note || loadedFor.current === note.id) return;
@@ -326,19 +342,22 @@ export default function NotePage() {
     );
   }
 
-  const saveSource = (next: string | null) =>
+  const noteSources = note && !isDiagram ? readNoteSources(note.url, note.metadata) : [];
+
+  const saveSources = (nextSources: string[]) =>
     new Promise<boolean>((resolve) => {
       if (!note) return resolve(false);
-      const prev = note.url ?? null;
+      const prevSources = readNoteSources(note.url, note.metadata);
+      const patch = buildSourcesPatch(nextSources, note.metadata);
       update.mutate(
-        { id: note.id, payload: { url: next } },
+        { id: note.id, payload: patch },
         {
           onSuccess: () => {
             resolve(true);
-            if (!next && prev) {
+            if (nextSources.length < prevSources.length) {
               toast.success('Đã bỏ nguồn của ghi chú', {
                 undoText: 'Hoàn tác',
-                onUndo: () => update.mutate({ id: note.id, payload: { url: prev } }),
+                onUndo: () => update.mutate({ id: note.id, payload: buildSourcesPatch(prevSources, note.metadata) }),
               });
             }
           },
@@ -390,7 +409,7 @@ export default function NotePage() {
               ? diagramType === 'whiteboard'
                 ? whiteboardToMarkdown(parseWhiteboard(body), effTitle)
                 : mindmapToMarkdown(parseMindmap(body, effTitle))
-              : noteMarkdown(effTitle, body, note.url);
+              : noteMarkdown(effTitle, body, noteSources);
             downloadText(noteFileName(effTitle), md);
           },
         },
@@ -640,7 +659,7 @@ export default function NotePage() {
 
               {note && (
                 <div className={styles.metaZone}>
-                  <NoteSource url={note.url ?? null} onSave={saveSource} />
+                  <NoteSource sources={noteSources} onSave={saveSources} />
                   <NoteLinks
                     noteId={note.id}
                     spaceId={currentSpaceId}

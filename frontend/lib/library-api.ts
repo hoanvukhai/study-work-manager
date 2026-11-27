@@ -9,8 +9,10 @@ export interface LibraryItem {
   updatedAt: string;
   spaces: { id: string; name: string; icon: string }[];
   cards: { total: number; due: number };
-  /** Đường dẫn nguồn đính kèm của ghi chú (nếu có). */
+  /** Đường dẫn nguồn đính kèm đầu tiên của ghi chú (nếu có). */
   url?: string | null;
+  /** Toàn bộ danh sách các đường dẫn nguồn đính kèm của ghi chú (tối đa 10). */
+  sources?: string[];
   /** Loại mục trong khu Ghi chú: `diagram` (sơ đồ), hoặc `null` (ghi chú văn bản, kể cả có gắn nguồn). */
   kind?: 'diagram' | null;
   /** Việc, sự kiện, bộ thẻ đã nối (G-1): vài mục đầu và tổng số. */

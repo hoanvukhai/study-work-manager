@@ -22,6 +22,8 @@ import {
 import type { AiDraft, DraftCardItem, DraftEventItem, DraftPriority, DraftTaskItem } from '@/lib/ai-api';
 import { createObject, getObject, updateObject } from '@/lib/objects-api';
 import { addCards } from '@/lib/study-api';
+import { buildSourcesPatch, MAX_NOTE_SOURCES, readNoteSources } from '@/lib/note-sources';
+import { resourceLabel } from '@/lib/link-source';
 import { useScope } from '@/lib/scope-context';
 import { spaceUrl } from '@/lib/space-url';
 import { Dialog } from '@/components/ui/Dialog';
@@ -345,19 +347,31 @@ export default function AiDraftCard({
           toast.error('Nội dung ghi chú đang trống');
           return;
         }
+        const draftSources = draft.sources ?? [];
 
         if (noteSaveMode === 'append' && activeNote) {
           const existing = await getObject(activeNote.id);
           const metaKind = (existing.metadata as Record<string, unknown> | null)?.kind;
-          if (metaKind === 'mindmap' || metaKind === 'whiteboard') {
-            toast.error('Sơ đồ đang mở không hỗ trợ nối văn bản trực tiếp, hãy chọn «Tạo ghi chú mới» nhé');
+          if (metaKind === 'diagram' || metaKind === 'mindmap' || metaKind === 'whiteboard') {
+            toast.error('Sơ đồ đang mở không hỗ trợ nối văn bản trực tiếp, hãy chọn «Tạo mới» nhé');
             return;
           }
           const section = `## ${cleanTitle}\n\n${cleanBody}`;
           const nextBody = existing.body && existing.body.trim().length > 0 ? `${existing.body.trim()}\n\n---\n\n${section}` : section;
-          await updateObject(existing.id, { body: nextBody });
+          const existingSources = readNoteSources(existing.url, existing.metadata);
+          const mergedPatch =
+            draftSources.length > 0
+              ? buildSourcesPatch([...existingSources, ...draftSources], existing.metadata)
+              : null;
+          await updateObject(existing.id, {
+            body: nextBody,
+            ...(mergedPatch ? { url: mergedPatch.url, metadata: mergedPatch.metadata } : {}),
+          });
           setCreatedNoteId(existing.id);
-          await qc.invalidateQueries({ queryKey: ['object', existing.id] });
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('orbit:note-external-update', { detail: { id: existing.id, body: nextBody } }));
+          }
+          await qc.invalidateQueries({ queryKey: ['objects', existing.id] });
           await qc.invalidateQueries({ queryKey: ['objects'] });
           await qc.invalidateQueries({ queryKey: ['library'] });
           const msg = `Đã chèn nối vào cuối «${existing.title}»`;
@@ -366,10 +380,12 @@ export default function AiDraftCard({
           return;
         }
 
+        const newPatch = draftSources.length > 0 ? buildSourcesPatch(draftSources, undefined) : null;
         const created = await createObject({
           type: 'NOTE',
           title: cleanTitle,
           body: cleanBody,
+          ...(newPatch && newPatch.url ? { url: newPatch.url, metadata: newPatch.metadata } : {}),
           ...(targetSpaceId ? { spaceId: targetSpaceId } : {}),
         });
         setCreatedNoteId(created.id);
@@ -731,6 +747,25 @@ export default function AiDraftCard({
           <div className={styles.draftNoteBody}>
             {draft.body.length > 320 ? `${draft.body.slice(0, 320)}…` : draft.body}
           </div>
+          {draft.sources && draft.sources.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 6 }}>
+              {draft.sources.map((u) => (
+                <span
+                  key={u}
+                  style={{
+                    fontSize: 11,
+                    padding: '2px 7px',
+                    borderRadius: 999,
+                    background: 'var(--primary-blue-subtle)',
+                    color: 'var(--primary-blue)',
+                    fontWeight: 600,
+                  }}
+                >
+                  🔗 {resourceLabel(u)}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -943,9 +978,26 @@ export default function AiDraftCard({
                 <span>Nội dung Markdown</span>
                 <textarea
                   className={styles.noteDialogTextarea}
-                  rows={14}
+                  rows={12}
                   value={draft.body}
                   onChange={(e) => commitDraft({ ...draft, body: e.target.value })}
+                />
+              </label>
+              <label className={styles.noteDialogLabel}>
+                <span>Nguồn liên kết (mỗi dòng 1 URL, tối đa {MAX_NOTE_SOURCES} nguồn)</span>
+                <textarea
+                  className={styles.noteDialogTextarea}
+                  rows={3}
+                  placeholder="https://youtube.com/watch?v=…&#10;https://docs.google.com/document/d/…"
+                  value={(draft.sources ?? []).join('\n')}
+                  onChange={(e) => {
+                    const lines = e.target.value
+                      .split('\n')
+                      .map((l) => l.trim())
+                      .filter(Boolean)
+                      .slice(0, MAX_NOTE_SOURCES);
+                    commitDraft({ ...draft, sources: lines.length > 0 ? lines : undefined });
+                  }}
                 />
               </label>
             </div>
