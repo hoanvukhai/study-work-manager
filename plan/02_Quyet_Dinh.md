@@ -472,6 +472,7 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Vì sao:** khi đưa lên mạng, lưu tệp kéo theo nhiều việc: chỗ lưu bền (nhiều nơi deploy xoá ổ đĩa mỗi lần khởi động lại, phải thuê S3 / R2), bảo mật (tệp độc đổi đuôi, «bom nén» zip/docx, ảnh mang vị trí GPS, chặn người này xem tệp người kia), sao lưu tệp riêng, dọn tệp khi xoá, theo dõi dung lượng. Dịch vụ lưu trữ lớn làm việc này tốt hơn và mở tệp ngay được; docx, xlsx trong app cũng chỉ để tải về. Đọc chữ từ tệp thì mất bảng, công thức, bố cục; OCR tiếng Việt hay sai dấu.
 - **Ảnh hưởng:** migration `20261122020000_bo_tep_dinh_kem` xoá bảng `attachments` (chưa có người dùng thật nên không giữ dữ liệu cũ); thư mục `UPLOAD_DIR` (`backend/uploads`, volume `uploads` ở Docker) xoá tay. Backend bỏ module `attachments`; Thư viện có loại `video`, `link`, `other` (chưa có link, vd tên một cuốn sách giấy; không còn `file`); tệp xuất dữ liệu lên phiên bản 4, không còn `attachments`. Thay QD-39. «Nhập Markdown / Obsidian» vẫn giữ (đọc chữ một lần, không lưu tệp).
 - **Hướng phát triển:** «Nhập PDF / Word thành ghi chú» (đọc chữ một lần, không lưu tệp, không OCR) để ở Kho ý tưởng.
+- **Bổ sung (28/11, QD-99):** phần xử lý ảnh có sẵn của Next.js 14 (API tối ưu ảnh `/_next/image`) có lỗi nghiêm trọng chưa được vá ở bản 14. App không nhận, không xử lý ảnh nên tắt hẳn được phần này: thêm một lý do để không làm tính năng ảnh.
 
 ---
 
@@ -912,9 +913,30 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
   - Nhập ghi chú: tổng một lần tải lên ≤ 25 MB, chặn theo `Content-Length` trước khi multer đọc vào RAM (trước đây tối đa 500 tệp × 5 MB đều giữ trong RAM); tối đa 10 lần / phút (`THROTTLE_IMPORT_LIMIT`). Tệp `.zip` đọc bằng `common/zip-safe` như `.docx` của AI. Kiểm lại nhận định ở QD-93: `adm-zip` 0.6 tự dừng giải nén ở kích thước khai báo nên zip khai man không làm tràn RAM, chỉ gây lỗi 500; nay báo 400 «Giải nén vượt 20 MB» và không còn phụ thuộc chi tiết bên trong thư viện.
   - JWT chỉ nhận HS256. Giao diện: tắt API tối ưu ảnh (`images.unoptimized`, `/_next/image` trả 404), bỏ header `X-Powered-By`, trang đặt lại mật khẩu bỏ token khỏi thanh địa chỉ. Hai Dockerfile chạy bằng người dùng `node`, không dùng root.
 - **Còn lại, chờ Hoàn quyết:**
-  - **Next.js 14.2.35** không còn được vá; mọi bản sửa nằm ở 15.5.x, 16.x. Đối chiếu với Orbit: RCE qua tối ưu ảnh SVG, AVIF → đã tắt `/_next/image`; RCE khi máy chủ chạy Windows → máy chủ là Linux; DoS qua Server Components (yêu cầu POST đặc biệt, chạm tới được dù app không có Server Action) và SSRF qua WebSocket upgrade → chặn ở Caddy khi triển khai (dưới); các lỗi còn lại cần rewrites, middleware, i18n, CSP nonce, `beforeInteractive`, Server Action hoặc CDN có bộ nhớ đệm, Orbit không dùng. Triệt để: lên Next 15.5 (kèm React 19) hoặc 16, làm một đợt riêng khi phần giao diện đang sửa đã ổn định.
+  - **Next.js 14.2.35** không còn được vá; mọi bản sửa nằm ở 15.5.x, 16.x. Đối chiếu với Orbit: RCE qua tối ưu ảnh SVG, AVIF → đã tắt `/_next/image`; RCE khi máy chủ chạy Windows → máy chủ là Linux; DoS qua Server Components (yêu cầu POST đặc biệt, chạm tới được dù app không có Server Action) và SSRF qua WebSocket upgrade → chặn ở Caddy khi triển khai (dưới); các lỗi còn lại cần rewrites, middleware, i18n, CSP nonce, `beforeInteractive`, Server Action hoặc CDN có bộ nhớ đệm, Orbit không dùng. Triệt để: lên Next 15.5 (kèm React 19) hoặc 16. Hoàn chốt 28/11: không nâng trong đồ án (QD-99).
   - **NestJS 10** đã hết hỗ trợ; lên NestJS 11 (Express 5) là đợt riêng, không gấp vì phần còn lại không chạm tới.
   - **Playwright 1.49** (chỉ dùng khi test): lỗi tải trình duyệt không kiểm chứng chỉ; nâng ≥ 1.55.1 rồi chạy lại `npx playwright install`.
 - **Khi triển khai (Caddy):** thêm HSTS; `/_next/image*` trả 404; tới Next chỉ cho GET, HEAD (405 cho phương thức khác); không chuyển yêu cầu `Upgrade` (WebSocket) tới Next; API giới hạn thân yêu cầu khoảng 30 MB (`request_body max_size`); cổng 3000, 3001 chỉ mở trên 127.0.0.1. Kiểm lại hai ảnh Docker chạy được bằng người dùng `node`.
 - **Commit:** `f6cf4ca` (máy chủ), `51a7de0` (giao diện). Test: `upload-limit.spec`; e2e `extras-b` E-IM-03 (zip khai man kích thước). Test tay CV76 → CV78.
+
+## QD-99 — Giữ Next.js 14 tới hết đồ án (28/11) ✅
+
+- **Chọn gì:** không nâng Next.js 14.2.35 lên 15 hay 16 trong thời gian đồ án. Hoàn chốt 28/11: nâng phải sửa nhiều phần giao diện (kèm React 19), không kịp.
+- **Vì sao vẫn dùng được:** các lỗi đã biết của bản 14 (xem QD-98) đều đã chặn hoặc Orbit không chạm tới:
+  - Lỗi nặng nhất (chạy được lệnh trên máy chủ qua ảnh SVG, AVIF) nằm ở API tối ưu ảnh `/_next/image`. Orbit không nhận ảnh của người dùng (QD-45), không dùng `next/image`, nên đã tắt hẳn API này (`images.unoptimized`, đường dẫn trả 404).
+  - Lỗi làm treo máy chủ bằng yêu cầu POST đặc biệt tới Server Components, và SSRF qua WebSocket: chặn ở Caddy khi triển khai (tới Next chỉ cho GET, HEAD; không chuyển yêu cầu `Upgrade`). Lúc phát triển, máy không mở ra Internet.
+  - Lỗi khi máy chủ chạy Windows: máy chủ là Linux.
+  - Các lỗi còn lại cần tính năng Orbit không dùng: Server Action, middleware, rewrites, i18n, CSP nonce, CDN có bộ nhớ đệm.
+- **Rủi ro còn lại:** thiếu luật Caddy thì trang có thể bị làm treo (không lộ dữ liệu). Sau này thêm Server Action, `next/image` hay middleware thì phải xem lại quyết định này.
+- **Ghi cho báo cáo:**
+  - Hạn chế / hướng phát triển: nâng Next 15.5 trở lên hoặc 16 (kèm React 19) để nhận bản vá; chưa làm vì thay đổi lớn ở giao diện, không kịp trong thời gian đồ án.
+  - Lý do không có tính năng ảnh (bổ sung cho QD-45, lý do chính vẫn là chỗ lưu và bảo mật tệp): phần xử lý ảnh có sẵn của Next 14 đang có lỗi nghiêm trọng chưa được vá; Orbit không xử lý ảnh nên tắt hẳn được phần này.
+  - Cách làm: kiểm bằng `npm audit`, đọc từng tư vấn bảo mật để xem có chạm tới không, rồi tắt `/_next/image` và chặn phần còn lại ở Caddy (QD-98).
+
+## QD-100 — Nhập ghi chú nhận thêm `.txt`; giữ `.zip`; không nhận `.docx` (28/11) ✅
+
+- **Chọn gì:** (Hoàn đồng ý 28/11) Cài đặt → Dữ liệu → nhập ghi chú nhận `.md` và `.txt`, tải thẳng hoặc nằm trong `.zip`. `.txt` đọc như `.md`: tiêu đề là dòng `#` đầu tiên hoặc tên tệp; `[[ ]]`, `Hỏi :: Đáp` vẫn được hiểu. Chữ đọc theo UTF-8 (có hoặc không BOM), hoặc UTF-16 khi tệp có BOM (Notepad lưu kiểu «Unicode»). Giữ `.zip` vì đã an toàn (QD-98): chỉ đọc trong bộ nhớ, không ghi ra đĩa, đếm byte giải nén thật, bỏ tệp ẩn và đường dẫn lạ, chỉ lấy `.md`, `.txt` bên trong. Không nhận `.docx` ở nhập. Trợ lý AI giữ nguyên: đọc `.docx` (tạm thời, không lưu), không đọc `.zip`.
+- **Vì sao:** nhiều người ghi chú bằng Notepad hoặc xuất ra `.txt`; văn bản thuần không thêm rủi ro. Word đổi sang Markdown thì mất bảng, ảnh, định dạng; muốn hỏi về nội dung Word thì đưa cho Trợ lý AI.
+- **Hạn chế:** tệp lưu kiểu ANSI (bảng mã cũ của Windows) sẽ sai dấu tiếng Việt; Notepad mới mặc định UTF-8 nên ít gặp.
+- **Commit:** `7da6006`. Test: `markdown-import.spec` U-IM-03, U-IM-05; e2e `extras-b` E-IM-04. Test tay CV79.
 
