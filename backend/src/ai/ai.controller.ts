@@ -12,6 +12,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -78,7 +79,8 @@ export class AiController {
     return this.ai.status(userId);
   }
 
-  /** Tải tệp đính kèm tạm thời theo phiên (TTL 20 phút, tối đa 3 tệp, ≤ 5MB ảnh / 8MB tài liệu). */
+  /** Tải tệp đính kèm tạm thời theo phiên (TTL 20 phút, tối đa 3 tệp, ≤ 5MB ảnh / 8MB tài liệu); tối đa 12 lần / phút (QD-93, S-2). */
+  @Throttle({ default: { limit: Number(process.env.THROTTLE_AI_UPLOAD_LIMIT ?? 12), ttl: 60000 } })
   @Post('attachments')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(

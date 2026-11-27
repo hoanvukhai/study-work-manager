@@ -1,6 +1,6 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import AdmZip = require('adm-zip');
+import { openZip, readEntryCapped, ZipTooLargeError } from '../common/zip-safe';
 
 export type AiAttachmentKind = 'image' | 'pdf' | 'text';
 
@@ -36,6 +36,12 @@ export const MAX_DOC_BYTES = 8 * 1024 * 1024; // 8 MB
 export const MAX_DOC_CHARS = 20_000;
 const ATTACHMENT_TTL_MS = 20 * 60 * 1000; // 20 phút
 const MAX_CACHED_PER_USER = 12;
+/** Giới hạn bộ nhớ giữ tệp đính kèm (QD-93, S-2): mỗi người và cả máy chủ (VPS 2 GB). */
+export const MAX_STORED_BYTES_PER_USER = 40 * 1024 * 1024;
+export const MAX_STORED_BYTES_TOTAL = 200 * 1024 * 1024;
+/** `.docx` là tệp zip: giới hạn số mục và dung lượng `word/document.xml` sau giải nén (chống «bom zip»). */
+const MAX_DOCX_ENTRIES = 2000;
+const MAX_DOCX_XML_BYTES = 25 * 1024 * 1024;
 
 const IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const IMAGE_EXT_TO_MIME: Record<string, string> = {
@@ -45,6 +51,19 @@ const IMAGE_EXT_TO_MIME: Record<string, string> = {
   '.webp': 'image/webp',
 };
 const TEXT_EXTS = new Set(['.txt', '.md', '.csv']);
+
+/** Nhận ra ảnh thật theo các byte đầu tệp (không tin đuôi tệp hay loại do trình duyệt gửi). */
+export function sniffImageMime(buf: Buffer): string | null {
+  if (buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length >= 12 && buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') return 'image/webp';
+  return null;
+}
+
+/** Bộ nhớ ước tính của một tệp đang giữ (chuỗi base64 1 byte/ký tự, văn bản tiếng Việt 2 byte/ký tự). */
+function memoryOf(item: StoredAiAttachment): number {
+  return (item.base64?.length ?? 0) + (item.text?.length ?? 0) * 2 + 256;
+}
 
 /** Sửa lỗi tên tệp tiếng Việt bị Multer/Busboy giải mã theo Latin-1. */
 export function normalizeOriginalName(raw: string | undefined): string {
@@ -81,9 +100,9 @@ function decodeXmlEntities(str: string): string {
 
 /** Bóc văn bản sạch + cấu trúc hàng/cột từ tệp Word `.docx` bằng AdmZip (không cần thư viện nặng). */
 export function extractDocxPlainText(buffer: Buffer): string {
-  let zip: AdmZip;
+  let zip: ReturnType<typeof openZip>;
   try {
-    zip = new AdmZip(buffer);
+    zip = openZip(buffer, MAX_DOCX_ENTRIES);
   } catch {
     throw new BadRequestException('Tệp Word (.docx) bị hỏng hoặc không đúng định dạng');
   }
@@ -91,7 +110,13 @@ export function extractDocxPlainText(buffer: Buffer): string {
   if (!entry) {
     throw new BadRequestException('Không đọc được nội dung bên trong tệp .docx');
   }
-  const xml = entry.getData().toString('utf8');
+  let xml: string;
+  try {
+    xml = readEntryCapped(entry, MAX_DOCX_XML_BYTES).toString('utf8');
+  } catch (e) {
+    if (e instanceof ZipTooLargeError) throw new BadRequestException('Nội dung tệp Word quá lớn sau khi giải nén (tối đa 25 MB)');
+    throw new BadRequestException('Không đọc được nội dung bên trong tệp .docx');
+  }
   const structured = xml
     .replace(/<w:tab\b[^>]*\/>/gi, '\t')
     .replace(/<w:(?:br|cr)\b[^>]*\/>/gi, '\n')
@@ -110,6 +135,8 @@ export function extractDocxPlainText(buffer: Buffer): string {
 @Injectable()
 export class AiAttachmentService {
   private readonly store = new Map<string, StoredAiAttachment>();
+  /** Giới hạn bộ nhớ đang dùng (test có thể đặt nhỏ lại). */
+  limits = { perUserBytes: MAX_STORED_BYTES_PER_USER, totalBytes: MAX_STORED_BYTES_TOTAL };
 
   private sweepExpired(now = Date.now()) {
     for (const [id, item] of this.store.entries()) {
@@ -117,14 +144,28 @@ export class AiAttachmentService {
     }
   }
 
-  private enforceUserCap(userId: string) {
-    const userItems = Array.from(this.store.values())
-      .filter((x) => x.userId === userId)
+  /**
+   * Lưu một tệp sau khi kiểm giới hạn bộ nhớ (QD-93, S-2): mỗi người tối đa MAX_CACHED_PER_USER tệp và
+   * MAX_STORED_BYTES_PER_USER (bỏ dần tệp cũ nhất của chính người đó); cả máy chủ tối đa MAX_STORED_BYTES_TOTAL
+   * (không bỏ tệp của người khác, báo bận để thử lại sau).
+   */
+  private put(item: StoredAiAttachment) {
+    const size = memoryOf(item);
+    const mine = Array.from(this.store.values())
+      .filter((x) => x.userId === item.userId)
       .sort((a, b) => a.expiresAt - b.expiresAt);
-    while (userItems.length >= MAX_CACHED_PER_USER) {
-      const oldest = userItems.shift();
-      if (oldest) this.store.delete(oldest.id);
+    let mineBytes = mine.reduce((n, x) => n + memoryOf(x), 0);
+    while (mine.length > 0 && (mine.length >= MAX_CACHED_PER_USER || mineBytes + size > this.limits.perUserBytes)) {
+      const oldest = mine.shift()!;
+      this.store.delete(oldest.id);
+      mineBytes -= memoryOf(oldest);
     }
+    let total = 0;
+    for (const x of this.store.values()) total += memoryOf(x);
+    if (total + size > this.limits.totalBytes) {
+      throw new ServiceUnavailableException('Máy chủ đang giữ nhiều tệp đính kèm, hãy thử lại sau ít phút');
+    }
+    this.store.set(item.id, item);
   }
 
   ingestFiles(
@@ -151,15 +192,18 @@ export class AiAttachmentService {
       const ext = extOf(name);
       const rawMime = (f.mimetype ?? '').toLowerCase().trim();
 
-      // 1. Nhóm Ảnh (PNG, JPG, WEBP)
-      const imgMime = IMAGE_MIMES.has(rawMime) ? rawMime : IMAGE_EXT_TO_MIME[ext];
-      if (imgMime) {
+      // 1. Nhóm Ảnh (PNG, JPG, WEBP): loại ảnh lấy theo byte đầu tệp, không theo đuôi tệp
+      const claimedImage = IMAGE_MIMES.has(rawMime) ? rawMime : IMAGE_EXT_TO_MIME[ext];
+      if (claimedImage) {
         if (buf.length > MAX_IMAGE_BYTES) {
           throw new BadRequestException(`Ảnh «${name}» vượt quá giới hạn 5 MB`);
         }
-        this.enforceUserCap(userId);
+        const imgMime = sniffImageMime(buf);
+        if (!imgMime) {
+          throw new BadRequestException(`Tệp «${name}» không phải ảnh PNG, JPG hoặc WEBP hợp lệ`);
+        }
         const id = randomUUID();
-        this.store.set(id, {
+        this.put({
           id,
           userId,
           name,
@@ -182,9 +226,8 @@ export class AiAttachmentService {
         if (head !== '%PDF-') {
           throw new BadRequestException(`Tệp «${name}» không phải tệp PDF hợp lệ`);
         }
-        this.enforceUserCap(userId);
         const id = randomUUID();
-        this.store.set(id, {
+        this.put({
           id,
           userId,
           name,
@@ -215,10 +258,9 @@ export class AiAttachmentService {
         const chars = Array.from(extracted);
         const truncated = chars.length > MAX_DOC_CHARS;
         const text = truncated ? chars.slice(0, MAX_DOC_CHARS).join('') : extracted;
-        this.enforceUserCap(userId);
         const id = randomUUID();
         const mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-        this.store.set(id, {
+        this.put({
           id,
           userId,
           name,
@@ -264,10 +306,9 @@ export class AiAttachmentService {
         const chars = Array.from(rawText);
         const truncated = chars.length > MAX_DOC_CHARS;
         const text = truncated ? chars.slice(0, MAX_DOC_CHARS).join('') : rawText;
-        this.enforceUserCap(userId);
         const id = randomUUID();
         const mimeType = ext === '.csv' ? 'text/csv' : ext === '.md' ? 'text/markdown' : 'text/plain';
-        this.store.set(id, {
+        this.put({
           id,
           userId,
           name,
