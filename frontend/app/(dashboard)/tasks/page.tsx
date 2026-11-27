@@ -43,11 +43,6 @@ function TasksInner() {
     setOpenId(null);
   }, [view]);
 
-  // Nếu đang lọc "Đã xong" ở Danh sách mà chuyển sang Bảng thì trả về "Đang chờ" để thấy đầy đủ 3 vùng
-  useEffect(() => {
-    if (view === 'board' && lens === 'done') setLens('all');
-  }, [view, lens]);
-
   const effectiveSpaceId = inside ? spaceId : filterSpace || undefined;
   const canAdd = inside && !!space;
 
@@ -137,7 +132,7 @@ function TasksInner() {
                   </button>
                 )}
 
-                {stats.done > 0 && view === 'list' && (
+                {stats.done > 0 && (
                   <button
                     type="button"
                     className={`${styles.statPill} ${styles.statPillDone} ${lens === 'done' ? styles.statPillActive : ''}`}

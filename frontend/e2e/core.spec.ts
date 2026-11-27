@@ -618,16 +618,19 @@ test('P62 Mặt bàn Không gian Bảng (Spatial Kanban): nền 3 vùng trong su
   await signIn(page, u);
   await page.goto(`/tasks?space=${sp.id}&view=board`, { waitUntil: 'networkidle' });
 
-  // 3 vùng Cần làm, Đang làm, Xong đều đồng màu nền (transparent) và dùng viền nét đứt
+  // 3 vùng Cần làm, Đang làm, Xong đều dùng viền nét đứt 2px rõ nét trên lòng khối sáng tách biệt khỏi lưới chấm; các cột con trong Đang làm cao bằng nhau 100%
   for (const g of ['TODO', 'IN_PROGRESS', 'DONE']) {
     const lane = page.locator(`[data-group="${g}"]`);
     const css = await lane.evaluate((el) => {
       const s = getComputedStyle(el);
-      return { bg: s.backgroundColor, style: s.borderTopStyle };
+      return { style: s.borderTopStyle, width: s.borderTopWidth };
     });
-    expect(css.bg).toBe('rgba(0, 0, 0, 0)');
     expect(css.style).toBe('dashed');
   }
+  const subHeights = await page
+    .locator('[data-group="IN_PROGRESS"] [data-column-status="IN_PROGRESS"]')
+    .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+  expect(new Set(subHeights).size).toBe(1);
 
   // Kích thước nội tại của cột Cần làm luôn giữ chuẩn 300px dù có tới 4 cột Đang làm
   const todoCol = page.locator('[data-column-status="TODO"]');

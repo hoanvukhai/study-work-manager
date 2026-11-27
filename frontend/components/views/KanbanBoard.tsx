@@ -37,7 +37,7 @@ interface Props {
 }
 
 const DONE_PREVIEW = 10;
-const MIN_ZOOM = 0.55;
+const MIN_ZOOM = 0.38;
 const MAX_ZOOM = 1.35;
 const ZOOM_STEP = 0.1;
 const PAD_X = 28;
@@ -147,7 +147,7 @@ function ColumnHead({
   );
 }
 
-/** Ô «＋» cuối nhóm Đang làm: bấm thì thành ô gõ tên cột mới; Enter hoặc bấm ra ngoài là thêm, Esc là thôi. */
+/** Ô «＋ Thêm cột» cuối nhóm Đang làm: rộng rãi, rõ chữ, không bị kéo dài thành dải hẹp dọc. */
 function AddColumn({ full, onAdd }: { full: boolean; onAdd: (name: string) => Promise<boolean> }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
@@ -158,11 +158,12 @@ function AddColumn({ full, onAdd }: { full: boolean; onAdd: (name: string) => Pr
         type="button"
         className={styles.addCol}
         aria-label="Thêm cột vào nhóm Đang làm"
-        title={full ? `Nhóm Đang làm đã đủ ${MAX_PROGRESS_COLUMNS} cột` : 'Thêm cột vào nhóm Đang làm'}
+        title={full ? `Nhóm Đang làm đã đủ ${MAX_PROGRESS_COLUMNS} cột` : 'Thêm trạng thái mới vào nhóm Đang làm'}
         disabled={full}
         onClick={() => setOpen(true)}
       >
-        <Plus size={16} />
+        <Plus size={15} aria-hidden="true" />
+        <span>{full ? `Đã đủ ${MAX_PROGRESS_COLUMNS} cột` : 'Thêm cột'}</span>
       </button>
     );
   }
@@ -450,8 +451,8 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
     const vp = viewportRef.current;
     const world = worldRef.current;
     if (!vp || !world || world.offsetWidth === 0) return;
-    const fitZ = clampNum((vp.clientWidth - PAD_X * 2) / world.offsetWidth, MIN_ZOOM, 1);
-    const z = Math.round(fitZ * 100) / 100;
+    const rawFit = (vp.clientWidth - PAD_X * 2) / world.offsetWidth;
+    const z = clampNum(Math.floor(rawFit * 100) / 100, MIN_ZOOM, 1);
     const scaledW = world.offsetWidth * z;
     const nextX = scaledW + PAD_X * 2 <= vp.clientWidth ? Math.round((vp.clientWidth - scaledW) / 2) : PAD_X;
     applyCamera(nextX, PAD_Y, z);
@@ -774,7 +775,11 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
                 )}
                 <div className={styles.laneCols}>
                   {cols.map((c, index) => renderColumn(c, { sub: grouped, manage, index, total: n }))}
-                  {manage && progress && <AddColumn full={n >= MAX_PROGRESS_COLUMNS} onAdd={addColumn} />}
+                  {manage && progress && (
+                    <div className={styles.addColSlot}>
+                      <AddColumn full={n >= MAX_PROGRESS_COLUMNS} onAdd={addColumn} />
+                    </div>
+                  )}
                 </div>
               </section>
             );

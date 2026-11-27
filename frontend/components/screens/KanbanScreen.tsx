@@ -53,6 +53,7 @@ export default function KanbanScreen({ onOpen, query = '', priorityFilter = '', 
       if (lens === 'late') return t.status !== 'DONE' && dueGroup(t.dueDate) === 'late';
       if (lens === 'today') return t.status !== 'DONE' && dueGroup(t.dueDate) === 'today';
       if (lens === 'high') return t.status !== 'DONE' && (t.priority === 'URGENT' || t.priority === 'HIGH');
+      if (lens === 'done') return t.status === 'DONE';
       return true;
     });
   }, [rawTasks, q, priorityFilter, lens]);

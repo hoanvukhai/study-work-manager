@@ -1,20 +1,32 @@
 /* Mặt bàn Không gian Bảng (Spatial Kanban):
- * - Nền 3 vùng Cần làm / Đang làm / Xong hoàn toàn trong suốt (đồng màu nền mặt bàn).
- * - Phân ranh giới bằng viền nét đứt 3 sắc độ: Xám tĩnh (Cần làm) · Xanh dương (Đang làm) · Xanh lá dịu (Xong).
- * - Mỗi cột cố định bề rộng chuẩn 300px, không bao giờ phình/co méo mó.
+ * - Mặt bàn xám đá dịu có chấm lưới mịn; lòng 3 khối phẳng sạch đồng tông (che chấm lưới) để tách rõ khỏi nền ngoài.
+ * - Ranh giới viền nét đứt 2px sắc nét theo 3 trạng thái: Xám (Cần làm) · Xanh dương (Đang làm) · Xanh lá (Xong).
+ * - Các cột con trong Đang làm cao bằng nhau 100%, đường kẻ dọc nét đứt chạy thẳng suốt từ đầu xuống đáy khối.
  */
 
 .viewport {
+  --board-desk-bg: #eef2f6;
+  --board-zone-bg: rgba(248, 250, 252, 0.88);
+  --board-dot-color: rgba(148, 163, 184, 0.42);
+  --board-todo-border: #94a3b8;
+
   position: relative;
   flex: 1;
   min-height: 500px;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background-color: var(--canvas-bg);
-  background-image: radial-gradient(color-mix(in srgb, var(--border-strong) 48%, transparent) 1px, transparent 1px);
+  background-color: var(--board-desk-bg);
+  background-image: radial-gradient(var(--board-dot-color) 1.15px, transparent 1.15px);
   cursor: grab;
   user-select: none;
+}
+
+:global([data-theme='dark']) .viewport {
+  --board-desk-bg: #111317;
+  --board-zone-bg: rgba(24, 27, 32, 0.88);
+  --board-dot-color: rgba(148, 163, 184, 0.2);
+  --board-todo-border: #64748b;
 }
 
 .viewportGrabbing,
@@ -37,40 +49,40 @@
 
 .board {
   display: flex;
-  gap: 20px;
+  gap: 22px;
   align-items: flex-start;
 }
 
-/* Ranh giới 3 khu vực: hoàn toàn đồng màu nền mặt bàn (transparent), chỉ định hình bằng viền nét đứt */
+/* Ranh giới 3 khu vực: lòng phẳng đồng tông xám sáng (che lưới chấm bên dưới), viền nét đứt 2px rõ nét ngay cả khi zoom nhỏ */
 .lane {
   flex: none;
-  background: transparent;
-  border: 1.5px dashed var(--border-strong);
+  background: var(--board-zone-bg);
+  border: 2px dashed var(--board-todo-border);
   border-radius: 16px;
-  padding: 14px;
+  padding: 14px 16px 16px;
   transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
 .laneTODO {
-  border-color: var(--border-strong);
+  border-color: var(--board-todo-border);
 }
 
 .laneIN_PROGRESS {
-  border-color: color-mix(in srgb, var(--primary-blue) 62%, var(--border-subtle));
+  border-color: color-mix(in srgb, var(--primary-blue) 72%, var(--border-subtle));
 }
 
 .laneDONE {
-  border-color: color-mix(in srgb, var(--success) 58%, var(--border-subtle));
+  border-color: color-mix(in srgb, var(--success) 68%, var(--border-subtle));
 }
 
 .groupHead {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 2px 6px 10px;
-  margin-bottom: 6px;
-  border-bottom: 1px dashed color-mix(in srgb, var(--primary-blue) 32%, var(--border-subtle));
-  font-size: 13.5px;
+  padding: 2px 4px 11px;
+  margin-bottom: 10px;
+  border-bottom: 1.5px dashed color-mix(in srgb, var(--primary-blue) 38%, var(--border-subtle));
+  font-size: 14px;
   font-weight: 700;
   color: var(--primary-blue);
 }
@@ -79,10 +91,11 @@
   min-width: 0;
 }
 
+/* align-items: stretch giúp tất cả cột con cao bằng cột dài nhất → đường kẻ dọc chạy thẳng tắp tới tận đáy khối */
 .laneCols {
   display: flex;
-  gap: 14px;
-  align-items: flex-start;
+  gap: 0;
+  align-items: stretch;
 }
 
 /* Kích thước mỗi cột cố định chuẩn 300px — không co giãn biến dạng */
@@ -90,37 +103,45 @@
   flex: 0 0 300px;
   width: 300px;
   min-width: 300px;
-  min-height: 140px;
+  min-height: 156px;
   display: flex;
   flex-direction: column;
   border-radius: 12px;
   padding: 2px;
-  outline: 1.5px dashed transparent;
+  outline: 2px dashed transparent;
   outline-offset: 4px;
   transition: background-color 0.15s ease, outline-color 0.15s ease;
 }
 
-/* Cột con trong vùng Đang làm: bỏ nền hộp lồng hộp, chỉ kẻ đường phân cách dọc nét đứt mảnh */
+/* Các cột con trong vùng Đang làm: phân tách bằng đường kẻ dọc nét đứt kéo suốt chiều cao khối */
 .colSub {
   background: transparent;
   border-radius: 0;
+  padding: 2px 14px 4px;
+  flex: 0 0 316px;
+  width: 316px;
+  min-width: 316px;
+}
+
+.colSub:first-child {
+  padding-left: 2px;
+  flex: 0 0 304px;
+  width: 304px;
+  min-width: 304px;
 }
 
 .colSub + .colSub {
-  border-left: 1px dashed color-mix(in srgb, var(--primary-blue) 36%, var(--border-subtle));
-  padding-left: 14px;
-  width: 314px;
-  flex: 0 0 314px;
+  border-left: 1.5px dashed color-mix(in srgb, var(--primary-blue) 42%, var(--border-subtle));
 }
 
 .colTarget {
-  background: color-mix(in srgb, var(--primary-blue) 7%, transparent);
+  background: color-mix(in srgb, var(--primary-blue) 8%, transparent);
   outline-color: var(--primary-blue);
   border-radius: 10px;
 }
 
 .colTargetDone {
-  background: color-mix(in srgb, var(--success) 8%, transparent);
+  background: color-mix(in srgb, var(--success) 9%, transparent);
   outline-color: var(--success);
   border-radius: 10px;
 }
@@ -140,13 +161,13 @@
 
 .dot {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 8.5px;
+  height: 8.5px;
   border-radius: 50%;
 }
 
 .dotTODO {
-  background: var(--text-muted);
+  background: #64748b;
 }
 
 .dotIN_PROGRESS {
@@ -165,7 +186,7 @@
   margin: 0;
   min-width: 0;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -173,8 +194,8 @@
 }
 
 .colHeadSub .colTitle {
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 13.75px;
+  font-weight: 650;
   color: var(--text-primary);
 }
 
@@ -196,12 +217,12 @@
 
 .countIN_PROGRESS {
   color: var(--primary-blue);
-  border-color: color-mix(in srgb, var(--primary-blue) 35%, var(--border-subtle));
+  border-color: color-mix(in srgb, var(--primary-blue) 40%, var(--border-subtle));
 }
 
 .countDONE {
   color: var(--success);
-  border-color: color-mix(in srgb, var(--success) 35%, var(--border-subtle));
+  border-color: color-mix(in srgb, var(--success) 40%, var(--border-subtle));
 }
 
 .headMenuBtn,
@@ -243,37 +264,37 @@
   user-select: text;
 }
 
-/* Thẻ công việc nổi bật trên nền mặt bàn */
+/* Thẻ công việc trắng sắc nét nổi rõ trên lòng khối xám nhạt */
 .cards {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
 }
 
 .card {
   position: relative;
   background: var(--surface);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 45%, var(--border-subtle));
   border-radius: 11px;
   padding: 10px 8px 10px 12px;
   cursor: pointer;
   user-select: text;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
   transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease, opacity 0.12s ease;
 }
 
 .card:hover {
   border-color: var(--border-strong);
-  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.09);
   transform: translateY(-1px);
 }
 
 .cardUrgent {
-  border-left: 3px solid var(--danger);
+  border-left: 3.5px solid var(--danger);
 }
 
 .cardHigh {
-  border-left: 3px solid var(--warning);
+  border-left: 3.5px solid var(--warning);
 }
 
 .stepProgress {
@@ -315,6 +336,7 @@
   min-width: 0;
   padding: 3px 0;
   font-size: 14px;
+  font-weight: 500;
   line-height: 1.4;
   color: var(--text-primary);
   overflow-wrap: anywhere;
@@ -387,13 +409,11 @@
   background: var(--primary-blue);
 }
 
+/* Cột trống: gọn nhẹ, không vẽ thêm hộp nét đứt con gây rối mắt */
 .empty {
-  padding: 18px 8px;
-  text-align: center;
+  padding: 14px 8px;
   font-size: 12.75px;
   color: var(--text-muted);
-  border: 1px dashed color-mix(in srgb, var(--border-subtle) 80%, transparent);
-  border-radius: 10px;
 }
 
 .more {
@@ -425,6 +445,7 @@
   background: none;
   font: inherit;
   font-size: 13px;
+  font-weight: 500;
   color: var(--text-secondary);
   text-align: left;
   cursor: pointer;
@@ -447,42 +468,60 @@
   border: 1px solid var(--border-subtle);
 }
 
-/* Ô «＋» thêm cột cuối vùng Đang làm */
-.addCol {
-  flex: none;
-  align-self: stretch;
-  width: 38px;
-  min-height: 110px;
+/* Khung rãnh cuối vùng Đang làm: vạch ngăn dọc chạy suốt chiều cao khối, bên trong đặt nút «＋ Thêm cột» rộng rãi */
+.addColSlot {
   display: flex;
   align-items: flex-start;
+  padding-left: 14px;
+  margin-left: 4px;
+  border-left: 1.5px dashed color-mix(in srgb, var(--primary-blue) 42%, var(--border-subtle));
+}
+
+.addCol {
+  flex: 0 0 144px;
+  width: 144px;
+  height: 40px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  padding-top: 10px;
-  border: 1px dashed color-mix(in srgb, var(--primary-blue) 45%, var(--border-subtle));
+  gap: 6px;
+  border: 1.5px dashed color-mix(in srgb, var(--primary-blue) 52%, var(--border-subtle));
   border-radius: 10px;
-  background: transparent;
+  background: var(--surface);
   color: var(--primary-blue);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
 }
 
 .addCol:hover:not(:disabled) {
   border-color: var(--primary-blue);
   background: var(--primary-blue-subtle);
+  transform: translateY(-1px);
 }
 
 .addCol:disabled {
-  opacity: 0.35;
+  opacity: 0.5;
+  color: var(--text-muted);
+  border-color: var(--border-subtle);
   cursor: default;
 }
 
 .addColOpen {
-  flex: 0 0 240px;
-  width: 240px;
-  padding: 4px 6px;
+  flex: 0 0 236px;
+  width: 236px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1.5px dashed var(--primary-blue);
+  border-radius: 10px;
 }
 
 .addColHint {
-  margin: 6px 4px 0;
+  margin: 6px 2px 0;
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -498,7 +537,7 @@
   gap: 2px;
   padding: 4px;
   border-radius: 11px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
   backdrop-filter: blur(8px);
   border: 1px solid var(--border-subtle);
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
@@ -557,7 +596,6 @@
   margin: 0 3px;
 }
 
-/* Màn hình nhỏ / điện thoại: cuộn ngang tự nhiên nếu dùng ngón tay */
 @media (max-width: 768px) {
   .viewport {
     min-height: 440px;
