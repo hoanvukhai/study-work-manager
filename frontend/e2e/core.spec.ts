@@ -606,6 +606,74 @@ test('P61 khu Công việc tinh giản & ngăn bên phải: chỉ còn Danh sác
   await expect(page.locator('[data-card-id]', { hasText: 'Viết chương 2' })).toBeVisible();
 });
 
+test('P62 Mặt bàn Không gian Bảng (Spatial Kanban): nền 3 vùng trong suốt viền nét đứt, cột giữ bề rộng chuẩn không bóp méo, kéo chuột trượt chặn 2 đầu Cần làm ↔ Xong, thu phóng & Vừa khung, kéo thẻ khi đang thu nhỏ', async ({ page, request }) => {
+  const u = await newUser(request);
+  const api = client(request, u);
+  const sp = await api.post('/spaces', { name: 'Không gian Bảng' });
+  const t = await api.post('/objects', { type: 'TASK', title: 'Thiết kế giao diện Bảng', spaceId: sp.id });
+  // Tạo thêm 3 cột trong nhóm Đang làm để bảng rộng hơn khung nhìn màn hình
+  for (const name of ['Đang phác thảo', 'Đang kiểm thử', 'Chờ nghiệm thu']) {
+    await api.post(`/spaces/${sp.id}/columns`, { name, group: 'IN_PROGRESS' });
+  }
+  await signIn(page, u);
+  await page.goto(`/tasks?space=${sp.id}&view=board`, { waitUntil: 'networkidle' });
+
+  // 3 vùng Cần làm, Đang làm, Xong đều đồng màu nền (transparent) và dùng viền nét đứt
+  for (const g of ['TODO', 'IN_PROGRESS', 'DONE']) {
+    const lane = page.locator(`[data-group="${g}"]`);
+    const css = await lane.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { bg: s.backgroundColor, style: s.borderTopStyle };
+    });
+    expect(css.bg).toBe('rgba(0, 0, 0, 0)');
+    expect(css.style).toBe('dashed');
+  }
+
+  // Kích thước nội tại của cột Cần làm luôn giữ chuẩn 300px dù có tới 4 cột Đang làm
+  const todoCol = page.locator('[data-column-status="TODO"]');
+  const doneCol = page.locator('[data-column-status="DONE"]');
+  expect(await todoCol.evaluate((el) => (el as HTMLElement).offsetWidth)).toBe(300);
+
+  // Kéo chuột sang phải quá tay: bị chặn cứng ở ranh giới đầu Cần làm (không trôi mất sang phải)
+  const vp = page.getByLabel('Mặt bàn Bảng công việc');
+  const todoLane = page.locator('[data-group="TODO"]');
+  const doneLane = page.locator('[data-group="DONE"]');
+  const vpBox = (await vp.boundingBox())!;
+  await page.mouse.move(vpBox.x + 200, vpBox.y + 420);
+  await page.mouse.down();
+  await page.mouse.move(vpBox.x + 900, vpBox.y + 420, { steps: 8 });
+  await page.mouse.up();
+  const todoBoxAfterRightDrag = (await todoLane.boundingBox())!;
+  expect(todoBoxAfterRightDrag.x).toBeLessThanOrEqual(vpBox.x + 36);
+
+  // Kéo chuột sang trái quá tay: dừng cứng ở ranh giới đầu Xong (khối Xong nằm gọn bên phải khung nhìn, không trôi khuất)
+  await page.mouse.move(vpBox.x + 800, vpBox.y + 420);
+  await page.mouse.down();
+  await page.mouse.move(vpBox.x - 1600, vpBox.y + 420, { steps: 12 });
+  await page.mouse.up();
+  const doneBoxAfterLeftDrag = (await doneLane.boundingBox())!;
+  expect(doneBoxAfterLeftDrag.x + doneBoxAfterLeftDrag.width).toBeGreaterThanOrEqual(vpBox.x + vpBox.width - 36);
+
+  // Bấm «Vừa khung» → tự thu nhỏ để cả khối Cần làm (đầu trái) và khối Xong (đầu phải) cùng hiện trọn trên màn hình
+  const hud = page.getByRole('toolbar', { name: 'Điều khiển mặt bàn Bảng' });
+  await hud.getByRole('button', { name: 'Vừa khung' }).click();
+  const zoomText = await hud.getByRole('button', { name: 'Đặt lại thu phóng 100%' }).textContent();
+  expect(Number((zoomText ?? '100%').replace('%', ''))).toBeLessThan(100);
+  const todoFit = (await todoLane.boundingBox())!;
+  const doneFit = (await doneLane.boundingBox())!;
+  expect(todoFit.x).toBeGreaterThanOrEqual(vpBox.x);
+  expect(doneFit.x + doneFit.width).toBeLessThanOrEqual(vpBox.x + vpBox.width + 4);
+
+  // Ngay cả khi đang thu nhỏ (< 100%), kéo thả thẻ sang cột Xong vẫn chính xác tuyệt đối
+  const card = page.locator('[data-card-id]', { hasText: 'Thiết kế giao diện Bảng' });
+  await card.dragTo(doneCol);
+  await expect.poll(async () => (await api.get(`/objects/${t.id}`)).status).toBe('DONE');
+
+  // Đặt lại 100%
+  await hud.getByRole('button', { name: 'Đặt lại thu phóng 100%' }).click();
+  await expect(hud.getByRole('button', { name: 'Đặt lại thu phóng 100%' })).toHaveText('100%');
+});
+
 test('P60 chọn nhiều việc (QD-73): «Chọn nhiều», bấm và Shift chọn một đoạn; Ưu tiên, Xong cho cả nhóm, mỗi thao tác một lần Hoàn tác; «Thôi chọn»', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);

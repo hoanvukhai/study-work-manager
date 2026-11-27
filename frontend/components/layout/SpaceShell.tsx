@@ -14,13 +14,14 @@ export default function SpaceShell({ children }: { children: React.ReactNode }) 
   const pathname = usePathname();
   const isOverview = pathname === '/';
   const isSettings = pathname === '/space-settings' || pathname.startsWith('/space-settings/');
+  const isTasks = pathname === '/tasks';
 
   return (
     <>
       <SpaceRail />
       <div className="main-wrapper">
         <SpaceTopBar />
-        <main className={`content-container${isOverview ? ` ${styles.overviewMain}` : ''}${isSettings ? ' settings-main' : ''}`}>{children}</main>
+        <main className={`content-container${isOverview ? ` ${styles.overviewMain}` : ''}${isSettings ? ' settings-main' : ''}${isTasks ? ' tasks-main' : ''}`}>{children}</main>
       </div>
     </>
   );

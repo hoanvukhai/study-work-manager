@@ -240,13 +240,30 @@ button:focus-visible {
   flex-direction: column;
 }
 
+.tasks-main {
+  padding: 0;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+@media (min-width: 769px) {
+  .in-space .tasks-main {
+    height: calc(100dvh - var(--header-height));
+    max-height: calc(100dvh - var(--header-height));
+    overflow: hidden;
+  }
+}
+
 /* Mobile Responsive Adjustments */
 @media (max-width: 768px) {
   .content-container {
     padding: 16px;
     padding-bottom: calc(var(--bottom-nav-height) + 24px);
   }
-  .settings-main {
+  .settings-main,
+  .tasks-main {
     padding: 0;
     padding-bottom: calc(var(--bottom-nav-height) + 24px);
   }

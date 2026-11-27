@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
-import { Flag, Plus, Repeat } from 'lucide-react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Flag, Maximize2, Minus, Plus, Repeat } from 'lucide-react';
 import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
 import type { AppObject, TaskStatus } from '@/lib/objects-api';
 import { recurrenceText } from '@/lib/recurrence-text';
@@ -36,8 +36,14 @@ interface Props {
   showCancelled?: boolean;
 }
 
-/** Cột Xong chỉ hiện chừng này việc xong gần nhất, còn lại bấm «Hiện thêm». */
 const DONE_PREVIEW = 10;
+const MIN_ZOOM = 0.55;
+const MAX_ZOOM = 1.35;
+const ZOOM_STEP = 0.1;
+const PAD_X = 28;
+const PAD_Y = 22;
+
+const clampNum = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 const PRIORITY: Partial<Record<string, { label: string; cls: string }>> = {
   URGENT: { label: 'Khẩn cấp', cls: styles.chipRed },
@@ -46,7 +52,6 @@ const PRIORITY: Partial<Record<string, { label: string; cls: string }>> = {
 
 const clean = (v: string) => v.replace(/\s+/g, ' ').trim();
 
-/** Hạn trên thẻ: «Hôm nay», «Mai», «Quá hạn 2 ngày» (đỏ), còn lại «T6 27/11». Việc đã xong / huỷ thì chỉ ghi ngày. */
 function dueChip(task: AppObject): { text: string; cls: string } | null {
   if (!task.dueDate) return null;
   const n = daysFromToday(task.dueDate);
@@ -116,7 +121,7 @@ function ColumnHead({
             } else if (e.key === 'Escape') {
               e.stopPropagation();
               discard.current = true;
-              e.currentTarget.blur(); // bỏ chọn trước, ô được gỡ sau
+              e.currentTarget.blur();
             }
           }}
         />
@@ -125,7 +130,7 @@ function ColumnHead({
           {col.name}
         </h3>
       )}
-      <span className={styles.count}>{count}</span>
+      <span className={`${styles.count} ${styles[`count${col.group}`] ?? ''}`}>{count}</span>
       {manage && !renaming && (
         <PopMenu
           label={`Thao tác với cột ${col.name}`}
@@ -194,7 +199,7 @@ function AddColumn({ full, onAdd }: { full: boolean; onAdd: (name: string) => Pr
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
             e.preventDefault();
-            e.currentTarget.blur(); // bỏ chọn rồi mới thêm (ô được gỡ sau khi thêm xong)
+            e.currentTarget.blur();
           } else if (e.key === 'Escape') {
             e.stopPropagation();
             discard.current = true;
@@ -208,23 +213,270 @@ function AddColumn({ full, onAdd }: { full: boolean; onAdd: (name: string) => Pr
 }
 
 /**
- * Bảng (Kanban) theo cột của Không gian (QD-49, QD-51, QD-52). Cần làm | Đang làm (một dải, có thể chia nhiều cột,
- * sửa ngay trên Bảng) | Xong (10 việc gần nhất) | Đã huỷ (khi bật). Kéo thẻ để đổi cột / thứ tự; ⋯ trên thẻ có
- * «Sang «cột»» (dùng được trên điện thoại, nơi không kéo thả được), «Tạo bản sao», «Xoá».
+ * Mặt bàn Không gian Bảng (Spatial Kanban):
+ * - Mỗi cột giữ bề rộng chuẩn cố định (không phình/co méo mó khi thêm cột hay mở ngăn phải).
+ * - Nền 3 khu vực (`Cần làm` · `Đang làm` · `Xong`) trong suốt tiệp màu mặt bàn, phân ranh giới bằng viền nét đứt 3 sắc độ.
+ * - Kéo chuột vào nền trống để di chuyển (Pan), chặn biên thông minh ở 2 đầu `Cần làm` ↔ `Xong`;
+ *   `Ctrl + Lăn chuột` (hoặc cụm nút góc dưới phải) để thu phóng (Zoom) và căn `Vừa khung`.
  */
 export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onCopyTask, spaceId, onSelectTask, showCancelled = false }: Props) {
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
-  /** Cột (id) đang rê tới. */
   const [dragOverCol, setDragOverCol] = useState<string | null>(null);
-  /** Vị trí chèn trong cột đang rê tới (không tính thẻ đang kéo). */
   const [dropIndex, setDropIndex] = useState<number | null>(null);
-  /** Cột (id) đang mở ô thêm việc. */
   const [adding, setAdding] = useState<string | null>(null);
   const [showAllDone, setShowAllDone] = useState(false);
+
+  // Camera state (Pan & Zoom)
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: PAD_X, y: PAD_Y });
+  const [isPanning, setIsPanning] = useState(false);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const worldRef = useRef<HTMLDivElement>(null);
+  const cameraRef = useRef({ x: PAD_X, y: PAD_Y, zoom: 1 });
+  cameraRef.current = { x: pan.x, y: pan.y, zoom };
+  const initializedRef = useRef(false);
+  const panDragRef = useRef<{ startX: number; startY: number; origX: number; origY: number; active: boolean } | null>(null);
+
   const m = useColumnMutations(spaceId ?? '');
   const toast = useToast();
 
-  // Cột sắp theo thứ hạng kéo thả (thẻ chưa có thứ hạng giữ thứ tự cũ, nằm sau); cột Xong: xong gần nhất lên đầu
+  /** Kẹp biên camera để không bao giờ trôi mất đầu Cần làm (trái) hoặc đầu Xong (phải). */
+  const clampCamera = useCallback((rawX: number, rawY: number, z: number) => {
+    const vp = viewportRef.current;
+    const world = worldRef.current;
+    if (!vp || !world) return { x: rawX, y: rawY };
+
+    const vpW = vp.clientWidth;
+    const vpH = vp.clientHeight;
+    const worldW = world.offsetWidth;
+    const worldH = world.offsetHeight;
+    if (vpW === 0 || worldW === 0) return { x: rawX, y: rawY };
+
+    const scaledW = worldW * z;
+    const scaledH = worldH * z;
+
+    let minX: number;
+    let maxX: number;
+    if (scaledW + PAD_X * 2 <= vpW) {
+      // Toàn bộ bảng nằm gọn trong màn hình: cho phép dịch nhẹ giữa mép trái và mép phải nhưng không bao giờ khuất cột
+      minX = PAD_X;
+      maxX = Math.max(PAD_X, vpW - scaledW - PAD_X);
+    } else {
+      // Bảng rộng hơn màn hình: dừng cứng ở đầu Cần làm (+PAD_X) và đầu Xong (vpW - scaledW - PAD_X)
+      minX = vpW - scaledW - PAD_X;
+      maxX = PAD_X;
+    }
+
+    let minY: number;
+    let maxY: number;
+    if (scaledH + PAD_Y * 2 <= vpH) {
+      minY = PAD_Y;
+      maxY = Math.max(PAD_Y, Math.min(PAD_Y + 36, vpH - scaledH - PAD_Y));
+    } else {
+      minY = vpH - scaledH - PAD_Y;
+      maxY = PAD_Y;
+    }
+
+    return {
+      x: Math.round(clampNum(rawX, minX, maxX)),
+      y: Math.round(clampNum(rawY, minY, maxY)),
+    };
+  }, []);
+
+  const applyCamera = useCallback(
+    (rawX: number, rawY: number, nextZoom: number) => {
+      const z = Math.round(clampNum(nextZoom, MIN_ZOOM, MAX_ZOOM) * 100) / 100;
+      const nextPan = clampCamera(rawX, rawY, z);
+      cameraRef.current = { x: nextPan.x, y: nextPan.y, zoom: z };
+      setZoom(z);
+      setPan(nextPan);
+    },
+    [clampCamera],
+  );
+
+  /** Căn giữa khi ít cột hoặc đặt sát đầu Cần làm khi nhiều cột lúc mới mở Bảng; tự kẹp lại khi kích thước khung đổi. */
+  useLayoutEffect(() => {
+    const vp = viewportRef.current;
+    const world = worldRef.current;
+    if (!vp || !world) return;
+
+    const syncBounds = () => {
+      const vpW = vp.clientWidth;
+      const worldW = world.offsetWidth;
+      if (vpW === 0 || worldW === 0) return;
+
+      if (!initializedRef.current) {
+        initializedRef.current = true;
+        const startX = worldW + PAD_X * 2 <= vpW ? Math.round((vpW - worldW) / 2) : PAD_X;
+        applyCamera(startX, PAD_Y, 1);
+        return;
+      }
+      const cur = cameraRef.current;
+      const clamped = clampCamera(cur.x, cur.y, cur.zoom);
+      if (clamped.x !== cur.x || clamped.y !== cur.y) {
+        cameraRef.current = { ...cur, x: clamped.x, y: clamped.y };
+        setPan(clamped);
+      }
+    };
+
+    syncBounds();
+    const ro = new ResizeObserver(syncBounds);
+    ro.observe(vp);
+    ro.observe(world);
+    return () => ro.disconnect();
+  }, [applyCamera, clampCamera, columns.length]);
+
+  /** Phím Space giữ để kéo mặt bàn ở bất kỳ đâu (khi không gõ chữ). */
+  useEffect(() => {
+    const isTyping = () => {
+      const el = document.activeElement;
+      return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el as HTMLElement).isContentEditable);
+    };
+    const onDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !isTyping()) setSpaceHeld(true);
+    };
+    const onUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') setSpaceHeld(false);
+    };
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    return () => {
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+    };
+  }, []);
+
+  /** Lăn chuột để trượt dọc/ngang; Ctrl + Lăn chuột (hoặc chụm 2 ngón Trackpad) để Zoom quanh con trỏ. */
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+
+    const onWheel = (e: WheelEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[role="menu"]')) return;
+
+      e.preventDefault();
+      const cur = cameraRef.current;
+
+      if (e.ctrlKey || e.metaKey) {
+        const rect = vp.getBoundingClientRect();
+        const factor = Math.exp(-e.deltaY * 0.0018);
+        const nextZ = Math.round(clampNum(cur.zoom * factor, MIN_ZOOM, MAX_ZOOM) * 100) / 100;
+        if (nextZ === cur.zoom) return;
+        const wx = (e.clientX - rect.left - cur.x) / cur.zoom;
+        const wy = (e.clientY - rect.top - cur.y) / cur.zoom;
+        const nextX = e.clientX - rect.left - wx * nextZ;
+        const nextY = e.clientY - rect.top - wy * nextZ;
+        applyCamera(nextX, nextY, nextZ);
+        return;
+      }
+
+      const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+      const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+      applyCamera(cur.x - dx, cur.y - dy, cur.zoom);
+    };
+
+    vp.addEventListener('wheel', onWheel, { passive: false });
+    return () => vp.removeEventListener('wheel', onWheel);
+  }, [applyCamera]);
+
+  /** Nhấn giữ chuột vào vùng nền trống (hoặc chuột giữa / giữ Space) để kéo trượt mặt bàn. */
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const isMiddle = e.button === 1;
+    const isLeft = e.button === 0;
+    if (!isLeft && !isMiddle) return;
+
+    const target = e.target as HTMLElement;
+    if (!isMiddle && !spaceHeld) {
+      if (target.closest('[data-card-id], button, input, textarea, select, a, [role="menu"], [data-no-pan]')) {
+        return;
+      }
+    }
+    if (isMiddle || spaceHeld) e.preventDefault();
+
+    const cur = cameraRef.current;
+    panDragRef.current = { startX: e.clientX, startY: e.clientY, origX: cur.x, origY: cur.y, active: false };
+
+    const onMoveDoc = (ev: MouseEvent) => {
+      const st = panDragRef.current;
+      if (!st) return;
+      const dx = ev.clientX - st.startX;
+      const dy = ev.clientY - st.startY;
+      if (!st.active && Math.hypot(dx, dy) > 3) {
+        st.active = true;
+        setIsPanning(true);
+      }
+      if (st.active) {
+        applyCamera(st.origX + dx, st.origY + dy, cameraRef.current.zoom);
+      }
+    };
+
+    const onUpDoc = () => {
+      panDragRef.current = null;
+      setIsPanning(false);
+      window.removeEventListener('mousemove', onMoveDoc);
+      window.removeEventListener('mouseup', onUpDoc);
+    };
+
+    window.addEventListener('mousemove', onMoveDoc);
+    window.addEventListener('mouseup', onUpDoc);
+  };
+
+  /** Phóng to / thu nhỏ quanh tâm khung nhìn. */
+  const stepZoom = (delta: number) => {
+    const vp = viewportRef.current;
+    const cur = cameraRef.current;
+    const nextZ = Math.round(clampNum(cur.zoom + delta, MIN_ZOOM, MAX_ZOOM) * 100) / 100;
+    if (!vp || nextZ === cur.zoom) return;
+    const cx = vp.clientWidth / 2;
+    const cy = vp.clientHeight / 2;
+    const wx = (cx - cur.x) / cur.zoom;
+    const wy = (cy - cur.y) / cur.zoom;
+    applyCamera(cx - wx * nextZ, cy - wy * nextZ, nextZ);
+  };
+
+  const resetZoom100 = () => {
+    const vp = viewportRef.current;
+    const world = worldRef.current;
+    if (!vp || !world) return;
+    const startX = world.offsetWidth + PAD_X * 2 <= vp.clientWidth ? Math.round((vp.clientWidth - world.offsetWidth) / 2) : PAD_X;
+    applyCamera(startX, PAD_Y, 1);
+  };
+
+  /** Căn vừa khít toàn bộ chiều ngang từ đầu Cần làm tới đầu Xong trong một khung nhìn. */
+  const fitBoard = () => {
+    const vp = viewportRef.current;
+    const world = worldRef.current;
+    if (!vp || !world || world.offsetWidth === 0) return;
+    const fitZ = clampNum((vp.clientWidth - PAD_X * 2) / world.offsetWidth, MIN_ZOOM, 1);
+    const z = Math.round(fitZ * 100) / 100;
+    const scaledW = world.offsetWidth * z;
+    const nextX = scaledW + PAD_X * 2 <= vp.clientWidth ? Math.round((vp.clientWidth - scaledW) / 2) : PAD_X;
+    applyCamera(nextX, PAD_Y, z);
+  };
+
+  /** Khi đang kéo thẻ lại gần rìa khung nhìn, mặt bàn tự trượt nhẹ để thả sang cột xa dễ dàng. */
+  const handleViewportDragOver = (e: React.DragEvent) => {
+    if (!draggedTaskId) return;
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const r = vp.getBoundingClientRect();
+    const edge = 56;
+    let vx = 0;
+    let vy = 0;
+    if (e.clientX < r.left + edge) vx = 14;
+    else if (e.clientX > r.right - edge) vx = -14;
+    if (e.clientY < r.top + edge) vy = 12;
+    else if (e.clientY > r.bottom - edge) vy = -12;
+    if (vx !== 0 || vy !== 0) {
+      const cur = cameraRef.current;
+      applyCamera(cur.x + vx, cur.y + vy, cur.zoom);
+    }
+  };
+
+  // Cột sắp theo thứ hạng kéo thả; cột Xong: xong gần nhất lên đầu
   const rank = (t: AppObject) => (t.boardRank === null || t.boardRank === undefined ? Number.POSITIVE_INFINITY : t.boardRank);
   const doneAt = (t: AppObject) => new Date(t.completedAt ?? t.updatedAt).getTime() || 0;
   const sortedColumn = (col: TaskColumn) => {
@@ -237,7 +489,6 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
   const visible = columns.filter((c) => showCancelled || c.group !== 'CANCELLED');
   const lanes = GROUP_ORDER.map((group) => ({ group, cols: visible.filter((c) => c.group === group) })).filter((g) => g.cols.length > 0);
 
-  /** Chỗ hiện tại của thẻ (để hoàn tác đặt lại đúng chỗ, đúng cột). */
   const originOf = (task: AppObject): BoardPlace => {
     const col = columnOf(task, columns);
     const list = col ? sortedColumn(col) : [];
@@ -245,7 +496,6 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
     return { status: (task.status ?? 'TODO') as TaskStatus, columnId: col?.id, beforeId: list[i - 1]?.id, afterId: list[i + 1]?.id };
   };
 
-  /** ⋯ → «Sang «cột»»: đặt cuối cột đích. */
   const moveTo = (task: AppObject, target: TaskColumn) => {
     const others = sortedColumn(target).filter((t) => t.id !== task.id);
     const last = target.group === 'DONE' ? undefined : others[others.length - 1]?.id;
@@ -262,11 +512,9 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
     e.preventDefault();
     if (dragOverCol !== col.id) setDragOverCol(col.id);
     if (col.group === 'DONE') {
-      // Cột Xong xếp theo lúc xong: không chọn vị trí
       if (dropIndex !== null) setDropIndex(null);
       return;
     }
-    // Vị trí chèn = số thẻ (trừ thẻ đang kéo) có tâm nằm phía trên con trỏ
     const cards = Array.from((e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[data-card-id]'));
     let idx = 0;
     for (const c of cards) {
@@ -278,7 +526,6 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
-    // Chỉ coi là rời cột khi con trỏ ra khỏi cột (không phải chui vào thẻ con)
     if ((e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) return;
     setDragOverCol(null);
     setDropIndex(null);
@@ -302,12 +549,10 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
       return;
     }
     const at = idx === null ? others.length : Math.min(idx, others.length);
-    // Thả lại đúng chỗ cũ trong cùng cột thì không làm gì
     if (originCol?.id === target.id && list.findIndex((t) => t.id === taskId) === at) return;
     await onMove({ taskId, column: target, beforeId: others[at - 1]?.id, afterId: others[at]?.id, from: originOf(task) }).catch(() => undefined);
   };
 
-  // Sửa cột Đang làm ngay trên Bảng (QD-52)
   const fail = (e: unknown) => toast.error(e instanceof Error ? e.message : 'Không lưu được');
   const renameColumn = async (c: TaskColumn, name: string) => {
     try {
@@ -370,7 +615,7 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
     return (
       <div
         data-card-id={task.id}
-        draggable
+        draggable={!spaceHeld}
         tabIndex={0}
         onDragStart={(e) => {
           e.dataTransfer.setData('text/plain', task.id);
@@ -434,7 +679,7 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
         key={c.id}
         data-column-status={c.group}
         data-column-id={c.id}
-        className={`${styles.col} ${o.sub ? styles.colSub : ''} ${isTarget ? styles.colTarget : ''}`}
+        className={`${styles.col} ${o.sub ? styles.colSub : ''} ${isTarget ? (isDone ? styles.colTargetDone : styles.colTarget) : ''}`}
         onDragOver={(e) => handleDragOver(e, c)}
         onDragLeave={handleDragLeave}
         onDrop={(e) => void handleDrop(e, c)}
@@ -470,10 +715,9 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
             {showAllDone ? 'Thu gọn' : `Hiện thêm ${colTasks.length - DONE_PREVIEW} việc`}
           </button>
         )}
-        {/* Thêm ngay trong cột: gõ, Enter, gõ tiếp; Esc hoặc bấm ra ngoài khi ô trống thì đóng */}
         {canAddHere &&
           (adding === c.id ? (
-            <div className={styles.addTaskForm}>
+            <div className={styles.addTaskForm} data-no-pan>
               <TaskAdd variant="column" spaceId={spaceId!} status={c.group} columnId={c.id} autoFocus onCancel={() => setAdding(null)} />
             </div>
           ) : (
@@ -486,36 +730,101 @@ export default function KanbanBoard({ tasks, columns, onMove, onTaskDeleted, onC
     );
   };
 
+  const gridSize = Math.max(12, Math.round(22 * zoom));
+
   return (
-    <div className={styles.board}>
-      {lanes.map(({ group, cols }) => {
-        const grouped = cols.length > 1;
-        const manage = !!spaceId && ADDABLE_GROUPS.includes(group);
-        const progress = group === 'IN_PROGRESS';
-        const total = progress ? cols.reduce((n, c) => n + sortedColumn(c).length, 0) : 0;
-        const n = cols.length;
-        return (
-          <section
-            key={group}
-            aria-label={`Nhóm ${GROUP_LABEL[group]}`}
-            data-group={group}
-            className={`${styles.lane} ${progress ? styles.laneProgress : ''}`}
-            style={progress ? { flex: `${n} 1 ${n * 272 + 48}px`, minWidth: `${n * 252 + 48}px`, maxWidth: `${n * 400 + 48}px` } : undefined}
-          >
-            {grouped && (
-              <div className={styles.groupHead}>
-                <span className={`${styles.dot} ${styles[`dot${group}`]}`} aria-hidden="true" />
-                <span className={styles.groupTitle}>{GROUP_LABEL[group]}</span>
-                <span className={styles.count}>{total}</span>
-              </div>
-            )}
-            <div className={styles.laneCols}>
-              {cols.map((c, index) => renderColumn(c, { sub: grouped, manage, index, total: n }))}
-              {manage && progress && <AddColumn full={n >= MAX_PROGRESS_COLUMNS} onAdd={addColumn} />}
-            </div>
-          </section>
-        );
-      })}
+    <div
+      ref={viewportRef}
+      className={`${styles.viewport} ${isPanning ? styles.viewportGrabbing : ''} ${spaceHeld ? styles.viewportSpace : ''}`}
+      style={{
+        backgroundSize: `${gridSize}px ${gridSize}px`,
+        backgroundPosition: `${pan.x}px ${pan.y}px`,
+      }}
+      onMouseDown={handleMouseDown}
+      onDragOver={handleViewportDragOver}
+      aria-label="Mặt bàn Bảng công việc"
+    >
+      <div
+        ref={worldRef}
+        className={styles.world}
+        style={{
+          transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+        }}
+      >
+        <div className={styles.board}>
+          {lanes.map(({ group, cols }) => {
+            const grouped = cols.length > 1;
+            const manage = !!spaceId && ADDABLE_GROUPS.includes(group);
+            const progress = group === 'IN_PROGRESS';
+            const total = progress ? cols.reduce((n, c) => n + sortedColumn(c).length, 0) : 0;
+            const n = cols.length;
+            return (
+              <section
+                key={group}
+                aria-label={`Nhóm ${GROUP_LABEL[group]}`}
+                data-group={group}
+                className={`${styles.lane} ${styles[`lane${group}`] ?? ''}`}
+              >
+                {grouped && (
+                  <div className={styles.groupHead}>
+                    <span className={`${styles.dot} ${styles[`dot${group}`]}`} aria-hidden="true" />
+                    <span className={styles.groupTitle}>{GROUP_LABEL[group]}</span>
+                    <span className={`${styles.count} ${styles[`count${group}`] ?? ''}`}>{total}</span>
+                  </div>
+                )}
+                <div className={styles.laneCols}>
+                  {cols.map((c, index) => renderColumn(c, { sub: grouped, manage, index, total: n }))}
+                  {manage && progress && <AddColumn full={n >= MAX_PROGRESS_COLUMNS} onAdd={addColumn} />}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Cụm điều khiển nổi góc dưới phải giống Sơ đồ / Bản đồ */}
+      <div className={styles.hud} role="toolbar" aria-label="Điều khiển mặt bàn Bảng" data-no-pan>
+        <button
+          type="button"
+          className={styles.hudBtn}
+          aria-label="Thu nhỏ bảng"
+          title="Thu nhỏ (Ctrl + lăn xuống)"
+          disabled={zoom <= MIN_ZOOM}
+          onClick={() => stepZoom(-ZOOM_STEP)}
+        >
+          <Minus size={14} />
+        </button>
+        <button
+          type="button"
+          className={styles.hudZoomLabel}
+          aria-label="Đặt lại thu phóng 100%"
+          title="Về kích thước chuẩn 100%"
+          onClick={resetZoom100}
+        >
+          {Math.round(zoom * 100)}%
+        </button>
+        <button
+          type="button"
+          className={styles.hudBtn}
+          aria-label="Phóng to bảng"
+          title="Phóng to (Ctrl + lăn lên)"
+          disabled={zoom >= MAX_ZOOM}
+          onClick={() => stepZoom(ZOOM_STEP)}
+        >
+          <Plus size={14} />
+        </button>
+        <span className={styles.hudSep} aria-hidden="true" />
+        <button
+          type="button"
+          className={styles.hudFitBtn}
+          aria-label="Vừa khung"
+          title="Căn vừa khít từ đầu Cần làm tới đầu Xong"
+          onClick={fitBoard}
+        >
+          <Maximize2 size={13} aria-hidden="true" />
+          <span>Vừa khung</span>
+        </button>
+      </div>
     </div>
   );
 }
