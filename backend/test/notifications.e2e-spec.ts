@@ -315,11 +315,14 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
       expect(await prisma.notification.count({ where: { userId: locked.id } })).toBe(0);
     });
 
-    it('TN-1: tổng kết tuần chỉ gửi vào sáng thứ Hai cho người bật emailWeekly và không gửi lặp', async () => {
+    it('TN-1: tổng kết tuần chỉ gửi vào sáng thứ Hai cho người bật emailWeekly và không gửi lặp; email chưa xác thực chỉ nhận trong app (QD-94)', async () => {
       const uOn = await newUser();
       const uOff = await newUser();
+      const uUnverified = await newUser();
+      await prisma.user.update({ where: { id: uOn.id }, data: { emailVerifiedAt: new Date() } });
       await http.patch('/api/v1/notifications/settings').set(auth(uOn.token)).send({ emailWeekly: true }).expect(200);
       await http.patch('/api/v1/notifications/settings').set(auth(uOff.token)).send({ emailWeekly: false }).expect(200);
+      await http.patch('/api/v1/notifications/settings').set(auth(uUnverified.token)).send({ emailWeekly: true }).expect(200);
 
       const mondayVn = new Date('2026-11-23T00:00:00.000Z'); // 07:00 thứ Hai giờ VN
       const tuesdayVn = new Date('2026-11-24T00:00:00.000Z'); // 07:00 thứ Ba giờ VN
@@ -337,6 +340,9 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
         expect(offItems).toHaveLength(0);
         expect(mailSpy.mock.calls.filter(([m]) => m.to === uOn.email)).toHaveLength(1);
         expect(mailSpy.mock.calls.filter(([m]) => m.to === uOff.email)).toHaveLength(0);
+        // Chưa xác thực email: có thông báo trong app nhưng không nhận thư
+        expect((await list(uUnverified.token)).items.filter((i) => i.type === 'WEEKLY_SUMMARY')).toHaveLength(1);
+        expect(mailSpy.mock.calls.filter(([m]) => m.to === uUnverified.email)).toHaveLength(0);
 
         // Chạy lại cùng thứ Hai → không gửi trùng
         const mailCountBefore = mailSpy.mock.calls.length;

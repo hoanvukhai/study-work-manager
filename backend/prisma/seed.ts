@@ -29,12 +29,14 @@ async function main() {
     update: {
       passwordHash: demoPasswordHash,
       role: Role.USER,
+      emailVerifiedAt: new Date(),
     },
     create: {
       email: 'demo@example.com',
       fullName: 'Vũ Khải Hoàn',
       passwordHash: demoPasswordHash,
       role: Role.USER,
+      emailVerifiedAt: new Date(),
     },
   });
   console.log(`[Seed] Demo User: ${demoUser.email} (Mật khẩu: Password123!)`);
@@ -46,12 +48,14 @@ async function main() {
     update: {
       passwordHash: adminPasswordHash,
       role: Role.ADMIN,
+      emailVerifiedAt: new Date(),
     },
     create: {
       email: adminEmail,
       fullName: 'Quản Trị Viên Hệ Thống',
       passwordHash: adminPasswordHash,
       role: Role.ADMIN,
+      emailVerifiedAt: new Date(),
     },
   });
   console.log(`[Seed] Admin User: ${adminUser.email}${process.env.SEED_ADMIN_PASSWORD ? '' : ' (Mật khẩu: Admin12345!)'}`);

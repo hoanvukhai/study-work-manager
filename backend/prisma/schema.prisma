@@ -64,6 +64,8 @@ model User {
   lockoutUntil     DateTime? @map("lockout_until") @db.Timestamptz
   lastLoginAt      DateTime? @map("last_login_at") @db.Timestamptz
   tokenVersion     Int       @default(0) @map("token_version")
+  /// Xác thực email «mềm» (QD-31, QD-94): null = chưa xác thực, vẫn dùng app nhưng không nhận thư nhắc, tổng kết
+  emailVerifiedAt  DateTime? @map("email_verified_at") @db.Timestamptz
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -77,6 +79,7 @@ model User {
   aiUsage              AiUsage[]
   notificationSettings NotificationSettings?
   passwordResets       PasswordReset[]
+  emailVerifications   EmailVerification[]
   adminLogs            AdminAuditLog[]       @relation("AuditAdmin")
   auditedAsTarget      AdminAuditLog[]       @relation("AuditTarget")
 
@@ -360,6 +363,21 @@ model AdminAuditLog {
 // ---- Đặt lại mật khẩu ----
 
 // Chỉ lưu BĂM của token (không lưu token gốc) → lộ CSDL cũng không dùng được để đặt lại mật khẩu.
+/// Liên kết xác thực email (QD-94): như đặt lại mật khẩu, chỉ lưu băm SHA-256 của token, dùng một lần, hạn 24 giờ
+model EmailVerification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_verifications")
+}
+
 model PasswordReset {
   id        String    @id @default(uuid()) @db.Uuid
   userId    String    @map("user_id") @db.Uuid

@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, Logger, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import { ConflictException, HttpException, HttpStatus, Injectable, Logger, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
@@ -12,6 +12,8 @@ import { APP_TIMEZONE_OFFSET_MIN } from '../common/timezone';
 import { ensureDefaultSpace } from '../space/default-space';
 import { passwordProblem } from './password-policy';
 import { hashPassword } from './password-hash';
+import { linkMailAllowed, RESET_MAX_PER_DAY } from './link-mail';
+export { RESET_COOLDOWN_SECONDS, RESET_MAX_PER_DAY } from './link-mail';
 import { createHash, randomBytes } from 'crypto';
 
 function formatVnTime(d: Date): string {
@@ -26,10 +28,10 @@ export const LOCKOUT_MINUTES = 15;
 /** Liên kết đặt lại mật khẩu hết hạn sau ngần này phút. */
 export const RESET_TOKEN_MINUTES = 30;
 export const FORGOT_PASSWORD_MESSAGE = 'Nếu email này đã đăng ký, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu.';
-/** Mỗi tài khoản: hai thư đặt lại mật khẩu cách nhau ít nhất ngần này giây, tối đa ngần này thư trong 24 giờ (QD-93, S-7). */
-export const RESET_COOLDOWN_SECONDS = 60;
-export const RESET_MAX_PER_DAY = 5;
+/** Liên kết xác thực email hết hạn sau ngần này giờ (QD-94). Thư xác thực dùng chung giới hạn 60 giây / 5 thư mỗi ngày. */
+export const VERIFY_TOKEN_HOURS = 24;
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+const appBase = () => (process.env.APP_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 
 /** Băm giả: đăng nhập bằng email không tồn tại cũng chạy bcrypt, thời gian phản hồi không lộ email nào có tài khoản (QD-93, S-6). */
 let dummyHashPromise: Promise<string> | null = null;
@@ -83,11 +85,14 @@ export class AuthService {
     // Mỗi người có sẵn một Không gian trắng «Không gian của tôi» (plan/14 §3.10)
     await ensureDefaultSpace(this.prisma, user.id);
 
+    // Xác thực email «mềm» (QD-94): gửi thư có liên kết, chưa xác thực vẫn dùng app ngay
+    await this.sendVerification({ id: user.id, email: user.email, fullName: dto.fullName.trim() });
+
     const accessToken = this.generateToken({ id: user.id, email: user.email, tokenVersion: 0 });
 
     return {
       message: 'Đăng ký tài khoản thành công',
-      user,
+      user: { ...user, emailVerified: false },
       accessToken,
     };
   }
@@ -139,6 +144,7 @@ export class AuthService {
       avatarUrl: user.avatarUrl,
       role: user.role,
       createdAt: user.createdAt,
+      emailVerified: user.emailVerifiedAt !== null,
     };
 
     const accessToken = this.generateToken({ id: safeUser.id, email: safeUser.email, tokenVersion: user.tokenVersion });
@@ -160,6 +166,7 @@ export class AuthService {
         avatarUrl: true,
         role: true,
         createdAt: true,
+        emailVerifiedAt: true,
         _count: {
           select: {
             spaces: true,
@@ -173,7 +180,8 @@ export class AuthService {
       throw new UnauthorizedException('Không tìm thấy thông tin người dùng');
     }
 
-    return user;
+    const { emailVerifiedAt, ...rest } = user;
+    return { ...rest, emailVerified: emailVerifiedAt !== null };
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
@@ -192,10 +200,12 @@ export class AuthService {
         avatarUrl: true,
         role: true,
         createdAt: true,
+        emailVerifiedAt: true,
       },
     });
 
-    return updated;
+    const { emailVerifiedAt, ...rest } = updated;
+    return { ...rest, emailVerified: emailVerifiedAt !== null };
   }
 
   async changePassword(userId: string, dto: ChangePasswordDto) {
@@ -243,7 +253,7 @@ export class AuthService {
           data: { userId: user.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + RESET_TOKEN_MINUTES * 60000) },
         }),
       ]);
-      const base = (process.env.APP_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+      const base = appBase();
       // Gửi nền: phản hồi không chờ máy chủ thư, nên thời gian trả lời (và lỗi SMTP) không lộ email có thật
       void this.mail
         .send({
@@ -266,15 +276,80 @@ export class AuthService {
    * (vẫn trả cùng thông báo, không lộ gì).
    */
   private async canSendReset(userId: string): Promise<boolean> {
-    const now = Date.now();
     const recent = await this.prisma.passwordReset.findMany({
-      where: { userId, createdAt: { gte: new Date(now - 24 * 3600 * 1000) } },
+      where: { userId, createdAt: { gte: new Date(Date.now() - 24 * 3600 * 1000) } },
       select: { createdAt: true },
       orderBy: { createdAt: 'desc' },
       take: RESET_MAX_PER_DAY,
     });
-    if (recent.length >= RESET_MAX_PER_DAY) return false;
-    return !(recent[0] && now - recent[0].createdAt.getTime() < RESET_COOLDOWN_SECONDS * 1000);
+    return linkMailAllowed(recent);
+  }
+
+  // ---------- Xác thực email «mềm» (QD-31, QD-94) ----------
+
+  /**
+   * Gửi thư xác thực: huỷ liên kết cũ chưa dùng, tạo liên kết mới hạn VERIFY_TOKEN_HOURS giờ, gửi thư nền.
+   * Trả false (không gửi) khi chưa qua khoảng chờ 60 giây hoặc đã đủ 5 thư trong 24 giờ.
+   */
+  private async sendVerification(user: { id: string; email: string; fullName: string }): Promise<boolean> {
+    const recent = await this.prisma.emailVerification.findMany({
+      where: { userId: user.id, createdAt: { gte: new Date(Date.now() - 24 * 3600 * 1000) } },
+      select: { createdAt: true },
+      orderBy: { createdAt: 'desc' },
+      take: RESET_MAX_PER_DAY,
+    });
+    if (!linkMailAllowed(recent)) return false;
+
+    const token = randomBytes(32).toString('hex');
+    await this.prisma.$transaction([
+      this.prisma.emailVerification.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } }),
+      this.prisma.emailVerification.create({
+        data: { userId: user.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + VERIFY_TOKEN_HOURS * 3600 * 1000) },
+      }),
+    ]);
+    void this.mail
+      .send({
+        to: user.email,
+        subject: `Xác thực email ${APP_NAME}`,
+        text:
+          `Xin chào ${user.fullName},\n\n` +
+          `Hãy mở liên kết sau trong ${VERIFY_TOKEN_HOURS} giờ để xác thực địa chỉ email của bạn:\n` +
+          `${appBase()}/verify-email?token=${token}\n\n` +
+          `Xác thực xong, bạn mới nhận được thư nhắc việc và thư tổng kết tuần qua email.\n` +
+          `Nếu không phải bạn đăng ký, hãy bỏ qua thư này.`,
+      })
+      .catch((e) => this.logger.warn(`Không gửi được thư xác thực: ${e instanceof Error ? e.message : String(e)}`));
+    return true;
+  }
+
+  /** Mở liên kết trong thư: dùng được một lần, còn hạn; không cần đang đăng nhập (có thể mở trên máy khác). */
+  async verifyEmail(token: string) {
+    const record = await this.prisma.emailVerification.findUnique({
+      where: { tokenHash: hashToken(token) },
+      select: { userId: true, usedAt: true, expiresAt: true, user: { select: { email: true } } },
+    });
+    if (!record || record.usedAt || record.expiresAt.getTime() < Date.now()) {
+      throw new BadRequestException('Liên kết xác thực không hợp lệ hoặc đã hết hạn');
+    }
+    await this.prisma.$transaction([
+      this.prisma.user.updateMany({ where: { id: record.userId, emailVerifiedAt: null }, data: { emailVerifiedAt: new Date() } }),
+      this.prisma.emailVerification.updateMany({ where: { userId: record.userId, usedAt: null }, data: { usedAt: new Date() } }),
+    ]);
+    return { message: 'Đã xác thực email', email: record.user.email };
+  }
+
+  /** Gửi lại thư xác thực cho chính người đang đăng nhập. */
+  async resendVerification(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, fullName: true, emailVerifiedAt: true },
+    });
+    if (!user) throw new UnauthorizedException('Không tìm thấy tài khoản');
+    if (user.emailVerifiedAt) return { message: 'Email đã được xác thực', alreadyVerified: true };
+    if (!(await this.sendVerification(user))) {
+      throw new HttpException('Vừa gửi thư xác thực, hãy đợi 1 phút rồi thử lại (tối đa 5 thư mỗi ngày)', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    return { message: `Đã gửi thư xác thực tới ${user.email}`, alreadyVerified: false };
   }
 
   /** Đặt mật khẩu mới bằng token: dùng được một lần, còn hạn; thành công thì huỷ mọi liên kết còn lại và thu hồi mọi phiên. */
@@ -298,6 +373,8 @@ export class AuthService {
         data: { passwordHash, failedLoginCount: 0, lockoutUntil: null, tokenVersion: { increment: 1 } },
       }),
       this.prisma.passwordReset.updateMany({ where: { userId: record.userId, usedAt: null }, data: { usedAt: new Date() } }),
+      // Liên kết đặt lại cũng gửi tới hộp thư đó, nên đặt lại thành công thì coi như đã xác thực email (QD-31)
+      this.prisma.user.updateMany({ where: { id: record.userId, emailVerifiedAt: null }, data: { emailVerifiedAt: new Date() } }),
     ]);
     await this.notifyPasswordChanged(record.user);
     return { message: 'Đặt lại mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới.' };

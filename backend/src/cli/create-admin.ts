@@ -64,7 +64,10 @@ async function main() {
         process.exitCode = 1;
         return;
       }
-      await prisma.user.update({ where: { id: existing.id }, data: { role: Role.ADMIN, tokenVersion: { increment: 1 } } });
+      await prisma.user.update({
+        where: { id: existing.id },
+        data: { role: Role.ADMIN, tokenVersion: { increment: 1 }, emailVerifiedAt: existing.emailVerifiedAt ?? new Date() },
+      });
       console.log(`Đã nâng ${args.email} thành quản trị viên; các phiên đăng nhập cũ đã bị đăng xuất.`);
       return;
     }
@@ -81,7 +84,8 @@ async function main() {
       return;
     }
     const user = await prisma.user.create({
-      data: { email: args.email, fullName: args.name, passwordHash: await hashPassword(password), role: Role.ADMIN },
+      // Người vận hành tự tạo nên coi như email đã xác thực (QD-94)
+      data: { email: args.email, fullName: args.name, passwordHash: await hashPassword(password), role: Role.ADMIN, emailVerifiedAt: new Date() },
     });
     await ensureDefaultSpace(prisma, user.id);
     console.log(`Đã tạo quản trị viên ${args.email}.`);

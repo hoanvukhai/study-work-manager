@@ -85,8 +85,11 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       const notifications = app.get(NotificationsService);
       const on = await api.newUser();
       const off = await api.newUser();
+      const unverified = await api.newUser();
+      await prisma.user.update({ where: { id: on.id }, data: { emailVerifiedAt: new Date() } });
       await api.patch(on.token, '/notifications/settings', { emailDigest: true }).expect(200);
-      for (const u of [on, off]) await api.create(u.token, { type: 'TASK', title: 'Hôm nay', dueDate: new Date().toISOString() });
+      await api.patch(unverified.token, '/notifications/settings', { emailDigest: true }).expect(200);
+      for (const u of [on, off, unverified]) await api.create(u.token, { type: 'TASK', title: 'Hôm nay', dueDate: new Date().toISOString() });
       mail.send.mockClear();
       const now = new Date();
       await notifications.sendDailyDigest(now);
@@ -94,6 +97,7 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       const to = mail.send.mock.calls.map((c) => c[0].to);
       expect(to.filter((x) => x === on.email)).toHaveLength(1);
       expect(to).not.toContain(off.email);
+      expect(to).not.toContain(unverified.email); // QD-94: email chưa xác thực không nhận bản tin qua thư
       const msg = mail.send.mock.calls.find((c) => c[0].to === on.email)![0];
       expect(msg.subject).toContain('Orbit');
       expect(msg.text).toContain('Muốn tắt email này');

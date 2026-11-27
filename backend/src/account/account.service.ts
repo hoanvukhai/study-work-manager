@@ -22,7 +22,7 @@ export class AccountService {
     const [user, spaces, objects, spaceObjects, relations, flashcards, reviews, sessions, notifications, settings, taskColumns] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
-        select: { email: true, fullName: true, avatarUrl: true, createdAt: true },
+        select: { email: true, fullName: true, avatarUrl: true, createdAt: true, emailVerifiedAt: true },
       }),
       this.prisma.space.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
       this.prisma.object.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),

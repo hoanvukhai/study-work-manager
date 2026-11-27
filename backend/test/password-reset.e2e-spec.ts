@@ -19,7 +19,8 @@ describe('Quên / đặt lại mật khẩu (e2e)', () => {
   const reset = (token: string, newPassword: string) => http.post('/api/v1/auth/reset-password').send({ token, newPassword });
   const login = (email: string, password: string) => http.post('/api/v1/auth/login').send({ email, password });
   const tokenFrom = (mail: MailMessage) => /token=([0-9a-f]{64})/.exec(mail.text)![1];
-  const lastMailTo = (email: string) => [...outbox].reverse().find((m) => m.to === email);
+  // Thư đặt lại gần nhất (từ QD-94, đăng ký cũng gửi thư xác thực có token)
+  const lastMailTo = (email: string) => [...outbox].reverse().find((m) => m.to === email && m.text.includes('/reset-password?token='));
   /** Lùi giờ tạo các yêu cầu đặt lại của một tài khoản (giả như đã qua khoảng chờ 60 giây, QD-93). */
   const ageResets = async (email: string, ms: number) => {
     const u = await prisma.user.findUnique({ where: { email } });
@@ -137,7 +138,7 @@ describe('Quên / đặt lại mật khẩu (e2e)', () => {
 
   it('QD-93 (S-7): hai thư cách nhau ít nhất 60 giây, tối đa 5 thư / 24 giờ; vượt thì im lặng (cùng phản hồi)', async () => {
     await register('pw10@test.local');
-    const count = () => outbox.filter((m) => m.to === 'pw10@test.local' && m.text.includes('token=')).length;
+    const count = () => outbox.filter((m) => m.to === 'pw10@test.local' && m.text.includes('/reset-password?token=')).length;
 
     await forgot('pw10@test.local').expect(200);
     const first = tokenFrom(lastMailTo('pw10@test.local')!);

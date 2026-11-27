@@ -341,7 +341,7 @@ export class NotificationsService {
 
     const users = await this.prisma.user.findMany({
       where: { lockedAt: null },
-      select: { id: true, email: true, notificationSettings: true },
+      select: { id: true, email: true, emailVerifiedAt: true, notificationSettings: true },
     });
 
     let created = 0;
@@ -382,7 +382,8 @@ export class NotificationsService {
       });
       created += Number(isNew);
       // B5: email (chỉ khi người dùng bật; chưa cấu hình SMTP thì MailService chỉ ghi log). Chỉ gửi khi vừa tạo mới → không gửi trùng.
-      if (isNew && s.emailDigest) await this.sendEmail(u.email, 'Bản tin buổi sáng', `Hôm nay: ${parts.join(', ')}.`);
+      // Chỉ gửi tới email đã xác thực (QD-94): không để ai dùng app gửi thư đều đặn tới hộp thư người khác
+      if (isNew && s.emailDigest && u.emailVerifiedAt) await this.sendEmail(u.email, 'Bản tin buổi sáng', `Hôm nay: ${parts.join(', ')}.`);
     }
     return created;
   }
@@ -393,7 +394,7 @@ export class NotificationsService {
 
     const users = await this.prisma.user.findMany({
       where: { lockedAt: null, notificationSettings: { emailWeekly: true } },
-      select: { id: true, email: true },
+      select: { id: true, email: true, emailVerifiedAt: true },
     });
 
     const dm = (ymd: string) => `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}`;
@@ -413,7 +414,8 @@ export class NotificationsService {
       });
       if (isNew) {
         created += 1;
-        await this.sendEmail(u.email, 'Tổng kết tuần', message, '/reports');
+        // Thông báo trong app vẫn tạo; thư chỉ gửi tới email đã xác thực (QD-94)
+        if (u.emailVerifiedAt) await this.sendEmail(u.email, 'Tổng kết tuần', message, '/reports');
       }
     }
     return created;
