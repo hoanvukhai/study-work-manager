@@ -40,7 +40,7 @@
 | QD-28 | Phạm vi xem nằm trên đường dẫn, mặc định Tất cả | ✅ (02/11) |
 | QD-29 | Buổi học là từng Sự kiện tạo sẵn, không dùng luật lặp | ⛔ thay bằng QD-30 (08/11) |
 | QD-30 | Bỏ cụm trường học (Môn học, Thời khoá biểu, Điểm, Học hôm nay); gom điều hướng về một Sidebar | ✅ (08/11) |
-| QD-31 | Xác thực email kiểu «mềm»: chưa xác thực vẫn dùng app (phần lời mời bỏ theo QD-41) | 🟨 (13/11) — [plan/11](11_Ke_Hoach_Sua_Dot_2.md) |
+| QD-31 | Xác thực email kiểu «mềm»: chưa xác thực vẫn dùng app (phần lời mời bỏ theo QD-41) | ✅ làm ở QD-94 (27/11) |
 | QD-32 | Thu hồi phiên bằng `token_version` trong JWT; vẫn chỉ có access token | ✅ (25/11) |
 | QD-33 | Xoá tài khoản là xoá hẳn, kèm mọi Không gian và liên kết công khai (không còn thành viên, QD-41) | ✅ (25/11) |
 | QD-34 | Tìm không dấu bằng extension `unaccent`, không thêm cột | ⛔ thay bằng QD-91 (25/11) |
@@ -314,7 +314,7 @@ Môn học, Thời khoá biểu, Điểm và «Học hôm nay» chỉ phục v�
 
 ---
 
-## QD-31 — Xác thực email kiểu «mềm» (13/11) 🟨
+## QD-31 — Xác thực email kiểu «mềm» (13/11) ✅ làm ở QD-94 (27/11)
 
 Đăng ký xong vẫn dùng app ngay; hệ thống gửi thư có liên kết xác thực, hạn 24 giờ. Tài khoản chưa xác thực:
 - không thấy lời mời ở Hôm nay (`GET /invites/mine` trả rỗng) và không bấm «Chấp nhận» được (nhận theo `inviteId` trả 403);
@@ -862,4 +862,26 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
   - S-6 → S-8: không để đo thời gian hay lỗi SMTP mà biết email nào có tài khoản; không để ai dùng app gửi hàng loạt thư vào hộp thư người khác; token cũ của tài khoản từng bị khoá không được sống lại.
 - **Chưa làm (chờ Hoàn):** nhập ghi chú `.md`/`.zip` (Cài đặt → Dữ liệu, `POST /import/markdown`) vẫn còn trong mã: bỏ hẳn hay giữ và giải nén bằng `zip-safe`. Mức 3: xác thực email (QD-31 chưa làm), đăng nhập Google (làm sau xác thực email để tránh chiếm trước tài khoản), xác nhận lại mật khẩu khi admin xoá tài khoản, xác thực hai lớp cho admin; token 7 ngày trong `localStorage` ghi là hạn chế.
 - **Ảnh hưởng:** backend `common/` (`safe-url`, `zip-safe`, `trust-proxy`), `auth/` (`jwt-secret`, `password-hash`, `auth.service`, `auth.controller`, `auth.module`, `jwt.strategy`), `cli/create-admin`, `mail.service`, `ai-attachment.service`, `ai.controller`, `admin.service`, `objects.service` và DTO, `main.ts`; frontend `lib/safe-url.ts` và 5 tệp hiện liên kết; `.env.example`, `.env.prod.example`, `docker-compose.prod.yml`. Test unit: `safe-url`, `zip-safe`, `ai-attachment`, `trust-proxy`, `jwt-secret`, `create-admin`, `mail.service`; e2e: `api` (QD-61), `password-reset`, `admin`. Test tay CV61 → CV64.
+
+## QD-94 — Xác thực email «mềm» (27/11) ✅ (làm QD-31)
+
+- **Chọn gì:** (Hoàn đồng ý mức 3 ngày 27/11) chưa xác thực vẫn dùng mọi chức năng; chỉ khác là **không nhận thư** nhắc việc (bản tin buổi sáng) và tổng kết tuần, thông báo trong app vẫn có.
+  - CSDL: `users.email_verified_at`; bảng `email_verifications` (như `password_resets`: chỉ lưu băm SHA-256, dùng một lần, hạn 24 giờ). Migration `20261127000000_xac_thuc_email`: tài khoản có trước coi như đã xác thực. ERD thành **18 bảng**.
+  - Đăng ký gửi thư có liên kết `/verify-email?token=…`. `POST /auth/verify-email` không cần đăng nhập (mở được trên máy khác); `POST /auth/resend-verification` cần đăng nhập, mỗi thư cách nhau ≥ 60 giây, tối đa 5 thư / 24 giờ (dùng chung `auth/link-mail.ts` với «Quên mật khẩu»).
+  - Đặt lại mật khẩu thành công thì coi như đã xác thực (liên kết cũng tới hộp thư đó). Seed, `create-admin` đặt sẵn đã xác thực.
+  - Giao diện: thẻ nhắc ở Trang chủ («Gửi lại thư», «Để sau» ẩn tới hết phiên trình duyệt), dòng trạng thái ở Cài đặt → Tài khoản và Cài đặt → Thông báo, trang `/verify-email` (bỏ token khỏi thanh địa chỉ), «chưa xác thực» trong danh sách người dùng của Quản trị.
+- **Vì sao:** QD-31 chốt từ 13/11 nhưng chưa làm. Bỏ lời mời (QD-41) thì lý do còn lại là không để ai đăng ký bằng email người khác rồi dùng app gửi thư đều đặn vào hộp thư đó; và là điều kiện để nối tài khoản Google an toàn (QD-95).
+- **Commit:** `b12aa48` (máy chủ), `ff1f0d8` (giao diện). Test: `link-mail.spec`; e2e `email-verify` (E-EV-01 → 04), `notifications` TN-1 và `extras-b` E-ML-01 thêm người chưa xác thực; Playwright P98. Test tay CV65, CV66.
+
+## QD-95 — Đăng nhập bằng Google (27/11) ✅
+
+- **Chọn gì:** nút chính thức «Đăng nhập bằng Google» (Google Identity Services) ở trang Đăng nhập, Đăng ký; máy chủ kiểm ID token bằng thư viện chính thức `google-auth-library` (^10.9.1, Node ≥ 18) rồi cấp phiên JWT như đăng nhập thường. Không dùng Auth.js, Firebase hay Passport-Google (sẽ phải thay cả hệ thống đăng nhập đang có).
+  - CSDL: `users.password_hash` cho phép rỗng (tài khoản chỉ có Google), `users.google_id` duy nhất. Migration `20261127010000_dang_nhap_google`.
+  - `GET /auth/providers` trả Client ID (thông tin công khai) để giao diện biết có hiện nút không; `POST /auth/google { credential }`.
+  - **Luật nối tài khoản:** đã nối `google_id` → đăng nhập; email trùng tài khoản đã có → nối; chưa có → tạo mới (email đã xác thực, Không gian mặc định). Email trùng một tài khoản **chưa xác thực** có mật khẩu → mật khẩu đó có thể do người khác đặt trước để chiếm tài khoản, nên bị huỷ, mọi phiên cũ bị đăng xuất, có thư báo. Từ chối: email Google chưa được Google xác thực, email đã nối với tài khoản Google khác, tài khoản bị khoá.
+  - **Tài khoản chỉ có Google:** đổi mật khẩu báo dùng «Quên mật khẩu» (Cài đặt → Bảo mật có nút «Gửi thư đặt mật khẩu»); xoá tài khoản thì gõ lại đúng email và phải vừa đăng nhập trong 10 phút (JWT `iat`).
+- **Cách bật:** Google Cloud Console → APIs & Services → OAuth consent screen (External; tên app, email hỗ trợ; chỉ quyền mặc định openid, email, profile) → Credentials → Create credentials → OAuth client ID, loại **Web application**, Authorized JavaScript origins: `http://localhost:3000` và `https://orbit.id.vn` → chép Client ID vào `GOOGLE_CLIENT_ID` của backend (không cần client secret). Để trống thì không có nút Google.
+- **Vì sao:** Hoàn muốn có đăng nhập Google (27/11). Làm sau QD-94 để chặn được kiểu chiếm trước tài khoản bằng email chưa xác thực.
+- **Hạn chế:** cần mạng tới `accounts.google.com` ở trình duyệt và `googleapis.com` ở máy chủ; khi app còn ở chế độ thử (Testing) Google hiện cảnh báo trên màn hình đồng ý.
+- **Commit:** `b36949b` (máy chủ), `831d0a7` (giao diện). Test: `google-verifier.spec`; e2e `google-login` (E-GG-01 → 07, bộ kiểm giả); Playwright P99 (thư viện Google giả). Test tay CV67 → CV70.
 
