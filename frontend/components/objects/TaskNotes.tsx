@@ -220,9 +220,9 @@ export default function TaskNotes({
       setTitleDraft('');
       setTitleTouched(false);
       setLinkFormOpen(false);
-      toast.success('Đã đính kèm liên kết');
+      toast.success('Đã thêm ghi chú kèm nguồn');
     } catch (e) {
-      fail(e, 'Không đính kèm được liên kết');
+      fail(e, 'Không thêm được ghi chú kèm nguồn');
     } finally {
       setBusyLink(false);
     }
@@ -260,7 +260,7 @@ export default function TaskNotes({
           {links.map(({ relId, item }) => {
             const isLink = Boolean(item.url);
             const isDiagram = isDiagramMeta(item.metadata);
-            const canPreview = !isLink && !isDiagram;
+            const canPreview = !isDiagram;
             return (
               <span
                 key={relId}
@@ -339,7 +339,7 @@ export default function TaskNotes({
                   aria-label="Thêm loại tài liệu khác"
                   aria-haspopup="menu"
                   aria-expanded={addMenuOpen}
-                  title="Đính kèm liên kết, Sơ đồ tư duy hoặc Bảng vẽ"
+                  title="Ghi chú kèm nguồn, Sơ đồ tư duy hoặc Bảng vẽ"
                   onClick={() => {
                     setPickOpen(false);
                     setAddMenuOpen((v) => !v);
@@ -361,7 +361,7 @@ export default function TaskNotes({
                     }}
                   >
                     <FileText size={14} className={styles.candIconNote} aria-hidden="true" />
-                    <span>Ghi chú văn bản</span>
+                    <span>Ghi chú trống</span>
                   </button>
                   <button
                     type="button"
@@ -373,7 +373,7 @@ export default function TaskNotes({
                     }}
                   >
                     <Link2 size={14} className={styles.candIconLink} aria-hidden="true" />
-                    <span>Đính kèm liên kết (URL)…</span>
+                    <span>Ghi chú kèm nguồn (URL)…</span>
                   </button>
                   {onNewDiagram && (
                     <>

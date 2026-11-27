@@ -123,7 +123,7 @@ export class KnowledgeService {
     return {
       truncated,
       nodes: nodes.map((n) => {
-        const kind = n.type === ObjectType.NOTE ? (isDiagramMeta(n.metadata) ? 'diagram' : n.url ? 'link' : null) : null;
+        const kind = n.type === ObjectType.NOTE ? (isDiagramMeta(n.metadata) ? 'diagram' : null) : null;
         const excerpt =
           n.type === ObjectType.NOTE
             ? kind === 'diagram'

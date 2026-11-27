@@ -49,10 +49,12 @@ interface Props {
   value: string;
   title: string;
   onChange: (serialized: string) => void;
+  /** Đồng bộ trạng thái Hoàn tác/Làm lại lên thanh trên của trang soạn thảo. */
+  onHistoryChange?: (history: { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void }) => void;
 }
 
 /** Bảng vẽ tự do & Lưu đồ (Whiteboard #2): vẽ khối, lưu đồ, giấy nhớ, mũi tên, vẽ tay, sửa chữ trực tiếp, xuất SVG. */
-export default function WhiteboardEditor({ value, title, onChange }: Props) {
+export default function WhiteboardEditor({ value, title, onChange, onHistoryChange }: Props) {
   const [doc, setDoc] = useState<WhiteboardDoc>(() => parseWhiteboard(value));
   const [tool, setTool] = useState<Tool>('select');
   const [color, setColor] = useState<string>(BOARD_COLORS[0]);
@@ -380,6 +382,17 @@ export default function WhiteboardEditor({ value, title, onChange }: Props) {
     }
   };
 
+  const historyCbRef = useRef(onHistoryChange);
+  historyCbRef.current = onHistoryChange;
+  useEffect(() => {
+    historyCbRef.current?.({
+      canUndo: past.length > 0,
+      canRedo: future.length > 0,
+      undo: handleUndo,
+      redo: handleRedo,
+    });
+  }, [past.length, future.length, handleUndo, handleRedo]);
+
   const onStageKeyDown = (e: React.KeyboardEvent) => {
     if (editingId) return;
     if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
@@ -389,6 +402,9 @@ export default function WhiteboardEditor({ value, title, onChange }: Props) {
       e.preventDefault();
       if (e.shiftKey) handleRedo();
       else handleUndo();
+    } else if (e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      handleRedo();
     }
   };
 
@@ -433,13 +449,17 @@ export default function WhiteboardEditor({ value, title, onChange }: Props) {
               />
             ))}
           </div>
-          <span className={styles.sep} aria-hidden="true" />
-          <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={handleUndo} disabled={past.length === 0} title="Hoàn tác" aria-label="Hoàn tác">
-            <Undo2 size={14} />
-          </button>
-          <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={handleRedo} disabled={future.length === 0} title="Làm lại" aria-label="Làm lại">
-            <Redo2 size={14} />
-          </button>
+          {!onHistoryChange && (
+            <>
+              <span className={styles.sep} aria-hidden="true" />
+              <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={handleUndo} disabled={past.length === 0} title="Hoàn tác" aria-label="Hoàn tác">
+                <Undo2 size={14} />
+              </button>
+              <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={handleRedo} disabled={future.length === 0} title="Làm lại" aria-label="Làm lại">
+                <Redo2 size={14} />
+              </button>
+            </>
+          )}
           <button
             type="button"
             className={`${styles.toolBtn} ${styles.iconBtn} ${styles.toolBtnDanger}`}

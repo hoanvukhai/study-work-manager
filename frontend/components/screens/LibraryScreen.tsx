@@ -1,14 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpDown,
   CalendarDays,
   Check,
   CheckSquare,
   ChevronDown,
-  Columns3,
   ExternalLink,
   FileText,
   GitBranch,
@@ -34,7 +33,7 @@ import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
 import SpacePickerList from '@/components/spaces/SpacePickerList';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import type { LibraryItem, LibraryKind, LibraryParams } from '@/lib/library-api';
-import { resourceColor, resourceLabel } from '@/lib/link-source';
+import { resourceLabel } from '@/lib/link-source';
 import { safeHref } from '@/lib/safe-url';
 import { spaceUrl } from '@/lib/space-url';
 import styles from '@/components/shared/Shared.module.css';
@@ -96,66 +95,6 @@ const SORT_OPTIONS: { value: NonNullable<LibraryParams['sort']>; label: string }
   { value: 'title', label: 'Theo tên' },
 ];
 
-/** Thẻ Liên kết kiểu Padlet tối giản: dải màu nguồn, nhãn dịch vụ, tóm tắt, nút mở thẳng link ngoài 1 chạm. */
-function PadletLinkCard({
-  it,
-  showSpace,
-  query,
-  onOpen,
-  menuItems,
-}: {
-  it: LibraryItem;
-  showSpace: boolean;
-  query: string;
-  onOpen: () => void;
-  menuItems: PopMenuItem[];
-}) {
-  const label = resourceLabel(it.url);
-  const color = resourceColor(it.url);
-  const host = hostOf(it.url);
-  return (
-    <article className={styles.padletCard}>
-      <div className={styles.padletStripe} style={{ background: color }} aria-hidden="true" />
-      <button type="button" className={styles.padletBody} onClick={onOpen}>
-        <div className={styles.padletSourceRow}>
-          <span className={styles.padletSourceBadge} style={{ background: `${color}18`, color }}>
-            <Link2 size={11} aria-hidden="true" />
-            {label}
-          </span>
-          {host && <span className={styles.padletHost}>{host}</span>}
-        </div>
-        <div className={styles.libraryTitle}>
-          {query ? renderHighlightedText(it.title, query, styles.searchMark) : it.title}
-        </div>
-        {it.excerpt && (
-          <p className={styles.libraryExcerpt}>
-            {query ? renderHighlightedText(it.excerpt, query, styles.searchMark) : it.excerpt}
-          </p>
-        )}
-        <LinkChips it={it} />
-      </button>
-      <div className={styles.padletFoot}>
-        <span>{showSpace ? it.spaces.map((s) => `${s.icon} ${s.name}`).join(' · ') : `Sửa ${fmt(it.updatedAt)}`}</span>
-        <div className={styles.padletActions}>
-          {it.url && (
-            <a
-              href={safeHref(it.url)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.padletOpenLink}
-              title={`Mở ${host || 'liên kết'} ở tab mới`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              Mở link <ExternalLink size={11} aria-hidden="true" />
-            </a>
-          )}
-          <PopMenu label="Thao tác khác" className={styles.cardMenuBtn} icon={<MoreHorizontal size={15} />} items={menuItems} />
-        </div>
-      </div>
-    </article>
-  );
-}
-
 export default function LibraryScreen({
   embedded = false,
   headerTop,
@@ -175,9 +114,8 @@ export default function LibraryScreen({
   const [sort, setSort] = useState<NonNullable<LibraryParams['sort']>>('updated');
   const [page, setPage] = useState(0);
   const [link, setLink] = useState<'' | NonNullable<LibraryParams['link']>>('');
+  const [onlySource, setOnlySource] = useState(false);
   const [dense, setDense] = useState(false);
-  const [linkMode, setLinkMode] = useState<'wall' | 'shelf'>('wall');
-  const [sourceFilter, setSourceFilter] = useState<string>('');
   const [openMenu, setOpenMenu] = useState<'link' | 'sort' | null>(null);
 
   const linkMenuRef = useRef<HTMLDivElement>(null);
@@ -238,7 +176,7 @@ export default function LibraryScreen({
         ),
       },
       {
-        label: it.kind === 'diagram' ? 'Xoá sơ đồ' : it.kind === 'link' ? 'Xoá liên kết' : 'Xoá ghi chú',
+        label: it.kind === 'diagram' ? 'Xoá sơ đồ' : 'Xoá ghi chú',
         danger: true,
         dividerBefore: true,
         onSelect: () => {
@@ -247,8 +185,6 @@ export default function LibraryScreen({
       },
     ];
   };
-
-  const isLinkTab = kind === 'link';
 
   useEffect(() => {
     if (!openMenu) return;
@@ -278,6 +214,7 @@ export default function LibraryScreen({
     kind,
     linkedTo,
     link: link || undefined,
+    has: onlySource && kind !== 'diagram' ? 'source' : undefined,
     sort,
     limit: PAGE,
     offset: page * PAGE,
@@ -285,41 +222,10 @@ export default function LibraryScreen({
 
   useEffect(() => {
     setPage(0);
-    setSourceFilter('');
+    if (kind === 'diagram') setOnlySource(false);
   }, [q, spaceId, type, kind, sort, link, linkedTo]);
 
-  // Các nguồn hiện có trên tab Liên kết để lọc nhanh kiểu Padlet
-  const linkSources = useMemo(() => {
-    if (!isLinkTab || !data) return [];
-    const map = new Map<string, { label: string; color: string; count: number }>();
-    for (const it of data.items) {
-      const label = resourceLabel(it.url);
-      const cur = map.get(label);
-      if (cur) cur.count += 1;
-      else map.set(label, { label, color: resourceColor(it.url), count: 1 });
-    }
-    return Array.from(map.values()).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'vi'));
-  }, [isLinkTab, data]);
-
-  const visibleItems = useMemo(() => {
-    const items = data?.items ?? [];
-    if (!isLinkTab || !sourceFilter) return items;
-    return items.filter((it) => resourceLabel(it.url) === sourceFilter);
-  }, [data?.items, isLinkTab, sourceFilter]);
-
-  // Gom nhóm thành các cột theo nguồn cho chế độ «Theo nguồn» (Padlet Shelf)
-  const shelfCols = useMemo(() => {
-    if (!isLinkTab || linkMode !== 'shelf') return [];
-    const groups = new Map<string, { label: string; color: string; items: LibraryItem[] }>();
-    for (const it of visibleItems) {
-      const label = resourceLabel(it.url);
-      const cur = groups.get(label);
-      if (cur) cur.items.push(it);
-      else groups.set(label, { label, color: resourceColor(it.url), items: [it] });
-    }
-    return Array.from(groups.values()).sort((a, b) => b.items.length - a.items.length || a.label.localeCompare(b.label, 'vi'));
-  }, [isLinkTab, linkMode, visibleItems]);
-
+  const visibleItems = data?.items ?? [];
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE)) : 1;
   const hasQuery = !!search.trim();
   const activeQuery = search.trim();
@@ -414,6 +320,22 @@ export default function LibraryScreen({
         </div>
       )}
 
+      {kind !== 'diagram' && (
+        <button
+          type="button"
+          aria-pressed={onlySource}
+          className={`${styles.filterTrigger} ${onlySource ? styles.filterTriggerActive : ''}`}
+          title="Chỉ hiện các ghi chú có đính kèm đường dẫn nguồn (URL)"
+          onClick={() => {
+            setOnlySource((v) => !v);
+            setPage(0);
+          }}
+        >
+          <Link2 size={13} className={styles.filterIcon} aria-hidden="true" />
+          <span>Có nguồn</span>
+        </button>
+      )}
+
       <div ref={sortMenuRef} className={styles.filterAnchor}>
         <button
           type="button"
@@ -453,54 +375,20 @@ export default function LibraryScreen({
       </div>
 
       <div className={styles.libraryRightTools}>
-        {isLinkTab ? (
-          <div className={styles.libraryToggle} role="group" aria-label="Kiểu tường liên kết">
-            <button type="button" aria-pressed={linkMode === 'wall'} aria-label="Tường thẻ" title="Tường thẻ kiểu Padlet" onClick={() => setLinkMode('wall')}>
-              <LayoutGrid size={14} />
-            </button>
-            <button type="button" aria-pressed={linkMode === 'shelf'} aria-label="Cột theo nguồn" title="Xếp cột theo nguồn (Padlet Shelf)" onClick={() => setLinkMode('shelf')}>
-              <Columns3 size={14} />
-            </button>
-          </div>
-        ) : (
-          <div className={styles.libraryToggle} role="group" aria-label="Kiểu hiển thị">
-            <button type="button" aria-pressed={!dense} aria-label="Dạng thẻ" title="Dạng thẻ" onClick={() => setDense(false)}>
-              <LayoutGrid size={14} />
-            </button>
-            <button type="button" aria-pressed={dense} aria-label="Dạng danh sách" title="Dạng danh sách" onClick={() => setDense(true)}>
-              <List size={14} />
-            </button>
-          </div>
-        )}
+        <div className={styles.libraryToggle} role="group" aria-label="Kiểu hiển thị">
+          <button type="button" aria-pressed={!dense} aria-label="Dạng thẻ" title="Dạng thẻ" onClick={() => setDense(false)}>
+            <LayoutGrid size={14} />
+          </button>
+          <button type="button" aria-pressed={dense} aria-label="Dạng danh sách" title="Dạng danh sách" onClick={() => setDense(true)}>
+            <List size={14} />
+          </button>
+        </div>
       </div>
     </div>
   );
 
   const bodyContent = (
     <>
-      {isLinkTab && linkSources.length >= 2 && (
-        <div className={styles.padletFilterBar} role="group" aria-label="Lọc theo nguồn liên kết">
-          <button
-            type="button"
-            className={`${styles.padletFilterChip} ${sourceFilter === '' ? styles.padletFilterChipOn : ''}`}
-            onClick={() => setSourceFilter('')}
-          >
-            Tất cả nguồn ({data?.items.length ?? 0})
-          </button>
-          {linkSources.map((src) => (
-            <button
-              key={src.label}
-              type="button"
-              className={`${styles.padletFilterChip} ${sourceFilter === src.label ? styles.padletFilterChipOn : ''}`}
-              onClick={() => setSourceFilter((cur) => (cur === src.label ? '' : src.label))}
-            >
-              <span className={styles.padletDot} style={{ background: src.color }} aria-hidden="true" />
-              {src.label} ({src.count})
-            </button>
-          ))}
-        </div>
-      )}
-
       {linkedTo && (
         <div className={styles.libraryScope} role="status" aria-label="Đang lọc theo mục">
           Ghi chú nối với «{linkedObj.data?.title ?? '…'}»
@@ -520,10 +408,8 @@ export default function LibraryScreen({
             title="Chưa có gì phù hợp"
             description={
               kind === 'diagram'
-                ? 'Chưa có sơ đồ nào. Bấm «＋ Sơ đồ» để vẽ sơ đồ tư duy hoặc bảng vẽ tự do đầu tiên.'
-                : kind === 'link'
-                  ? 'Chưa có liên kết nào. Thêm nhanh bằng nút «＋ Từ liên kết».'
-                  : 'Thử bỏ bớt bộ lọc, hoặc tạo ghi chú đầu tiên của bạn.'
+                ? 'Chưa có sơ đồ nào. Mở menu bên cạnh nút «Ghi chú mới» để vẽ sơ đồ tư duy hoặc bảng vẽ tự do đầu tiên.'
+                : 'Thử bỏ bớt bộ lọc, hoặc tạo ghi chú đầu tiên của bạn.'
             }
           />
         </div>
@@ -531,111 +417,23 @@ export default function LibraryScreen({
 
       {data && visibleItems.length > 0 && (
         <>
-          {isLinkTab ? (
-            linkMode === 'shelf' ? (
-              <div className={styles.padletShelf} aria-label="Cột liên kết theo nguồn">
-                {shelfCols.map((col) => (
-                  <section key={col.label} className={styles.padletCol} aria-label={col.label}>
-                    <div className={styles.padletColHead}>
-                      <span className={styles.padletColTitle}>
-                        <span className={styles.padletDot} style={{ background: col.color }} aria-hidden="true" />
-                        {col.label}
-                      </span>
-                      <span className={styles.padletColCount}>{col.items.length}</span>
-                    </div>
-                    {col.items.map((it) => (
-                      <PadletLinkCard
-                        key={it.id}
-                        it={it}
-                        query={activeQuery}
-                        showSpace={!spaceId}
-                        onOpen={() => router.push(href(`/notes/${it.id}`))}
-                        menuItems={buildMenuItems(it)}
-                      />
-                    ))}
-                  </section>
-                ))}
-              </div>
-            ) : (
-              <div className={styles.padletWall} aria-label="Tường thẻ liên kết">
-                {visibleItems.map((it) => (
-                  <PadletLinkCard
-                    key={it.id}
-                    it={it}
-                    query={activeQuery}
-                    showSpace={!spaceId}
-                    onOpen={() => router.push(href(`/notes/${it.id}`))}
-                    menuItems={buildMenuItems(it)}
-                  />
-                ))}
-              </div>
-            )
-          ) : (
-            <div className={dense ? styles.libraryRows : styles.libraryGrid}>
-              {visibleItems.map((it) => {
-                const KindIcon = it.kind === 'diagram' ? GitBranch : it.kind === 'link' ? Link2 : FileText;
-                const menuItems = buildMenuItems(it);
-                if (dense) {
-                  return (
-                    <div key={it.id} className={styles.libraryRowWrap}>
-                      <button type="button" className={styles.libraryRow} onClick={() => openItem(it)}>
-                        <div className={styles.libraryTitleRow}>
-                          <KindIcon size={14} className={styles.libraryRowIcon} aria-hidden="true" />
-                          <div className={styles.libraryTitle}>
-                            {activeQuery ? renderHighlightedText(it.title, activeQuery, styles.searchMark) : it.title}
-                          </div>
-                        </div>
-                        <LinkChips it={it} />
-                        {(it.kind === 'diagram' || it.kind === 'link') && (
-                          <div className={styles.libraryChips}>
-                            {it.kind === 'diagram' && (
-                              <span className={`${styles.chip} ${styles.chipDiagram}`}>
-                                <GitBranch size={11} aria-hidden="true" />
-                                Sơ đồ
-                              </span>
-                            )}
-                            {it.kind === 'link' && (
-                              <span className={`${styles.chip} ${styles.chipLink}`}>
-                                <Link2 size={11} aria-hidden="true" />
-                                {resourceLabel(it.url)}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                        <div className={styles.libraryFoot}>
-                          <span>{spaceId ? '' : it.spaces.map((s) => `${s.icon} ${s.name}`).join(' · ')}</span>
-                          <span>Sửa {fmt(it.updatedAt)}</span>
-                        </div>
-                      </button>
-                      <div className={styles.libraryRowMenu}>
-                        <PopMenu label="Thao tác khác" className={styles.cardMenuBtn} icon={<MoreHorizontal size={15} />} items={menuItems} />
-                      </div>
-                    </div>
-                  );
-                }
+          <div className={dense ? styles.libraryRows : styles.libraryGrid}>
+            {visibleItems.map((it) => {
+              const hasUrl = Boolean(it.url);
+              const KindIcon = it.kind === 'diagram' ? GitBranch : hasUrl ? Link2 : FileText;
+              const menuItems = buildMenuItems(it);
+              if (dense) {
                 return (
-                  <article key={it.id} className={styles.libraryCard}>
-                    <button type="button" className={styles.libraryCardMain} onClick={() => openItem(it)}>
+                  <div key={it.id} className={styles.libraryRowWrap}>
+                    <button type="button" className={styles.libraryRow} onClick={() => openItem(it)}>
                       <div className={styles.libraryTitleRow}>
+                        <KindIcon size={14} className={styles.libraryRowIcon} aria-hidden="true" />
                         <div className={styles.libraryTitle}>
                           {activeQuery ? renderHighlightedText(it.title, activeQuery, styles.searchMark) : it.title}
                         </div>
                       </div>
-                      <p className={styles.libraryExcerpt}>
-                        {it.excerpt ? (
-                          activeQuery ? (
-                            renderHighlightedText(it.excerpt, activeQuery, styles.searchMark)
-                          ) : (
-                            it.excerpt
-                          )
-                        ) : it.url ? (
-                          hostOf(it.url)
-                        ) : (
-                          <em>(chưa có nội dung)</em>
-                        )}
-                      </p>
                       <LinkChips it={it} />
-                      {(it.kind === 'diagram' || it.kind === 'link') && (
+                      {(it.kind === 'diagram' || hasUrl) && (
                         <div className={styles.libraryChips}>
                           {it.kind === 'diagram' && (
                             <span className={`${styles.chip} ${styles.chipDiagram}`}>
@@ -643,7 +441,7 @@ export default function LibraryScreen({
                               Sơ đồ
                             </span>
                           )}
-                          {it.kind === 'link' && (
+                          {hasUrl && (
                             <span className={`${styles.chip} ${styles.chipLink}`}>
                               <Link2 size={11} aria-hidden="true" />
                               {resourceLabel(it.url)}
@@ -651,16 +449,90 @@ export default function LibraryScreen({
                           )}
                         </div>
                       )}
+                      <div className={styles.libraryFoot}>
+                        <span>{spaceId ? '' : it.spaces.map((s) => `${s.icon} ${s.name}`).join(' · ')}</span>
+                        <span>Sửa {fmt(it.updatedAt)}</span>
+                      </div>
                     </button>
-                    <div className={styles.libraryFoot}>
-                      <span>{spaceId ? `Sửa ${fmt(it.updatedAt)}` : `${it.spaces.map((s) => `${s.icon} ${s.name}`).join(' · ')} · Sửa ${fmt(it.updatedAt)}`}</span>
+                    <div className={styles.libraryRowMenu}>
+                      {hasUrl && it.url && (
+                        <a
+                          href={safeHref(it.url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.padletOpenLink}
+                          title={`Mở ${hostOf(it.url) || 'nguồn'} ở tab mới`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          Mở nguồn <ExternalLink size={11} aria-hidden="true" />
+                        </a>
+                      )}
                       <PopMenu label="Thao tác khác" className={styles.cardMenuBtn} icon={<MoreHorizontal size={15} />} items={menuItems} />
                     </div>
-                  </article>
+                  </div>
                 );
-              })}
-            </div>
-          )}
+              }
+              return (
+                <article key={it.id} className={styles.libraryCard}>
+                  <button type="button" className={styles.libraryCardMain} onClick={() => openItem(it)}>
+                    <div className={styles.libraryTitleRow}>
+                      <div className={styles.libraryTitle}>
+                        {activeQuery ? renderHighlightedText(it.title, activeQuery, styles.searchMark) : it.title}
+                      </div>
+                    </div>
+                    <p className={styles.libraryExcerpt}>
+                      {it.excerpt ? (
+                        activeQuery ? (
+                          renderHighlightedText(it.excerpt, activeQuery, styles.searchMark)
+                        ) : (
+                          it.excerpt
+                        )
+                      ) : it.url ? (
+                        hostOf(it.url)
+                      ) : (
+                        <em>(chưa có nội dung)</em>
+                      )}
+                    </p>
+                    <LinkChips it={it} />
+                    {(it.kind === 'diagram' || hasUrl) && (
+                      <div className={styles.libraryChips}>
+                        {it.kind === 'diagram' && (
+                          <span className={`${styles.chip} ${styles.chipDiagram}`}>
+                            <GitBranch size={11} aria-hidden="true" />
+                            Sơ đồ
+                          </span>
+                        )}
+                        {hasUrl && (
+                          <span className={`${styles.chip} ${styles.chipLink}`}>
+                            <Link2 size={11} aria-hidden="true" />
+                            {resourceLabel(it.url)}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </button>
+                  <div className={styles.libraryFoot}>
+                    <span>{spaceId ? `Sửa ${fmt(it.updatedAt)}` : `${it.spaces.map((s) => `${s.icon} ${s.name}`).join(' · ')} · Sửa ${fmt(it.updatedAt)}`}</span>
+                    <div className={styles.padletActions}>
+                      {hasUrl && it.url && (
+                        <a
+                          href={safeHref(it.url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.padletOpenLink}
+                          title={`Mở ${hostOf(it.url) || 'nguồn'} ở tab mới`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          Mở nguồn <ExternalLink size={11} aria-hidden="true" />
+                        </a>
+                      )}
+                      <PopMenu label="Thao tác khác" className={styles.cardMenuBtn} icon={<MoreHorizontal size={15} />} items={menuItems} />
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
 
           {pages > 1 && (
             <div className={styles.pager}>
@@ -705,7 +577,7 @@ export default function LibraryScreen({
             Kho ghi chú
           </h1>
           <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 14 }}>
-            Ghi chú tự viết, liên kết lưu về và sơ đồ tư duy của bạn.
+            Ghi chú tự viết (có thể đính kèm nguồn) và sơ đồ trực quan của bạn.
           </p>
         </div>
       )}

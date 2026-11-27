@@ -82,6 +82,40 @@
   flex-shrink: 0;
 }
 
+.historyGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+}
+
+.historyBtn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.historyBtn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.historyBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .saveState {
   font-size: 12px;
   font-weight: 500;

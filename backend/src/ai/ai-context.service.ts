@@ -34,9 +34,9 @@ export interface BuiltAiContext {
 const ORBIT_SYSTEM_GUIDE = `Tóm tắt tính năng hệ thống Orbit:
 - Cấu trúc 2 tầng: Tầng ngoài (Trang chủ, Không gian, Tất cả việc, Lịch, Báo cáo tuần, Lưu trữ, Thùng rác) và Trong Không gian (mỗi Không gian là một môn học hoặc dự án riêng có màu & tính năng bật/tắt).
 - Công việc: xem dạng Danh sách, Bảng Kanban (kéo thả cột), Bảng tính; hỗ trợ Các bước (checklist), ưu tiên, hạn, việc lặp.
-- Ghi chú: gồm 3 nhóm hiển thị (Ghi chú văn bản có bảng/callout/toggle, Liên kết dạng tường thẻ Padlet, Sơ đồ gồm Sơ đồ tư duy & Bảng vẽ tự do). Từ nhánh Sơ đồ tư duy có thể bấm «Tạo việc» để sinh việc nối sẵn.
+- Ghi chú: gồm 2 nhóm hiển thị chính là Ghi chú văn bản (có bảng, callout, toggle và dòng Nguồn gắn URL YouTube/Google Docs/tài liệu…) và Sơ đồ (gồm Sơ đồ tư duy & Bảng vẽ tự do). Từ nhánh Sơ đồ tư duy có thể bấm «Tạo việc» để sinh việc nối sẵn.
 - Thời gian: Lịch (ngày/tuần/tháng) và Tập trung (đồng hồ Pomodoro 15/25/45/60 phút, biểu đồ 7 ngày).
-- Bản đồ: trực quan hoá liên kết giữa Việc, Ghi chú, Liên kết, Sơ đồ, Sự kiện, Bộ thẻ; có 2 chế độ Mạng chấm và Bảng thẻ (Canvas).
+- Bản đồ: trực quan hoá liên kết giữa Việc, Ghi chú, Sơ đồ, Sự kiện, Bộ thẻ; có 2 chế độ Mạng chấm và Bảng thẻ (Canvas).
 - Học tập (bật/tắt theo Không gian): Bộ thẻ ôn tập dùng thuật toán lặp lại ngắt quãng SM-2.
 - Chia sẻ chỉ xem theo Không gian, xuất/nhập dữ liệu, Hoàn tác (Ctrl+Z), tìm nhanh trong Không gian (Ctrl+K), mở Trợ lý AI (Ctrl+J).`;
 
@@ -431,7 +431,7 @@ export class AiContextService {
       if (activeObj.type === ObjectType.NOTE) {
         const k = noteKind(activeObj.url, activeObj.metadata);
         const content = isDiagramMeta(activeObj.metadata) ? diagramPlainText(activeObj.body) : stripMarkdown(activeObj.body);
-        lines.push(`\n=== MỤC ĐANG MỞ [${ref}] (${k === 'diagram' ? 'Sơ đồ' : k === 'link' ? 'Liên kết' : 'Ghi chú'}): ${sanitizeForPrompt(activeObj.title, 160)} ===`);
+        lines.push(`\n=== MỤC ĐANG MỞ [${ref}] (${k === 'diagram' ? 'Sơ đồ' : 'Ghi chú'}): ${sanitizeForPrompt(activeObj.title, 160)} ===`);
         if (activeObj.url) lines.push(`URL: ${sanitizeForPrompt(activeObj.url, 300)}`);
         lines.push(content ? sanitizeForPrompt(content, 4500) : '(Chưa có nội dung chữ)');
       } else if (activeObj.type === ObjectType.TASK) {
@@ -515,12 +515,12 @@ export class AiContextService {
     }
 
     if (recentNotes.length > 0) {
-      lines.push('\nMục lục Ghi chú / Liên kết / Sơ đồ gần đây:');
+      lines.push('\nMục lục Ghi chú / Sơ đồ gần đây:');
       for (const n of recentNotes.slice(0, 18)) {
         const k = noteKind(n.url, n.metadata);
-        const ref = addSource({ id: n.id, type: 'NOTE', title: n.title, spaceId: space.id, spaceName: space.name, kind: k });
-        const badge = k === 'diagram' ? 'Sơ đồ' : k === 'link' ? 'Liên kết' : 'Ghi chú';
-        lines.push(`[${ref}] (${badge}) ${sanitizeForPrompt(n.title, 120)}`);
+        const ref = addSource({ id: n.id, type: 'NOTE', title: n.title, spaceId: space.id, spaceName: space.name, kind: k === 'diagram' ? 'diagram' : 'note' });
+        const badge = k === 'diagram' ? 'Sơ đồ' : 'Ghi chú';
+        lines.push(`[${ref}] (${badge}) ${sanitizeForPrompt(n.title, 120)}${n.url ? ` [có nguồn]` : ''}`);
       }
     }
 

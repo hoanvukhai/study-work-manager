@@ -127,6 +127,13 @@ const CALLOUT_PRESETS = [
  * Trình soạn ghi chú (QD-55 + Đợt 2 #4): soạn trực quan lưu chuẩn Markdown (Tiptap v3 + @tiptap/markdown),
  * hỗ trợ Bảng biểu (Table), Khối nổi bật (Callout) và Mục thu gọn (Toggle/Details).
  */
+export interface EditorHistoryBridge {
+  canUndo: boolean;
+  canRedo: boolean;
+  undo: () => void;
+  redo: () => void;
+}
+
 export default function NoteEditor({
   value,
   onChange,
@@ -134,6 +141,7 @@ export default function NoteEditor({
   ariaLabel = 'Nội dung ghi chú',
   autoFocus = false,
   onEditor,
+  onHistoryChange,
 }: {
   value: string;
   onChange: (markdown: string) => void;
@@ -141,6 +149,7 @@ export default function NoteEditor({
   ariaLabel?: string;
   autoFocus?: boolean;
   onEditor?: (editor: Editor | null) => void;
+  onHistoryChange?: (history: EditorHistoryBridge) => void;
 }) {
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -187,13 +196,13 @@ export default function NoteEditor({
   if (!editor) return <div className={styles.shell} aria-busy="true" />;
   return (
     <div className={styles.shell}>
-      <Toolbar editor={editor} />
+      <Toolbar editor={editor} onHistoryChange={onHistoryChange} />
       <EditorContent editor={editor} />
     </div>
   );
 }
 
-function Toolbar({ editor }: { editor: Editor }) {
+function Toolbar({ editor, onHistoryChange }: { editor: Editor; onHistoryChange?: (history: EditorHistoryBridge) => void }) {
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -219,6 +228,17 @@ function Toolbar({ editor }: { editor: Editor }) {
   const [calloutOpen, setCalloutOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
+  const historyCbRef = useRef(onHistoryChange);
+  historyCbRef.current = onHistoryChange;
+
+  useEffect(() => {
+    historyCbRef.current?.({
+      canUndo: s.canUndo,
+      canRedo: s.canRedo,
+      undo: () => editor.chain().focus().undo().run(),
+      redo: () => editor.chain().focus().redo().run(),
+    });
+  }, [editor, s.canUndo, s.canRedo]);
 
   useEffect(() => {
     if (!blockOpen) return;
@@ -353,13 +373,17 @@ function Toolbar({ editor }: { editor: Editor }) {
         >
           <Link2 size={16} />
         </Btn>
-        <span className={styles.grow} />
-        <Btn label="Hoàn tác (Ctrl+Z)" disabled={!s.canUndo} onClick={() => editor.chain().focus().undo().run()}>
-          <Undo2 size={16} />
-        </Btn>
-        <Btn label="Làm lại (Ctrl+Y)" disabled={!s.canRedo} onClick={() => editor.chain().focus().redo().run()}>
-          <Redo2 size={16} />
-        </Btn>
+        {!onHistoryChange && (
+          <>
+            <span className={styles.grow} />
+            <Btn label="Hoàn tác (Ctrl+Z)" disabled={!s.canUndo} onClick={() => editor.chain().focus().undo().run()}>
+              <Undo2 size={16} />
+            </Btn>
+            <Btn label="Làm lại (Ctrl+Y)" disabled={!s.canRedo} onClick={() => editor.chain().focus().redo().run()}>
+              <Redo2 size={16} />
+            </Btn>
+          </>
+        )}
       </div>
 
       {blockOpen && (

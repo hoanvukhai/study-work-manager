@@ -6,7 +6,6 @@ import { forceLayout, Point } from '@/lib/graph-layout';
 import { formatDue } from '@/lib/datetime';
 import { resourceLabel } from '@/lib/link-source';
 import type { GraphEdge, GraphNode } from '@/lib/knowledge-api';
-import { safeHref } from '@/lib/safe-url';
 import styles from './Knowledge.module.css';
 
 export const TYPE_COLOR: Record<string, string> = {
@@ -19,10 +18,9 @@ export const TYPE_COLOR: Record<string, string> = {
   DECK: '#8430ce',
 };
 
-/** Khoá hiển thị trên Bản đồ: phân biệt Ghi chú chữ (NOTE), Liên kết (LINK) và Sơ đồ (DIAGRAM). */
+/** Khoá hiển thị trên Bản đồ: phân biệt Ghi chú (NOTE, kể cả có nguồn) và Sơ đồ (DIAGRAM). */
 export function nodeVisualKey(type: string, kind?: 'link' | 'diagram' | null): string {
   if (type === 'NOTE' && kind === 'diagram') return 'DIAGRAM';
-  if (type === 'NOTE' && kind === 'link') return 'LINK';
   return type;
 }
 
@@ -482,7 +480,7 @@ export default function GraphView({
   };
 
   const typesShown = useMemo(
-    () => ['NOTE', 'LINK', 'DIAGRAM', 'TASK', 'EVENT', 'DECK'].filter((t) => shown.some((n) => nodeVisualKey(n.type, n.kind) === t)),
+    () => ['NOTE', 'DIAGRAM', 'TASK', 'EVENT', 'DECK'].filter((t) => shown.some((n) => nodeVisualKey(n.type, n.kind) === t)),
     [shown],
   );
   const hasHighlight = !!highlightIds && highlightIds.size > 0;
@@ -601,9 +599,9 @@ export default function GraphView({
                     : 'Sự kiện'
                   : n.type === 'DECK'
                     ? 'Bộ thẻ ôn tập'
-                    : n.kind === 'link'
-                      ? n.excerpt || hostOf(n.url) || 'Liên kết ngoài'
-                      : n.excerpt || (n.kind === 'diagram' ? 'Sơ đồ tư duy' : 'Chưa có nội dung…');
+                    : n.kind === 'diagram'
+                      ? n.excerpt || 'Sơ đồ tư duy'
+                      : n.excerpt || hostOf(n.url) || 'Chưa có nội dung…';
 
             return (
               <g
@@ -631,30 +629,19 @@ export default function GraphView({
                     <div className={styles.mapCardInner}>
                       <div className={styles.mapCardHead}>
                         <span className={styles.mapCardType} style={{ color: accent }}>
-                          {n.kind === 'link' ? resourceLabel(n.url) : (TYPE_LABEL[visual] ?? visual)}
+                          {n.type === 'NOTE' && n.kind !== 'diagram' && n.url
+                            ? `Ghi chú · ${resourceLabel(n.url)}`
+                            : (TYPE_LABEL[visual] ?? visual)}
                         </span>
-                        {n.kind === 'link' && n.url ? (
-                          <a
-                            href={safeHref(n.url)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={styles.mapCardOpen}
-                            title="Mở liên kết"
-                            aria-label={`Mở liên kết «${n.title}»`}
-                          >
-                            <ExternalLink size={11} />
-                          </a>
-                        ) : (
-                          <button
-                            type="button"
-                            className={styles.mapCardOpen}
-                            title="Mở mục"
-                            aria-label={`Mở «${n.title}»`}
-                            onClick={() => onOpenNode?.(n)}
-                          >
-                            <ExternalLink size={11} />
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          className={styles.mapCardOpen}
+                          title="Mở mục"
+                          aria-label={`Mở «${n.title}»`}
+                          onClick={() => onOpenNode?.(n)}
+                        >
+                          <ExternalLink size={11} />
+                        </button>
                       </div>
                       <div className={styles.mapCardTitleRow}>
                         {n.type === 'TASK' && onToggleTaskDone && (

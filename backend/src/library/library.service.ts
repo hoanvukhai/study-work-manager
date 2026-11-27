@@ -3,7 +3,7 @@ import { ObjectLifecycle, ObjectType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { plainExcerpt } from '../common/text';
 import { LibraryQueryDto } from './dto/library-query.dto';
-import { diagramExcerpt, diagramPlainText, isDiagramMeta, libraryKind } from './kind';
+import { diagramExcerpt, diagramPlainText, isDiagramMeta } from './kind';
 
 /** Bỏ dấu tiếng Việt, chữ thường: tìm «giao trinh» ra «Giáo trình». */
 export const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -99,8 +99,7 @@ export class LibraryService {
     const dues = new Map(cardDue.map((c) => [c.noteId, c._count._all]));
 
     let items = base.map((o) => {
-      const k = libraryKind(o.url, o.metadata);
-      const kind: 'link' | 'diagram' | null = k === 'other' ? null : k;
+      const kind: 'diagram' | null = isDiagramMeta(o.metadata) ? 'diagram' : null;
       return {
         id: o.id,
         type: o.type,
@@ -124,8 +123,13 @@ export class LibraryService {
       });
     }
 
-    if (q.kind) items = items.filter((i) => (q.kind === 'note' ? i.kind === null : i.kind === q.kind));
+    if (q.kind) {
+      items = items.filter((i) =>
+        q.kind === 'diagram' ? i.kind === 'diagram' : q.kind === 'link' ? i.kind === null && Boolean(i.url) : i.kind === null,
+      );
+    }
     if (q.has === 'cards') items = items.filter((i) => i.cards.due > 0);
+    if (q.has === 'source') items = items.filter((i) => Boolean(i.url));
     if (q.sort === 'title') items.sort((a, b) => a.title.localeCompare(b.title, 'vi'));
 
     const offset = q.offset ?? 0;

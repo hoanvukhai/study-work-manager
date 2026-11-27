@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import styles from './NotesTrashDialog.module.css';
 
-type FilterKind = 'all' | 'note' | 'link' | 'diagram';
+type FilterKind = 'all' | 'note' | 'diagram';
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -22,7 +22,7 @@ const left = (iso: string | null) => {
 };
 
 function classifyNote(obj: AppObject): {
-  group: 'note' | 'link' | 'diagram';
+  group: 'note' | 'diagram';
   label: string;
   icon: React.ReactNode;
 } {
@@ -33,10 +33,7 @@ function classifyNote(obj: AppObject): {
     }
     return { group: 'diagram', label: 'Sơ đồ tư duy', icon: <GitBranch size={15} /> };
   }
-  if (obj.url) {
-    return { group: 'link', label: 'Liên kết', icon: <Link2 size={15} /> };
-  }
-  return { group: 'note', label: 'Ghi chú', icon: <FileText size={15} /> };
+  return { group: 'note', label: 'Ghi chú', icon: obj.url ? <Link2 size={15} /> : <FileText size={15} /> };
 }
 
 interface Props {
@@ -48,7 +45,7 @@ interface Props {
 
 /**
  * Thùng rác riêng của khu Ghi chú trong một Không gian:
- * - Chỉ hiển thị và dọn sạch các mục loại `NOTE` (Ghi chú, Liên kết, Sơ đồ tư duy, Bảng vẽ), không ảnh hưởng Bộ thẻ hay Không gian khác.
+ * - Chỉ hiển thị và dọn sạch các mục loại `NOTE` (Ghi chú văn bản, kể cả có nguồn URL, và Sơ đồ tư duy / Bảng vẽ), không ảnh hưởng Bộ thẻ hay Không gian khác.
  * - Giải thích rõ quy tắc bảo toàn liên kết khi Khôi phục và bảo toàn thẻ ôn tập khi Xoá vĩnh viễn.
  */
 export default function NotesTrashDialog({ open, onClose, spaceId, spaceName }: Props) {
@@ -75,15 +72,12 @@ export default function NotesTrashDialog({ open, onClose, spaceId, spaceName }: 
 
   const counts = useMemo(() => {
     let note = 0;
-    let link = 0;
     let diagram = 0;
     for (const o of items) {
-      const g = classifyNote(o).group;
-      if (g === 'diagram') diagram += 1;
-      else if (g === 'link') link += 1;
+      if (classifyNote(o).group === 'diagram') diagram += 1;
       else note += 1;
     }
-    return { note, link, diagram };
+    return { note, diagram };
   }, [items]);
 
   const shown = useMemo(
@@ -127,7 +121,7 @@ export default function NotesTrashDialog({ open, onClose, spaceId, spaceName }: 
         open={open}
         onClose={onClose}
         title="Thùng rác Ghi chú"
-        description={`Ghi chú, Liên kết và Sơ đồ đã xoá trong «${spaceName}» (lưu giữ ${TRASH_KEEP_DAYS} ngày).`}
+        description={`Ghi chú và Sơ đồ đã xoá trong «${spaceName}» (lưu giữ ${TRASH_KEEP_DAYS} ngày).`}
         maxWidth={680}
         footer={
           <div className={styles.footerBar}>
@@ -165,7 +159,6 @@ export default function NotesTrashDialog({ open, onClose, spaceId, spaceName }: 
                 [
                   { id: 'all', label: 'Tất cả', count: items.length },
                   { id: 'note', label: 'Ghi chú', count: counts.note },
-                  { id: 'link', label: 'Liên kết', count: counts.link },
                   { id: 'diagram', label: 'Sơ đồ', count: counts.diagram },
                 ] as const
               ).map((f) => (
@@ -193,7 +186,7 @@ export default function NotesTrashDialog({ open, onClose, spaceId, spaceName }: 
                 <Trash2 size={24} />
               </span>
               <p className={styles.emptyTitle}>Thùng rác Ghi chú trống</p>
-              <p className={styles.emptySub}>Ghi chú, Liên kết hoặc Sơ đồ bạn xoá trong Không gian này sẽ nằm ở đây 30 ngày.</p>
+              <p className={styles.emptySub}>Ghi chú hoặc Sơ đồ bạn xoá trong Không gian này sẽ nằm ở đây 30 ngày.</p>
             </div>
           ) : shown.length === 0 ? (
             <div className={styles.empty}>
@@ -254,7 +247,7 @@ export default function NotesTrashDialog({ open, onClose, spaceId, spaceName }: 
       <ConfirmDialog
         isOpen={showEmptyConfirm}
         title="Dọn sạch Thùng rác Ghi chú?"
-        message={`Toàn bộ Ghi chú, Liên kết và Sơ đồ trong Thùng rác của «${spaceName}» sẽ bị xoá vĩnh viễn (Bộ thẻ đã xoá không bị ảnh hưởng). Bạn có chắc chắn?`}
+        message={`Toàn bộ Ghi chú và Sơ đồ trong Thùng rác của «${spaceName}» sẽ bị xoá vĩnh viễn (Bộ thẻ đã xoá không bị ảnh hưởng). Bạn có chắc chắn?`}
         confirmLabel="Dọn sạch"
         cancelLabel="Hủy"
         variant="danger"

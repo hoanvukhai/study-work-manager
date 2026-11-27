@@ -10,7 +10,6 @@ import styles from './Knowledge.module.css';
 
 const TYPE_NAME: Record<string, string> = {
   NOTE: 'Ghi chú',
-  LINK: 'Liên kết',
   DIAGRAM: 'Sơ đồ',
   TASK: 'Việc',
   EVENT: 'Sự kiện',
@@ -89,14 +88,12 @@ export default function MapItemPanel({ node, nodes, edges, connectOpen, onConnec
   const groups = useMemo((): PickGroup[] => {
     const linked = new Set(links.map((l) => l.other.id));
     const free = nodes.filter((n) => n.id !== node.id && !linked.has(n.id));
-    const plainNotes = free.filter((n) => n.type === 'NOTE' && !n.kind).slice(0, 60);
-    const linkNotes = free.filter((n) => n.type === 'NOTE' && n.kind === 'link').slice(0, 60);
+    const textNotes = free.filter((n) => n.type === 'NOTE' && n.kind !== 'diagram').slice(0, 60);
     const diagramNotes = free.filter((n) => n.type === 'NOTE' && n.kind === 'diagram').slice(0, 60);
     const out: PickGroup[] = [
-      ...(plainNotes.length > 0 || (linkNotes.length === 0 && diagramNotes.length === 0)
-        ? [{ label: 'Ghi chú', items: plainNotes.map((n) => ({ id: n.id, title: n.title })) }]
+      ...(textNotes.length > 0 || diagramNotes.length === 0
+        ? [{ label: 'Ghi chú', items: textNotes.map((n) => ({ id: n.id, title: n.title })) }]
         : []),
-      ...(linkNotes.length > 0 ? [{ label: 'Liên kết', items: linkNotes.map((n) => ({ id: n.id, title: n.title })) }] : []),
       ...(diagramNotes.length > 0 ? [{ label: 'Sơ đồ', items: diagramNotes.map((n) => ({ id: n.id, title: n.title })) }] : []),
     ];
     // Việc, sự kiện, bộ thẻ chỉ nối với ghi chú: chỉ ghi chú mới có các nhóm này

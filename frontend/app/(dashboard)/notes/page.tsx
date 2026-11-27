@@ -1,13 +1,13 @@
 'use client';
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import { useScope } from '@/lib/scope-context';
 import { useCapture } from '@/components/capture/CaptureProvider';
 import { useObjects } from '@/hooks/useObjects';
 import PopMenu from '@/components/ui/PopMenu';
-import { CalendarDays, FileStack, GitBranch, Link2, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { getLibrary } from '@/lib/library-api';
 import { NOTE_TEMPLATES, templateById, todayVN } from '@/lib/note-templates';
 import { useToast } from '@/components/ui/Toast';
@@ -18,11 +18,10 @@ import LibraryScreen from '@/components/screens/LibraryScreen';
 import NotesTrashDialog from '@/components/notes/NotesTrashDialog';
 import type { LibraryKind } from '@/lib/library-api';
 
-/** Khu Ghi chú chia rõ: Tất cả · Ghi chú · Liên kết · Sơ đồ. */
+/** Khu Ghi chú gộp gọn 2 thực thể cốt lõi: Ghi chú (kể cả có gắn nguồn URL) và Sơ đồ (Mindmap / Whiteboard). */
 const VIEWS = [
   { value: 'all', label: 'Tất cả' },
   { value: 'note', label: 'Ghi chú' },
-  { value: 'link', label: 'Liên kết' },
   { value: 'diagram', label: 'Sơ đồ' },
 ];
 
@@ -34,6 +33,7 @@ function NotesInner() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  const rawView = params.get('view');
   const linkedTo = params.get('task') || undefined;
   const toast = useToast();
   const [trashOpen, setTrashOpen] = useState(false);
@@ -42,6 +42,13 @@ function NotesInner() {
     { enabled: Boolean(spaceId) },
   );
   const trashCount = trashedNotes.filter((o) => o.type === 'NOTE').length;
+
+  // Chuyển mượt đường dẫn cũ (?view=link hoặc ?view=video) về tab «Ghi chú»
+  useEffect(() => {
+    if (rawView === 'link' || rawView === 'video') {
+      setView('note');
+    }
+  }, [rawView, setView]);
 
   /** «Hôm nay» (Y-04): đã có ghi chú của hôm nay trong Không gian thì mở, chưa có thì viết mới từ mẫu. */
   const openToday = async () => {
@@ -70,89 +77,67 @@ function NotesInner() {
         <ViewTabs options={VIEWS} value={view} onChange={setView} label="Phân loại ghi chú" />
       </div>
 
-      {canAdd && (
+      {canAdd && spaceId && (
         <div className={styles.actionsCluster}>
-          <button
-            type="button"
-            className={styles.toolBtn}
-            onClick={() => void openToday()}
-            title="Mở ghi chú của hôm nay, chưa có thì tạo"
-          >
-            <CalendarDays size={14} aria-hidden="true" />
-            <span>Hôm nay</span>
-          </button>
-
-          <PopMenu
-            label="Ghi chú từ mẫu"
-            className={styles.toolBtn}
-            width={224}
-            icon={
-              <span className={styles.popTriggerInner}>
-                <FileStack size={14} aria-hidden="true" />
-                <span>Mẫu</span>
-              </span>
-            }
-            items={[
-              { heading: 'Viết từ mẫu' },
-              ...NOTE_TEMPLATES.map((t) => ({
-                label: t.label,
-                onSelect: () => router.push(spaceUrl(spaceId!, `/notes/new?tpl=${t.id}`)),
-              })),
-            ]}
-          />
-
-          <button
-            type="button"
-            className={styles.toolBtn}
-            onClick={() => capture.open({ type: 'LINK', spaceId })}
-          >
-            <Link2 size={14} aria-hidden="true" />
-            <span>＋ Từ liên kết</span>
-          </button>
-
-          <PopMenu
-            label="＋ Sơ đồ"
-            className={styles.toolBtn}
-            width={236}
-            icon={
-              <span className={styles.popTriggerInner}>
-                <GitBranch size={14} aria-hidden="true" />
-                <span>＋ Sơ đồ</span>
-              </span>
-            }
-            items={[
-              { heading: 'Chọn loại sơ đồ' },
-              {
-                label: 'Sơ đồ tư duy (Mindmap)',
-                onSelect: () => router.push(spaceUrl(spaceId!, '/notes/new?kind=diagram&mode=mindmap')),
-              },
-              {
-                label: 'Bảng vẽ tự do (Whiteboard)',
-                onSelect: () => router.push(spaceUrl(spaceId!, '/notes/new?kind=diagram&mode=whiteboard')),
-              },
-            ]}
-          />
-
           <button
             type="button"
             className={`${styles.toolBtn} ${trashCount > 0 ? styles.trashBtnHasItems : ''}`}
             onClick={() => setTrashOpen(true)}
             aria-label={trashCount > 0 ? `Thùng rác Ghi chú (${trashCount})` : 'Thùng rác Ghi chú'}
-            title="Xem và khôi phục Ghi chú, Liên kết, Sơ đồ đã xoá"
+            title="Xem và khôi phục Ghi chú, Sơ đồ đã xoá"
           >
             <Trash2 size={14} aria-hidden="true" />
             <span>Thùng rác</span>
             {trashCount > 0 && <span className={styles.trashBadge}>{trashCount}</span>}
           </button>
 
-          <button
-            type="button"
-            className={styles.primaryBtn}
-            onClick={() => capture.open({ type: 'NOTE', spaceId })}
-          >
-            <Plus size={15} aria-hidden="true" />
-            <span>＋ Ghi chú mới</span>
-          </button>
+          <div className={styles.primarySplit} role="group" aria-label="Tạo mới trong khu Ghi chú">
+            <button
+              type="button"
+              className={styles.primarySplitMain}
+              aria-label="＋ Ghi chú mới"
+              onClick={() => capture.open({ type: 'NOTE', spaceId })}
+            >
+              <Plus size={15} aria-hidden="true" />
+              <span>Ghi chú mới</span>
+            </button>
+
+            <PopMenu
+              label="Tuỳ chọn tạo mới"
+              className={styles.primarySplitMore}
+              width={248}
+              icon={<ChevronDown size={14} aria-hidden="true" />}
+              items={[
+                { heading: 'Ghi chú' },
+                {
+                  label: 'Ghi chú trống',
+                  onSelect: () => capture.open({ type: 'NOTE', spaceId }),
+                },
+                {
+                  label: 'Ghi chú hôm nay',
+                  onSelect: () => void openToday(),
+                },
+                {
+                  label: 'Ghi chú kèm nguồn (URL)…',
+                  onSelect: () => capture.open({ type: 'LINK', spaceId }),
+                },
+                { heading: 'Viết từ mẫu', dividerBefore: true },
+                ...NOTE_TEMPLATES.map((t) => ({
+                  label: t.label,
+                  onSelect: () => router.push(spaceUrl(spaceId, `/notes/new?tpl=${t.id}`)),
+                })),
+                { heading: 'Sơ đồ trực quan', dividerBefore: true },
+                {
+                  label: 'Sơ đồ tư duy (Mindmap)',
+                  onSelect: () => router.push(spaceUrl(spaceId, '/notes/new?kind=diagram&mode=mindmap')),
+                },
+                {
+                  label: 'Bảng vẽ tự do (Whiteboard)',
+                  onSelect: () => router.push(spaceUrl(spaceId, '/notes/new?kind=diagram&mode=whiteboard')),
+                },
+              ]}
+            />
+          </div>
         </div>
       )}
     </div>

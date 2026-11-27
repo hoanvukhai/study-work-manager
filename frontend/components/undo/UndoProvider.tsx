@@ -39,8 +39,8 @@ interface Stack {
 }
 
 interface UndoContextType {
-  /** Ghi một thao tác vừa làm xong; trả về mã để hoàn tác đúng nó (nút «Hoàn tác» trên thông báo). */
-  push: (entry: UndoEntry) => number;
+  /** Ghi một thao tác vừa làm xong; trả về mã để hoàn tác đúng nó (khu Ghi chú dùng Thùng rác riêng nên trả undefined). */
+  push: (entry: UndoEntry) => number | undefined;
   undo: () => Promise<void>;
   redo: () => Promise<void>;
   /** Hoàn tác đúng một thao tác, kể cả khi sau nó đã có thao tác khác hoặc đã sang Không gian khác. */
@@ -96,7 +96,9 @@ export function UndoProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const push = useCallback(
-    (entry: UndoEntry) => {
+    (entry: UndoEntry): number | undefined => {
+      // Khu Ghi chú (/notes & /notes/[id]) quản lý xoá qua Thùng rác riêng + Toast Hoàn tác trực tiếp, không ghi chồng ↶ ↷ ngoài
+      if (zoneOf(pathnameRef.current) === 'notes') return undefined;
       const id = ++seq.current;
       const st = stackOf(scopeRef.current);
       st.past.push({ ...entry, id });
@@ -157,8 +159,8 @@ export function UndoProvider({ children }: { children: React.ReactNode }) {
       const isUndo = k === 'z' && !e.shiftKey;
       const isRedo = (k === 'z' && e.shiftKey) || (k === 'y' && !e.shiftKey && !e.metaKey);
       if (!isUndo && !isRedo) return;
-      // Trong trang soạn thảo Ghi chú / Sơ đồ tư duy / Bảng vẽ: nhường hoàn toàn Ctrl+Z / Ctrl+Y cho trình soạn thảo
-      if (pathnameRef.current.startsWith('/notes/')) return;
+      // Khu Ghi chú (/notes & /notes/[id]): bỏ qua hoàn tác toàn cục, nhường hoàn toàn Ctrl+Z / Ctrl+Y cho từng trình soạn bên trong
+      if (zoneOf(pathnameRef.current) === 'notes') return;
       if (isTyping(e.target) || isTyping(document.activeElement)) return;
       if (document.querySelector('[data-modal-dialog="true"], [role="alertdialog"]')) return;
       const st = stacks.current.get(scopeRef.current);

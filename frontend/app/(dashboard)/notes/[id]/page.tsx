@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Layers, MoreHorizontal, RotateCcw, Trash2 } from 'lucide-react';
+import { ArrowLeft, Layers, MoreHorizontal, Redo2, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { OBJECTS_QUERY_KEY, useCopyWithUndo, useCreateObject, useDeleteObject, useMoveToSpaceWithUndo, useObject, useTrashWithUndo, useUpdateObject, useUpdateObjectLifecycle } from '@/hooks/useObjects';
 import { trashDaysLeft } from '@/lib/objects-api';
 import { Button } from '@/components/ui/Button';
@@ -15,7 +15,7 @@ import { useScope } from '@/lib/scope-context';
 import { useToast } from '@/components/ui';
 import { Skeleton } from '@/components/ui/Skeleton';
 import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
-import NoteEditor from '@/components/knowledge/NoteEditor';
+import NoteEditor, { type EditorHistoryBridge } from '@/components/knowledge/NoteEditor';
 import MindmapEditor from '@/components/knowledge/MindmapEditor';
 import WhiteboardEditor from '@/components/knowledge/WhiteboardEditor';
 import NoteLinks from '@/components/knowledge/NoteLinks';
@@ -103,9 +103,34 @@ export default function NotePage() {
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState>('idle');
   const [cardsFrom, setCardsFrom] = useState<string | null>(null);
+  const [editorHistory, setEditorHistory] = useState<EditorHistoryBridge | null>(null);
+  const historyRef = useRef<EditorHistoryBridge | null>(null);
+  historyRef.current = editorHistory;
   const loadedFor = useRef<string | null>(null);
   const editorRef = useRef<Editor | null>(null);
   const server = useRef({ title: '', body: '' });
+
+  // Hỗ trợ Ctrl+Z / Ctrl+Y cho Sơ đồ tư duy & Bảng vẽ ngay cả khi người dùng chưa bấm focus vào khung vẽ
+  useEffect(() => {
+    if (!isDiagram) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const el = e.target;
+      if (el instanceof HTMLElement && (el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return;
+      if (document.querySelector('[data-modal-dialog="true"], [role="alertdialog"]')) return;
+      const k = e.key.toLowerCase();
+      const isUndo = k === 'z' && !e.shiftKey;
+      const isRedo = (k === 'z' && e.shiftKey) || (k === 'y' && !e.shiftKey && !e.metaKey);
+      if (!isUndo && !isRedo) return;
+      const h = historyRef.current;
+      if (!h) return;
+      e.preventDefault();
+      if (isUndo && h.canUndo) h.undo();
+      else if (isRedo && h.canRedo) h.redo();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isDiagram]);
 
   useEffect(() => {
     if (!note || loadedFor.current === note.id) return;
@@ -226,7 +251,7 @@ export default function NotePage() {
   if (ownSpaceId && scopeId !== ownSpaceId) return <Skeleton height={360} />;
   if (note && note.lifecycle === 'TRASH') {
     const days = trashDaysLeft(note.deletedAt);
-    const kindWord = isDiagram ? (diagramType === 'whiteboard' ? 'Bảng vẽ' : 'Sơ đồ tư duy') : note.url ? 'Liên kết' : 'Ghi chú';
+    const kindWord = isDiagram ? (diagramType === 'whiteboard' ? 'Bảng vẽ' : 'Sơ đồ tư duy') : 'Ghi chú';
     return (
       <div className={`${styles.page} ${styles.pageDoc}`}>
         <header className={styles.topBar}>
@@ -464,6 +489,32 @@ export default function NotePage() {
         </div>
 
         <div className={styles.crumbRight}>
+          {editorKey && (
+            <div className={styles.historyGroup} role="group" aria-label="Hoàn tác soạn thảo">
+              <button
+                type="button"
+                className={styles.historyBtn}
+                disabled={!editorHistory?.canUndo}
+                aria-label="Hoàn tác (Ctrl+Z)"
+                title="Hoàn tác (Ctrl+Z)"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => editorHistory?.undo()}
+              >
+                <Undo2 size={15} />
+              </button>
+              <button
+                type="button"
+                className={styles.historyBtn}
+                disabled={!editorHistory?.canRedo}
+                aria-label="Làm lại (Ctrl+Y)"
+                title="Làm lại (Ctrl+Y)"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => editorHistory?.redo()}
+              >
+                <Redo2 size={15} />
+              </button>
+            </div>
+          )}
           <span className={`${styles.saveState} ${save === 'error' ? styles.saveErr : ''}`} aria-live="polite">
             {isNew && !dirty
               ? isDiagram
@@ -541,7 +592,7 @@ export default function NotePage() {
           <div className={styles.diagramLayout}>
             {editorKey ? (
               diagramType === 'whiteboard' ? (
-                <WhiteboardEditor key={editorKey} value={body} title={title} onChange={setBody} />
+                <WhiteboardEditor key={editorKey} value={body} title={title} onChange={setBody} onHistoryChange={setEditorHistory} />
               ) : (
                 <MindmapEditor
                   key={editorKey}
@@ -549,6 +600,7 @@ export default function NotePage() {
                   title={title}
                   onChange={setBody}
                   onCreateTaskFromBranch={(branchText) => void createTaskFromBranch(branchText)}
+                  onHistoryChange={setEditorHistory}
                 />
               )
             ) : (
@@ -622,6 +674,7 @@ export default function NotePage() {
                   onChange={setBody}
                   autoFocus={isNew && !!search.get('title')}
                   onEditor={(e) => (editorRef.current = e)}
+                  onHistoryChange={setEditorHistory}
                 />
               ) : (
                 <Skeleton height={300} />

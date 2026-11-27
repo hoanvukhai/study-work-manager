@@ -32,14 +32,11 @@ function kindMeta(obj: AppObject): { label: string; icon: React.ReactNode; color
     }
     return { label: 'Sơ đồ tư duy', icon: <GitBranch size={16} />, color: 'var(--tag-deck-text)' };
   }
-  if (obj.url) {
-    return { label: 'Liên kết', icon: <Link2 size={16} />, color: 'var(--tag-note-text)' };
-  }
-  return { label: 'Ghi chú', icon: <FileText size={16} />, color: 'var(--tag-note-text)' };
+  return { label: 'Ghi chú', icon: obj.url ? <Link2 size={16} /> : <FileText size={16} />, color: 'var(--tag-note-text)' };
 }
 
 /**
- * Thùng rác riêng của Không gian: chỉ lưu giữ tài sản tri thức dài hạn (`NOTE` — Ghi chú / Liên kết / Sơ đồ, và `DECK` — Bộ thẻ)
+ * Thùng rác riêng của Không gian: chỉ lưu giữ tài sản tri thức dài hạn (`NOTE` — Ghi chú / Sơ đồ, và `DECK` — Bộ thẻ)
  * trong 30 ngày. Công việc và Sự kiện chỉ dùng hoàn tác tức thì trong phiên (↶ / Ctrl+Z) nên không xuất hiện ở đây.
  */
 export default function SpaceTrashPanel({ space }: { space: { id: string; name: string } }) {
@@ -102,7 +99,7 @@ export default function SpaceTrashPanel({ space }: { space: { id: string; name: 
           <div>
             <h2 className={shared.sectionLabel}>Tài liệu & Bộ thẻ đã xoá</h2>
             <p className={shared.sectionHint}>
-              Ghi chú, Sơ đồ, Liên kết và Bộ thẻ xoá trong Không gian này được giữ {TRASH_KEEP_DAYS} ngày trước khi tự xoá hẳn. Công việc và Sự kiện chỉ dùng hoàn tác nhanh trong phiên (↶ hoặc Ctrl+Z).
+              Ghi chú, Sơ đồ và Bộ thẻ xoá trong Không gian này được giữ {TRASH_KEEP_DAYS} ngày trước khi tự xoá hẳn. Công việc và Sự kiện chỉ dùng hoàn tác nhanh trong phiên (↶ hoặc Ctrl+Z).
             </p>
           </div>
           {items.length > 0 && (

@@ -62,8 +62,6 @@ const TYPES: { value: CaptureType; label: string }[] = [
   { value: 'TASK', label: 'Việc' },
   { value: 'NOTE', label: 'Ghi chú' },
   { value: 'EVENT', label: 'Sự kiện' },
-  // «Liên kết»: ghi chú có nguồn (QD-61, Thư viện gộp vào Ghi chú)
-  { value: 'LINK', label: 'Liên kết' },
 ];
 
 /** Khu chứa từng loại: để báo «Đã thêm vào …» khi mục nằm ở khu khác chỗ đang đứng. */
@@ -175,7 +173,7 @@ function AddDialog({ mode, initial, onClose }: { mode: 'quick' | 'single'; initi
         : form === 'EVENT'
           ? 'Sự kiện mới'
           : form === 'LINK'
-            ? 'Ghi chú từ liên kết'
+            ? 'Ghi chú kèm nguồn (URL)'
             : 'Việc mới';
   const common = { spaceId, initialText: draft, onTextChange: setDraft };
   // Từ Lịch, «Việc có hạn» lấy ngày vừa bấm (không bấm ngày nào thì hôm nay) làm hạn: chỉ có ngày, hoặc đúng giờ nếu bấm ô giờ

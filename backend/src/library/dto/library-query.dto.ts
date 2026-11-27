@@ -26,10 +26,10 @@ export class LibraryQueryDto {
   @IsIn(['task', 'event', 'deck', 'none'], { message: 'Bộ lọc nối không hợp lệ' })
   link?: 'task' | 'event' | 'deck' | 'none';
 
-  /** `cards`: chỉ các mục đang có thẻ đến hạn ôn. */
+  /** `cards`: chỉ các mục đang có thẻ đến hạn ôn; `source`: chỉ ghi chú có gắn nguồn URL. */
   @IsOptional()
-  @IsIn(['cards'], { message: 'Bộ lọc không hợp lệ' })
-  has?: 'cards';
+  @IsIn(['cards', 'source'], { message: 'Bộ lọc không hợp lệ' })
+  has?: 'cards' | 'source';
 
   @IsOptional()
   @IsIn(['updated', 'title'], { message: 'Cách sắp xếp không hợp lệ' })

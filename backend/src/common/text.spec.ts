@@ -15,6 +15,9 @@ describe('plainExcerpt', () => {
     expect(plainExcerpt(null)).toBe('');
     expect(plainExcerpt('')).toBe('');
   });
+  it('U-TX-03b lọc sạch đường kẻ bảng Markdown và ký tự &nbsp;', () => {
+    expect(plainExcerpt('| Cột 1 | Cột 2 |\n| --- | --- |\n| &nbsp; | abc &nbsp; |')).toBe('Cột 1 Cột 2 abc');
+  });
 });
 
 describe('stripLessonSection', () => {

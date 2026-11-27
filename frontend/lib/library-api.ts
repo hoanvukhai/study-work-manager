@@ -9,29 +9,29 @@ export interface LibraryItem {
   updatedAt: string;
   spaces: { id: string; name: string; icon: string }[];
   cards: { total: number; due: number };
-  /** Đường dẫn nguồn nếu là Liên kết; ghi chú thuần và sơ đồ là null. */
+  /** Đường dẫn nguồn đính kèm của ghi chú (nếu có). */
   url?: string | null;
-  /** Loại mục trong khu Ghi chú: `link` (liên kết), `diagram` (sơ đồ), hoặc `null` (ghi chú chữ). */
-  kind?: 'link' | 'diagram' | null;
+  /** Loại mục trong khu Ghi chú: `diagram` (sơ đồ), hoặc `null` (ghi chú văn bản, kể cả có gắn nguồn). */
+  kind?: 'diagram' | null;
   /** Việc, sự kiện, bộ thẻ đã nối (G-1): vài mục đầu và tổng số. */
   links: { id: string; type: ObjectType; title: string; status: string | null }[];
   linkCount: number;
 }
 
-/** Bộ lọc tab của khu Ghi chú: ghi chú chữ, liên kết, sơ đồ. */
-export type LibraryKind = 'note' | 'link' | 'diagram';
+/** Bộ lọc tab của khu Ghi chú: ghi chú văn bản (kể cả có nguồn) hoặc sơ đồ. */
+export type LibraryKind = 'note' | 'diagram';
 
 export interface LibraryParams {
   spaceId?: string;
   type?: 'NOTE';
-  /** Lọc theo tab trong khu Ghi chú (Ghi chú, Liên kết, Sơ đồ). */
+  /** Lọc theo tab trong khu Ghi chú (Ghi chú, Sơ đồ). */
   kind?: LibraryKind;
   /** Chỉ ghi chú nối với mục này (G-1). */
   linkedTo?: string;
   /** Nối với loại nào, hoặc `none`: chưa nối với việc, sự kiện, bộ thẻ nào (G-1). */
   link?: 'task' | 'event' | 'deck' | 'none';
-  /** `cards`: chỉ mục có thẻ đến hạn ôn. */
-  has?: 'cards';
+  /** `cards`: chỉ mục có thẻ đến hạn ôn; `source`: chỉ ghi chú có gắn nguồn URL. */
+  has?: 'cards' | 'source';
   sort?: 'updated' | 'title';
   search?: string;
   limit?: number;

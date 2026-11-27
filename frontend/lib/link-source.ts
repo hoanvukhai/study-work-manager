@@ -41,7 +41,7 @@ export function linkSource(raw: string | null | undefined): LinkSource | null {
 
 /** Nhãn ngắn cho một tài liệu: tên dịch vụ nếu nhận ra (Google Docs, GitHub…), không thì Liên kết, hoặc Chưa có link. */
 export function resourceLabel(url: string | null | undefined): string {
-  return linkSource(url)?.label ?? (url ? 'Liên kết' : 'Chưa có link');
+  return linkSource(url)?.label ?? (url ? 'Nguồn web' : 'Chưa có nguồn');
 }
 
 /** Màu nhận diện nguồn của đường dẫn (mặc định xanh ngọc cho web thường). */

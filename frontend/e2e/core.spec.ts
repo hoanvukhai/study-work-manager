@@ -1465,15 +1465,16 @@ test('P12c Thời gian: ＋ Sự kiện mở hộp «Thêm vào lịch» (Sự k
   await dlg.getByRole('button', { name: 'Huỷ' }).click();
 });
 
-test('P12d QD-61 Ghi chú «＋ Từ liên kết»: dán liên kết, tên tự điền, nhận ra Google Docs; tab Tất cả · Liên kết · Video; /library về Ghi chú', async ({ page, request }) => {
+test('P12d QD-61 Ghi chú kèm nguồn (URL): dán liên kết, tên tự điền, nhận ra Google Docs; 3 tab Tất cả · Ghi chú · Sơ đồ; /library về Ghi chú', async ({ page, request }) => {
   const u = await newUser(request);
   const sp = await client(request, u).post('/spaces', { name: 'Tài liệu môn học' });
   await signIn(page, u);
-  // Đường dẫn cũ của Thư viện chuyển về khu Ghi chú, giữ tab
+  // Đường dẫn cũ của Thư viện (?view=link) chuyển về khu Ghi chú tab Ghi chú (?view=note)
   await page.goto(`/library?space=${sp.id}&view=link`, { waitUntil: 'networkidle' });
-  await expect(page).toHaveURL(/\/notes\?.*view=link/);
+  await expect(page).toHaveURL(/\/notes\?.*view=note/);
   await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: '＋ Từ liên kết' }).click();
+  await page.getByRole('button', { name: 'Tuỳ chọn tạo mới' }).click();
+  await page.getByRole('menuitem', { name: 'Ghi chú kèm nguồn (URL)…' }).click();
   const dlg = page.getByRole('dialog');
   await dlg.getByLabel('Liên kết', { exact: true }).fill('example.com/bai-viet-hay');
   await expect(dlg.getByLabel('Tên ghi chú', { exact: true })).toHaveValue('bai viet hay (example.com)');
@@ -1482,7 +1483,8 @@ test('P12d QD-61 Ghi chú «＋ Từ liên kết»: dán liên kết, tên tự 
   await expect(page.getByText('bai viet hay (example.com)').first()).toBeVisible();
 
   // Liên kết Google Docs: nhận ra dịch vụ, tên gợi ý theo dịch vụ, thẻ ghi chú ghi «Google Docs»
-  await page.getByRole('button', { name: '＋ Từ liên kết' }).click();
+  await page.getByRole('button', { name: 'Tuỳ chọn tạo mới' }).click();
+  await page.getByRole('menuitem', { name: 'Ghi chú kèm nguồn (URL)…' }).click();
   await expect(dlg.getByRole('button', { name: /Tải tệp/ })).toHaveCount(0);
   await dlg.getByLabel('Liên kết', { exact: true }).fill('https://docs.google.com/document/d/abc123/edit');
   await expect(dlg.getByText('Nhận ra: Google Docs.')).toBeVisible();
@@ -1490,16 +1492,16 @@ test('P12d QD-61 Ghi chú «＋ Từ liên kết»: dán liên kết, tên tự 
   await dlg.getByRole('button', { name: /^Thêm/ }).click();
   await expect(dlg).toBeHidden();
   await expect(page.getByRole('button', { name: /Tài liệu Google Docs/ }).getByText('Google Docs', { exact: true })).toBeVisible();
-  // Phân loại ghi chú: Tất cả · Ghi chú · Liên kết · Sơ đồ (đã bỏ Video)
+  // Phân loại ghi chú gộp gọn: Tất cả · Ghi chú · Sơ đồ
   const tabs = page.getByRole('tablist', { name: 'Phân loại ghi chú' }).getByRole('tab');
-  await expect(tabs).toHaveText(['Tất cả', 'Ghi chú', 'Liên kết', 'Sơ đồ']);
+  await expect(tabs).toHaveText(['Tất cả', 'Ghi chú', 'Sơ đồ']);
   await page.getByRole('tab', { name: 'Sơ đồ', exact: true }).click();
   await expect(page.getByText('Chưa có gì phù hợp')).toBeVisible();
-  await page.getByRole('tab', { name: 'Liên kết', exact: true }).click();
+  await page.getByRole('tab', { name: 'Ghi chú', exact: true }).click();
   await expect(page.getByRole('button', { name: /Tài liệu Google Docs/ })).toBeVisible();
 });
 
-test('P46 dòng «Nguồn» trên trang ghi chú: thêm liên kết, sửa, bỏ (có Hoàn tác); mọi liên kết đều nằm ở tab Liên kết', async ({ page, request }) => {
+test('P46 dòng «Nguồn» trên trang ghi chú: thêm liên kết, sửa, bỏ (có Hoàn tác); ghi chú có nguồn vẫn nằm ngay ở tab Ghi chú', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Học Docker' });
@@ -1522,8 +1524,9 @@ test('P46 dòng «Nguồn» trên trang ghi chú: thêm liên kết, sửa, bỏ
   await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
   await expect(source.getByRole('link', { name: /YouTube/ })).toBeVisible();
 
-  // Danh sách Ghi chú, tab Liên kết có ghi chú này (đường dẫn cũ ?view=video tự chuyển về ?view=link)
+  // Ghi chú có nguồn vẫn nằm trong tab Ghi chú (đường dẫn cũ ?view=link tự chuyển về ?view=note)
   await page.goto(`/notes?space=${sp.id}&view=link`);
+  await expect(page).toHaveURL(/\/notes\?.*view=note/);
   await expect(page.getByRole('button', { name: /Bài giảng Docker/ }).getByText('YouTube', { exact: true })).toBeVisible();
 });
 
@@ -2319,12 +2322,12 @@ test('P63 Ghi chú của việc (QD-78): «＋ Ghi chú mới» mở trang viế
   await page.getByRole('link', { name: '← Về việc' }).click();
   await expect(page.getByRole('button', { name: 'Tóm tắt chương 3', exact: true })).toBeVisible();
 
-  // Từ ngay trong Khung chi tiết việc: đính kèm nhanh Liên kết (URL) & gắn mục có sẵn («Dàn ý chương 3») mà không cần rời trang
+  // Từ ngay trong Khung chi tiết việc: thêm nhanh Ghi chú kèm nguồn (URL) & gắn mục có sẵn («Dàn ý chương 3») mà không cần rời trang
   await page.getByRole('button', { name: 'Thêm loại tài liệu khác' }).click();
-  await page.getByRole('menuitem', { name: 'Đính kèm liên kết (URL)…' }).click();
+  await page.getByRole('menuitem', { name: 'Ghi chú kèm nguồn (URL)…' }).click();
   await page.getByLabel('Địa chỉ liên kết đính kèm').fill('https://docs.google.com/document/d/de-cuong');
   await page.getByRole('button', { name: 'Đính kèm', exact: true }).click();
-  await expect(page.getByText('Đã đính kèm liên kết')).toBeVisible();
+  await expect(page.getByText('Đã thêm ghi chú kèm nguồn')).toBeVisible();
   await page.getByRole('button', { name: 'Gắn mục có sẵn' }).click();
   await page.getByRole('menuitem', { name: 'Dàn ý chương 3' }).click();
   await expect(page.getByRole('button', { name: 'Dàn ý chương 3', exact: true })).toBeVisible();
@@ -2443,11 +2446,12 @@ test('P67 Đủ 4 đợt tri thức: Padlet Liên kết, Bảng/Callout trong Gh
   const note = await api.post('/objects', { type: 'NOTE', title: 'Ghi chú bảng biểu', body: '', spaceId: sp.id });
   await signIn(page, u);
 
-  // 1. Đợt 1: Tab Liên kết kiểu Padlet có nút Mở link và chuyển Cột theo nguồn
-  await page.goto(`/notes?space=${sp.id}&view=link`, { waitUntil: 'networkidle' });
-  await expect(page.getByRole('link', { name: /Mở link/ })).toHaveAttribute('href', 'https://docs.google.com/document/d/abc/edit');
-  await page.getByRole('button', { name: 'Cột theo nguồn' }).click();
-  await expect(page.getByRole('region', { name: 'Google Docs' })).toBeVisible();
+  // 1. Đợt 1: Ghi chú có gắn nguồn URL hiện nút Mở nguồn 1 chạm và bộ lọc «Có nguồn» ngay trên danh sách Ghi chú
+  await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('link', { name: /Mở nguồn/ })).toHaveAttribute('href', 'https://docs.google.com/document/d/abc/edit');
+  await page.getByRole('button', { name: 'Có nguồn', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Tài liệu tham khảo/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Ghi chú bảng biểu/ })).toHaveCount(0);
 
   // 2. Đợt 2: NoteEditor chèn Bảng biểu & Khối nổi bật
   await page.goto(`/notes/${note.id}?space=${sp.id}`, { waitUntil: 'networkidle' });
@@ -2457,9 +2461,9 @@ test('P67 Đủ 4 đợt tri thức: Padlet Liên kết, Bảng/Callout trong Gh
   await page.getByRole('button', { name: /Ghi nhớ/ }).click();
   await expect(page.getByRole('textbox', { name: 'Nội dung ghi chú' })).toContainText('Ghi nhớ:');
 
-  // 3. Đợt 4A: Tạo Sơ đồ tư duy, thêm nhánh, tự lưu, tạo Công việc trực tiếp từ nhánh
+  // 3. Đợt 4A: Tạo Sơ đồ tư duy qua menu gộp «Tuỳ chọn tạo mới», thêm nhánh, tự lưu, tạo Công việc trực tiếp từ nhánh
   await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: '＋ Sơ đồ' }).click();
+  await page.getByRole('button', { name: 'Tuỳ chọn tạo mới' }).click();
   await page.getByRole('menuitem', { name: /Sơ đồ tư duy/ }).click();
   await expect(page).toHaveURL(/\/notes\/new\?.*kind=diagram/);
   const editor = page.getByRole('region', { name: 'Trình vẽ sơ đồ tư duy' });
@@ -2478,7 +2482,7 @@ test('P67 Đủ 4 đợt tri thức: Padlet Liên kết, Bảng/Callout trong Gh
 
   // 4. Đợt 4B: Tạo Bảng vẽ tự do (Whiteboard), có nút Căn vừa khung & bung rộng mặt bàn
   await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: '＋ Sơ đồ' }).click();
+  await page.getByRole('button', { name: 'Tuỳ chọn tạo mới' }).click();
   await page.getByRole('menuitem', { name: /Bảng vẽ tự do/ }).click();
   const wb = page.getByRole('region', { name: 'Bảng vẽ tự do' });
   await expect(wb).toBeVisible();
@@ -3288,7 +3292,7 @@ test('P101 Ghi chú: cô lập Hoàn tác theo khu & ẩn trên trang soạn; Th
 
   await signIn(page, u);
 
-  // 1. Cô lập Hoàn tác (↶ ↷) theo khu: thêm việc ở /tasks không làm sáng nút ↶ ở /notes
+  // 1. Khu Ghi chú (/notes) bỏ hẳn ↶ ↷ ở SpaceTopBar; thao tác ở /tasks không lan sang
   await page.goto(`/tasks?space=${sp.id}`, { waitUntil: 'networkidle' });
   const undoBtn = page.getByRole('button', { name: 'Hoàn tác thao tác trước' });
   await expect(undoBtn).toBeDisabled();
@@ -3299,17 +3303,21 @@ test('P101 Ghi chú: cô lập Hoàn tác theo khu & ẩn trên trang soạn; Th
 
   await page.locator('aside').getByRole('link', { name: 'Ghi chú', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/notes\\?space=${sp.id}`));
-  await expect(undoBtn).toBeDisabled();
+  await expect(undoBtn).toHaveCount(0);
 
-  // 2. Trang soạn thảo (/notes/[id]) ẩn ↶ ↷ của SpaceTopBar để trình soạn tự giữ lịch sử riêng
+  // 2. Trang soạn thảo (/notes/[id]) đẩy ↶ ↷ lên thanh tiêu đề phụ phía trên cho cả Ghi chú lẫn Sơ đồ
   await page.getByRole('button', { name: /Ghi chú quan hệ/ }).click();
   await expect(page).toHaveURL(new RegExp(`/notes/${note.id}`));
   await expect(page.getByRole('button', { name: 'Hoàn tác thao tác trước' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Hoàn tác (Ctrl+Z)', exact: true })).toBeVisible();
+  const topHistory = page.getByRole('group', { name: 'Hoàn tác soạn thảo' });
+  await expect(topHistory.getByRole('button', { name: 'Hoàn tác (Ctrl+Z)', exact: true })).toBeVisible();
+  await expect(topHistory.getByRole('button', { name: 'Làm lại (Ctrl+Y)', exact: true })).toBeVisible();
+
+  await page.goto(`/notes/${mindmap.id}?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await expect(topHistory.getByRole('button', { name: 'Hoàn tác (Ctrl+Z)', exact: true })).toBeVisible();
 
   // 3. Quay về /notes, xoá Ghi chú qua menu ⋯ trên thẻ -> badge Thùng rác = 1, ẩn quan hệ & Bản đồ
-  await page.getByRole('link', { name: 'Ghi chú', exact: true }).first().click();
-  await expect(page).toHaveURL(new RegExp(`/notes\\?space=${sp.id}`));
+  await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
   const noteCard = page.locator('article', { hasText: 'Ghi chú quan hệ' });
   await noteCard.getByRole('button', { name: 'Thao tác khác' }).click();
   await page.getByRole('menuitem', { name: 'Xoá ghi chú' }).click();

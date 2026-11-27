@@ -29,6 +29,9 @@ export function stripLessonSection(body: string | null | undefined): string | nu
 export function stripMarkdown(body: string | null | undefined): string {
   if (!body) return '';
   return (stripLessonSection(body) ?? '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/^[ \t]*\|?(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*:?-+:?[ \t]*\|?[ \t]*$/gm, ' ')
+    .replace(/\|/g, ' ')
     .replace(/\[\[([^\]]+)\]\]/g, '$1')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^[ \t]*#{1,6}[ \t]+/gm, '')

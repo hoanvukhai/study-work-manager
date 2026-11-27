@@ -106,12 +106,8 @@ export default function NoteLinks({
     const freeNotes = notes
       .filter((n) => n.id !== noteId && !linked.has(n.id))
       .sort((a, b) => time(b.updatedAt) - time(a.updatedAt));
-    const plainNoteItems: PickItem[] = freeNotes
-      .filter((n) => noteSubKind(n) === 'note')
-      .slice(0, 60)
-      .map((n) => ({ id: n.id, title: n.title }));
-    const linkNoteItems: PickItem[] = freeNotes
-      .filter((n) => noteSubKind(n) === 'link')
+    const textNoteItems: PickItem[] = freeNotes
+      .filter((n) => noteSubKind(n) !== 'diagram')
       .slice(0, 60)
       .map((n) => ({ id: n.id, title: n.title }));
     const diagramNoteItems: PickItem[] = freeNotes
@@ -133,8 +129,7 @@ export default function NoteLinks({
     return [
       { label: 'Việc', items: taskItems },
       ...(eventItems.length > 0 ? [{ label: 'Sự kiện', items: eventItems }] : []),
-      { label: 'Ghi chú', items: plainNoteItems },
-      ...(linkNoteItems.length > 0 ? [{ label: 'Liên kết', items: linkNoteItems }] : []),
+      { label: 'Ghi chú', items: textNoteItems },
       ...(diagramNoteItems.length > 0 ? [{ label: 'Sơ đồ', items: diagramNoteItems }] : []),
       ...(deckItems.length > 0 ? [{ label: 'Bộ thẻ', items: deckItems }] : []),
     ];

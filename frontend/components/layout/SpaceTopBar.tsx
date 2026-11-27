@@ -33,7 +33,7 @@ export default function SpaceTopBar() {
 
   const isOverview = pathname === '/';
   const isSettings = pathname === '/space-settings' || pathname.startsWith('/space-settings/');
-  const isNoteEditor = pathname.startsWith('/notes/');
+  const isNotesZone = pathname === '/notes' || pathname.startsWith('/notes/');
   const isWorkZone = !isOverview && !isSettings;
 
   return (
@@ -42,7 +42,7 @@ export default function SpaceTopBar() {
         <SpaceSwitcher variant="title" onCreate={() => setCreating(true)} />
       </div>
       <div className={styles.right}>
-        {isWorkZone && !isNoteEditor && <UndoButtons className={styles.iconBtn} />}
+        {isWorkZone && !isNotesZone && <UndoButtons className={styles.iconBtn} />}
         {space && !isSettings && (
           <button
             type="button"
@@ -67,7 +67,7 @@ export default function SpaceTopBar() {
           </Link>
         )}
         {space && isWorkZone && (
-          <button type="button" className={styles.add} onClick={() => capture.quick()} title="Thêm nhanh một việc, ghi chú, sự kiện hoặc liên kết vào Không gian này">
+          <button type="button" className={styles.add} onClick={() => capture.quick()} title="Thêm nhanh một việc, ghi chú hoặc sự kiện vào Không gian này">
             <Plus size={16} />
             <span>Thêm nhanh</span>
           </button>

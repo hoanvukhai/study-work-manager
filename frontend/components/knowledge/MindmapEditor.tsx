@@ -28,13 +28,15 @@ interface Props {
   onChange: (serialized: string) => void;
   /** Biến nhánh đang chọn thành một Công việc thật trong Không gian và nối 2 chiều với sơ đồ này. */
   onCreateTaskFromBranch?: (branchText: string) => void;
+  /** Đồng bộ trạng thái Hoàn tác/Làm lại lên thanh trên của trang soạn thảo. */
+  onHistoryChange?: (history: { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void }) => void;
 }
 
 const MIN_ZOOM = 0.45;
 const MAX_ZOOM = 1.85;
 
 /** Trình vẽ Sơ đồ tư duy trực quan (Mindmap): Tab thêm nhánh con, Enter thêm nhánh cùng cấp, tự căn bố cục không chồng chéo. */
-export default function MindmapEditor({ value, title, onChange, onCreateTaskFromBranch }: Props) {
+export default function MindmapEditor({ value, title, onChange, onCreateTaskFromBranch, onHistoryChange }: Props) {
   const [doc, setDoc] = useState<MindmapDoc>(() => parseMindmap(value, title || 'Chủ đề chính'));
   const [selectedId, setSelectedId] = useState<string>('root');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -162,6 +164,17 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
     commit({ ...doc, layout: mode });
   };
 
+  const historyCbRef = useRef(onHistoryChange);
+  historyCbRef.current = onHistoryChange;
+  useEffect(() => {
+    historyCbRef.current?.({
+      canUndo: past.length > 0,
+      canRedo: future.length > 0,
+      undo: handleUndo,
+      redo: handleRedo,
+    });
+  }, [past.length, future.length, handleUndo, handleRedo]);
+
   const onStageKeyDown = (e: React.KeyboardEvent) => {
     if (editingId) return;
     if (e.key === 'Tab') {
@@ -182,6 +195,9 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
       e.preventDefault();
       if (e.shiftKey) handleRedo();
       else handleUndo();
+    } else if (e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      handleRedo();
     }
   };
 
@@ -342,14 +358,17 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
             ))}
           </div>
 
-          <span className={styles.sep} aria-hidden="true" />
-
-          <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={handleUndo} disabled={past.length === 0} title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác">
-            <Undo2 size={14} />
-          </button>
-          <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={handleRedo} disabled={future.length === 0} title="Làm lại" aria-label="Làm lại">
-            <Redo2 size={14} />
-          </button>
+          {!onHistoryChange && (
+            <>
+              <span className={styles.sep} aria-hidden="true" />
+              <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={handleUndo} disabled={past.length === 0} title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác">
+                <Undo2 size={14} />
+              </button>
+              <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={handleRedo} disabled={future.length === 0} title="Làm lại" aria-label="Làm lại">
+                <Redo2 size={14} />
+              </button>
+            </>
+          )}
         </div>
 
         <div className={styles.toolGroup}>
