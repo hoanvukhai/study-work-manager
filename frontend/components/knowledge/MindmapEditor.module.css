@@ -99,39 +99,31 @@
   box-shadow: 0 5px 14px rgba(15, 23, 42, 0.16);
 }
 
-/* Nhánh phụ (Cấp 2+): chữ thoáng sạch không đóng hộp */
+/* Nhánh con (Cấp 2+): khối thẻ sáng rõ có viền màu theo nhánh cha (không bị mất khối lơ lửng!) */
 .nodeSub {
-  border-radius: 8px;
-  padding: 4px 10px;
-  background: transparent;
-  border: 1.5px solid transparent;
+  border-radius: 9px;
+  padding: 6px 12px;
+  background: var(--surface);
+  border: 1.6px solid var(--border-subtle);
   color: var(--text-primary);
   font-size: 12.75px;
-  font-weight: 500;
+  font-weight: 550;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+:global([data-theme='dark']) .nodeSub {
+  background: #1f2430;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 .nodeSub:hover {
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  border-color: var(--border-subtle);
-}
-
-.nodeAlignLeft {
-  justify-content: flex-start;
-  text-align: left;
-}
-
-.nodeAlignRight {
-  justify-content: flex-end;
-  text-align: right;
-}
-
-.nodeSelected.nodeSub {
-  background: var(--surface);
-  box-shadow: 0 2px 10px rgba(59, 130, 246, 0.18);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.11);
 }
 
 .nodeSelected.nodeRoot,
-.nodeSelected.nodeL1 {
+.nodeSelected.nodeL1,
+.nodeSelected.nodeSub {
   box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 4.5px #3b82f6;
 }
 

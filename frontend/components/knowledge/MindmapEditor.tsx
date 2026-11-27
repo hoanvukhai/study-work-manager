@@ -678,7 +678,6 @@ export default function MindmapEditor({ value, title, onChange, onHistoryChange 
                 className={[
                   styles.nodeBox,
                   isRoot ? styles.nodeRoot : isL1 ? styles.nodeL1 : styles.nodeSub,
-                  isSub && ln.side === 'left' ? styles.nodeAlignRight : isSub ? styles.nodeAlignLeft : '',
                   isSelected ? styles.nodeSelected : '',
                   isDraggingThis ? styles.nodeDragging : '',
                   dropPos === 'inside' ? styles.nodeDropInside : '',
@@ -691,7 +690,7 @@ export default function MindmapEditor({ value, title, onChange, onHistoryChange 
                   width: ln.w,
                   minHeight: ln.h,
                   ...(isL1 ? { background: ln.color, borderColor: ln.color } : {}),
-                  ...(isSub && isSelected ? { borderColor: ln.color } : {}),
+                  ...(isSub ? { borderColor: ln.color } : {}),
                 }}
                 onPointerDown={(e) => onNodePointerDown(e, ln)}
               >
@@ -702,7 +701,7 @@ export default function MindmapEditor({ value, title, onChange, onHistoryChange 
                   <textarea
                     ref={inputRef}
                     rows={Math.max(1, Math.min(4, draftText.split('\n').length))}
-                    className={`${styles.nodeInput} ${isSub && ln.side === 'left' ? styles.inputRight : isSub ? styles.inputLeft : ''}`}
+                    className={styles.nodeInput}
                     value={draftText}
                     aria-label="Nội dung nhánh"
                     onChange={(e) => setDraftText(e.target.value)}

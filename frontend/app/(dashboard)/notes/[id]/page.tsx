@@ -25,8 +25,8 @@ import type { Editor } from '@tiptap/react';
 import { extractToc } from '@/lib/toc';
 import { downloadText, noteFileName, noteMarkdown, printNote } from '@/lib/note-export';
 import { buildSourcesPatch, readNoteSources } from '@/lib/note-sources';
-import { createDefaultMindmap, mindmapPlainText, mindmapToMarkdown, mindmapToSvg, parseMindmap, serializeMindmap } from '@/lib/mindmap';
-import { createDefaultWhiteboard, parseWhiteboard, serializeWhiteboard, whiteboardPlainText, whiteboardToMarkdown, whiteboardToSvg } from '@/lib/whiteboard';
+import { createDefaultMindmap, mindmapToMarkdown, mindmapToSvg, parseMindmap, serializeMindmap } from '@/lib/mindmap';
+import { createDefaultWhiteboard, parseWhiteboard, serializeWhiteboard, whiteboardToMarkdown, whiteboardToSvg } from '@/lib/whiteboard';
 import { templateById, todayVN } from '@/lib/note-templates';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
 import { useAiOptional } from '@/components/ai/AiProvider';
@@ -467,9 +467,8 @@ export default function NotePage() {
         },
       ];
 
-  const mentionSourceText = isDiagram
-    ? `${title}\n${diagramType === 'whiteboard' ? whiteboardPlainText(parseWhiteboard(body)) : mindmapPlainText(parseMindmap(body, title))}`
-    : `${title}\n${body}`;
+  // Chỉ dò gợi ý «Có nhắc tới» cho Ghi chú văn bản; Sơ đồ chứa nhãn khối ngắn (vd «Chủ đề chính») dễ trùng bừa bãi với tên Việc
+  const mentionSourceText = isDiagram ? '' : `${title}\n${body}`;
 
   return (
     <div className={`${styles.page} ${isDiagram ? styles.pageDiagram : styles.pageDoc}`}>

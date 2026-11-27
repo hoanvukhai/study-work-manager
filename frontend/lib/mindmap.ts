@@ -415,17 +415,17 @@ export function wrapMindmapLines(text: string, maxChars: number): string[] {
 
 function estimateSize(node: MindmapNode, depth: number): { w: number; h: number; lines: string[] } {
   const clean = node.text.trim() || 'Nhánh mới';
-  const charW = depth === 0 ? 9.2 : depth === 1 ? 8.1 : 7.3;
+  const charW = depth === 0 ? 9.2 : depth === 1 ? 8.1 : 7.6;
   const maxW = depth === 0 ? 250 : depth === 1 ? 220 : 210;
-  const minW = depth === 0 ? 132 : depth === 1 ? 86 : 60;
-  const padX = depth === 0 ? 36 : depth === 1 ? 28 : 20;
+  const minW = depth === 0 ? 132 : depth === 1 ? 86 : 74;
+  const padX = depth === 0 ? 36 : depth === 1 ? 28 : 26;
   const maxChars = Math.max(10, Math.floor((maxW - padX) / charW));
   const lines = wrapMindmapLines(clean, maxChars);
   const longest = Math.max(...lines.map((l) => l.length), 1);
   const w = Math.max(minW, Math.min(maxW, Math.ceil(longest * charW + padX)));
   const lineH = depth === 0 ? 22 : depth === 1 ? 19 : 18;
-  const padY = depth === 0 ? 20 : depth === 1 ? 14 : 10;
-  return { w, h: Math.max(depth === 0 ? 48 : depth === 1 ? 36 : 28, lines.length * lineH + padY), lines };
+  const padY = depth === 0 ? 20 : depth === 1 ? 14 : 13;
+  return { w, h: Math.max(depth === 0 ? 48 : depth === 1 ? 36 : 32, lines.length * lineH + padY), lines };
 }
 
 export function layoutMindmap(doc: MindmapDoc): MindmapLayoutResult {
@@ -586,13 +586,11 @@ export function mindmapToSvg(doc: MindmapDoc): string {
       const lineH = isRoot ? 21 : isL1 ? 18 : 17;
       const startY = ln.y - ((lines.length - 1) * lineH) / 2 + 5;
       const fontSize = isRoot ? 15 : isL1 ? 13 : 12.5;
-      const weight = isRoot ? 700 : isL1 ? 600 : 500;
-      const textFill = isL1 ? '#ffffff' : isRoot ? '#0f172a' : '#334155';
-      const anchor = isRoot || isL1 ? 'middle' : ln.side === 'left' ? 'end' : 'start';
-      const textX = isRoot || isL1 ? ln.x : ln.side === 'left' ? ln.x + ln.w / 2 - 8 : ln.x - ln.w / 2 + 8;
+      const weight = isRoot ? 700 : isL1 ? 600 : 550;
+      const textFill = isL1 ? '#ffffff' : isRoot ? '#0f172a' : '#1e293b';
 
       const tspans = lines
-        .map((line, i) => `<tspan x="${textX}" y="${(startY + i * lineH).toFixed(1)}">${escXml(line)}</tspan>`)
+        .map((line, i) => `<tspan x="${ln.x}" y="${(startY + i * lineH).toFixed(1)}">${escXml(line)}</tspan>`)
         .join('');
 
       if (isRoot) {
@@ -608,7 +606,8 @@ export function mindmapToSvg(doc: MindmapDoc): string {
   </g>`;
       }
       return `<g>
-    <text text-anchor="${anchor}" font-family="system-ui, -apple-system, sans-serif" font-size="${fontSize}" font-weight="${weight}" fill="${textFill}">${tspans}</text>
+    <rect x="${rx}" y="${ry}" width="${ln.w}" height="${ln.h}" rx="9" fill="#ffffff" stroke="${escXml(ln.color)}" stroke-width="1.6" />
+    <text text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="${fontSize}" font-weight="${weight}" fill="${textFill}">${tspans}</text>
   </g>`;
     })
     .join('\n  ');
