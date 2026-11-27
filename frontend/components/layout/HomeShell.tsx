@@ -16,14 +16,14 @@ export default function HomeShell({ children }: { children: React.ReactNode }) {
   const { isDesktop } = useLayout();
   const pathname = usePathname();
   const isSettings = pathname === '/settings' || pathname === '/space-settings' || pathname.startsWith('/space-settings/');
-  const isTasks = pathname === '/tasks';
+  const isFullStage = pathname === '/tasks' || pathname === '/notes';
   return (
     <>
       <Sidebar />
       <div className="main-wrapper">
         {!isDesktop && <Header />}
         {isDesktop && <AiFloatingOutsideTrigger />}
-        <main className={`content-container${isSettings ? ' settings-main' : ''}${isTasks ? ' tasks-main' : ''}`}>{children}</main>
+        <main className={`content-container${isSettings ? ' settings-main' : ''}${isFullStage ? ' tasks-main' : ''}`}>{children}</main>
         <MobileNav />
       </div>
     </>

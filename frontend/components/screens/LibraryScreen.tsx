@@ -1,11 +1,30 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import React, { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, CheckSquare, Columns3, ExternalLink, GitBranch, Layers, LayoutGrid, Library as LibraryIcon, Link2, List, Search, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowUpDown,
+  CalendarDays,
+  Check,
+  CheckSquare,
+  ChevronDown,
+  Columns3,
+  ExternalLink,
+  FileText,
+  GitBranch,
+  Layers,
+  LayoutGrid,
+  Library as LibraryIcon,
+  Link2,
+  List,
+  Search,
+  Waypoints,
+  X,
+} from 'lucide-react';
 import { useLibrary } from '@/hooks/useLibrary';
 import { useObject } from '@/hooks/useObjects';
 import { useScope } from '@/lib/scope-context';
+import { renderHighlightedText } from '@/lib/highlight-match';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
@@ -25,7 +44,8 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
+const fmt = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 
 const hostOf = (url?: string | null) => {
   if (!url) return '';
@@ -57,7 +77,7 @@ function LinkChips({ it }: { it: LibraryItem }) {
   );
 }
 
-const LINK_OPTIONS = [
+const LINK_OPTIONS: { value: '' | NonNullable<LibraryParams['link']>; label: string }[] = [
   { value: '', label: 'Nối với: tất cả' },
   { value: 'task', label: 'Có nối với việc' },
   { value: 'event', label: 'Có nối với sự kiện' },
@@ -65,8 +85,23 @@ const LINK_OPTIONS = [
   { value: 'none', label: 'Chưa nối với gì' },
 ];
 
+const SORT_OPTIONS: { value: NonNullable<LibraryParams['sort']>; label: string }[] = [
+  { value: 'updated', label: 'Mới sửa' },
+  { value: 'title', label: 'Theo tên' },
+];
+
 /** Thẻ Liên kết kiểu Padlet tối giản: dải màu nguồn, nhãn dịch vụ, tóm tắt, nút mở thẳng link ngoài 1 chạm. */
-function PadletLinkCard({ it, showSpace, onOpen }: { it: LibraryItem; showSpace: boolean; onOpen: () => void }) {
+function PadletLinkCard({
+  it,
+  showSpace,
+  query,
+  onOpen,
+}: {
+  it: LibraryItem;
+  showSpace: boolean;
+  query: string;
+  onOpen: () => void;
+}) {
   const label = resourceLabel(it.url);
   const color = resourceColor(it.url);
   const host = hostOf(it.url);
@@ -81,8 +116,14 @@ function PadletLinkCard({ it, showSpace, onOpen }: { it: LibraryItem; showSpace:
           </span>
           {host && <span className={styles.padletHost}>{host}</span>}
         </div>
-        <div className={styles.libraryTitle}>{it.title}</div>
-        {it.excerpt && <p className={styles.libraryExcerpt}>{it.excerpt}</p>}
+        <div className={styles.libraryTitle}>
+          {query ? renderHighlightedText(it.title, query, styles.searchMark) : it.title}
+        </div>
+        {it.excerpt && (
+          <p className={styles.libraryExcerpt}>
+            {query ? renderHighlightedText(it.excerpt, query, styles.searchMark) : it.excerpt}
+          </p>
+        )}
         <LinkChips it={it} />
       </button>
       <div className={styles.padletFoot}>
@@ -106,7 +147,19 @@ function PadletLinkCard({ it, showSpace, onOpen }: { it: LibraryItem; showSpace:
   );
 }
 
-export default function LibraryScreen({ embedded = false, kind, linkedTo, onClearLinked }: { embedded?: boolean; kind?: LibraryKind; linkedTo?: string; onClearLinked?: () => void }) {
+export default function LibraryScreen({
+  embedded = false,
+  headerTop,
+  kind,
+  linkedTo,
+  onClearLinked,
+}: {
+  embedded?: boolean;
+  headerTop?: React.ReactNode;
+  kind?: LibraryKind;
+  linkedTo?: string;
+  onClearLinked?: () => void;
+}) {
   const [search, setSearch] = useState('');
   const { spaceId, href } = useScope();
   const type = 'NOTE' as const;
@@ -116,12 +169,38 @@ export default function LibraryScreen({ embedded = false, kind, linkedTo, onClea
   const [dense, setDense] = useState(false);
   const [linkMode, setLinkMode] = useState<'wall' | 'shelf'>('wall');
   const [sourceFilter, setSourceFilter] = useState<string>('');
+  const [openMenu, setOpenMenu] = useState<'link' | 'sort' | null>(null);
+
+  const linkMenuRef = useRef<HTMLDivElement>(null);
+  const sortMenuRef = useRef<HTMLDivElement>(null);
+
   const linkedObj = useObject(linkedTo ?? '');
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(null);
-  const q = useDebounced(search.trim(), 300);
+  const q = useDebounced(search.trim(), 220);
 
   const isLinkTab = kind === 'link';
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const onDown = (e: MouseEvent) => {
+      const activeRef = openMenu === 'link' ? linkMenuRef : sortMenuRef;
+      if (activeRef.current?.contains(e.target as Node | null)) return;
+      setOpenMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpenMenu(null);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [openMenu]);
 
   const { data, isLoading } = useLibrary({
     search: q || undefined,
@@ -134,6 +213,7 @@ export default function LibraryScreen({ embedded = false, kind, linkedTo, onClea
     limit: PAGE,
     offset: page * PAGE,
   });
+
   useEffect(() => {
     setPage(0);
     setSourceFilter('');
@@ -172,39 +252,138 @@ export default function LibraryScreen({ embedded = false, kind, linkedTo, onClea
   }, [isLinkTab, linkMode, visibleItems]);
 
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE)) : 1;
+  const hasQuery = !!search.trim();
+  const activeQuery = search.trim();
+  const currentLinkLabel = LINK_OPTIONS.find((o) => o.value === link)?.label ?? 'Nối với: tất cả';
+  const currentSortLabel = SORT_OPTIONS.find((o) => o.value === sort)?.label ?? 'Mới sửa';
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {!embedded && (
-        <div>
-          <h1 style={{ margin: 0, fontSize: 24 }}>
-            <LibraryIcon size={22} style={{ verticalAlign: '-3px', marginRight: 8 }} color="var(--tone-learn)" />
-            Kho ghi chú
-          </h1>
-          <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 14 }}>
-            Ghi chú tự viết, liên kết lưu về và sơ đồ tư duy của bạn.
-          </p>
+  const openItem = (it: LibraryItem) => {
+    if (it.type === 'NOTE') router.push(href(`/notes/${it.id}`));
+    else setOpenId(it.id);
+  };
+
+  const toolbarContent = (
+    <div className={styles.libraryBar} role="search">
+      <div className={`${styles.librarySearch} ${hasQuery ? styles.librarySearchHasQuery : ''}`}>
+        <Search size={14} className={styles.librarySearchIcon} aria-hidden="true" />
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && search) {
+              e.stopPropagation();
+              setSearch('');
+              return;
+            }
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing && visibleItems.length > 0) {
+              if (e.ctrlKey || e.metaKey || visibleItems.length === 1) {
+                e.preventDefault();
+                openItem(visibleItems[0]);
+              }
+            }
+          }}
+          placeholder="Tìm trong tiêu đề và nội dung…"
+          aria-label="Tìm trong kho ghi chú"
+        />
+        {hasQuery && (
+          <span className={styles.librarySearchControls}>
+            {data && (
+              <span className={`${styles.libraryMatchBadge} ${visibleItems.length === 0 ? styles.libraryMatchZero : ''}`}>
+                {visibleItems.length === 0 ? '0 kết quả' : `${data.total} mục`}
+              </span>
+            )}
+            <button
+              type="button"
+              className={styles.librarySearchClear}
+              aria-label="Xoá từ khoá tìm kiếm"
+              title="Xoá tìm kiếm (Esc)"
+              onClick={() => setSearch('')}
+            >
+              <X size={13} />
+            </button>
+          </span>
+        )}
+      </div>
+
+      {!linkedTo && (
+        <div ref={linkMenuRef} className={styles.filterAnchor}>
+          <button
+            type="button"
+            aria-label="Nối với"
+            aria-haspopup="menu"
+            aria-expanded={openMenu === 'link'}
+            className={`${styles.filterTrigger} ${link ? styles.filterTriggerActive : ''}`}
+            onClick={() => setOpenMenu((cur) => (cur === 'link' ? null : 'link'))}
+          >
+            <Waypoints size={13} className={styles.filterIcon} aria-hidden="true" />
+            <span>{currentLinkLabel}</span>
+            <ChevronDown size={13} className={`${styles.filterCaret} ${openMenu === 'link' ? styles.filterCaretOpen : ''}`} aria-hidden="true" />
+          </button>
+
+          {openMenu === 'link' && (
+            <div className={styles.filterPopover} role="menu" aria-label="Lọc theo liên kết">
+              {LINK_OPTIONS.map((o) => {
+                const current = link === o.value;
+                return (
+                  <button
+                    key={o.value || 'ALL'}
+                    type="button"
+                    role="menuitem"
+                    className={`${styles.filterOption} ${current ? styles.filterOptionCurrent : ''}`}
+                    onClick={() => {
+                      setLink(o.value);
+                      setOpenMenu(null);
+                    }}
+                  >
+                    <span className={styles.filterOptionLabel}>{o.label}</span>
+                    {current && <Check size={14} className={styles.filterCheck} aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
-      <div className={styles.libraryBar}>
-        <label className={styles.librarySearch}>
-          <Search size={14} color="var(--text-secondary)" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm trong tiêu đề và nội dung…" aria-label="Tìm trong kho ghi chú" />
-        </label>
-        {!linkedTo && (
-          <select value={link} onChange={(e) => setLink(e.target.value as typeof link)} aria-label="Nối với">
-            {LINK_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+      <div ref={sortMenuRef} className={styles.filterAnchor}>
+        <button
+          type="button"
+          aria-label="Sắp xếp"
+          aria-haspopup="menu"
+          aria-expanded={openMenu === 'sort'}
+          className={styles.filterTrigger}
+          onClick={() => setOpenMenu((cur) => (cur === 'sort' ? null : 'sort'))}
+        >
+          <ArrowUpDown size={13} className={styles.filterIcon} aria-hidden="true" />
+          <span>{currentSortLabel}</span>
+          <ChevronDown size={13} className={`${styles.filterCaret} ${openMenu === 'sort' ? styles.filterCaretOpen : ''}`} aria-hidden="true" />
+        </button>
+
+        {openMenu === 'sort' && (
+          <div className={styles.filterPopover} role="menu" aria-label="Chọn cách sắp xếp">
+            {SORT_OPTIONS.map((o) => {
+              const current = sort === o.value;
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="menuitem"
+                  className={`${styles.filterOption} ${current ? styles.filterOptionCurrent : ''}`}
+                  onClick={() => {
+                    setSort(o.value);
+                    setOpenMenu(null);
+                  }}
+                >
+                  <span className={styles.filterOptionLabel}>{o.label}</span>
+                  {current && <Check size={14} className={styles.filterCheck} aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
         )}
-        <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sắp xếp">
-          <option value="updated">Mới sửa</option>
-          <option value="title">Theo tên</option>
-        </select>
+      </div>
+
+      <div className={styles.libraryRightTools}>
         {isLinkTab ? (
           <div className={styles.libraryToggle} role="group" aria-label="Kiểu tường liên kết">
             <button type="button" aria-pressed={linkMode === 'wall'} aria-label="Tường thẻ" title="Tường thẻ kiểu Padlet" onClick={() => setLinkMode('wall')}>
@@ -225,7 +404,11 @@ export default function LibraryScreen({ embedded = false, kind, linkedTo, onClea
           </div>
         )}
       </div>
+    </div>
+  );
 
+  const bodyContent = (
+    <>
       {isLinkTab && linkSources.length >= 2 && (
         <div className={styles.padletFilterBar} role="group" aria-label="Lọc theo nguồn liên kết">
           <button
@@ -262,17 +445,19 @@ export default function LibraryScreen({ embedded = false, kind, linkedTo, onClea
 
       {isLoading && <Skeleton height={220} />}
       {data && visibleItems.length === 0 && (
-        <EmptyState
-          icon={<LibraryIcon size={32} />}
-          title="Chưa có gì phù hợp"
-          description={
-            kind === 'diagram'
-              ? 'Chưa có sơ đồ nào. Bấm «＋ Sơ đồ» để vẽ sơ đồ tư duy hoặc bảng vẽ tự do đầu tiên.'
-              : kind === 'link'
-                ? 'Chưa có liên kết nào. Thêm nhanh bằng nút «＋ Từ liên kết».'
-                : 'Thử bỏ bớt bộ lọc, hoặc tạo ghi chú đầu tiên của bạn.'
-          }
-        />
+        <div className={styles.libraryEmptyWrap}>
+          <EmptyState
+            icon={<LibraryIcon size={32} />}
+            title="Chưa có gì phù hợp"
+            description={
+              kind === 'diagram'
+                ? 'Chưa có sơ đồ nào. Bấm «＋ Sơ đồ» để vẽ sơ đồ tư duy hoặc bảng vẽ tự do đầu tiên.'
+                : kind === 'link'
+                  ? 'Chưa có liên kết nào. Thêm nhanh bằng nút «＋ Từ liên kết».'
+                  : 'Thử bỏ bớt bộ lọc, hoặc tạo ghi chú đầu tiên của bạn.'
+            }
+          />
+        </div>
       )}
 
       {data && visibleItems.length > 0 && (
@@ -293,6 +478,7 @@ export default function LibraryScreen({ embedded = false, kind, linkedTo, onClea
                       <PadletLinkCard
                         key={it.id}
                         it={it}
+                        query={activeQuery}
                         showSpace={!spaceId}
                         onOpen={() => router.push(href(`/notes/${it.id}`))}
                       />
@@ -306,6 +492,7 @@ export default function LibraryScreen({ embedded = false, kind, linkedTo, onClea
                   <PadletLinkCard
                     key={it.id}
                     it={it}
+                    query={activeQuery}
                     showSpace={!spaceId}
                     onOpen={() => router.push(href(`/notes/${it.id}`))}
                   />
@@ -314,31 +501,60 @@ export default function LibraryScreen({ embedded = false, kind, linkedTo, onClea
             )
           ) : (
             <div className={dense ? styles.libraryRows : styles.libraryGrid}>
-              {visibleItems.map((it) => (
-                <button key={it.id} type="button" className={dense ? styles.libraryRow : styles.libraryCard} onClick={() => (it.type === 'NOTE' ? router.push(href(`/notes/${it.id}`)) : setOpenId(it.id))}>
-                  <div className={styles.libraryTitle}>{it.title}</div>
-                  {!dense && <p className={styles.libraryExcerpt}>{it.excerpt || (it.url ? hostOf(it.url) : <em>(chưa có nội dung)</em>)}</p>}
-                  <LinkChips it={it} />
-                  <div className={styles.libraryChips}>
-                    {it.kind === 'diagram' && (
-                      <span className={`${styles.chip} ${styles.chipSkipped}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        <GitBranch size={11} aria-hidden="true" />
-                        Sơ đồ
-                      </span>
+              {visibleItems.map((it) => {
+                const KindIcon = it.kind === 'diagram' ? GitBranch : it.kind === 'link' ? Link2 : FileText;
+                return (
+                  <button
+                    key={it.id}
+                    type="button"
+                    className={dense ? styles.libraryRow : styles.libraryCard}
+                    onClick={() => openItem(it)}
+                  >
+                    <div className={styles.libraryTitleRow}>
+                      {dense && <KindIcon size={14} className={styles.libraryRowIcon} aria-hidden="true" />}
+                      <div className={styles.libraryTitle}>
+                        {activeQuery ? renderHighlightedText(it.title, activeQuery, styles.searchMark) : it.title}
+                      </div>
+                    </div>
+                    {!dense && (
+                      <p className={styles.libraryExcerpt}>
+                        {it.excerpt ? (
+                          activeQuery ? (
+                            renderHighlightedText(it.excerpt, activeQuery, styles.searchMark)
+                          ) : (
+                            it.excerpt
+                          )
+                        ) : it.url ? (
+                          hostOf(it.url)
+                        ) : (
+                          <em>(chưa có nội dung)</em>
+                        )}
+                      </p>
                     )}
-                    {it.kind === 'link' && (
-                      <span className={`${styles.chip} ${styles.chipSkipped}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        <Link2 size={11} aria-hidden="true" />
-                        {resourceLabel(it.url)}
-                      </span>
+                    <LinkChips it={it} />
+                    {(it.kind === 'diagram' || it.kind === 'link') && (
+                      <div className={styles.libraryChips}>
+                        {it.kind === 'diagram' && (
+                          <span className={`${styles.chip} ${styles.chipDiagram}`}>
+                            <GitBranch size={11} aria-hidden="true" />
+                            Sơ đồ
+                          </span>
+                        )}
+                        {it.kind === 'link' && (
+                          <span className={`${styles.chip} ${styles.chipLink}`}>
+                            <Link2 size={11} aria-hidden="true" />
+                            {resourceLabel(it.url)}
+                          </span>
+                        )}
+                      </div>
                     )}
-                  </div>
-                  <div className={styles.libraryFoot}>
-                    <span>{spaceId ? '' : it.spaces.map((s) => `${s.icon} ${s.name}`).join(' · ')}</span>
-                    <span>Sửa {fmt(it.updatedAt)}</span>
-                  </div>
-                </button>
-              ))}
+                    <div className={styles.libraryFoot}>
+                      <span>{spaceId ? '' : it.spaces.map((s) => `${s.icon} ${s.name}`).join(' · ')}</span>
+                      <span>Sửa {fmt(it.updatedAt)}</span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
 
@@ -359,6 +575,38 @@ export default function LibraryScreen({ embedded = false, kind, linkedTo, onClea
       )}
 
       {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={setOpenId} />}
+    </>
+  );
+
+  if (embedded && headerTop) {
+    return (
+      <div className={styles.notesStageRoot}>
+        <header className={styles.notesHeaderBand}>
+          {headerTop}
+          {toolbarContent}
+        </header>
+        <div className={styles.notesViewport}>
+          <div className={styles.notesInner}>{bodyContent}</div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {!embedded && (
+        <div>
+          <h1 style={{ margin: 0, fontSize: 24 }}>
+            <LibraryIcon size={22} style={{ verticalAlign: '-3px', marginRight: 8 }} color="var(--tone-learn)" />
+            Kho ghi chú
+          </h1>
+          <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 14 }}>
+            Ghi chú tự viết, liên kết lưu về và sơ đồ tư duy của bạn.
+          </p>
+        </div>
+      )}
+      {toolbarContent}
+      {bodyContent}
     </div>
   );
 }

@@ -15,6 +15,8 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { tokenize } from '@/lib/highlight';
 import {
   Bold,
+  Check,
+  ChevronDown,
   ChevronsUpDown,
   Code,
   CodeSquare,
@@ -215,11 +217,42 @@ function Toolbar({ editor }: { editor: Editor }) {
   });
   const [linkOpen, setLinkOpen] = useState(false);
   const [calloutOpen, setCalloutOpen] = useState(false);
+  const [blockOpen, setBlockOpen] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!blockOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (barRef.current?.contains(e.target as Node | null)) return;
+      setBlockOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setBlockOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [blockOpen]);
+
+  const BLOCK_OPTIONS: { value: Block; label: string; badge: string }[] = [
+    { value: 'p', label: 'Đoạn văn', badge: '¶' },
+    { value: 'h1', label: 'Tiêu đề lớn', badge: 'H1' },
+    { value: 'h2', label: 'Tiêu đề vừa', badge: 'H2' },
+    { value: 'h3', label: 'Tiêu đề nhỏ', badge: 'H3' },
+  ];
+  const activeBlockLabel = BLOCK_OPTIONS.find((b) => b.value === s.block)?.label ?? 'Đoạn văn';
 
   const setBlock = (b: Block) => {
     const c = editor.chain().focus();
     if (b === 'p') c.setParagraph().run();
     else c.setHeading({ level: Number(b[1]) as 1 | 2 | 3 }).run();
+    setBlockOpen(false);
   };
 
   const insertCallout = (prefix: string) => {
@@ -235,14 +268,24 @@ function Toolbar({ editor }: { editor: Editor }) {
   };
 
   return (
-    <div className={styles.bar}>
+    <div ref={barRef} className={styles.bar}>
       <div className={styles.toolbar} role="toolbar" aria-label="Định dạng">
-        <select className={styles.block} value={s.block} aria-label="Kiểu đoạn" onChange={(e) => setBlock(e.target.value as Block)}>
-          <option value="p">Đoạn văn</option>
-          <option value="h1">Tiêu đề lớn</option>
-          <option value="h2">Tiêu đề vừa</option>
-          <option value="h3">Tiêu đề nhỏ</option>
-        </select>
+        <button
+          type="button"
+          className={`${styles.blockTrigger} ${blockOpen ? styles.blockTriggerOpen : ''}`}
+          aria-label="Kiểu đoạn"
+          aria-haspopup="menu"
+          aria-expanded={blockOpen}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            setBlockOpen((v) => !v);
+            setCalloutOpen(false);
+            setLinkOpen(false);
+          }}
+        >
+          <span>{activeBlockLabel}</span>
+          <ChevronDown size={13} className={`${styles.blockCaret} ${blockOpen ? styles.blockCaretOpen : ''}`} aria-hidden="true" />
+        </button>
         <span className={styles.sep} aria-hidden="true" />
         <Btn label="Đậm (Ctrl+B)" on={s.bold} onClick={() => editor.chain().focus().toggleBold().run()}>
           <Bold size={16} />
@@ -318,6 +361,28 @@ function Toolbar({ editor }: { editor: Editor }) {
           <Redo2 size={16} />
         </Btn>
       </div>
+
+      {blockOpen && (
+        <div className={styles.blockPopover} role="menu" aria-label="Chọn kiểu đoạn">
+          {BLOCK_OPTIONS.map((opt) => {
+            const cur = s.block === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="menuitem"
+                className={`${styles.blockOption} ${cur ? styles.blockOptionCurrent : ''}`}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => setBlock(opt.value)}
+              >
+                <span className={styles.blockBadge}>{opt.badge}</span>
+                <span className={styles.blockOptionLabel}>{opt.label}</span>
+                {cur && <Check size={14} className={styles.blockCheck} aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {calloutOpen && (
         <div className={styles.subBar} role="group" aria-label="Chọn khối nổi bật">

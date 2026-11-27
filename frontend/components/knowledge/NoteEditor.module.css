@@ -21,22 +21,115 @@
   scrollbar-width: none;
 }
 
-.block {
+.blockTrigger {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   height: 30px;
-  padding: 0 6px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: none;
+  padding: 0 8px 0 9px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  background: var(--canvas-bg);
   font: inherit;
-  font-size: 13px;
+  font-size: 12.75px;
+  font-weight: 500;
   color: var(--text-primary);
+  white-space: nowrap;
   cursor: pointer;
+  transition: border-color 0.13s ease, background-color 0.13s ease;
 }
 
-.block:hover,
-.block:focus {
+.blockTrigger:hover,
+.blockTriggerOpen {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.blockCaret {
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.blockCaretOpen {
+  transform: rotate(180deg);
+}
+
+.blockPopover {
+  position: absolute;
+  top: 42px;
+  left: 8px;
+  z-index: 35;
+  min-width: 184px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 58%, var(--border-subtle));
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+:global([data-theme='dark']) .blockPopover {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.blockOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 9px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.blockOption:hover,
+.blockOption:focus-visible {
   background: var(--surface-hover);
   outline: none;
+}
+
+.blockOptionCurrent {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 600;
+}
+
+.blockBadge {
+  flex: none;
+  min-width: 24px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--canvas-bg);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  display: inline-grid;
+  place-items: center;
+}
+
+.blockOptionLabel {
+  flex: 1;
+}
+
+.blockCheck {
+  color: var(--primary-blue);
+  flex-shrink: 0;
 }
 
 .btn {

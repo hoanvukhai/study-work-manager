@@ -1559,7 +1559,8 @@ test('P40 trình soạn ghi chú (QD-55): một chế độ, thanh công cụ; g
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
   await page.keyboard.type('Container');
-  await page.getByLabel('Kiểu đoạn').selectOption('h2');
+  await page.getByRole('button', { name: 'Kiểu đoạn' }).click();
+  await page.getByRole('menuitem', { name: 'Tiêu đề vừa' }).click();
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Đậm (Ctrl+B)' }).click();
@@ -2397,19 +2398,24 @@ test('P66 Tìm và lọc ghi chú (G-1): tìm không dấu; thẻ ghi mục đã
   await signIn(page, u);
   await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
 
-  // Tìm không dấu; thẻ ghi mục đã nối
+  // Tìm không dấu: tô sáng <mark> trên tiêu đề, hiện huy hiệu đếm kết quả, thẻ ghi mục đã nối
   await page.getByRole('textbox', { name: 'Tìm trong kho ghi chú' }).fill('giao trinh');
   const card = page.getByRole('button', { name: /Giáo trình Đại số/ });
   await expect(card).toBeVisible();
+  await expect(card.locator('mark')).toHaveText('Giáo trình');
+  await expect(page.getByRole('search')).toContainText('1 mục');
   await expect(card.getByText('Nộp đề cương')).toBeVisible();
   await expect(page.getByRole('button', { name: /Ghi chú trơn/ })).toHaveCount(0);
-  await page.getByRole('textbox', { name: 'Tìm trong kho ghi chú' }).fill('');
+  await page.getByRole('textbox', { name: 'Tìm trong kho ghi chú' }).press('Escape');
+  await expect(page.getByRole('textbox', { name: 'Tìm trong kho ghi chú' })).toHaveValue('');
 
-  // Lọc «Chưa nối với gì»
-  await page.getByRole('combobox', { name: 'Nối với' }).selectOption('none');
+  // Lọc «Chưa nối với gì» qua Popover Menu «Nối với»
+  await page.getByRole('button', { name: 'Nối với', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Chưa nối với gì' }).click();
   await expect(page.getByRole('button', { name: /Ghi chú trơn/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Giáo trình Đại số/ })).toHaveCount(0);
-  await page.getByRole('combobox', { name: 'Nối với' }).selectOption('');
+  await page.getByRole('button', { name: 'Nối với', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Nối với: tất cả' }).click();
 
   // Dạng danh sách vẫn đủ hai ghi chú
   await page.getByRole('button', { name: 'Dạng danh sách' }).click();
