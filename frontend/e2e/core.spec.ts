@@ -604,6 +604,19 @@ test('P61 khu Công việc tinh giản & ngăn bên phải: chỉ còn Danh sác
   await expect(page.getByLabel('Tiêu đề')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Hiện cột Đã huỷ/ })).toHaveCount(0);
   await expect(page.locator('[data-card-id]', { hasText: 'Viết chương 2' })).toBeVisible();
+
+  // Mở thẻ trên Bảng: kéo trượt mặt bàn không làm tắt nhầm khung, nhưng bấm nhả vào vùng trống bên ngoài là tự lưu & đóng ngay
+  await page.locator('[data-card-id]', { hasText: 'Viết chương 2' }).click();
+  await expect(page.getByLabel('Tiêu đề')).toHaveValue('Viết chương 2');
+  const vp = page.getByLabel('Mặt bàn Bảng công việc');
+  const vpBox = (await vp.boundingBox())!;
+  await page.mouse.move(vpBox.x + 120, vpBox.y + vpBox.height - 40);
+  await page.mouse.down();
+  await page.mouse.move(vpBox.x + 180, vpBox.y + vpBox.height - 40, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByLabel('Tiêu đề')).toHaveValue('Viết chương 2');
+  await page.mouse.click(vpBox.x + 120, vpBox.y + vpBox.height - 40);
+  await expect(page.getByLabel('Tiêu đề')).toHaveCount(0);
 });
 
 test('P62 Mặt bàn Không gian Bảng (Spatial Kanban): nền 3 vùng trong suốt viền nét đứt, cột giữ bề rộng chuẩn không bóp méo, kéo chuột trượt chặn 2 đầu Cần làm ↔ Xong, thu phóng & Vừa khung, kéo thẻ khi đang thu nhỏ', async ({ page, request }) => {

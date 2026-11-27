@@ -276,6 +276,53 @@ export default function ObjectDetailDrawer({
   }, [object]);
 
   const closeRef = useRef<() => Promise<void>>(async () => undefined);
+  const currentObjectIdRef = useRef(objectId);
+  currentObjectIdRef.current = objectId;
+
+  // Máy tính: bấm nhả chuột tại chỗ vào vùng trống bên ngoài khung thì tự lưu & đóng (kéo trượt mặt bàn hoặc bấm sang mục khác thì không tắt nhầm)
+  useEffect(() => {
+    if (!isDesktop || !objectId) return;
+    let downInfo: { x: number; y: number; inside: boolean } | null = null;
+
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.button !== 0) {
+        downInfo = null;
+        return;
+      }
+      const t = e.target as Node | null;
+      downInfo = { x: e.clientX, y: e.clientY, inside: !!(t && drawerRef.current?.contains(t)) };
+    };
+
+    const onMouseUp = (e: MouseEvent) => {
+      const start = downInfo;
+      downInfo = null;
+      if (!start || start.inside || e.button !== 0) return;
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 5) return;
+      if (document.querySelector('[data-modal-dialog]')) return;
+
+      const el = e.target instanceof Element ? e.target : null;
+      if (!el || drawerRef.current?.contains(el)) return;
+      if (
+        el.closest(
+          'button, a, input, select, textarea, label, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="checkbox"], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="status"], [data-card-id], [data-modal-dialog]',
+        )
+      ) {
+        return;
+      }
+
+      if (document.activeElement instanceof HTMLElement && drawerRef.current?.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+      void closeRef.current();
+    };
+
+    document.addEventListener('mousedown', onMouseDown, true);
+    document.addEventListener('mouseup', onMouseUp, true);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown, true);
+      document.removeEventListener('mouseup', onMouseUp, true);
+    };
+  }, [isDesktop, objectId]);
 
   // Tự đóng khung chi tiết khi người dùng mở Trợ lý AI hoặc chuyển tab chế độ xem
   useEffect(() => {
@@ -370,8 +417,9 @@ export default function ObjectDetailDrawer({
 
   saveRef.current = handleSave;
   closeRef.current = async () => {
+    const closingId = objectId;
     if (isDirty && title.trim()) await handleSave(true);
-    onClose();
+    if (currentObjectIdRef.current === closingId) onClose();
   };
 
   /** Đóng khung: lưu nốt thay đổi chưa lưu trước khi đóng. */
