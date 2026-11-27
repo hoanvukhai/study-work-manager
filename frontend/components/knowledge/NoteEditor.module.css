@@ -5,11 +5,22 @@
 
 .bar {
   position: sticky;
-  top: var(--header-height);
-  z-index: 5;
-  margin: -4px -4px 10px;
+  top: 0;
+  z-index: 6;
+  margin: 0 -8px 12px;
+  padding: 0 4px;
   background: var(--surface);
   border-bottom: 1px solid var(--border-subtle);
+}
+
+:global([data-theme='dark']) .bar {
+  background: #20242d;
+}
+
+@media (max-width: 768px) {
+  .bar {
+    top: var(--header-height);
+  }
 }
 
 .toolbar {

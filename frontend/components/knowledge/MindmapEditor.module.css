@@ -1,20 +1,20 @@
 .wrap {
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
+  flex: 1;
+  min-height: 0;
   background: var(--surface);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow-sm);
 }
 
 .toolbar {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 10px 14px;
+  padding: 9px 20px;
   background: var(--surface);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -144,18 +144,27 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Mặt phẳng vẽ sơ đồ có chấm lưới nhẹ */
+/* Mặt phẳng vẽ sơ đồ chấm lưới đồng bộ 100% với Bảng Kanban */
 .stage {
+  --mindmap-desk: #eef2f6;
+  --mindmap-dot: rgba(148, 163, 184, 0.42);
   position: relative;
-  height: clamp(460px, calc(100vh - 300px), 740px);
+  flex: 1;
+  min-height: 460px;
   width: 100%;
   overflow: hidden;
-  background-color: var(--canvas-bg);
-  background-image: radial-gradient(circle, var(--border-subtle) 1px, transparent 1px);
+  background-color: var(--mindmap-desk);
+  background-image: radial-gradient(circle, var(--mindmap-dot) 1.15px, transparent 1.15px);
   background-size: 20px 20px;
   cursor: grab;
   user-select: none;
+  touch-action: none;
   outline: none;
+}
+
+:global([data-theme='dark']) .stage {
+  --mindmap-desk: #0e1015;
+  --mindmap-dot: rgba(148, 163, 184, 0.22);
 }
 
 .stagePanning {
@@ -199,6 +208,11 @@
 
 .nodeBox:hover {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.09);
+}
+
+:global([data-theme='dark']) .nodeBox:not(.nodeRoot) {
+  background: #20242d;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
 }
 
 .nodeRoot {
@@ -289,4 +303,24 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+  .toolbar {
+    padding: 8px 12px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .toolbar::-webkit-scrollbar {
+    display: none;
+  }
+  .toolGroup {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .hintKeys {
+    display: none;
+  }
 }

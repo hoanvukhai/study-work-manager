@@ -3,25 +3,35 @@
   max-width: calc(100vw - 32px);
   padding: 8px;
   background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 58%, var(--border-subtle));
+  border-radius: 12px;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.15), 0 3px 8px rgba(15, 23, 42, 0.06);
+}
+
+:global([data-theme='dark']) .panel {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.42);
 }
 
 .filter {
   width: 100%;
-  padding: 7px 10px;
+  height: 34px;
+  padding: 0 10px;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  border-radius: 8px;
+  background: var(--canvas-bg);
   font: inherit;
   font-size: 13px;
   color: var(--text-primary);
   outline: none;
+  transition: border-color 0.13s ease, background-color 0.13s ease, box-shadow 0.13s ease;
 }
 
 .filter:focus {
+  background: var(--surface);
   border-color: var(--primary-blue);
+  box-shadow: 0 0 0 2px var(--primary-blue-subtle);
 }
 
 .scroll {

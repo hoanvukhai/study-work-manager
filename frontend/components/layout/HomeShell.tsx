@@ -16,7 +16,7 @@ export default function HomeShell({ children }: { children: React.ReactNode }) {
   const { isDesktop } = useLayout();
   const pathname = usePathname();
   const isSettings = pathname === '/settings' || pathname === '/space-settings' || pathname.startsWith('/space-settings/');
-  const isFullStage = pathname === '/tasks' || pathname === '/notes';
+  const isFullStage = pathname === '/tasks' || pathname === '/notes' || pathname.startsWith('/notes/');
   return (
     <>
       <Sidebar />

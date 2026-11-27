@@ -1,27 +1,117 @@
-.crumb {
+/* Khung trang chi tiết Ghi chú / Liên kết / Sơ đồ:
+ * - Thanh đầu trang mỏng gọn sát mép trên.
+ * - Bài viết & Liên kết: Tờ giấy nổi căn giữa màn hình (max-width 920px) trên nền mặt bàn xám đá dịu (#eef2f6 / #0e1015).
+ * - Sơ đồ tư duy & Bảng vẽ: Khung vẽ bung rộng toàn màn hình (Full-bleed Canvas) đồng bộ với Bảng Kanban.
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.topBar {
+  flex: none;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 8;
+}
+
+.crumbLeft {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--text-muted);
+  min-width: 0;
   font-size: 13px;
-  margin: 2px 0 6px;
+  color: var(--text-secondary);
 }
 
-.crumb a:hover {
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: background-color 0.13s ease, color 0.13s ease;
+  white-space: nowrap;
+}
+
+.backLink:hover {
+  background: var(--surface-hover);
   color: var(--text-primary);
 }
 
-.grow {
-  flex: 1;
+.crumbSep {
+  color: var(--text-muted);
+}
+
+.spaceCrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  color: var(--text-secondary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background-color 0.13s ease, color 0.13s ease;
+}
+
+.spaceCrumb:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.crumbRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .saveState {
   font-size: 12px;
+  font-weight: 500;
   color: var(--success);
+  white-space: nowrap;
 }
 
 .saveErr {
   color: var(--danger);
+}
+
+.crumbBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--space-accent, var(--primary-blue));
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  border: 1px solid color-mix(in srgb, var(--space-accent, var(--primary-blue)) 32%, transparent);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: filter 0.12s ease, border-color 0.12s ease;
+}
+
+.crumbBtn:hover {
+  border-color: var(--space-accent, var(--primary-blue));
 }
 
 .iconBtn {
@@ -34,10 +124,52 @@
   place-items: center;
   color: var(--text-secondary);
   cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
-.iconBtn:hover {
+.iconBtn:hover,
+.iconBtn[aria-expanded='true'] {
   background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+/* ---- Vùng đọc & soạn Bài viết (Tờ giấy nổi căn giữa) ---- */
+.docViewport {
+  --note-desk-bg: #eef2f6;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 24px 72px;
+  background-color: var(--note-desk-bg);
+}
+
+:global([data-theme='dark']) .docViewport {
+  --note-desk-bg: #0e1015;
+}
+
+.paper {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 42%, var(--border-subtle));
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  display: flex;
+  flex-direction: column;
+}
+
+:global([data-theme='dark']) .paper {
+  background: #20242d;
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.38);
+}
+
+.paperHead {
+  padding: 26px 36px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .titleInput {
@@ -46,37 +178,177 @@
   outline: 0;
   background: transparent;
   font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
   color: var(--text-primary);
-  padding: 4px 0;
+  padding: 2px 0;
 }
 
-.url {
-  display: inline-block;
-  color: var(--primary-blue);
-  font-size: 13px;
-  margin-bottom: 4px;
-  word-break: break-all;
+.titleInput::placeholder {
+  color: var(--text-muted);
 }
 
-.layout {
-  max-width: 900px;
-  margin-top: 8px;
-}
-
-.diagramLayout {
-  width: 100%;
-  margin-top: 10px;
+.metaZone {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0 4px;
+  border-top: 1px dashed var(--border-subtle);
 }
 
 .doc {
   position: relative;
+  padding: 0 36px 36px;
+  min-height: 360px;
+}
+
+/* ---- Vùng Sơ đồ tư duy & Bảng vẽ (Full-bleed Canvas) ---- */
+.diagramStage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   background: var(--surface);
+}
+
+.diagramMetaBand {
+  flex: none;
+  padding: 10px 20px 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.diagramHeadRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.diagramTitleInput {
+  flex: 1 1 260px;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  padding: 2px 0;
+}
+
+.diagramTitleInput::placeholder {
+  color: var(--text-muted);
+}
+
+.diagramLinksInline {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.diagramLinksInline > div {
+  margin: 0;
+}
+
+.diagramLayout {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* «Ghi chú này nối với việc «…»» và lối quay về */
+.forBar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  align-self: flex-start;
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 9px;
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-size: 12.75px;
+  font-weight: 500;
+}
+
+.forBar a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.forBar a:hover {
+  text-decoration: underline;
+}
+
+/* Hộp Mục lục tinh gọn */
+.toc {
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--canvas-bg);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 14px 24px 24px;
-  min-height: 320px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.toc summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-primary);
+  user-select: none;
+}
+
+.toc nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-top: 8px;
+  padding-left: 8px;
+  border-left: 2px solid var(--border-subtle);
+}
+
+.toc button {
+  width: 100%;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 12.75px;
+  text-align: left;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.toc button:hover {
+  background: var(--surface-hover);
+  color: var(--primary-blue);
+}
+
+.tocL1 {
+  font-weight: 650;
+  color: var(--text-primary) !important;
+}
+
+.tocL2 {
+  padding-left: 20px !important;
+}
+
+.tocL3 {
+  padding-left: 34px !important;
 }
 
 .missing {
@@ -85,89 +357,33 @@
   color: var(--text-secondary);
 }
 
-@media (max-width: 900px) {
-  .doc {
-    padding: 12px 14px 18px;
+@media (max-width: 768px) {
+  .topBar {
+    padding: 6px 12px;
+  }
+  .saveState {
+    font-size: 11.5px;
+  }
+  .docViewport {
+    padding: 10px 10px 84px;
+    overflow: visible;
+  }
+  .paper {
+    border-radius: 13px;
+  }
+  .paperHead {
+    padding: 18px 16px 10px;
   }
   .titleInput {
     font-size: 22px;
   }
+  .doc {
+    padding: 0 16px 24px;
+  }
+  .diagramMetaBand {
+    padding: 8px 12px;
+  }
+  .diagramTitleInput {
+    font-size: 18px;
+  }
 }
-
-/* «Ghi chú này nối với việc «…»» và lối quay về (QD-78) */
-.forBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 14px;
-  margin: 0 0 var(--space-3, 12px);
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.forBar a {
-  color: var(--primary-blue);
-  text-decoration: none;
-}
-
-.forBar a:hover {
-  text-decoration: underline;
-}
-
-.crumbBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  font: inherit;
-  font-size: 12.5px;
-  color: var(--text-primary);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.crumbBtn:hover {
-  background: var(--surface-hover);
-}
-
-.toc {
-  max-width: 900px;
-  margin: 4px 0 8px;
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.toc summary {
-  cursor: pointer;
-  width: fit-content;
-}
-
-.toc nav {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  margin-top: 4px;
-  padding-left: 4px;
-  border-left: 2px solid var(--border-subtle);
-}
-
-.toc button {
-  padding: 2px 8px;
-  border: none;
-  background: none;
-  font: inherit;
-  text-align: left;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.toc button:hover {
-  color: var(--text-primary);
-  text-decoration: underline;
-}
-
-.tocL1 { font-weight: 600; }
-.tocL2 { padding-left: 20px !important; }
-.tocL3 { padding-left: 34px !important; }

@@ -2475,11 +2475,13 @@ test('P67 Đủ 4 đợt tri thức: Padlet Liên kết, Bảng/Callout trong Gh
   await editor.getByRole('button', { name: 'Tạo việc' }).click();
   await expect(page.getByRole('group', { name: 'Liên kết' })).toContainText('Kiến trúc API', { timeout: 8000 });
 
-  // 4. Đợt 4B: Tạo Bảng vẽ tự do (Whiteboard)
+  // 4. Đợt 4B: Tạo Bảng vẽ tự do (Whiteboard), có nút Căn vừa khung & bung rộng mặt bàn
   await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: '＋ Sơ đồ' }).click();
   await page.getByRole('menuitem', { name: /Bảng vẽ tự do/ }).click();
-  await expect(page.getByRole('region', { name: 'Bảng vẽ tự do' })).toBeVisible();
+  const wb = page.getByRole('region', { name: 'Bảng vẽ tự do' });
+  await expect(wb).toBeVisible();
+  await expect(wb.getByRole('button', { name: 'Căn vừa khung' })).toBeVisible();
   await page.getByLabel('Tiêu đề', { exact: true }).fill('Lưu đồ đăng nhập');
   await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}/, { timeout: 8000 });
   await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });

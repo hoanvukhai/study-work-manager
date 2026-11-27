@@ -6,6 +6,7 @@ import {
   Circle,
   Diamond,
   Download,
+  Maximize2,
   MousePointer2,
   Pencil,
   Redo2,
@@ -65,6 +66,9 @@ export default function WhiteboardEditor({ value, title, onChange }: Props) {
 
   const stageRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const pinchActiveRef = useRef(false);
+  const cameraRef = useRef({ x: 0, y: 0, zoom: 1 });
+  cameraRef.current = { x: pan.x, y: pan.y, zoom };
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -138,7 +142,127 @@ export default function WhiteboardEditor({ value, title, onChange }: Props) {
     });
   }, [doc]);
 
+  const fitView = useCallback(() => {
+    const el = stageRef.current;
+    if (!el || doc.shapes.length === 0) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      return;
+    }
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const s of doc.shapes) {
+      if (s.kind === 'pen' && s.points?.length) {
+        for (const [px, py] of s.points) {
+          minX = Math.min(minX, px);
+          minY = Math.min(minY, py);
+          maxX = Math.max(maxX, px);
+          maxY = Math.max(maxY, py);
+        }
+      } else if (s.kind === 'arrow') {
+        const x2 = s.x2 ?? s.x + s.w;
+        const y2 = s.y2 ?? s.y + s.h;
+        minX = Math.min(minX, s.x, x2);
+        minY = Math.min(minY, s.y, y2);
+        maxX = Math.max(maxX, s.x, x2);
+        maxY = Math.max(maxY, s.y, y2);
+      } else {
+        minX = Math.min(minX, s.x);
+        minY = Math.min(minY, s.y);
+        maxX = Math.max(maxX, s.x + s.w);
+        maxY = Math.max(maxY, s.y + s.h);
+      }
+    }
+    if (!Number.isFinite(minX)) return;
+    const rect = el.getBoundingClientRect();
+    const bw = Math.max(120, maxX - minX);
+    const bh = Math.max(80, maxY - minY);
+    const z = Number(Math.max(0.45, Math.min(1.15, Math.min((rect.width - 64) / bw, (rect.height - 64) / bh))).toFixed(2));
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    setZoom(z);
+    setPan({ x: Math.round(rect.width / 2 - cx * z), y: Math.round(rect.height / 2 - cy * z) });
+  }, [doc.shapes]);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const cur = cameraRef.current;
+      if (e.ctrlKey || e.metaKey) {
+        const rect = el.getBoundingClientRect();
+        const factor = Math.exp(-e.deltaY * 0.0018);
+        const nextZ = Number(Math.max(0.4, Math.min(2, cur.zoom * factor)).toFixed(2));
+        if (nextZ === cur.zoom) return;
+        const wx = (e.clientX - rect.left - cur.x) / cur.zoom;
+        const wy = (e.clientY - rect.top - cur.y) / cur.zoom;
+        setZoom(nextZ);
+        setPan({ x: e.clientX - rect.left - wx * nextZ, y: e.clientY - rect.top - wy * nextZ });
+        return;
+      }
+      const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+      const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+      setPan({ x: cur.x - dx, y: cur.y - dy });
+    };
+
+    let pinch: { startDist: number; origZoom: number; wx: number; wy: number } | null = null;
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        pinchActiveRef.current = true;
+        actionRef.current = null;
+        setPreviewShape(null);
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        if (dist < 8) return;
+        const rect = el.getBoundingClientRect();
+        const mx = (t1.clientX + t2.clientX) / 2 - rect.left;
+        const my = (t1.clientY + t2.clientY) / 2 - rect.top;
+        const cur = cameraRef.current;
+        pinch = { startDist: dist, origZoom: cur.zoom, wx: (mx - cur.x) / cur.zoom, wy: (my - cur.y) / cur.zoom };
+      }
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 2 && pinch) {
+        e.preventDefault();
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        const rect = el.getBoundingClientRect();
+        const mx = (t1.clientX + t2.clientX) / 2 - rect.left;
+        const my = (t1.clientY + t2.clientY) / 2 - rect.top;
+        const nextZ = Number(Math.max(0.4, Math.min(2, pinch.origZoom * (dist / pinch.startDist))).toFixed(2));
+        setZoom(nextZ);
+        setPan({ x: mx - pinch.wx * nextZ, y: my - pinch.wy * nextZ });
+      }
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) {
+        pinch = null;
+        if (e.touches.length === 0) pinchActiveRef.current = false;
+      }
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', onTouchEnd);
+    el.addEventListener('touchcancel', onTouchEnd);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, []);
+
   const onStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (pinchActiveRef.current) return;
     if (editingId) commitEdit();
     const targetShapeId = (e.target as HTMLElement).closest<HTMLElement>('[data-shape-id]')?.dataset.shapeId;
 
@@ -182,6 +306,7 @@ export default function WhiteboardEditor({ value, title, onChange }: Props) {
   };
 
   const onStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (pinchActiveRef.current) return;
     const act = actionRef.current;
     if (!act) return;
     if (act.type === 'pan') {
@@ -326,12 +451,15 @@ export default function WhiteboardEditor({ value, title, onChange }: Props) {
             <Trash2 size={14} />
           </button>
           <span className={styles.sep} aria-hidden="true" />
-          <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.15).toFixed(2))))} aria-label="Thu nhỏ">
+          <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={() => setZoom((z) => Math.max(0.4, Number((z - 0.15).toFixed(2))))} aria-label="Thu nhỏ">
             <ZoomOut size={14} />
           </button>
           <span className={styles.zoomLabel}>{Math.round(zoom * 100)}%</span>
           <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={() => setZoom((z) => Math.min(2, Number((z + 0.15).toFixed(2))))} aria-label="Phóng to">
             <ZoomIn size={14} />
+          </button>
+          <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={fitView} title="Căn vừa khung" aria-label="Căn vừa khung">
+            <Maximize2 size={14} />
           </button>
           <button
             type="button"
@@ -408,7 +536,7 @@ export default function WhiteboardEditor({ value, title, onChange }: Props) {
                       width={s.w}
                       height={s.h}
                       rx={10}
-                      fill="var(--surface)"
+                      className={styles.shapeSurface}
                       stroke={s.color}
                       strokeWidth={sel ? 2.6 : 1.8}
                     />
@@ -416,14 +544,14 @@ export default function WhiteboardEditor({ value, title, onChange }: Props) {
                   {s.kind === 'diamond' && (
                     <polygon
                       points={`${cx},${s.y} ${s.x + s.w},${cy} ${cx},${s.y + s.h} ${s.x},${cy}`}
-                      fill="var(--surface)"
+                      className={styles.shapeSurface}
                       stroke={s.color}
                       strokeWidth={sel ? 2.6 : 1.8}
                       strokeLinejoin="round"
                     />
                   )}
                   {s.kind === 'ellipse' && (
-                    <ellipse cx={cx} cy={cy} rx={s.w / 2} ry={s.h / 2} fill="var(--surface)" stroke={s.color} strokeWidth={sel ? 2.6 : 1.8} />
+                    <ellipse cx={cx} cy={cy} rx={s.w / 2} ry={s.h / 2} className={styles.shapeSurface} stroke={s.color} strokeWidth={sel ? 2.6 : 1.8} />
                   )}
                   {s.kind === 'sticky' && (
                     <rect
@@ -432,7 +560,7 @@ export default function WhiteboardEditor({ value, title, onChange }: Props) {
                       width={s.w}
                       height={s.h}
                       rx={8}
-                      fill="color-mix(in srgb, #f59e0b 18%, var(--surface))"
+                      className={styles.stickySurface}
                       stroke={sel ? 'var(--primary-blue)' : '#f59e0b'}
                       strokeWidth={sel ? 2.4 : 1.5}
                     />
@@ -454,7 +582,7 @@ export default function WhiteboardEditor({ value, title, onChange }: Props) {
                     <foreignObject x={s.x + 4} y={s.y + 4} width={Math.max(40, s.w - 8)} height={Math.max(28, s.h - 8)}>
                       <input
                         ref={inputRef}
-                        className={styles.shapeTextInput}
+                        className={`${styles.shapeTextInput} ${s.kind === 'sticky' ? styles.stickyTextInput : ''}`}
                         value={draftText}
                         aria-label="Nội dung hình"
                         onChange={(e) => setDraftText(e.target.value)}
@@ -478,7 +606,8 @@ export default function WhiteboardEditor({ value, title, onChange }: Props) {
                         textAnchor="middle"
                         fontSize={s.kind === 'text' ? 15 : 13}
                         fontWeight={600}
-                        fill={s.kind === 'text' ? s.color : 'var(--text-primary)'}
+                        className={s.kind === 'sticky' ? styles.stickyText : undefined}
+                        fill={s.kind === 'text' ? s.color : s.kind === 'sticky' ? undefined : 'var(--text-primary)'}
                         style={{ pointerEvents: 'none' }}
                       >
                         {s.text}

@@ -48,6 +48,9 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
   const [zoom, setZoom] = useState<number>(1);
   const [panning, setPanning] = useState(false);
   const dragRef = useRef<{ startX: number; startY: number; panX: number; panY: number } | null>(null);
+  const pinchActiveRef = useRef(false);
+  const cameraRef = useRef({ x: 420, y: 260, zoom: 1 });
+  cameraRef.current = { x: pan.x, y: pan.y, zoom };
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -182,7 +185,83 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
     }
   };
 
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const cur = cameraRef.current;
+      if (e.ctrlKey || e.metaKey) {
+        const rect = el.getBoundingClientRect();
+        const factor = Math.exp(-e.deltaY * 0.0018);
+        const nextZ = Number(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, cur.zoom * factor)).toFixed(2));
+        if (nextZ === cur.zoom) return;
+        const wx = (e.clientX - rect.left - cur.x) / cur.zoom;
+        const wy = (e.clientY - rect.top - cur.y) / cur.zoom;
+        setZoom(nextZ);
+        setPan({ x: e.clientX - rect.left - wx * nextZ, y: e.clientY - rect.top - wy * nextZ });
+        return;
+      }
+      const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+      const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+      setPan({ x: cur.x - dx, y: cur.y - dy });
+    };
+
+    let pinch: { startDist: number; origZoom: number; wx: number; wy: number } | null = null;
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        pinchActiveRef.current = true;
+        dragRef.current = null;
+        setPanning(false);
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        if (dist < 8) return;
+        const rect = el.getBoundingClientRect();
+        const mx = (t1.clientX + t2.clientX) / 2 - rect.left;
+        const my = (t1.clientY + t2.clientY) / 2 - rect.top;
+        const cur = cameraRef.current;
+        pinch = { startDist: dist, origZoom: cur.zoom, wx: (mx - cur.x) / cur.zoom, wy: (my - cur.y) / cur.zoom };
+      }
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 2 && pinch) {
+        e.preventDefault();
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        const rect = el.getBoundingClientRect();
+        const mx = (t1.clientX + t2.clientX) / 2 - rect.left;
+        const my = (t1.clientY + t2.clientY) / 2 - rect.top;
+        const nextZ = Number(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinch.origZoom * (dist / pinch.startDist))).toFixed(2));
+        setZoom(nextZ);
+        setPan({ x: mx - pinch.wx * nextZ, y: my - pinch.wy * nextZ });
+      }
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) {
+        pinch = null;
+        if (e.touches.length === 0) pinchActiveRef.current = false;
+      }
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', onTouchEnd);
+    el.addEventListener('touchcancel', onTouchEnd);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, []);
+
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (pinchActiveRef.current) return;
     if ((e.target as HTMLElement).closest('[data-node="1"]')) return;
     if (editingId) commitEdit();
     setPanning(true);
@@ -191,7 +270,7 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current) return;
+    if (pinchActiveRef.current || !dragRef.current) return;
     setPan({ x: dragRef.current.panX + (e.clientX - dragRef.current.startX), y: dragRef.current.panY + (e.clientY - dragRef.current.startY) });
   };
 

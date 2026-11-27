@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { Layers, MoreHorizontal } from 'lucide-react';
+import { ArrowLeft, Layers, MoreHorizontal } from 'lucide-react';
 import { OBJECTS_QUERY_KEY, useCopyWithUndo, useCreateObject, useMoveToSpaceWithUndo, useObject, useTrashWithUndo, useUpdateObject } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
 import SpacePickerList from '@/components/spaces/SpacePickerList';
@@ -363,120 +363,189 @@ export default function NotePage() {
     : `${title}\n${body}`;
 
   return (
-    <div>
-      <div className={styles.crumb}>
-        <Link href={href(isDiagram ? '/notes?view=diagram' : '/notes')}>{isDiagram ? 'Sơ đồ' : 'Ghi chú'}</Link>
-        {firstSpace && (
-          <>
-            <span>›</span>
-            <Link href={spaceUrl(firstSpace.id)}>
-              {firstSpace.icon} {firstSpace.name}
-            </Link>
-          </>
-        )}
-        <span className={styles.grow} />
-        <span className={`${styles.saveState} ${save === 'error' ? styles.saveErr : ''}`} aria-live="polite">
-          {isNew && !dirty
-            ? isDiagram
-              ? 'Đặt tên hoặc chỉnh sửa để tự lưu'
-              : 'Gõ để bắt đầu, tự lưu'
-            : save === 'saving' || dirty
-              ? 'Đang lưu…'
-              : save === 'error'
-                ? 'Chưa lưu được'
-                : '● Đã lưu'}
-        </span>
-        {note && !isDiagram && currentSpaceId && reviewOn && (
-          <button
-            type="button"
-            className={styles.crumbBtn}
-            title="Tạo thẻ ôn từ ghi chú này"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              const ed = editorRef.current;
-              const { from, to } = ed?.state.selection ?? { from: 0, to: 0 };
-              setCardsFrom(ed && to > from ? ed.state.doc.textBetween(from, to, '\n').trim() : '');
-            }}
-          >
-            <Layers size={14} aria-hidden="true" />
-            Tạo thẻ
-          </button>
-        )}
-        {note && <PopMenu label="Thêm tuỳ chọn" className={styles.iconBtn} icon={<MoreHorizontal size={18} />} items={menuItems} />}
-      </div>
-
-      {forId && forItem && forItem.type !== 'NOTE' && (
-        <p className={styles.forBar}>
-          Ghi chú này nối với {FOR_NOUN[forItem.type] ?? 'mục'} «{forItem.title}»
-          <Link href={spaceUrl(forItem.spaceObjects?.[0]?.spaceId ?? scopeId, forItem.type === 'DECK' ? `/review/decks/${forItem.id}` : `${KHU_PAGE[forItem.type] ?? '/tasks'}?open=${forItem.id}`)}>
-            ← Về {FOR_NOUN[forItem.type] ?? 'mục'}
+    <div className={`${styles.page} ${isDiagram ? styles.pageDiagram : styles.pageDoc}`}>
+      <header className={styles.topBar}>
+        <div className={styles.crumbLeft}>
+          <Link href={href(isDiagram ? '/notes?view=diagram' : '/notes')} className={styles.backLink}>
+            <ArrowLeft size={14} aria-hidden="true" />
+            <span>{isDiagram ? 'Sơ đồ' : 'Ghi chú'}</span>
           </Link>
-        </p>
-      )}
-
-      <input
-        className={styles.titleInput}
-        value={title}
-        maxLength={255}
-        aria-label="Tiêu đề"
-        placeholder={isDiagram ? (diagramType === 'whiteboard' ? 'Tiêu đề bảng vẽ' : 'Tiêu đề sơ đồ') : isNew ? 'Tiêu đề ghi chú' : 'Tiêu đề'}
-        autoFocus={isNew && !search.get('title')}
-        onChange={(e) => setTitle(e.target.value)}
-      />
-
-      {note && !isDiagram && <NoteSource url={note.url ?? null} onSave={saveSource} />}
-
-      {note && (
-        <NoteLinks
-          noteId={note.id}
-          spaceId={currentSpaceId}
-          onOpenNote={(oid) => router.push(href(`/notes/${oid}`))}
-          onOpenTask={(tid) => setOpenTaskId(tid)}
-          mapHref={href(`/map?from=${note.id}`)}
-          text={mentionSourceText}
-        />
-      )}
-
-      {toc.length >= 3 && (
-        <details className={styles.toc}>
-          <summary>Mục lục ({toc.length})</summary>
-          <nav aria-label="Mục lục">
-            {toc.map((t) => (
-              <button key={t.index} type="button" className={styles[`tocL${t.level}` as 'tocL1']} onClick={() => goHeading(t.index)}>
-                {t.text}
-              </button>
-            ))}
-          </nav>
-        </details>
-      )}
-
-      {isDiagram ? (
-        <div className={styles.diagramLayout}>
-          {editorKey ? (
-            diagramType === 'whiteboard' ? (
-              <WhiteboardEditor key={editorKey} value={body} title={title} onChange={setBody} />
-            ) : (
-              <MindmapEditor
-                key={editorKey}
-                value={body}
-                title={title}
-                onChange={setBody}
-                onCreateTaskFromBranch={(branchText) => void createTaskFromBranch(branchText)}
-              />
-            )
-          ) : (
-            <Skeleton height={480} />
+          {firstSpace && (
+            <>
+              <span className={styles.crumbSep}>›</span>
+              <Link href={spaceUrl(firstSpace.id)} className={styles.spaceCrumb}>
+                <span>{firstSpace.icon}</span>
+                <span>{firstSpace.name}</span>
+              </Link>
+            </>
           )}
         </div>
-      ) : (
-        <div className={styles.layout}>
-          <section className={styles.doc}>
-            {editorKey ? (
-              <NoteEditor key={editorKey} value={body} onChange={setBody} autoFocus={isNew && !!search.get('title')} onEditor={(e) => (editorRef.current = e)} />
-            ) : (
-              <Skeleton height={300} />
+
+        <div className={styles.crumbRight}>
+          <span className={`${styles.saveState} ${save === 'error' ? styles.saveErr : ''}`} aria-live="polite">
+            {isNew && !dirty
+              ? isDiagram
+                ? 'Đặt tên hoặc chỉnh sửa để tự lưu'
+                : 'Gõ để bắt đầu, tự lưu'
+              : save === 'saving' || dirty
+                ? 'Đang lưu…'
+                : save === 'error'
+                  ? 'Chưa lưu được'
+                  : '● Đã lưu'}
+          </span>
+          {note && !isDiagram && currentSpaceId && reviewOn && (
+            <button
+              type="button"
+              className={styles.crumbBtn}
+              title="Tạo thẻ ôn từ ghi chú này"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                const ed = editorRef.current;
+                const { from, to } = ed?.state.selection ?? { from: 0, to: 0 };
+                setCardsFrom(ed && to > from ? ed.state.doc.textBetween(from, to, '\n').trim() : '');
+              }}
+            >
+              <Layers size={14} aria-hidden="true" />
+              <span>Tạo thẻ</span>
+            </button>
+          )}
+          {note && <PopMenu label="Thêm tuỳ chọn" className={styles.iconBtn} icon={<MoreHorizontal size={18} />} items={menuItems} />}
+        </div>
+      </header>
+
+      {isDiagram ? (
+        <div className={styles.diagramStage}>
+          <div className={styles.diagramMetaBand}>
+            {forId && forItem && forItem.type !== 'NOTE' && (
+              <p className={styles.forBar}>
+                <span>
+                  Ghi chú này nối với {FOR_NOUN[forItem.type] ?? 'mục'} «{forItem.title}»
+                </span>
+                <Link
+                  href={spaceUrl(
+                    forItem.spaceObjects?.[0]?.spaceId ?? scopeId,
+                    forItem.type === 'DECK' ? `/review/decks/${forItem.id}` : `${KHU_PAGE[forItem.type] ?? '/tasks'}?open=${forItem.id}`,
+                  )}
+                >
+                  ← Về {FOR_NOUN[forItem.type] ?? 'mục'}
+                </Link>
+              </p>
             )}
-          </section>
+            <div className={styles.diagramHeadRow}>
+              <input
+                className={styles.diagramTitleInput}
+                value={title}
+                maxLength={255}
+                aria-label="Tiêu đề"
+                placeholder={diagramType === 'whiteboard' ? 'Tiêu đề bảng vẽ' : 'Tiêu đề sơ đồ'}
+                autoFocus={isNew && !search.get('title')}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+              {note && (
+                <div className={styles.diagramLinksInline}>
+                  <NoteLinks
+                    noteId={note.id}
+                    spaceId={currentSpaceId}
+                    onOpenNote={(oid) => router.push(href(`/notes/${oid}`))}
+                    onOpenTask={(tid) => setOpenTaskId(tid)}
+                    mapHref={href(`/map?from=${note.id}`)}
+                    text={mentionSourceText}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className={styles.diagramLayout}>
+            {editorKey ? (
+              diagramType === 'whiteboard' ? (
+                <WhiteboardEditor key={editorKey} value={body} title={title} onChange={setBody} />
+              ) : (
+                <MindmapEditor
+                  key={editorKey}
+                  value={body}
+                  title={title}
+                  onChange={setBody}
+                  onCreateTaskFromBranch={(branchText) => void createTaskFromBranch(branchText)}
+                />
+              )
+            ) : (
+              <Skeleton height={480} />
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className={styles.docViewport}>
+          <article className={styles.paper}>
+            <div className={styles.paperHead}>
+              {forId && forItem && forItem.type !== 'NOTE' && (
+                <p className={styles.forBar}>
+                  <span>
+                    Ghi chú này nối với {FOR_NOUN[forItem.type] ?? 'mục'} «{forItem.title}»
+                  </span>
+                  <Link
+                    href={spaceUrl(
+                      forItem.spaceObjects?.[0]?.spaceId ?? scopeId,
+                      forItem.type === 'DECK' ? `/review/decks/${forItem.id}` : `${KHU_PAGE[forItem.type] ?? '/tasks'}?open=${forItem.id}`,
+                    )}
+                  >
+                    ← Về {FOR_NOUN[forItem.type] ?? 'mục'}
+                  </Link>
+                </p>
+              )}
+
+              <input
+                className={styles.titleInput}
+                value={title}
+                maxLength={255}
+                aria-label="Tiêu đề"
+                placeholder={isNew ? 'Tiêu đề ghi chú' : 'Tiêu đề'}
+                autoFocus={isNew && !search.get('title')}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+
+              {note && (
+                <div className={styles.metaZone}>
+                  <NoteSource url={note.url ?? null} onSave={saveSource} />
+                  <NoteLinks
+                    noteId={note.id}
+                    spaceId={currentSpaceId}
+                    onOpenNote={(oid) => router.push(href(`/notes/${oid}`))}
+                    onOpenTask={(tid) => setOpenTaskId(tid)}
+                    mapHref={href(`/map?from=${note.id}`)}
+                    text={mentionSourceText}
+                  />
+                </div>
+              )}
+
+              {toc.length >= 3 && (
+                <details className={styles.toc}>
+                  <summary>Mục lục ({toc.length})</summary>
+                  <nav aria-label="Mục lục">
+                    {toc.map((t) => (
+                      <button key={t.index} type="button" className={styles[`tocL${t.level}` as 'tocL1']} onClick={() => goHeading(t.index)}>
+                        {t.text}
+                      </button>
+                    ))}
+                  </nav>
+                </details>
+              )}
+            </div>
+
+            <section className={styles.doc}>
+              {editorKey ? (
+                <NoteEditor
+                  key={editorKey}
+                  value={body}
+                  onChange={setBody}
+                  autoFocus={isNew && !!search.get('title')}
+                  onEditor={(e) => (editorRef.current = e)}
+                />
+              ) : (
+                <Skeleton height={300} />
+              )}
+            </section>
+          </article>
         </div>
       )}
 
