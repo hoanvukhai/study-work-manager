@@ -703,10 +703,22 @@ test('P60 chọn nhiều việc (QD-73): «Chọn nhiều», bấm và Shift ch�
   await signIn(page, u);
   await page.goto(`/tasks?space=${sp.id}`);
 
+  const firstRow = page.locator('ul li', { hasText: 'Việc 1' }).first();
+  await expect(firstRow).toBeVisible();
+  const yBefore = (await firstRow.boundingBox())!.y;
+
+  // Bấm «Chọn nhiều»: danh sách đứng yên không bị giật dọc, thanh nổi hiện ngay dưới đáy kèm «Chọn tất cả»
   await page.getByRole('button', { name: 'Chọn nhiều' }).click();
+  expect(Math.abs((await firstRow.boundingBox())!.y - yBefore)).toBeLessThanOrEqual(1);
+  const idleDock = page.getByRole('region', { name: 'Chế độ chọn nhiều' });
+  await expect(idleDock).toBeVisible();
+  await idleDock.getByRole('button', { name: 'Chọn tất cả (4)' }).click();
+  const bar = page.getByRole('toolbar', { name: 'Thao tác với việc đã chọn' });
+  await expect(bar.getByText('Đã chọn 4 việc')).toBeVisible();
+  await bar.getByRole('button', { name: 'Bỏ hết' }).click();
+
   await page.getByRole('checkbox', { name: 'Chọn «Việc 1»' }).click();
   await page.getByRole('checkbox', { name: 'Chọn «Việc 3»' }).click({ modifiers: ['Shift'] });
-  const bar = page.getByRole('toolbar', { name: 'Thao tác với việc đã chọn' });
   await expect(bar.getByText('Đã chọn 3 việc')).toBeVisible();
 
   // Ưu tiên cho cả ba, một lần Hoàn tác trả lại cả ba

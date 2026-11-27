@@ -254,6 +254,11 @@ button:focus-visible {
     max-height: calc(100dvh - var(--header-height));
     overflow: hidden;
   }
+  .app-container:not(.in-space) .tasks-main {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
 }
 
 /* Mobile Responsive Adjustments */

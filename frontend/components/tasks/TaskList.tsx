@@ -56,6 +56,7 @@ export default function TaskList({
   lens = 'all',
   canAdd = false,
   selecting = false,
+  onExitSelecting,
 }: {
   spaceId?: string;
   onOpen: (id: string) => void;
@@ -64,6 +65,7 @@ export default function TaskList({
   lens?: QuickTaskLens;
   canAdd?: boolean;
   selecting?: boolean;
+  onExitSelecting?: () => void;
 }) {
   const { data: raw = [], isLoading } = useObjects({
     type: 'TASK',
@@ -206,6 +208,14 @@ export default function TaskList({
     });
 
   const selectedTasks = tasks.filter((t) => selected.has(t.id));
+  const allShownSelected = shown.length > 0 && shown.every((t) => selected.has(t.id));
+  const toggleSelectAll = () => {
+    if (allShownSelected) {
+      setSelected(new Set());
+    } else {
+      setSelected(new Set(shown.map((t) => t.id)));
+    }
+  };
 
   const row = (t: AppObject) => {
     const rel = relativeDue(t.dueDate);
@@ -291,7 +301,6 @@ export default function TaskList({
   return (
     <div className={styles.listRoot}>
       {adder}
-      {selecting && selected.size === 0 && <p className={styles.selHint}>Bấm vào dòng để chọn việc · giữ Shift để chọn liền một đoạn.</p>}
 
       {lens !== 'done' &&
         GROUPS.map((g) => {
@@ -344,7 +353,17 @@ export default function TaskList({
         </section>
       )}
 
-      {selecting && selectedTasks.length > 0 && <BulkBar tasks={selectedTasks} spaceId={spaceId} onClear={() => setSelected(new Set())} />}
+      {selecting && (
+        <BulkBar
+          tasks={selectedTasks}
+          totalVisible={shown.length}
+          allSelected={allShownSelected}
+          onToggleAll={toggleSelectAll}
+          spaceId={spaceId}
+          onClear={() => setSelected(new Set())}
+          onExit={onExitSelecting}
+        />
+      )}
     </div>
   );
 }

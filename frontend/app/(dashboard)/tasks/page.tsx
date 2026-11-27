@@ -217,17 +217,20 @@ function TasksInner() {
       </header>
 
       {view === 'list' ? (
-        <div className={styles.listViewport}>
-          <div className={styles.listInner}>
-            <TaskList
-              onOpen={setOpenId}
-              spaceId={effectiveSpaceId}
-              query={q}
-              priorityFilter={prioF}
-              lens={lens}
-              canAdd={canAdd}
-              selecting={selecting}
-            />
+        <div className={styles.listStage}>
+          <div className={styles.listViewport}>
+            <div className={styles.listInner}>
+              <TaskList
+                onOpen={setOpenId}
+                spaceId={effectiveSpaceId}
+                query={q}
+                priorityFilter={prioF}
+                lens={lens}
+                canAdd={canAdd}
+                selecting={selecting}
+                onExitSelecting={() => setSelecting(false)}
+              />
+            </div>
           </div>
         </div>
       ) : (

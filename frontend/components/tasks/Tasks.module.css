@@ -14,7 +14,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 2px 4px 8px;
+  min-height: 30px;
+  padding: 2px 4px 6px;
 }
 
 .groupDot {
@@ -391,7 +392,10 @@
 
 .groupAction {
   margin-left: auto;
-  padding: 3px 11px;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
   background: var(--surface);
@@ -427,24 +431,49 @@
   background: var(--surface-hover);
 }
 
+/* Ô tích chọn nhiều: đúng 20×20px đồng tâm với vòng tròn hoàn thành (bật/tắt Chọn nhiều không lệch 1px) */
 .selBox {
-  width: 18px;
-  height: 18px;
-  margin: 1px;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
   flex-shrink: 0;
+  border-radius: 6px;
+  border: 2px solid var(--border-strong);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
   cursor: pointer;
-  accent-color: var(--primary-blue);
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.1s ease;
+}
+
+.selBox:hover {
+  border-color: var(--primary-blue);
+  background: var(--primary-blue-subtle);
+}
+
+.selBox:checked {
+  background: var(--primary-blue);
+  border-color: var(--primary-blue);
+}
+
+.selBox:checked::after {
+  content: '✓';
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.selBox:focus-visible {
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 2px;
 }
 
 .rowSel,
 .rowSel:hover {
-  background: var(--primary-blue-subtle);
-}
-
-.selHint {
-  margin: 0 0 10px;
-  font-size: 13px;
-  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--primary-blue-subtle) 65%, var(--surface));
 }
 
 @media (max-width: 768px) {

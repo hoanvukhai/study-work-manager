@@ -267,12 +267,21 @@
 }
 
 /* Vùng thân của Danh sách: nền xám đá phẳng đồng bộ 100% với Bảng (không chấm lưới), giữ nguyên khung đọc 1280px */
+.listStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .listViewport {
   --tasks-list-bg: #eef2f6;
   flex: 1;
   min-height: calc(100dvh - 150px);
   overflow-y: auto;
-  padding: 20px 24px 40px;
+  padding: 20px 24px 88px;
   background-color: var(--tasks-list-bg);
 }
 
@@ -313,8 +322,11 @@
   .rightTools {
     margin-left: 0;
   }
+  .listStage {
+    overflow: visible;
+  }
   .listViewport {
-    padding: 14px 16px 24px;
+    padding: 14px 16px 84px;
     overflow: visible;
   }
   .boardViewport {
