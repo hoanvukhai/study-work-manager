@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Không quảng cáo «X-Powered-By: Next.js» (A-3, QD-98)
+  poweredByHeader: false,
+  // App không dùng next/image: tắt hẳn API tối ưu ảnh /_next/image (trả 404), nơi có các lỗ hổng chưa vá ở Next 14 (A-3, QD-98)
+  images: { unoptimized: true },
   // Bản đóng gói Docker dùng chế độ standalone (ảnh nhỏ); build thường trên máy phát triển không đổi
   ...(process.env.BUILD_STANDALONE === '1' ? { output: 'standalone' } : {}),
   async headers() {

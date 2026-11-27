@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { apiRequest } from '@/lib/api';
@@ -11,7 +11,12 @@ import styles from '../Auth.module.css';
 import OrbitMark from '@/components/brand/OrbitMark';
 
 function ResetForm() {
-  const token = useSearchParams().get('token') ?? '';
+  const params = useSearchParams();
+  // Giữ token trong bộ nhớ rồi bỏ khỏi thanh địa chỉ và lịch sử trình duyệt (A-3, QD-98), như trang xác thực email
+  const [token] = useState(() => params.get('token') ?? '');
+  useEffect(() => {
+    if (token && window.location.search.includes('token=')) window.history.replaceState(null, '', '/reset-password');
+  }, [token]);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);

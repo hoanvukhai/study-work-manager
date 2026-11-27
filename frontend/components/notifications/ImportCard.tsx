@@ -66,7 +66,7 @@ export default function ImportCard() {
         <h3 className={profileStyles.cardTitle}>Nhập ghi chú từ Markdown / Obsidian</h3>
       </div>
       <p className={profileStyles.cardDesc}>
-        Chọn nhiều tệp <code>.md</code> hoặc một tệp <code>.zip</code> (tối đa 5 MB, 500 ghi chú). Tiêu đề lấy từ <code>#</code> đầu tiên hoặc tên tệp; <code>[[liên kết]]</code> được nối tự động; các dòng <code>Hỏi :: Đáp</code> thành một bộ thẻ nối với ghi chú đó.
+        Chọn nhiều tệp <code>.md</code> hoặc một tệp <code>.zip</code> (mỗi lần tối đa 25 MB, tệp zip tối đa 5 MB, 500 ghi chú). Tiêu đề lấy từ <code>#</code> đầu tiên hoặc tên tệp; <code>[[liên kết]]</code> được nối tự động; các dòng <code>Hỏi :: Đáp</code> thành một bộ thẻ nối với ghi chú đó.
       </p>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
         {activeSpaces.length > 0 && (
