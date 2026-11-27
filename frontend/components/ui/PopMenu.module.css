@@ -4,16 +4,16 @@
   padding: 6px;
   overflow-y: auto;
   background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 60%, var(--border-subtle));
+  border-radius: 13px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16), 0 3px 8px rgba(15, 23, 42, 0.07);
 }
 
 .heading {
-  padding: 8px 10px 4px;
+  padding: 7px 10px 4px;
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.3px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -23,15 +23,18 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 8px 10px;
+  min-height: 34px;
+  padding: 7px 10px;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 9px;
   background: none;
   font: inherit;
   font-size: 13px;
+  font-weight: 500;
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .item:hover:not(:disabled),
@@ -42,7 +45,15 @@
 
 .item:disabled {
   color: var(--text-muted);
+  opacity: 0.55;
   cursor: default;
+}
+
+.itemIcon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-secondary);
 }
 
 .label {
@@ -55,7 +66,12 @@
 
 .hint {
   flex: none;
-  font-size: 12px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.subCaret {
+  flex: none;
   color: var(--text-muted);
 }
 
@@ -63,8 +79,47 @@
   color: var(--danger);
 }
 
+.danger .itemIcon {
+  color: var(--danger);
+}
+
 .divider {
   height: 1px;
-  margin: 4px 0;
+  margin: 5px 2px;
   background: var(--border-subtle);
+}
+
+.subPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subHeader {
+  padding-bottom: 4px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.backBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }

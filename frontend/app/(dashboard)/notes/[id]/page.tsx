@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Layers, MoreHorizontal } from 'lucide-react';
 import { OBJECTS_QUERY_KEY, useCopyWithUndo, useCreateObject, useMoveToSpaceWithUndo, useObject, useTrashWithUndo, useUpdateObject } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
+import SpacePickerList from '@/components/spaces/SpacePickerList';
 import { useScope } from '@/lib/scope-context';
 import { useToast } from '@/components/ui';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -49,11 +50,13 @@ export default function NotePage() {
   const qc = useQueryClient();
   const { data: note, isLoading, error } = useObject(isNew ? '' : id);
   const ai = useAiOptional();
+  const aiRef = useRef(ai);
+  aiRef.current = ai;
   useEffect(() => {
-    if (!ai || !note?.id) return;
-    ai.setActiveObject({ id: note.id, type: 'NOTE', title: note.title || 'Ghi chú chưa đặt tên' });
-    return () => ai.setActiveObject(null);
-  }, [ai, note?.id, note?.title]);
+    if (!aiRef.current || !note?.id) return;
+    aiRef.current.setActiveObject({ id: note.id, type: 'NOTE', title: note.title || 'Ghi chú chưa đặt tên' });
+    return () => aiRef.current?.setActiveObject(null);
+  }, [note?.id, note?.title]);
   const { data: spaces = [] } = useSpaces();
   const { spaceId: scopeId, space: scopeSpace, href } = useScope();
   const update = useUpdateObject();
@@ -306,27 +309,44 @@ export default function NotePage() {
                 },
               },
             ]),
-        { heading: 'Chuyển sang Không gian' },
-        ...(otherSpaces.length
-          ? otherSpaces.map((sp) => ({
-              label: `${sp.icon || '📁'} ${sp.name}`,
-              ariaLabel: `Chuyển sang «${sp.name}»`,
-              onSelect: () => {
+        {
+          label: 'Chuyển sang Không gian',
+          dividerBefore: true,
+          disabled: otherSpaces.length === 0,
+          hint: otherSpaces.length === 0 ? 'chưa có' : undefined,
+          submenuTitle: 'Chuyển sang Không gian',
+          submenuRender:
+            otherSpaces.length > 0
+              ? (close) => (
+                  <SpacePickerList
+                    spaces={otherSpaces}
+                    ariaLabelPrefix="Chuyển sang"
+                    onSelect={(sp) => {
+                      close();
+                      flush();
+                      if (currentSpaceId) void moveWithUndo({ id: note.id, title: effTitle, fromSpaceId: currentSpaceId }, sp);
+                    }}
+                  />
+                )
+              : undefined,
+        },
+        {
+          label: 'Tạo bản sao ở…',
+          submenuTitle: 'Tạo bản sao ở',
+          submenuRender: (close) => (
+            <SpacePickerList
+              spaces={copyTargets}
+              pinFirstId={currentSpaceId}
+              ariaLabelPrefix="Tạo bản sao ở"
+              hintFor={(sp) => (sp.id === currentSpaceId ? 'đang ở đây' : undefined)}
+              onSelect={(sp) => {
+                close();
                 flush();
-                if (currentSpaceId) void moveWithUndo({ id: note.id, title: effTitle, fromSpaceId: currentSpaceId }, sp);
-              },
-            }))
-          : [{ label: 'Chưa có Không gian nào khác', onSelect: () => undefined, disabled: true }]),
-        { heading: 'Tạo bản sao ở' },
-        ...copyTargets.map((sp) => ({
-          label: `${sp.icon || '📁'} ${sp.name}`,
-          ariaLabel: `Tạo bản sao ở «${sp.name}»`,
-          hint: sp.id === currentSpaceId ? 'đang ở đây' : undefined,
-          onSelect: () => {
-            flush();
-            void copyWithUndo({ id: note.id, title: effTitle }, sp, (cid) => router.push(spaceUrl(sp.id, `/notes/${cid}`)));
-          },
-        })),
+                void copyWithUndo({ id: note.id, title: effTitle }, sp, (cid) => router.push(spaceUrl(sp.id, `/notes/${cid}`)));
+              }}
+            />
+          ),
+        },
         {
           label: isDiagram ? 'Xoá sơ đồ' : 'Xoá ghi chú',
           danger: true,

@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Plus, Search } from 'lucide-react';
 import { useScope } from '@/lib/scope-context';
 import { usePinnedSpaces } from '@/lib/pinned-spaces';
+import { fold } from '@/lib/text';
 import styles from './SpaceSwitcher.module.css';
 
 /** ▾ đổi Không gian ở đầu menu trong (plan/14 §3.3): đã ghim trước, rồi của mình, rồi chung; ＋ Tạo Không gian. */
@@ -28,13 +29,14 @@ export default function SpaceSwitcher({ onCreate, compact = false, variant = 'fi
   }, [open]);
 
   const pins = usePinnedSpaces();
+  const activeSpaces = useMemo(() => spaces.filter((s) => !s.archivedAt), [spaces]);
   const list = useMemo(() => {
-    const t = q.trim().toLowerCase();
+    const t = fold(q.trim());
     const rank = (s: (typeof spaces)[number]) => (pins.ids.includes(s.id) ? 0 : 1);
-    return spaces
-      .filter((s) => !s.archivedAt && (!t || s.name.toLowerCase().includes(t)))
+    return activeSpaces
+      .filter((s) => !t || fold(s.name).includes(t))
       .sort((a, b) => rank(a) - rank(b));
-  }, [spaces, q, pins.ids]);
+  }, [activeSpaces, q, pins.ids]);
 
   const pick = (id: string) => {
     setOpen(false);
@@ -51,10 +53,25 @@ export default function SpaceSwitcher({ onCreate, compact = false, variant = 'fi
       </button>
       {open && (
         <div className={styles.menu} role="listbox" aria-label="Không gian">
-          {spaces.length >= 8 && (
+          {activeSpaces.length >= 6 && (
             <label className={styles.search}>
               <Search size={14} />
-              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm Không gian…" aria-label="Tìm Không gian" />
+              <input
+                autoFocus
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Tìm Không gian…"
+                aria-label="Tìm Không gian"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing && list[0]) {
+                    e.preventDefault();
+                    pick(list[0].id);
+                  } else if (e.key === 'Escape' && q) {
+                    e.stopPropagation();
+                    setQ('');
+                  }
+                }}
+              />
             </label>
           )}
           <div className={styles.sep}>Không gian</div>

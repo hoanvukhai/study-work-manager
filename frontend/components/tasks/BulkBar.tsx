@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useBulkTasks } from '@/hooks/useBulkTasks';
 import { useSpaces } from '@/hooks/useSpaces';
+import SpacePickerList from '@/components/spaces/SpacePickerList';
 import DateTimeInput from '@/components/ui/DateTimeInput';
 import { localDateKey } from '@/lib/datetime';
 import type { AppObject, Priority } from '@/lib/objects-api';
@@ -325,22 +326,11 @@ export default function BulkBar({ tasks, totalVisible, allSelected, onToggleAll,
             {openMenu === 'move' && (
               <div className={`${styles.popover} ${styles.popoverMove}`} role="menu" aria-label="Chuyển việc đã chọn sang Không gian khác">
                 <div className={styles.popHeading}>Chuyển tới Không gian</div>
-                <div className={styles.popScroll}>
-                  {targets.map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      role="menuitem"
-                      className={styles.popItem}
-                      onClick={() => void run(() => bulk.move(tasks, { id: s.id, name: s.name }), true)}
-                    >
-                      <span className={styles.spaceEmoji} aria-hidden="true">
-                        {s.icon || '📁'}
-                      </span>
-                      <span className={styles.popLabel}>{s.name}</span>
-                    </button>
-                  ))}
-                </div>
+                <SpacePickerList
+                  spaces={targets}
+                  ariaLabelPrefix="Chuyển sang"
+                  onSelect={(s) => void run(() => bulk.move(tasks, { id: s.id, name: s.name }), true)}
+                />
               </div>
             )}
           </div>

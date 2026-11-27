@@ -10,7 +10,8 @@ import {
   Layers,
   Trash2,
   Plus,
-  MoreHorizontal,
+  Copy,
+  FolderInput,
   Timer,
 } from 'lucide-react';
 import styles from './ObjectDetailDrawer.module.css';
@@ -53,6 +54,8 @@ import { columnOf, GROUP_LABEL, GROUP_ORDER } from '@/lib/columns-api';
 import { useToast } from '@/components/ui/Toast';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Button } from '@/components/ui/Button';
+import PopMenu from '@/components/ui/PopMenu';
+import SpacePickerList from '@/components/spaces/SpacePickerList';
 import DateTimeInput from '@/components/ui/DateTimeInput';
 
 interface Props {
@@ -244,19 +247,16 @@ export default function ObjectDetailDrawer({
   const [recurrence, setRecurrence] = useState<RecurrenceValue | null>(null);
 
   // UI state
-  const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showAddRelation, setShowAddRelation] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const drawerRef = useRef<HTMLDivElement>(null);
-  const moreRef = useRef<HTMLDivElement>(null);
 
   // Sync state when object loads or changes
   useEffect(() => {
     setShowAddRelation(false);
-    setShowMoreMenu(false);
   }, [objectId]);
 
   useEffect(() => {
@@ -304,7 +304,7 @@ export default function ObjectDetailDrawer({
       if (!el || drawerRef.current?.contains(el)) return;
       if (
         el.closest(
-          'button, a, input, select, textarea, label, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="checkbox"], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="status"], [data-card-id], [data-modal-dialog]',
+          'button, a, input, select, textarea, label, [role="button"], [role="tab"], [role="menu"], [role="menuitem"], [role="option"], [role="checkbox"], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="status"], [data-card-id], [data-modal-dialog]',
         )
       ) {
         return;
@@ -343,12 +343,9 @@ export default function ObjectDetailDrawer({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        // Đang có hộp thoại (xác nhận, chọn...) mở trên khung này: để hộp thoại tự đóng, đừng đóng luôn khung
-        if (document.querySelector('[data-modal-dialog]')) return;
-        if (showMoreMenu) setShowMoreMenu(false);
-        else if (showAddRelation) setShowAddRelation(false);
+        if (document.querySelector('[data-modal-dialog], [role="menu"]')) return;
+        if (showAddRelation) setShowAddRelation(false);
         else {
-          // Bỏ chọn ô đang gõ trước khi đóng: lưu nốt chữ đang gõ, và không gỡ một ô đang được chọn
           if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
           void closeRef.current();
         }
@@ -356,17 +353,7 @@ export default function ObjectDetailDrawer({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showMoreMenu, showAddRelation, onClose]);
-
-  // Menu ⋯: bấm ra ngoài thì đóng
-  useEffect(() => {
-    if (!showMoreMenu) return;
-    const onDown = (e: MouseEvent) => {
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setShowMoreMenu(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [showMoreMenu]);
+  }, [showAddRelation, onClose]);
 
   // Tự lưu 800ms sau khi ngừng sửa (spec/09: một kiểu lưu duy nhất). Dùng ref để luôn gọi bản handleSave mới nhất.
   const saveRef = useRef<(silent?: boolean) => Promise<void>>(async () => undefined);
@@ -459,10 +446,9 @@ export default function ObjectDetailDrawer({
     }
   };
 
-  /** Chuyển sang Không gian khác: không hỏi, có Hoàn tác (QD-46). Việc rời Mốc cũ; Mốc thì kéo theo việc của nó. */
+  /** Chuyển sang Không gian khác: không hỏi, có Hoàn tác (QD-46). */
   const handleMove = async (target: { id: string; name: string }) => {
     if (!object) return;
-    setShowMoreMenu(false);
     const fromSpaceId = object.spaceObjects?.[0]?.spaceId;
     if (!fromSpaceId) return;
     if (isDirty && title.trim()) await handleSave(true);
@@ -472,7 +458,6 @@ export default function ObjectDetailDrawer({
   /** Tạo bản sao (QD-47) ở Không gian đã chọn; bản gốc giữ nguyên. Lưu nốt chỗ đang sửa để bản sao có đủ. */
   const handleCopy = async (target: { id: string; name: string }) => {
     if (!object) return;
-    setShowMoreMenu(false);
     if (isDirty && title.trim()) await handleSave(true);
     await copyWithUndo({ id: object.id, title: title.trim() || object.title }, target, onSelectObject);
   };
@@ -649,43 +634,50 @@ export default function ObjectDetailDrawer({
 
           <div className={styles.headerRight}>
             {object?.lifecycle === 'ACTIVE' && (
-              <div className={styles.moreWrap} ref={moreRef}>
-                <button
-                  type="button"
-                  className={styles.iconBtn}
-                  onClick={() => setShowMoreMenu((v) => !v)}
-                  aria-label="Thao tác khác"
-                  aria-haspopup="menu"
-                  aria-expanded={showMoreMenu}
-                  title="Chuyển sang Không gian khác, tạo bản sao…"
-                >
-                  <MoreHorizontal size={18} />
-                </button>
-                {showMoreMenu && (
-                  <div className={styles.moreMenu} role="menu" aria-label="Thao tác khác">
-                    <div className={styles.menuLabel}>Chuyển sang Không gian</div>
-                    {availableSpaces.length === 0 ? (
-                      <div className={styles.menuEmpty}>Chưa có Không gian nào khác</div>
-                    ) : (
-                      availableSpaces.map((s) => (
-                        <button key={s.id} type="button" role="menuitem" className={styles.menuItem} aria-label={`Chuyển sang «${s.name}»`} onClick={() => void handleMove(s)}>
-                          <span>{s.icon || '📁'}</span>
-                          <span>{s.name}</span>
-                        </button>
-                      ))
-                    )}
-                    {/* Tạo bản sao (QD-47): bản gốc giữ nguyên; mặc định chép ngay ở đây */}
-                    <div className={styles.menuLabel}>Tạo bản sao ở</div>
-                    {copyTargets.map((s) => (
-                      <button key={s.id} type="button" role="menuitem" className={styles.menuItem} aria-label={`Tạo bản sao ở «${s.name}»`} onClick={() => void handleCopy(s)}>
-                        <span>{s.icon || '📁'}</span>
-                        <span>{s.name}</span>
-                        {s.id === currentSpaceId && <span className={styles.menuHint}>đang ở đây</span>}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <PopMenu
+                label="Thao tác khác"
+                className={styles.iconBtn}
+                width={248}
+                items={[
+                  {
+                    label: 'Chuyển sang Không gian',
+                    icon: <FolderInput size={14} />,
+                    disabled: availableSpaces.length === 0,
+                    hint: availableSpaces.length === 0 ? 'chưa có' : undefined,
+                    submenuTitle: 'Chuyển sang Không gian',
+                    submenuRender:
+                      availableSpaces.length > 0
+                        ? (close) => (
+                            <SpacePickerList
+                              spaces={availableSpaces}
+                              ariaLabelPrefix="Chuyển sang"
+                              onSelect={(s) => {
+                                close();
+                                void handleMove(s);
+                              }}
+                            />
+                          )
+                        : undefined,
+                  },
+                  {
+                    label: 'Tạo bản sao ở…',
+                    icon: <Copy size={14} />,
+                    submenuTitle: 'Tạo bản sao ở',
+                    submenuRender: (close) => (
+                      <SpacePickerList
+                        spaces={copyTargets}
+                        pinFirstId={currentSpaceId}
+                        ariaLabelPrefix="Tạo bản sao ở"
+                        hintFor={(s) => (s.id === currentSpaceId ? 'đang ở đây' : undefined)}
+                        onSelect={(s) => {
+                          close();
+                          void handleCopy(s);
+                        }}
+                      />
+                    ),
+                  },
+                ]}
+              />
             )}
             {object?.lifecycle === 'ACTIVE' && (
               <button

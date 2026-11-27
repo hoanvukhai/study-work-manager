@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowLeftRight, ClipboardList, Copy, FileText, MoreHorizonta
 import { useAddCards, useDeck, useDeleteCard, useUpdateCard } from '@/hooks/useStudy';
 import { useCopyWithUndo, useMoveToSpaceWithUndo, useTrashWithUndo, useUpdateObject } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
+import SpacePickerList from '@/components/spaces/SpacePickerList';
 import { useScope } from '@/lib/scope-context';
 import { spaceUrl } from '@/lib/space-url';
 import { formatDue } from '@/lib/datetime';
@@ -215,27 +216,43 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
   const menuItems: PopMenuItem[] = inTrash
     ? []
     : [
-        { heading: 'Chuyển sang Không gian' },
-        ...(otherSpaces.length
-          ? otherSpaces.map((sp) => ({
-              label: `${sp.icon || '📁'} ${sp.name}`,
-              ariaLabel: `Chuyển sang «${sp.name}»`,
-              onSelect: () => {
-                if (currentSpaceId) void moveWithUndo({ id: deck.id, title: deck.title, fromSpaceId: currentSpaceId }, sp);
-              },
-            }))
-          : [{ label: 'Chưa có Không gian nào khác', onSelect: () => undefined, disabled: true }]),
-        { heading: 'Tạo bản sao ở' },
-        ...copyTargets.map((sp) => ({
-          label: `${sp.icon || '📁'} ${sp.name}`,
-          ariaLabel: `Tạo bản sao ở «${sp.name}»`,
-          hint: sp.id === currentSpaceId ? 'đang ở đây' : undefined,
-          onSelect: () => {
-            void copyWithUndo({ id: deck.id, title: deck.title }, sp).then((created) => {
-              if (created) router.push(spaceUrl(sp.id, `/review/decks/${created.id}`));
-            });
-          },
-        })),
+        {
+          label: 'Chuyển sang Không gian',
+          disabled: otherSpaces.length === 0,
+          hint: otherSpaces.length === 0 ? 'chưa có' : undefined,
+          submenuTitle: 'Chuyển sang Không gian',
+          submenuRender:
+            otherSpaces.length > 0
+              ? (close) => (
+                  <SpacePickerList
+                    spaces={otherSpaces}
+                    ariaLabelPrefix="Chuyển sang"
+                    onSelect={(sp) => {
+                      close();
+                      if (currentSpaceId) void moveWithUndo({ id: deck.id, title: deck.title, fromSpaceId: currentSpaceId }, sp);
+                    }}
+                  />
+                )
+              : undefined,
+        },
+        {
+          label: 'Tạo bản sao ở…',
+          submenuTitle: 'Tạo bản sao ở',
+          submenuRender: (close) => (
+            <SpacePickerList
+              spaces={copyTargets}
+              pinFirstId={currentSpaceId}
+              ariaLabelPrefix="Tạo bản sao ở"
+              hintFor={(sp) => (sp.id === currentSpaceId ? 'đang ở đây' : undefined)}
+              onSelect={(sp) => {
+                close();
+                void copyWithUndo({ id: deck.id, title: deck.title }, sp).then((created) => {
+                  if (created) router.push(spaceUrl(sp.id, `/review/decks/${created.id}`));
+                });
+              }}
+            />
+          ),
+        },
         {
           label: 'Xoá bộ thẻ',
           danger: true,

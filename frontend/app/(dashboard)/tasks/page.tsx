@@ -10,6 +10,7 @@ import { useObjects } from '@/hooks/useObjects';
 import { dueGroup } from '@/lib/datetime';
 import type { Priority } from '@/lib/objects-api';
 import { Skeleton } from '@/components/ui/Skeleton';
+import SpacePickerList from '@/components/spaces/SpacePickerList';
 import KanbanScreen from '@/components/screens/KanbanScreen';
 import styles from './TasksPage.module.css';
 
@@ -208,41 +209,23 @@ function TasksInner() {
               </button>
 
               {openFilterMenu === 'space' && (
-                <div className={styles.filterPopover} role="menu" aria-label="Lọc theo Không gian">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={`${styles.filterOption} ${!filterSpace ? styles.filterOptionCurrent : ''}`}
-                    onClick={() => {
-                      setFilterSpace('');
+                <div className={`${styles.filterPopover} ${styles.filterPopoverSpace}`} role="menu" aria-label="Lọc theo Không gian">
+                  <SpacePickerList
+                    spaces={activeSpaces}
+                    selectedId={filterSpace}
+                    allOption={{
+                      label: 'Mọi Không gian',
+                      active: !filterSpace,
+                      onSelect: () => {
+                        setFilterSpace('');
+                        setOpenFilterMenu(null);
+                      },
+                    }}
+                    onSelect={(s) => {
+                      setFilterSpace(s.id);
                       setOpenFilterMenu(null);
                     }}
-                  >
-                    <Folder size={14} className={styles.filterOptionMuted} aria-hidden="true" />
-                    <span className={styles.filterOptionLabel}>Mọi Không gian</span>
-                    {!filterSpace && <Check size={14} className={styles.filterCheck} aria-hidden="true" />}
-                  </button>
-                  {activeSpaces.map((s) => {
-                    const current = filterSpace === s.id;
-                    return (
-                      <button
-                        key={s.id}
-                        type="button"
-                        role="menuitem"
-                        className={`${styles.filterOption} ${current ? styles.filterOptionCurrent : ''}`}
-                        onClick={() => {
-                          setFilterSpace(s.id);
-                          setOpenFilterMenu(null);
-                        }}
-                      >
-                        <span className={styles.filterEmoji} aria-hidden="true">
-                          {s.icon || '📁'}
-                        </span>
-                        <span className={styles.filterOptionLabel}>{s.name}</span>
-                        {current && <Check size={14} className={styles.filterCheck} aria-hidden="true" />}
-                      </button>
-                    );
-                  })}
+                  />
                 </div>
               )}
             </div>

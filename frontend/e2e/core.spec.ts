@@ -56,9 +56,10 @@ test('P3 trang ghi chú chỉ để viết (QD-53): không còn dòng mẹo, c�
   expect(await api.get(`/study/decks?spaceId=${sp.id}`)).toHaveLength(0);
   expect((await api.get(`/relations/object/${note.id}`)).outgoing).toHaveLength(0);
 
-  // ⋯: không còn «Xem trên bản đồ», «Mở khung chi tiết»; tạo bản sao ngay trong Không gian này
+  // ⋯: không còn «Xem trên bản đồ», «Mở khung chi tiết»; tạo bản sao ngay trong Không gian này qua tầng con
   await page.getByRole('button', { name: 'Thêm tuỳ chọn' }).click();
   await expect(page.getByRole('menuitem', { name: /Xem trên bản đồ|Mở khung chi tiết/ })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Tạo bản sao ở…' }).click();
   await page.getByRole('menuitem', { name: 'Tạo bản sao ở «Học Docker»' }).click();
   await expect
     .poll(async () => ((await api.get(`/objects?type=NOTE&spaceId=${sp.id}`)) as { title: string }[]).some((n) => n.title === 'Docker cơ bản (bản sao)'))
@@ -66,6 +67,7 @@ test('P3 trang ghi chú chỉ để viết (QD-53): không còn dòng mẹo, c�
 
   // Chuyển sang «Đồ án»: ghi chú về Không gian mới, trang đi theo
   await page.getByRole('button', { name: 'Thêm tuỳ chọn' }).click();
+  await page.getByRole('menuitem', { name: 'Chuyển sang Không gian' }).click();
   await page.getByRole('menuitem', { name: 'Chuyển sang «Đồ án»' }).click();
   await expect.poll(async () => (await api.get(`/objects/${note.id}`)).spaceObjects?.[0]?.spaceId).toBe(other.id);
   await expect(page).toHaveURL(new RegExp(`space=${other.id}`));
@@ -1703,6 +1705,8 @@ test('P27 mỗi mục thuộc một Không gian: khung chi tiết ghi tên Khôn
   const api = client(request, u);
   const a = await api.post('/spaces', { name: 'Nguồn' });
   const b = await api.post('/spaces', { name: 'Đích' });
+  // Tạo thêm 5 Không gian phụ để kiểm tra khi ≥ 6 Không gian thì menu tầng con tự bật ô tìm không dấu
+  for (let i = 1; i <= 5; i++) await api.post('/spaces', { name: `Nhóm phụ ${i}` });
   const task = await api.post('/objects', { type: 'TASK', title: 'Việc cần chuyển', spaceId: a.id });
   await signIn(page, u);
   await page.goto(`/tasks?space=${a.id}`, { waitUntil: 'networkidle' });
@@ -1710,6 +1714,10 @@ test('P27 mỗi mục thuộc một Không gian: khung chi tiết ghi tên Khôn
   await expect(page.getByText('Không gian gắn kết')).toHaveCount(0);
   await expect(page.getByLabel('Không gian của mục')).toContainText('Nguồn');
   await page.getByRole('button', { name: 'Thao tác khác' }).click();
+  await page.getByRole('menuitem', { name: 'Chuyển sang Không gian' }).click();
+  const spaceSearch = page.getByRole('menu', { name: 'Thao tác khác' }).getByLabel('Tìm Không gian');
+  await expect(spaceSearch).toBeVisible();
+  await spaceSearch.fill('dich');
   await page.getByRole('menuitem', { name: 'Chuyển sang «Đích»' }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(page.getByText('Đã chuyển «Việc cần chuyển» sang «Đích»')).toBeVisible();
@@ -2037,8 +2045,9 @@ test('P37 tạo bản sao (QD-47): ⋯ → «Tạo bản sao ở» Không gian h
   await page.goto(`/tasks?space=${sp.id}&open=${t.id}`, { waitUntil: 'networkidle' });
 
   await page.getByRole('button', { name: 'Thao tác khác' }).click();
-  // Menu có hai nhóm: chuyển sang Không gian khác, và tạo bản sao (Không gian hiện tại đứng đầu)
-  await expect(page.getByRole('menuitem', { name: /Môn khác/ })).toHaveCount(2);
+  // Menu gốc gọn 2 dòng chính; bấm «Tạo bản sao ở…» mở tầng con (Không gian hiện tại đứng đầu)
+  await expect(page.getByRole('menuitem', { name: 'Chuyển sang Không gian' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Tạo bản sao ở…' }).click();
   await page.getByRole('menuitem', { name: 'Tạo bản sao ở «Môn học»' }).click();
   await expect(page.getByText('Đã tạo bản sao «Nộp báo cáo tuần (bản sao)» ở «Môn học»')).toBeVisible();
   await expect(page.locator('ul li', { hasText: 'Nộp báo cáo tuần (bản sao)' })).toHaveCount(1);
@@ -2723,11 +2732,13 @@ test('P81 Chuyển và tạo bản sao bộ thẻ sang Không gian khác qua men
   await page.goto(`/review/decks/${deck.id}?space=${sA.id}`, { waitUntil: 'networkidle' });
 
   await page.getByRole('button', { name: 'Thêm tuỳ chọn' }).click();
+  await page.getByRole('menuitem', { name: 'Chuyển sang Không gian' }).click();
   await page.getByRole('menuitem', { name: 'Chuyển sang «B»' }).click();
   await expect(page.getByText(/Hoàn tác/)).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`space=${sB.id}`));
 
   await page.getByRole('button', { name: 'Thêm tuỳ chọn' }).click();
+  await page.getByRole('menuitem', { name: 'Tạo bản sao ở…' }).click();
   await page.getByRole('menuitem', { name: 'Tạo bản sao ở «A»' }).click();
   await expect(page).toHaveURL(new RegExp(`space=${sA.id}`));
   await expect(page).not.toHaveURL(new RegExp(deck.id));
