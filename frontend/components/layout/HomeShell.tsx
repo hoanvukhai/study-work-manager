@@ -20,7 +20,8 @@ export default function HomeShell({ children }: { children: React.ReactNode }) {
     pathname === '/tasks' ||
     pathname === '/notes' ||
     pathname.startsWith('/notes/') ||
-    pathname === '/calendar';
+    pathname === '/calendar' ||
+    pathname === '/map';
   return (
     <>
       <Sidebar />

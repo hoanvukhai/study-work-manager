@@ -508,7 +508,7 @@ export default function GraphView({
   };
 
   return (
-    <div ref={wrapRef} className={isCards ? styles.canvasCardsBg : undefined} style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div ref={wrapRef} className={`${styles.canvasInner} ${isCards ? styles.canvasCardsBg : styles.canvasDotsBg}`}>
     <div className={styles.mapTools}>
       <button type="button" className={styles.fitBtn} onClick={relayout} title="Tự xếp lại cả bản đồ (có Hoàn tác)">
         Xếp lại
@@ -699,7 +699,7 @@ export default function GraphView({
                 r={r}
                 data-node-shape="true"
                 fill={accent}
-                stroke="var(--surface)"
+                stroke="var(--map-canvas-bg, var(--surface))"
                 strokeWidth={2}
                 opacity={n.status === 'DONE' || n.status === 'CANCELLED' ? 0.45 : 1}
               />
