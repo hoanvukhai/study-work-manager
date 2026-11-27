@@ -11,7 +11,7 @@ import { columnOf, GROUP_ORDER, type TaskColumn } from '@/lib/columns-api';
 import { type AppObject, updateObjectLifecycle } from '@/lib/objects-api';
 import { dueGroup } from '@/lib/datetime';
 import { fold } from '@/lib/text';
-import { stepsText } from '@/lib/steps';
+import { hasStepMatch } from '@/lib/steps';
 import type { QuickTaskLens } from '@/components/tasks/TaskList';
 import KanbanBoard, { type BoardPlace } from '@/components/views/KanbanBoard';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
@@ -23,31 +23,39 @@ const place = (objectId: string, p: BoardPlace) =>
     .catch(() => moveKanbanCard({ objectId, status: p.status, ...(p.columnId && { columnId: p.columnId }) }))
     .catch(() => moveKanbanCard({ objectId, status: p.status }));
 
-/** Sắp xếp danh sách ID thẻ khớp tìm kiếm theo đúng thứ tự cột Trái → Phải và thẻ Trên → Dưới trên Bảng. */
+/**
+ * Sắp xếp danh sách ID thẻ khớp tìm kiếm theo đúng thứ tự cột Trái → Phải và thẻ Trên → Dưới trên Bảng,
+ * trong đó ưu tiên toàn bộ thẻ khớp Tên việc lên trước rồi mới tới các thẻ chỉ khớp Bước con.
+ */
 export function orderBoardSearchMatches(tasks: AppObject[], columns: TaskColumn[], rawQuery: string): string[] {
   const q = fold(rawQuery.trim());
   if (!q) return [];
-  const matchesQuery = (t: AppObject) => fold(t.title).includes(q) || fold(stepsText(t.steps)).includes(q);
+  const matchesTitle = (t: AppObject) => fold(t.title).includes(q);
+  const matchesStepsOnly = (t: AppObject) => !matchesTitle(t) && hasStepMatch(t.steps, q);
 
   if (columns.length === 0) {
-    return tasks.filter(matchesQuery).map((t) => t.id);
+    return [...tasks.filter(matchesTitle), ...tasks.filter(matchesStepsOnly)].map((t) => t.id);
   }
 
   const rank = (t: AppObject) => (t.boardRank === null || t.boardRank === undefined ? Number.POSITIVE_INFINITY : t.boardRank);
   const doneAt = (t: AppObject) => new Date(t.completedAt ?? t.updatedAt).getTime() || 0;
   const visibleCols = GROUP_ORDER.filter((g) => g !== 'CANCELLED').flatMap((g) => columns.filter((c) => c.group === g));
 
-  const ids: string[] = [];
+  const titleIds: string[] = [];
+  const stepOnlyIds: string[] = [];
   for (const col of visibleCols) {
-    const colTasks = tasks.filter((t) => columnOf(t, columns)?.id === col.id && matchesQuery(t));
+    const colTasks = tasks.filter((t) => columnOf(t, columns)?.id === col.id && (matchesTitle(t) || hasStepMatch(t.steps, q)));
     if (col.group === 'DONE') {
       colTasks.sort((a, b) => doneAt(b) - doneAt(a));
     } else {
       colTasks.sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1));
     }
-    for (const t of colTasks) ids.push(t.id);
+    for (const t of colTasks) {
+      if (matchesTitle(t)) titleIds.push(t.id);
+      else stepOnlyIds.push(t.id);
+    }
   }
-  return ids;
+  return [...titleIds, ...stepOnlyIds];
 }
 
 interface Props {

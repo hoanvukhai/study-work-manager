@@ -626,6 +626,15 @@ test('P62 Mặt bàn Không gian Bảng & Tìm kiếm Đèn rọi: nền 3 vùng
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Không gian Bảng' });
   const t = await api.post('/objects', { type: 'TASK', title: 'Thiết kế giao diện Bảng', spaceId: sp.id });
+  const tStepOnly = await api.post('/objects', {
+    type: 'TASK',
+    title: 'Chuẩn bị bảo vệ đồ án',
+    spaceId: sp.id,
+    steps: [
+      { text: 'Thiết kế slide thuyết trình', done: false },
+      { text: 'Mượn dây HDMI hội trường', done: false },
+    ],
+  });
   const tTodo = await api.post('/objects', { type: 'TASK', title: 'Thiết kế khung dữ liệu', spaceId: sp.id });
   await api.post('/objects', { type: 'TASK', title: 'Ôn tập kiểm thử tích hợp', spaceId: sp.id });
   // Tạo thêm 3 cột trong nhóm Đang làm để bảng rộng hơn khung nhìn màn hình
@@ -687,6 +696,7 @@ test('P62 Mặt bàn Không gian Bảng & Tìm kiếm Đèn rọi: nền 3 vùng
   // Ngay cả khi đang thu nhỏ (< 100%), kéo thả thẻ sang cột Xong vẫn chính xác tuyệt đối
   const cardDone = page.locator(`[data-card-id="${t.id}"]`);
   const cardTodo = page.locator(`[data-card-id="${tTodo.id}"]`);
+  const cardStepOnly = page.locator(`[data-card-id="${tStepOnly.id}"]`);
   const cardNoise = page.locator('[data-card-id]', { hasText: 'Ôn tập kiểm thử tích hợp' });
   await cardDone.dragTo(doneCol);
   await expect.poll(async () => (await api.get(`/objects/${t.id}`)).status).toBe('DONE');
@@ -697,7 +707,7 @@ test('P62 Mặt bàn Không gian Bảng & Tìm kiếm Đèn rọi: nền 3 vùng
   const beforeSearchDoneBox = (await cardDone.boundingBox())!;
   expect(beforeSearchDoneBox.x).toBeGreaterThan(vpBox.x + vpBox.width);
 
-  // Tìm kiếm không dấu trên Bảng: KHÔNG làm biến mất thẻ không khớp, làm mờ nền, phát sáng <mark> và hiện bộ đếm 1/2
+  // Tìm kiếm không dấu trên Bảng: KHÔNG làm biến mất thẻ không khớp; ưu tiên thẻ khớp Tên việc (1/3, 2/3) trước thẻ chỉ khớp Bước con (3/3, hiện «↳ Bước: …»)
   const searchInput = page.getByLabel('Tìm việc');
   await searchInput.fill('thiet ke');
   await expect(cardNoise).toBeVisible();
@@ -706,12 +716,15 @@ test('P62 Mặt bàn Không gian Bảng & Tìm kiếm Đèn rọi: nền 3 vùng
   await expect(cardTodo).toHaveAttribute('data-search-match', 'true');
   await expect(cardTodo).toHaveAttribute('data-search-focused', 'true');
   await expect(cardTodo.locator('mark')).toHaveText('Thiết kế');
-  await expect(page.getByRole('search')).toContainText('1/2');
+  await expect(cardStepOnly).toHaveAttribute('data-search-match', 'true');
+  await expect(cardStepOnly.locator('[data-step-match="true"]')).toContainText('↳ Bước:');
+  await expect(cardStepOnly.locator('[data-step-match="true"] mark')).toHaveText('Thiết kế');
+  await expect(page.getByRole('search')).toContainText('1/3');
   await expect(page.getByLabel('Tiêu đề')).toHaveCount(0);
 
-  // Nhấn Enter trên ô tìm kiếm khi có nhiều kết quả → tự lướt Camera sang phải đưa thẻ #2 ở cột Xong vào ngay giữa màn hình
+  // Nhấn Enter lần 1 → tới thẻ #2 (khớp Tên việc ở cột Xong, tự lướt Camera sang phải); lần 2 → mới tới thẻ #3 (chỉ khớp Bước con ở cột Cần làm)
   await searchInput.press('Enter');
-  await expect(page.getByRole('search')).toContainText('2/2');
+  await expect(page.getByRole('search')).toContainText('2/3');
   await expect(cardDone).toHaveAttribute('data-search-focused', 'true');
   await expect
     .poll(async () => {
@@ -721,16 +734,24 @@ test('P62 Mặt bàn Không gian Bảng & Tìm kiếm Đèn rọi: nền 3 vùng
     .toBe(true);
   await expect(page.getByLabel('Tiêu đề')).toHaveCount(0);
 
-  // Nhấn Ctrl+Enter mở ngay khung chi tiết của thẻ đang được định vị; Escape xoá từ khoá khi đóng khung
+  // Nhấn Ctrl+Enter mở ngay khung chi tiết của thẻ đang được định vị (#2); kiểm tra tiếp bước #3 là thẻ khớp Bước con
   await searchInput.press('Control+Enter');
   await expect(page.getByLabel('Tiêu đề')).toHaveValue('Thiết kế giao diện Bảng');
   await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   await searchInput.focus();
+  await searchInput.press('Enter');
+  await expect(page.getByRole('search')).toContainText('3/3');
+  await expect(cardStepOnly).toHaveAttribute('data-search-focused', 'true');
   await searchInput.press('Escape');
   await expect(searchInput).toHaveValue('');
+  await expect(cardStepOnly.locator('[data-step-match="true"]')).toHaveCount(0);
 
-  // Chuyển sang Danh sách: gõ tìm việc đã hoàn thành tự bung «Xong gần đây», tô sáng <mark> và Enter (khi duy nhất 1 kết quả) mở ngay khung sửa
+  // Chuyển sang Danh sách: tìm theo bước con hiện dòng «↳ Bước: …» tô vàng; tìm việc đã xong tự bung «Xong gần đây» và Enter mở ngay khung sửa
   await page.getByRole('tab', { name: 'Danh sách' }).click();
+  await searchInput.fill('hdmi');
+  await expect(page.locator('ul li [data-step-match="true"]')).toContainText('↳ Bước:');
+  await expect(page.locator('ul li [data-step-match="true"] mark')).toHaveText('HDMI');
+  await searchInput.fill('');
   await expect(page.getByRole('button', { name: /Xong gần đây/ })).toHaveAttribute('aria-expanded', 'false');
   await searchInput.fill('giao dien bang');
   await expect(page.getByRole('button', { name: /Xong gần đây/ })).toHaveAttribute('aria-expanded', 'true');

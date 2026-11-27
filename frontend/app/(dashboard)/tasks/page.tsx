@@ -10,7 +10,7 @@ import { useObjects } from '@/hooks/useObjects';
 import { useColumns } from '@/hooks/useColumns';
 import { dueGroup } from '@/lib/datetime';
 import { fold } from '@/lib/text';
-import { stepsText } from '@/lib/steps';
+import { hasStepMatch } from '@/lib/steps';
 import type { Priority } from '@/lib/objects-api';
 import { Skeleton } from '@/components/ui/Skeleton';
 import SpacePickerList from '@/components/spaces/SpacePickerList';
@@ -135,22 +135,27 @@ function TasksInner() {
 
     const needle = fold(trimmed);
     const matched = filterByLensAndPrio(rawTasks).filter(
-      (t) => fold(t.title).includes(needle) || fold(stepsText(t.steps)).includes(needle),
+      (t) => fold(t.title).includes(needle) || hasStepMatch(t.steps, needle),
     );
     const prioRank: Record<string, number> = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
     const rankOf = (t: (typeof matched)[number]) => (t.priority ? (prioRank[t.priority] ?? 4) : 4);
-    const openMatches = matched
-      .filter((t) => t.status !== 'DONE')
-      .sort(
-        (a, b) =>
-          (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9') ||
-          rankOf(a) - rankOf(b) ||
-          (b.createdAt ?? '').localeCompare(a.createdAt ?? ''),
-      );
-    const doneMatches = matched
-      .filter((t) => t.status === 'DONE')
-      .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
-    return [...openMatches, ...doneMatches].map((t) => t.id);
+    const sortGroup = (items: typeof matched) => {
+      const openItems = items
+        .filter((t) => t.status !== 'DONE')
+        .sort(
+          (a, b) =>
+            (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9') ||
+            rankOf(a) - rankOf(b) ||
+            (b.createdAt ?? '').localeCompare(a.createdAt ?? ''),
+        );
+      const doneItems = items
+        .filter((t) => t.status === 'DONE')
+        .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
+      return [...openItems, ...doneItems];
+    };
+    const titleMatched = matched.filter((t) => fold(t.title).includes(needle));
+    const stepOnlyMatched = matched.filter((t) => !fold(t.title).includes(needle));
+    return [...sortGroup(titleMatched), ...sortGroup(stepOnlyMatched)].map((t) => t.id);
   }, [q, view, boardTasks, rawTasks, columns, prioF, lens]);
 
   const safeMatchIdx = matchIds.length > 0 ? ((activeMatchIdx % matchIds.length) + matchIds.length) % matchIds.length : 0;
@@ -266,7 +271,7 @@ function TasksInner() {
                   }
                 }
               }}
-              placeholder={view === 'board' ? 'Tìm & định vị thẻ trên Bảng…' : 'Tìm theo tên việc hoặc các bước…'}
+              placeholder={view === 'board' ? 'Tìm tên thẻ hoặc bước con trên Bảng…' : 'Tìm theo tên việc hoặc các bước…'}
               aria-label="Tìm việc"
             />
 

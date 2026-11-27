@@ -8,7 +8,7 @@ import { useSpaces } from '@/hooks/useSpaces';
 import { dueGroup, formatDue, relativeDue, type DueGroup } from '@/lib/datetime';
 import type { AppObject } from '@/lib/objects-api';
 import { fold } from '@/lib/text';
-import { renderHighlightedText } from '@/lib/highlight-match';
+import { findMatchedStepSummary, renderHighlightedText } from '@/lib/highlight-match';
 import { recurrenceText } from '@/lib/recurrence-text';
 import StepsChip from './StepsChip';
 import RescheduleMenu from './RescheduleMenu';
@@ -16,7 +16,7 @@ import BulkBar from './BulkBar';
 import { useColumns } from '@/hooks/useColumns';
 import { columnOf, firstOfGroup } from '@/lib/columns-api';
 import TaskAdd from '@/components/capture/TaskAdd';
-import { stepsText } from '@/lib/steps';
+import { hasStepMatch } from '@/lib/steps';
 import { Skeleton } from '@/components/ui/Skeleton';
 import styles from './Tasks.module.css';
 
@@ -88,7 +88,7 @@ export default function TaskList({
     return raw.filter((t) => {
       if (t.status === 'CANCELLED') return false;
       if (priorityFilter && (t.priority ?? 'MEDIUM') !== priorityFilter) return false;
-      if (q && !fold(t.title).includes(q) && !fold(stepsText(t.steps)).includes(q)) return false;
+      if (q && !fold(t.title).includes(q) && !hasStepMatch(t.steps, q)) return false;
       if (lens === 'late') return t.status !== 'DONE' && dueGroup(t.dueDate) === 'late';
       if (lens === 'today') return t.status !== 'DONE' && dueGroup(t.dueDate) === 'today';
       if (lens === 'high') return t.status !== 'DONE' && (t.priority === 'URGENT' || t.priority === 'HIGH');
@@ -227,6 +227,7 @@ export default function TaskList({
     const label = columnLabel(t);
     const closed = t.status === 'DONE';
     const prioCircle = !closed && t.priority ? CHECK_PRIO_CLS[t.priority] ?? '' : '';
+    const stepSummary = q ? findMatchedStepSummary(t.steps, query) : null;
 
     return (
       <li key={t.id} className={styles.item}>
@@ -256,6 +257,15 @@ export default function TaskList({
             onClick={(e) => (selecting ? pick(t, e.shiftKey) : onOpen(t.id))}
           >
             <span className={styles.title}>{q ? renderHighlightedText(t.title, query, styles.searchMark) : t.title}</span>
+            {stepSummary && (
+              <span className={styles.stepMatchLine} data-step-match="true">
+                <span className={styles.stepMatchPrefix}>↳ Bước:</span>
+                <span className={styles.stepMatchText}>
+                  {renderHighlightedText(stepSummary.snippet, query, styles.searchMark)}
+                </span>
+                {stepSummary.extraCount > 0 && <span className={styles.stepMatchMore}>+{stepSummary.extraCount}</span>}
+              </span>
+            )}
             {(label || pr || t.recurrence) && (
               <span className={styles.meta}>
                 {label && <span className={`${styles.chip} ${styles.chipBlue}`}>{label}</span>}

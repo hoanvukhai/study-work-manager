@@ -11,7 +11,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useColumnMutations } from '@/hooks/useColumns';
 import { countSteps } from '@/lib/steps';
 import { daysFromToday, formatDue } from '@/lib/datetime';
-import { renderHighlightedText } from '@/lib/highlight-match';
+import { findMatchedStepSummary, renderHighlightedText } from '@/lib/highlight-match';
 import { ADDABLE_GROUPS, columnOf, GROUP_LABEL, GROUP_ORDER, MAX_PROGRESS_COLUMNS, type TaskColumn } from '@/lib/columns-api';
 import styles from './KanbanBoard.module.css';
 
@@ -680,6 +680,7 @@ export default function KanbanBoard({
     const isMatch = hasSearch && !!matchedIds?.has(task.id);
     const isDimmed = hasSearch && !isMatch;
     const isFocusedMatch = isMatch && focusedTaskId === task.id;
+    const stepSummary = isMatch ? findMatchedStepSummary(task.steps, searchQuery) : null;
     return (
       <div
         data-card-id={task.id}
@@ -705,6 +706,15 @@ export default function KanbanBoard({
           </span>
           <PopMenu label={`Thao tác với «${task.title}»`} className={styles.cardMenuBtn} items={cardMenu(task, col)} />
         </div>
+        {stepSummary && (
+          <div className={styles.stepMatchLine} data-step-match="true">
+            <span className={styles.stepMatchPrefix}>↳ Bước:</span>
+            <span className={styles.stepMatchText}>
+              {renderHighlightedText(stepSummary.snippet, searchQuery, styles.searchMark)}
+            </span>
+            {stepSummary.extraCount > 0 && <span className={styles.stepMatchMore}>+{stepSummary.extraCount}</span>}
+          </div>
+        )}
         {hasSteps && (
           <div className={styles.stepProgress} aria-hidden="true">
             <div

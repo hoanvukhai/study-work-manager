@@ -17,7 +17,15 @@ export function countSteps(steps: StepItem[] | null | undefined): { done: number
   return { done: list.filter((s) => s.done).length, total: list.length };
 }
 
-/** Chữ của mọi bước nối lại (để ô tìm tìm được cả trong các bước). */
+import { fold } from './text';
+
+/** Chữ của mọi bước nối lại theo dòng (để không dính chữ cuối bước trên với chữ đầu bước dưới). */
 export function stepsText(steps: StepItem[] | null | undefined): string {
-  return (steps ?? []).map((s) => s.text).join(' ');
+  return (steps ?? []).map((s) => s.text).join('\n');
+}
+
+/** Kiểm tra xem có bước con nào khớp từ khoá đã chuẩn hoá (`fold`) hay không. */
+export function hasStepMatch(steps: StepItem[] | null | undefined, foldedNeedle: string): boolean {
+  if (!foldedNeedle || !steps?.length) return false;
+  return steps.some((s) => fold(s.text).includes(foldedNeedle));
 }
