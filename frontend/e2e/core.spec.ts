@@ -2492,16 +2492,22 @@ test('P67 Đủ 4 đợt tri thức: Padlet Liên kết, Bảng/Callout trong Gh
   await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}/, { timeout: 8000 });
   await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
 
-  await editor.getByRole('button', { name: 'Tạo việc' }).click();
+  await editor.getByRole('button', { name: 'Tạo việc', exact: true }).click();
   await expect(page.getByRole('group', { name: 'Liên kết' })).toContainText('Kiến trúc API', { timeout: 8000 });
+  await expect(editor.getByRole('toolbar', { name: 'Thao tác nhanh cho nhánh' })).toBeVisible();
+  await expect(editor.getByRole('button', { name: 'Thêm con (Tab)', exact: true })).toBeVisible();
 
-  // 4. Đợt 4B: Tạo Bảng vẽ tự do (Whiteboard), có nút Căn vừa khung & bung rộng mặt bàn
+  // 4. Đợt 4B: Tạo Bảng vẽ tự do (Whiteboard), có nút Căn vừa khung, Tẩy, tay nắm resize & thanh nổi
   await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Tuỳ chọn tạo mới' }).click();
   await page.getByRole('menuitem', { name: /Bảng vẽ tự do/ }).click();
   const wb = page.getByRole('region', { name: 'Bảng vẽ tự do' });
   await expect(wb).toBeVisible();
   await expect(wb.getByRole('button', { name: 'Căn vừa khung' })).toBeVisible();
+  await expect(wb.getByRole('button', { name: 'Tẩy' })).toBeVisible();
+  await wb.locator('[data-shape-id]').first().click();
+  await expect(wb.locator('[data-resize-handle]')).toHaveCount(8);
+  await expect(wb.getByRole('toolbar', { name: 'Tuỳ chỉnh hình đang chọn' })).toBeVisible();
   await page.getByLabel('Tiêu đề', { exact: true }).fill('Lưu đồ đăng nhập');
   await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}/, { timeout: 8000 });
   await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });

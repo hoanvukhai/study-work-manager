@@ -14,7 +14,7 @@
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 9px 20px;
+  padding: 8px 20px;
   background: var(--surface);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -92,8 +92,8 @@
 }
 
 .swatch {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
   border: 2px solid transparent;
   cursor: pointer;
@@ -101,7 +101,7 @@
 }
 
 .swatch:hover {
-  transform: scale(1.15);
+  transform: scale(1.16);
 }
 
 .swatchActive {
@@ -144,18 +144,18 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Mặt phẳng vẽ sơ đồ chấm lưới đồng bộ 100% với Bảng Kanban */
+/* Mặt phẳng vẽ sáng thoáng chuẩn MindMeister */
 .stage {
-  --mindmap-desk: #eef2f6;
-  --mindmap-dot: rgba(148, 163, 184, 0.42);
+  --mindmap-desk: #f8fafc;
+  --mindmap-dot: rgba(148, 163, 184, 0.32);
   position: relative;
   flex: 1;
   min-height: 460px;
   width: 100%;
   overflow: hidden;
   background-color: var(--mindmap-desk);
-  background-image: radial-gradient(circle, var(--mindmap-dot) 1.15px, transparent 1.15px);
-  background-size: 20px 20px;
+  background-image: radial-gradient(circle, var(--mindmap-dot) 1px, transparent 1px);
+  background-size: 22px 22px;
   cursor: grab;
   user-select: none;
   touch-action: none;
@@ -164,10 +164,14 @@
 
 :global([data-theme='dark']) .stage {
   --mindmap-desk: #0e1015;
-  --mindmap-dot: rgba(148, 163, 184, 0.22);
+  --mindmap-dot: rgba(148, 163, 184, 0.2);
 }
 
 .stagePanning {
+  cursor: grabbing;
+}
+
+.stageDragging {
   cursor: grabbing;
 }
 
@@ -185,51 +189,166 @@
   pointer-events: none;
 }
 
+/* ---- Phân cấp nhánh chuẩn MindMeister ---- */
 .nodeBox {
   position: absolute;
   transform: translate(-50%, -50%);
-  border-radius: 10px;
-  border: 1.5px solid var(--border-subtle);
-  background: var(--surface);
-  color: var(--text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  text-align: center;
-  padding: 8px 14px;
   font-size: 13px;
-  font-weight: 500;
-  line-height: 1.35;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  line-height: 1.38;
   cursor: pointer;
-  transition: box-shadow 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
+  transition: box-shadow 0.12s ease, border-color 0.12s ease, background-color 0.12s ease, opacity 0.12s ease;
   word-break: break-word;
 }
 
-.nodeBox:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.09);
-}
-
-:global([data-theme='dark']) .nodeBox:not(.nodeRoot) {
-  background: #20242d;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
-}
-
+/* Gốc trung tâm (Cấp 0): thẻ nổi sạch sẽ, chữ đậm rõ */
 .nodeRoot {
   border-radius: 14px;
-  border-width: 0;
-  color: #ffffff;
-  font-size: 14.5px;
+  padding: 10px 18px;
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-subtle);
+  font-size: 15.5px;
   font-weight: 700;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
 }
 
-.nodeBranch {
+:global([data-theme='dark']) .nodeRoot {
+  background: #1f2430;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Nhánh chính (Cấp 1): viên thuốc màu đặc, chữ trắng nổi bật */
+.nodeL1 {
+  border-radius: 10px;
+  padding: 7px 14px;
+  color: #ffffff;
+  border: 1.5px solid transparent;
+  font-size: 13.5px;
   font-weight: 600;
+  text-align: center;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
 }
 
-.nodeSelected {
-  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--space-accent, var(--primary-blue));
+.nodeL1:hover {
+  filter: brightness(1.04);
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.16);
+}
+
+/* Nhánh phụ (Cấp 2+): chữ thoáng không đóng hộp nặng nề */
+.nodeSub {
+  border-radius: 8px;
+  padding: 4px 10px;
+  background: transparent;
+  border: 1.5px solid transparent;
+  color: var(--text-primary);
+  font-size: 12.75px;
+  font-weight: 500;
+}
+
+.nodeSub:hover {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-color: var(--border-subtle);
+}
+
+.nodeAlignLeft {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.nodeAlignRight {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.nodeSelected.nodeSub {
+  background: var(--surface);
+  box-shadow: 0 2px 10px rgba(59, 130, 246, 0.18);
+}
+
+.nodeSelected.nodeRoot,
+.nodeSelected.nodeL1 {
+  box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 4.5px #3b82f6;
+}
+
+.nodeDone .nodeText {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+
+.nodeDragging {
+  opacity: 0.35;
+}
+
+.nodeDropInside {
+  box-shadow: 0 0 0 2.5px #3b82f6 !important;
+  background: color-mix(in srgb, #3b82f6 12%, var(--surface)) !important;
+}
+
+.dropLineTop,
+.dropLineBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: #3b82f6;
+  pointer-events: none;
+}
+
+.dropLineTop {
+  top: -6px;
+}
+
+.dropLineBottom {
+  bottom: -6px;
+}
+
+.nodeContent {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+}
+
+.nodeText {
+  white-space: pre-wrap;
+}
+
+.doneMark {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #10b981;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.nodeL1 .doneMark {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.nodeLinkIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  color: inherit;
+  opacity: 0.72;
+  flex: none;
+}
+
+.nodeLinkIcon:hover {
+  opacity: 1;
+  background: rgba(148, 163, 184, 0.2);
 }
 
 .nodeInput {
@@ -241,37 +360,219 @@
   text-align: center;
   outline: none;
   padding: 0;
+  resize: none;
+  overflow: hidden;
+  line-height: 1.35;
 }
 
-.collapseBtn {
+.inputLeft {
+  text-align: left;
+}
+
+.inputRight {
+  text-align: right;
+}
+
+/* Khớp tròn `○` thu gọn / mở rộng có màu nhánh chuẩn MindMeister */
+.collapseDot {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 20px;
-  height: 20px;
+  width: 14px;
+  height: 14px;
   border-radius: 999px;
-  border: 1.5px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--text-secondary);
-  font-size: 10px;
+  border: 2px solid;
+  background: var(--mindmap-desk, #f8fafc);
+  font-size: 9px;
   font-weight: 700;
   display: grid;
   place-items: center;
   cursor: pointer;
   padding: 0;
+  transition: transform 0.12s ease;
+  z-index: 2;
+}
+
+.collapseDotFilled {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+
+.collapseDot:hover {
+  transform: translateY(-50%) scale(1.22);
 }
 
 .collapseRight {
-  right: -11px;
+  right: -13px;
 }
 
 .collapseLeft {
-  left: -11px;
+  left: -13px;
 }
 
-.collapseBtn:hover {
+/* Nút tròn `+` trực tiếp ngay cạnh nhánh đang chọn */
+.quickPlus {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 2px solid var(--surface);
+  background: #3b82f6;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+  transition: transform 0.12s ease, background-color 0.12s ease;
+  z-index: 4;
+}
+
+.quickPlus:hover {
+  background: #2563eb;
+  transform: scale(1.14);
+}
+
+.quickPlusRight {
+  top: 50%;
+  right: -24px;
+  transform: translateY(-50%);
+}
+
+.quickPlusRight:hover {
+  transform: translateY(-50%) scale(1.14);
+}
+
+.quickPlusLeft {
+  top: 50%;
+  left: -24px;
+  transform: translateY(-50%);
+}
+
+.quickPlusLeft:hover {
+  transform: translateY(-50%) scale(1.14);
+}
+
+.quickPlusBottom {
+  left: 50%;
+  bottom: -22px;
+  transform: translateX(-50%);
+}
+
+.quickPlusBottom:hover {
+  transform: translateX(-50%) scale(1.14);
+}
+
+/* Thanh công cụ ngữ cảnh nổi phía trên nhánh đang chọn */
+.floatBar {
+  position: absolute;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 5px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  z-index: 10;
+}
+
+:global([data-theme='dark']) .floatBar {
+  background: #1e2330;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+.floatBtn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.floatBtn:hover {
   background: var(--surface-hover);
   color: var(--text-primary);
+}
+
+.floatBtnOn {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+}
+
+.floatBtnDanger:hover {
+  background: var(--danger-subtle);
+  color: var(--danger);
+}
+
+.linkPop {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  padding-left: 6px;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.linkInput {
+  width: 170px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--canvas-bg);
+  color: var(--text-primary);
+  font-size: 12px;
+  outline: none;
+}
+
+.linkSave {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: none;
+  background: var(--primary-blue);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Bóng mờ nhánh khi đang kéo thả */
+.dragGhost {
+  position: absolute;
+  pointer-events: none;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1.5px solid;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dragGhostDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
 }
 
 .hintBar {
@@ -280,7 +581,7 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 8px 14px;
+  padding: 7px 14px;
   background: var(--surface);
   border-top: 1px solid var(--border-subtle);
   font-size: 12px;

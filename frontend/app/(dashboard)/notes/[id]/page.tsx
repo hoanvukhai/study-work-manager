@@ -611,7 +611,14 @@ export default function NotePage() {
           <div className={styles.diagramLayout}>
             {editorKey ? (
               diagramType === 'whiteboard' ? (
-                <WhiteboardEditor key={editorKey} value={body} title={title} onChange={setBody} onHistoryChange={setEditorHistory} />
+                <WhiteboardEditor
+                  key={editorKey}
+                  value={body}
+                  title={title}
+                  onChange={setBody}
+                  onCreateTaskFromShape={(shapeText) => void createTaskFromBranch(shapeText)}
+                  onHistoryChange={setEditorHistory}
+                />
               ) : (
                 <MindmapEditor
                   key={editorKey}
