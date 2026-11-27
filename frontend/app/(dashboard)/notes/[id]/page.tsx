@@ -370,23 +370,6 @@ export default function NotePage() {
     });
 
   const currentSpaceId = note?.spaceObjects?.[0]?.space?.id;
-  const targetSpaceId = currentSpaceId ?? scopeId;
-
-  /** Tạo Công việc trực tiếp từ một nhánh Sơ đồ tư duy và tự nối 2 chiều với sơ đồ. */
-  const createTaskFromBranch = async (branchText: string) => {
-    if (!targetSpaceId || !branchText.trim()) return;
-    try {
-      const task = await create.mutateAsync({ type: 'TASK', title: branchText.trim(), spaceId: targetSpaceId });
-      if (note?.id) {
-        await createRel.mutateAsync({ fromObjectId: note.id, toObjectId: task.id, relationType: 'RELATES_TO' });
-        toast.success(`Đã tạo việc «${task.title}» và nối với sơ đồ`);
-      } else {
-        toast.success(`Đã tạo việc «${task.title}» trong Không gian`);
-      }
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Không tạo được việc từ nhánh');
-    }
-  };
 
   const toc = isDiagram ? [] : extractToc(body);
   const goHeading = (index: number) => {
@@ -616,7 +599,6 @@ export default function NotePage() {
                   value={body}
                   title={title}
                   onChange={setBody}
-                  onCreateTaskFromShape={(shapeText) => void createTaskFromBranch(shapeText)}
                   onHistoryChange={setEditorHistory}
                 />
               ) : (
@@ -625,7 +607,6 @@ export default function NotePage() {
                   value={body}
                   title={title}
                   onChange={setBody}
-                  onCreateTaskFromBranch={(branchText) => void createTaskFromBranch(branchText)}
                   onHistoryChange={setEditorHistory}
                 />
               )

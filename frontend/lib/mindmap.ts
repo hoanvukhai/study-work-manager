@@ -1,7 +1,7 @@
 /**
  * Mô hình dữ liệu và thuật toán bố cục tự động cho Sơ đồ tư duy (Mindmap — chuẩn MindMeister).
  * Lưu gọn dưới dạng JSON trong `object.body` của mục NOTE có `metadata: { kind: 'diagram', diagramType: 'mindmap' }`.
- * Tương thích ngược 100% với mọi sơ đồ v1 cũ.
+ * Giữ mô hình thuần sơ đồ tư duy (chữ, màu cụm nhánh, thu gọn, hướng trái/phải, kéo thả cây), không nhồi nhét công việc.
  */
 export type MindmapLayoutMode = 'balanced' | 'right';
 
@@ -12,10 +12,6 @@ export interface MindmapNode {
   collapsed?: boolean;
   /** Hướng đặt chủ động cho nhánh cấp 1 ở bố cục Hai bên (`balanced`). */
   side?: 'left' | 'right';
-  /** Đường dẫn tài liệu đính kèm nhanh trên nhánh (http/https). */
-  url?: string;
-  /** Đánh dấu nhánh đã hoàn thành. */
-  done?: boolean;
   children: MindmapNode[];
 }
 
@@ -65,8 +61,6 @@ function sanitizeNode(raw: unknown, fallbackId: string): MindmapNode {
   const color = typeof obj.color === 'string' && obj.color.trim() ? obj.color : undefined;
   const collapsed = obj.collapsed === true ? true : undefined;
   const side = obj.side === 'left' || obj.side === 'right' ? obj.side : undefined;
-  const url = typeof obj.url === 'string' && /^https?:\/\//i.test(obj.url.trim()) ? obj.url.trim() : undefined;
-  const done = obj.done === true ? true : undefined;
   const children = Array.isArray(obj.children) ? obj.children.map((c, i) => sanitizeNode(c, `${id}_${i}`)) : [];
   return {
     id,
@@ -74,8 +68,6 @@ function sanitizeNode(raw: unknown, fallbackId: string): MindmapNode {
     ...(color ? { color } : {}),
     ...(collapsed ? { collapsed } : {}),
     ...(side ? { side } : {}),
-    ...(url ? { url } : {}),
-    ...(done ? { done } : {}),
     children,
   };
 }
@@ -102,9 +94,7 @@ export function mindmapToMarkdown(doc: MindmapDoc): string {
   const lines: string[] = [`# ${doc.root.text || 'Sơ đồ tư duy'}`, ''];
   const walk = (nodes: MindmapNode[], depth: number) => {
     for (const n of nodes) {
-      const check = n.done ? '[x] ' : '';
-      const link = n.url ? ` (${n.url})` : '';
-      lines.push(`${'  '.repeat(depth)}- ${check}${n.text || '(trống)'}${link}`);
+      lines.push(`${'  '.repeat(depth)}- ${n.text || '(trống)'}`);
       walk(n.children, depth + 1);
     }
   };
@@ -167,44 +157,14 @@ export function updateNodeText(doc: MindmapDoc, id: string, text: string): Mindm
   return { ...doc, root: mapTree(doc.root, (n) => (n.id === id ? { ...n, text } : n)) };
 }
 
-/** Đổi màu nhánh (mặc định lan xuống toàn bộ nhánh con để giữ đồng bộ cụm màu MindMeister). */
-export function updateNodeColor(doc: MindmapDoc, id: string, color: string, cascade = true): MindmapDoc {
+/** Đổi màu nhánh (lan xuống toàn bộ nhánh con để giữ đồng bộ cụm màu MindMeister). */
+export function updateNodeColor(doc: MindmapDoc, id: string, color: string): MindmapDoc {
   return {
     ...doc,
     root: mapTree(doc.root, (n) => {
       if (n.id !== id) return n;
-      if (id === doc.root.id || !cascade) return { ...n, color };
+      if (id === doc.root.id) return { ...n, color };
       return recolorSubtree(n, color);
-    }),
-  };
-}
-
-export function updateNodeUrl(doc: MindmapDoc, id: string, url: string | null): MindmapDoc {
-  const clean = url?.trim();
-  return {
-    ...doc,
-    root: mapTree(doc.root, (n) => {
-      if (n.id !== id) return n;
-      if (clean && /^https?:\/\//i.test(clean)) return { ...n, url: clean };
-      const next = { ...n };
-      delete next.url;
-      return next;
-    }),
-  };
-}
-
-export function toggleNodeDone(doc: MindmapDoc, id: string): MindmapDoc {
-  if (id === doc.root.id) return doc;
-  return {
-    ...doc,
-    root: mapTree(doc.root, (n) => {
-      if (n.id !== id) return n;
-      if (n.done) {
-        const next = { ...n };
-        delete next.done;
-        return next;
-      }
-      return { ...n, done: true };
     }),
   };
 }
@@ -291,10 +251,10 @@ export function addSiblingNode(doc: MindmapDoc, nodeId: string, text = 'Nhánh m
   return { doc: { ...doc, root: nextRoot }, newId };
 }
 
-export function removeNode(doc: MindmapDoc, id: string): { doc: MindmapDoc; fallbackSelectId: string } {
+export function removeNode(doc: MindmapDoc, id: string): { doc: MindmapDoc; fallbackSelectId: string | null } {
   if (id === doc.root.id) return { doc, fallbackSelectId: doc.root.id };
   const parent = findParent(doc.root, id);
-  const fallbackSelectId = parent?.id ?? doc.root.id;
+  const fallbackSelectId = parent?.id ?? null;
   const filter = (n: MindmapNode): MindmapNode => ({
     ...n,
     children: n.children.filter((c) => c.id !== id).map(filter),
@@ -339,7 +299,6 @@ export function moveNode(
   const moving = findNode(doc.root, nodeId);
   if (!moving) return doc;
 
-  // Tách nhánh ra khỏi vị trí cũ
   const strip = (n: MindmapNode): MindmapNode => ({
     ...n,
     children: n.children.filter((c) => c.id !== nodeId).map(strip),
@@ -368,7 +327,6 @@ export function moveNode(
     return { ...doc, root: nextRoot };
   }
 
-  // Chèn before / after targetId
   if (targetId === strippedRoot.id) return doc;
   const targetParent = findParent(strippedRoot, targetId);
   const targetNode = findNode(strippedRoot, targetId);
@@ -425,12 +383,11 @@ export interface MindmapLayoutResult {
   bounds: { minX: number; minY: number; maxX: number; maxY: number; width: number; height: number };
 }
 
-const GAP_X_ROOT = 76;
-const GAP_X_SUB = 54;
-const GAP_Y_L1 = 22;
-const GAP_Y_SUB = 10;
+const GAP_X_ROOT = 82;
+const GAP_X_SUB = 62;
+const GAP_Y_L1 = 26;
+const GAP_Y_SUB = 16;
 
-/** Ngắt dòng chữ thông minh theo độ rộng tối đa (dùng chung cho tính kích thước & xuất SVG đa dòng). */
 export function wrapMindmapLines(text: string, maxChars: number): string[] {
   const raw = (text.trim() || 'Nhánh mới').replace(/\r\n?/g, '\n');
   const out: string[] = [];
@@ -460,9 +417,8 @@ function estimateSize(node: MindmapNode, depth: number): { w: number; h: number;
   const clean = node.text.trim() || 'Nhánh mới';
   const charW = depth === 0 ? 9.2 : depth === 1 ? 8.1 : 7.3;
   const maxW = depth === 0 ? 250 : depth === 1 ? 220 : 210;
-  const minW = depth === 0 ? 132 : depth === 1 ? 86 : 64;
-  const extraIconW = (node.done ? 18 : 0) + (node.url ? 18 : 0);
-  const padX = (depth === 0 ? 36 : depth === 1 ? 28 : 18) + extraIconW;
+  const minW = depth === 0 ? 132 : depth === 1 ? 86 : 60;
+  const padX = depth === 0 ? 36 : depth === 1 ? 28 : 20;
   const maxChars = Math.max(10, Math.floor((maxW - padX) / charW));
   const lines = wrapMindmapLines(clean, maxChars);
   const longest = Math.max(...lines.map((l) => l.length), 1);
@@ -589,12 +545,11 @@ export function layoutMindmap(doc: MindmapDoc): MindmapLayoutResult {
   };
 }
 
-/** Đường cong Bezier chuẩn MindMeister: gốc toả mềm mại ra cấp 1, cấp 1+ nối từ khớp tròn `○` sang nhánh con. */
 export function edgePath(edge: LayoutEdge): string {
   const { from, to } = edge;
   const dir = to.side === 'left' ? -1 : 1;
   if (from.depth === 0) {
-    const x1 = from.x + dir * Math.min(from.w * 0.25, 22);
+    const x1 = from.x + dir * Math.min(from.w * 0.28, 26);
     const y1 = from.y;
     const x2 = to.x - dir * (to.w / 2);
     const y2 = to.y;
@@ -612,7 +567,6 @@ export function edgePath(edge: LayoutEdge): string {
 
 const escXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Xuất sơ đồ thành tệp SVG độc lập chuẩn MindMeister (hỗ trợ ngắt dòng đa dòng `<tspan>`). */
 export function mindmapToSvg(doc: MindmapDoc): string {
   const { nodes, edges, bounds } = layoutMindmap(doc);
   const paths = edges

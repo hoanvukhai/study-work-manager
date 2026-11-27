@@ -4,16 +4,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDown,
   ArrowUp,
-  Check,
-  CheckSquare,
   Download,
-  ExternalLink,
-  Link2,
   Maximize2,
+  Pencil,
   Plus,
-  Redo2,
   Trash2,
-  Undo2,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -34,82 +29,101 @@ import {
   serializeMindmap,
   shiftSibling,
   toggleNodeCollapse,
-  toggleNodeDone,
   updateNodeColor,
   updateNodeText,
-  updateNodeUrl,
   type LayoutNode,
   type MindmapDoc,
   type MindmapLayoutMode,
 } from '@/lib/mindmap';
 import { downloadText, noteFileName } from '@/lib/note-export';
-import { safeHref } from '@/lib/safe-url';
 import styles from './MindmapEditor.module.css';
 
 interface Props {
   value: string;
   title: string;
   onChange: (serialized: string) => void;
-  /** Biến nhánh đang chọn thành một Công việc thật trong Không gian và nối 2 chiều với sơ đồ này. */
-  onCreateTaskFromBranch?: (branchText: string) => void;
   /** Đồng bộ trạng thái Hoàn tác/Làm lại lên thanh trên của trang soạn thảo. */
   onHistoryChange?: (history: { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void }) => void;
 }
 
 type DropPosition = 'inside' | 'before' | 'after';
 
-interface DragBranchState {
+interface DragPreview {
   nodeId: string;
   text: string;
   color: string;
-  startClientX: number;
-  startClientY: number;
   clientX: number;
   clientY: number;
-  active: boolean;
   targetId: string | null;
   position: DropPosition;
   explicitSide?: 'left' | 'right';
 }
+
+type ActiveGesture =
+  | {
+      kind: 'pan';
+      startX: number;
+      startY: number;
+      panX: number;
+      panY: number;
+      moved: boolean;
+      clickedNodeId: string | null;
+    }
+  | {
+      kind: 'branch';
+      nodeId: string;
+      text: string;
+      color: string;
+      startX: number;
+      startY: number;
+      moved: boolean;
+      targetId: string | null;
+      position: DropPosition;
+      explicitSide?: 'left' | 'right';
+    };
 
 const MIN_ZOOM = 0.4;
 const MAX_ZOOM = 2.0;
 
 /**
  * Trình vẽ Sơ đồ tư duy chuẩn MindMeister:
- * - Phân cấp thị giác: Gốc trung tâm → Cấp 1 viên thuốc màu đặc → Cấp 2+ chữ thoáng sạch, đường cong mềm & khớp tròn `○`.
- * - Nút `+` trực tiếp ngay cạnh & dưới nhánh đang chọn + thanh nổi ngữ cảnh (màu sắc, hoàn thành, link, tạo việc, sắp thứ tự, xoá).
- * - Kéo thả chuyển nhánh (làm con, đổi thứ tự trước/sau, kéo nhánh cấp 1 đổi bên trái/phải gốc).
- * - Điều hướng phím mũi tên, Alt+↑/↓ đổi thứ tự, sửa chữ nhiều dòng, dán nhiều dòng thành nhiều nhánh.
+ * - Tương tác không bao giờ kẹt: bấm vào nhánh là chọn, bấm ra nền trống hoặc nhấn Esc là bỏ chọn sạch sẽ;
+ *   nhấp đúp (hoặc bấm lại / F2) là sửa chữ; kéo nhánh > 6px mới bắt đầu di chuyển nhánh.
+ * - Không có thanh công cụ ngang nặng nề: nút `+` nằm ngay trên nhánh đang chọn, thanh nổi gọn gàng phía trên nhánh,
+ *   và cụm thu phóng / bố cục nổi gọn ở góc dưới phải như MindMeister.
  */
-export default function MindmapEditor({ value, title, onChange, onCreateTaskFromBranch, onHistoryChange }: Props) {
+export default function MindmapEditor({ value, title, onChange, onHistoryChange }: Props) {
   const [doc, setDoc] = useState<MindmapDoc>(() => parseMindmap(value, title || 'Chủ đề chính'));
-  const [selectedId, setSelectedId] = useState<string>('root');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftText, setDraftText] = useState<string>('');
-  const [linkEditOpen, setLinkEditOpen] = useState(false);
-  const [linkDraft, setLinkDraft] = useState('');
   const [past, setPast] = useState<MindmapDoc[]>([]);
   const [future, setFuture] = useState<MindmapDoc[]>([]);
-  const [dragBranch, setDragBranch] = useState<DragBranchState | null>(null);
+  const [dragPreview, setDragPreview] = useState<DragPreview | null>(null);
+  const [panning, setPanning] = useState(false);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 420, y: 260 });
   const [zoom, setZoom] = useState<number>(1);
-  const [panning, setPanning] = useState(false);
-  const panDragRef = useRef<{ startX: number; startY: number; panX: number; panY: number } | null>(null);
-  const branchDragRef = useRef<DragBranchState | null>(null);
+
+  const gestureRef = useRef<ActiveGesture | null>(null);
+  const lastTapRef = useRef<{ id: string; at: number } | null>(null);
   const pinchActiveRef = useRef(false);
+
+  const docRef = useRef(doc);
+  docRef.current = doc;
   const cameraRef = useRef({ x: 420, y: 260, zoom: 1 });
   cameraRef.current = { x: pan.x, y: pan.y, zoom };
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
   const layout = useMemo(() => layoutMindmap(doc), [doc]);
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
   const layoutById = useMemo(() => new Map(layout.nodes.map((ln) => [ln.node.id, ln])), [layout.nodes]);
-  const selectedNode = useMemo(() => findNode(doc.root, selectedId) ?? doc.root, [doc, selectedId]);
-  const selectedLayout = layoutById.get(selectedNode.id);
+  const selectedNode = useMemo(() => (selectedId ? findNode(doc.root, selectedId) : null), [doc, selectedId]);
+  const selectedLayout = selectedId ? layoutById.get(selectedId) : undefined;
 
   const commit = useCallback((next: MindmapDoc, pushHistory = true) => {
     setDoc((cur) => {
@@ -127,13 +141,13 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
     if (!el) return;
     const rect = el.getBoundingClientRect();
     if (rect.width < 10 || rect.height < 10) return;
-    const { bounds } = layout;
-    const s = Math.max(MIN_ZOOM, Math.min(1.05, Math.min((rect.width - 48) / bounds.width, (rect.height - 64) / bounds.height)));
+    const { bounds } = layoutRef.current;
+    const s = Math.max(MIN_ZOOM, Math.min(1.05, Math.min((rect.width - 56) / bounds.width, (rect.height - 64) / bounds.height)));
     const cx = (bounds.minX + bounds.maxX) / 2;
     const cy = (bounds.minY + bounds.maxY) / 2;
     setZoom(Number(s.toFixed(2)));
     setPan({ x: Math.round(rect.width / 2 - cx * s), y: Math.round(rect.height / 2 - cy * s) });
-  }, [layout]);
+  }, []);
 
   const fittedOnce = useRef(false);
   useEffect(() => {
@@ -151,78 +165,80 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
     }
   }, [editingId]);
 
-  useEffect(() => {
-    setLinkEditOpen(false);
-  }, [selectedId]);
-
   const startEdit = useCallback((id: string, currentText: string) => {
+    lastTapRef.current = null;
+    editingRef.current = { id, text: currentText };
     setSelectedId(id);
     setEditingId(id);
     setDraftText(currentText);
-    setLinkEditOpen(false);
   }, []);
 
+  const editingRef = useRef<{ id: string | null; text: string }>({ id: null, text: '' });
+  editingRef.current = { id: editingId, text: draftText };
+
   const commitEdit = useCallback(() => {
-    if (!editingId) return;
-    const trimmed = draftText.trim() || 'Nhánh mới';
-    const cur = findNode(doc.root, editingId);
-    if (cur && cur.text !== trimmed) commit(updateNodeText(doc, editingId, trimmed));
+    const { id, text } = editingRef.current;
+    if (!id) return;
+    editingRef.current = { id: null, text: '' };
+    const trimmed = text.trim() || 'Nhánh mới';
+    const cur = findNode(docRef.current.root, id);
+    if (cur && cur.text !== trimmed) commit(updateNodeText(docRef.current, id, trimmed));
     setEditingId(null);
-  }, [editingId, draftText, doc, commit]);
+  }, [commit]);
 
   const handleAddChild = useCallback(
     (parentId?: string) => {
-      const pid = parentId ?? selectedId;
-      const res = addChildNode(doc, pid);
+      const pid = parentId ?? selectedId ?? docRef.current.root.id;
+      const res = addChildNode(docRef.current, pid);
       commit(res.doc);
       setSelectedId(res.newId);
       setEditingId(res.newId);
       setDraftText('Nhánh mới');
     },
-    [doc, selectedId, commit],
+    [selectedId, commit],
   );
 
   const handleAddSibling = useCallback(
     (nodeId?: string) => {
-      const nid = nodeId ?? selectedId;
-      const res = addSiblingNode(doc, nid);
+      const nid = nodeId ?? selectedId ?? docRef.current.root.id;
+      const res = addSiblingNode(docRef.current, nid);
       commit(res.doc);
       setSelectedId(res.newId);
       setEditingId(res.newId);
       setDraftText('Nhánh mới');
     },
-    [doc, selectedId, commit],
+    [selectedId, commit],
   );
 
   const handleDelete = useCallback(() => {
-    if (selectedId === doc.root.id) return;
-    const res = removeNode(doc, selectedId);
+    if (!selectedId || selectedId === docRef.current.root.id) return;
+    const res = removeNode(docRef.current, selectedId);
     commit(res.doc);
     setSelectedId(res.fallbackSelectId);
     setEditingId(null);
-  }, [doc, selectedId, commit]);
+  }, [selectedId, commit]);
 
   const handleUndo = useCallback(() => {
     setPast((p) => {
       if (p.length === 0) return p;
       const prev = p[p.length - 1];
-      setFuture((f) => [doc, ...f.slice(0, 39)]);
+      setFuture((f) => [docRef.current, ...f.slice(0, 39)]);
       setDoc(prev);
       onChangeRef.current(serializeMindmap(prev));
       return p.slice(0, -1);
     });
-  }, [doc]);
+  }, []);
 
   const handleRedo = useCallback(() => {
     setFuture((f) => {
       if (f.length === 0) return f;
       const next = f[0];
-      setPast((p) => [...p.slice(-39), doc]);
+      setPast((p) => [...p.slice(-39), docRef.current]);
       setDoc(next);
       onChangeRef.current(serializeMindmap(next));
       return f.slice(1);
     });
-  }, [doc]);
+  }, []);
 
   const handleLayout = (mode: MindmapLayoutMode) => {
     if (doc.layout === mode) return;
@@ -240,19 +256,162 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
     });
   }, [past.length, future.length, handleUndo, handleRedo]);
 
-  // Điều hướng nhanh giữa các nhánh bằng phím mũi tên
+  // Lắng nghe kéo thả / trượt nền trên `window` để KHÔNG bao giờ cần `setPointerCapture` làm hỏng click/dblclick!
+  useEffect(() => {
+    const toWorld = (clientX: number, clientY: number) => {
+      const rect = stageRef.current?.getBoundingClientRect();
+      if (!rect) return { x: 0, y: 0 };
+      const cur = cameraRef.current;
+      return { x: (clientX - rect.left - cur.x) / cur.zoom, y: (clientY - rect.top - cur.y) / cur.zoom };
+    };
+
+    const findDrop = (
+      worldX: number,
+      worldY: number,
+      draggingId: string,
+    ): { targetId: string | null; position: DropPosition; explicitSide?: 'left' | 'right' } => {
+      const curDoc = docRef.current;
+      const curLayout = layoutRef.current;
+      let best: { ln: LayoutNode; dist: number; pos: DropPosition } | null = null;
+      for (const ln of curLayout.nodes) {
+        if (ln.node.id === draggingId || isDescendant(curDoc.root, draggingId, ln.node.id)) continue;
+        const padX = 24;
+        const padY = 14;
+        if (
+          worldX < ln.x - ln.w / 2 - padX ||
+          worldX > ln.x + ln.w / 2 + padX ||
+          worldY < ln.y - ln.h / 2 - padY ||
+          worldY > ln.y + ln.h / 2 + padY
+        ) {
+          continue;
+        }
+        const dist = Math.hypot(worldX - ln.x, worldY - ln.y);
+        let pos: DropPosition = 'inside';
+        if (ln.depth > 0) {
+          const relY = (worldY - (ln.y - ln.h / 2)) / Math.max(1, ln.h);
+          if (relY < 0.28) pos = 'before';
+          else if (relY > 0.72) pos = 'after';
+        }
+        if (!best || dist < best.dist) best = { ln, dist, pos };
+      }
+      if (!best) return { targetId: null, position: 'inside' };
+      const explicitSide =
+        best.ln.depth === 0 && curDoc.layout === 'balanced' ? (worldX < best.ln.x ? 'left' : 'right') : undefined;
+      return { targetId: best.ln.node.id, position: best.pos, explicitSide };
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (pinchActiveRef.current) return;
+      const g = gestureRef.current;
+      if (!g) return;
+      const dist = Math.hypot(e.clientX - g.startX, e.clientY - g.startY);
+
+      if (g.kind === 'pan') {
+        if (!g.moved && dist < 4) return;
+        if (!g.moved) {
+          g.moved = true;
+          setPanning(true);
+        }
+        setPan({ x: g.panX + (e.clientX - g.startX), y: g.panY + (e.clientY - g.startY) });
+        return;
+      }
+
+      if (g.kind === 'branch') {
+        if (!g.moved && dist < 6) return;
+        g.moved = true;
+        const w = toWorld(e.clientX, e.clientY);
+        const hit = findDrop(w.x, w.y, g.nodeId);
+        g.targetId = hit.targetId;
+        g.position = hit.position;
+        g.explicitSide = hit.explicitSide;
+        setDragPreview({
+          nodeId: g.nodeId,
+          text: g.text,
+          color: g.color,
+          clientX: e.clientX,
+          clientY: e.clientY,
+          targetId: hit.targetId,
+          position: hit.position,
+          explicitSide: hit.explicitSide,
+        });
+      }
+    };
+
+    const onUp = () => {
+      const g = gestureRef.current;
+      if (!g) return;
+      gestureRef.current = null;
+      setPanning(false);
+      setDragPreview(null);
+
+      if (g.kind === 'branch') {
+        if (g.moved) {
+          if (g.targetId) {
+            commit(moveNode(docRef.current, g.nodeId, g.targetId, g.position, g.explicitSide));
+            setSelectedId(g.nodeId);
+          }
+          return;
+        }
+        // Không kéo -> coi là cú bấm sạch vào nhánh: chọn ngay, hoặc nhấp đúp để sửa chữ
+        const now = Date.now();
+        const prevTap = lastTapRef.current;
+        lastTapRef.current = { id: g.nodeId, at: now };
+        if (editingRef.current.id && editingRef.current.id !== g.nodeId) commitEdit();
+        if (prevTap && prevTap.id === g.nodeId && now - prevTap.at < 340) {
+          const target = findNode(docRef.current.root, g.nodeId);
+          if (target) startEdit(target.id, target.text);
+        } else {
+          setSelectedId(g.nodeId);
+          stageRef.current?.focus({ preventScroll: true });
+        }
+        return;
+      }
+
+      if (g.kind === 'pan' && !g.moved) {
+        if (g.clickedNodeId) {
+          const now = Date.now();
+          const prevTap = lastTapRef.current;
+          lastTapRef.current = { id: g.clickedNodeId, at: now };
+          if (editingRef.current.id && editingRef.current.id !== g.clickedNodeId) commitEdit();
+          if (prevTap && prevTap.id === g.clickedNodeId && now - prevTap.at < 340) {
+            const target = findNode(docRef.current.root, g.clickedNodeId);
+            if (target) startEdit(target.id, target.text);
+          } else {
+            setSelectedId(g.clickedNodeId);
+            stageRef.current?.focus({ preventScroll: true });
+          }
+        } else {
+          // Bấm vào nền trống -> lưu ô đang gõ (nếu có) và BỎ CHỌN sạch sẽ!
+          if (editingRef.current.id) commitEdit();
+          setSelectedId(null);
+          lastTapRef.current = null;
+        }
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [commit, commitEdit, startEdit]);
+
   const navigateByArrow = useCallback(
     (key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight') => {
+      if (!selectedId) {
+        setSelectedId(doc.root.id);
+        return;
+      }
       const cur = layoutById.get(selectedId);
       if (!cur) return;
 
       if (key === 'ArrowUp' || key === 'ArrowDown') {
         const parent = findParent(doc.root, selectedId);
         if (!parent) return;
-        const sameSideSiblings = parent.children.filter((c) => {
-          const ln = layoutById.get(c.id);
-          return ln && ln.side === cur.side;
-        });
+        const sameSideSiblings = parent.children.filter((c) => layoutById.get(c.id)?.side === cur.side);
         const idx = sameSideSiblings.findIndex((c) => c.id === selectedId);
         const nextIdx = key === 'ArrowUp' ? idx - 1 : idx + 1;
         if (nextIdx >= 0 && nextIdx < sameSideSiblings.length) {
@@ -282,22 +441,32 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
   );
 
   const onStageKeyDown = (e: React.KeyboardEvent) => {
-    if (editingId || linkEditOpen) return;
+    if (editingId) return;
+    if (e.key === 'Escape') {
+      if (selectedId) {
+        e.preventDefault();
+        setSelectedId(null);
+      }
+      return;
+    }
     if (e.key === 'Tab') {
       e.preventDefault();
       handleAddChild();
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      handleAddSibling();
-    } else if (e.key === 'F2' || e.key === ' ') {
-      e.preventDefault();
-      startEdit(selectedNode.id, selectedNode.text);
+      if (!selectedId) setSelectedId(doc.root.id);
+      else handleAddSibling();
+    } else if (e.key === 'F2') {
+      if (selectedNode) {
+        e.preventDefault();
+        startEdit(selectedNode.id, selectedNode.text);
+      }
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
-      if (selectedId !== doc.root.id) {
+      if (selectedId && selectedId !== doc.root.id) {
         e.preventDefault();
         handleDelete();
       }
-    } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    } else if (e.altKey && selectedId && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
       commit(shiftSibling(doc, selectedId, e.key === 'ArrowUp' ? -1 : 1));
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -313,13 +482,12 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
     }
   };
 
-  // Dán nhiều dòng văn bản vào nhánh đang chọn → tách tự động thành các nhánh con
   const onStagePaste = (e: React.ClipboardEvent) => {
-    if (editingId || linkEditOpen) return;
+    if (editingId) return;
     const text = e.clipboardData.getData('text/plain');
     if (!text || !text.includes('\n')) return;
     e.preventDefault();
-    const res = addChildrenFromLines(doc, selectedId, text.split('\n'));
+    const res = addChildrenFromLines(doc, selectedId ?? doc.root.id, text.split('\n'));
     if (res.lastId) {
       commit(res.doc);
       setSelectedId(res.lastId);
@@ -353,9 +521,8 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length === 2) {
         pinchActiveRef.current = true;
-        panDragRef.current = null;
-        branchDragRef.current = null;
-        setDragBranch(null);
+        gestureRef.current = null;
+        setDragPreview(null);
         setPanning(false);
         const t1 = e.touches[0];
         const t2 = e.touches[1];
@@ -403,114 +570,50 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
     };
   }, []);
 
-  const toWorld = (clientX: number, clientY: number) => {
-    const rect = stageRef.current?.getBoundingClientRect();
-    if (!rect) return { x: 0, y: 0 };
-    const cur = cameraRef.current;
-    return { x: (clientX - rect.left - cur.x) / cur.zoom, y: (clientY - rect.top - cur.y) / cur.zoom };
-  };
-
-  /** Tìm nhánh đích khi đang kéo một nhánh khác (bỏ qua chính nó và con cháu của nó). */
-  const findDropTarget = (
-    worldX: number,
-    worldY: number,
-    draggingId: string,
-  ): { targetId: string | null; position: DropPosition; explicitSide?: 'left' | 'right' } => {
-    let best: { ln: LayoutNode; dist: number; pos: DropPosition } | null = null;
-    for (const ln of layout.nodes) {
-      if (ln.node.id === draggingId || isDescendant(doc.root, draggingId, ln.node.id)) continue;
-      const padX = 26;
-      const padY = 14;
-      const inX = worldX >= ln.x - ln.w / 2 - padX && worldX <= ln.x + ln.w / 2 + padX;
-      const inY = worldY >= ln.y - ln.h / 2 - padY && worldY <= ln.y + ln.h / 2 + padY;
-      if (!inX || !inY) continue;
-      const dist = Math.hypot(worldX - ln.x, worldY - ln.y);
-      let pos: DropPosition = 'inside';
-      if (ln.depth > 0) {
-        const relY = (worldY - (ln.y - ln.h / 2)) / Math.max(1, ln.h);
-        if (relY < 0.28) pos = 'before';
-        else if (relY > 0.72) pos = 'after';
-      }
-      if (!best || dist < best.dist) best = { ln, dist, pos };
-    }
-    if (!best) return { targetId: null, position: 'inside' };
-    const explicitSide =
-      best.ln.depth === 0 && doc.layout === 'balanced' ? (worldX < best.ln.x ? 'left' : 'right') : undefined;
-    return { targetId: best.ln.node.id, position: best.pos, explicitSide };
-  };
-
   const onNodePointerDown = (e: React.PointerEvent<HTMLDivElement>, ln: LayoutNode) => {
     if (pinchActiveRef.current || e.button !== 0) return;
-    if ((e.target as HTMLElement).closest('button, a, textarea, input')) return;
-    if (ln.depth === 0 || editingId === ln.node.id) return;
+    if ((e.target as HTMLElement).closest('button, textarea, input')) return;
+    if (editingId === ln.node.id) return;
     e.stopPropagation();
-    const state: DragBranchState = {
+
+    if (ln.depth === 0) {
+      gestureRef.current = {
+        kind: 'pan',
+        startX: e.clientX,
+        startY: e.clientY,
+        panX: pan.x,
+        panY: pan.y,
+        moved: false,
+        clickedNodeId: ln.node.id,
+      };
+      return;
+    }
+
+    gestureRef.current = {
+      kind: 'branch',
       nodeId: ln.node.id,
       text: ln.node.text,
       color: ln.color,
-      startClientX: e.clientX,
-      startClientY: e.clientY,
-      clientX: e.clientX,
-      clientY: e.clientY,
-      active: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false,
       targetId: null,
       position: 'inside',
     };
-    branchDragRef.current = state;
-    stageRef.current?.setPointerCapture(e.pointerId);
   };
 
   const onStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (pinchActiveRef.current) return;
-    if ((e.target as HTMLElement).closest('[data-node="1"], [data-float-bar="1"]')) return;
-    if (editingId) commitEdit();
-    setLinkEditOpen(false);
-    setPanning(true);
-    panDragRef.current = { startX: e.clientX, startY: e.clientY, panX: pan.x, panY: pan.y };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-
-  const onStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (pinchActiveRef.current) return;
-    if (branchDragRef.current) {
-      const b = branchDragRef.current;
-      const dist = Math.hypot(e.clientX - b.startClientX, e.clientY - b.startClientY);
-      if (!b.active && dist < 7) return;
-      const w = toWorld(e.clientX, e.clientY);
-      const hit = findDropTarget(w.x, w.y, b.nodeId);
-      const next: DragBranchState = {
-        ...b,
-        active: true,
-        clientX: e.clientX,
-        clientY: e.clientY,
-        targetId: hit.targetId,
-        position: hit.position,
-        explicitSide: hit.explicitSide,
-      };
-      branchDragRef.current = next;
-      setDragBranch(next);
-      return;
-    }
-    if (!panDragRef.current) return;
-    setPan({
-      x: panDragRef.current.panX + (e.clientX - panDragRef.current.startX),
-      y: panDragRef.current.panY + (e.clientY - panDragRef.current.startY),
-    });
-  };
-
-  const onStagePointerUp = () => {
-    if (branchDragRef.current) {
-      const b = branchDragRef.current;
-      branchDragRef.current = null;
-      setDragBranch(null);
-      if (b.active && b.targetId) {
-        commit(moveNode(doc, b.nodeId, b.targetId, b.position, b.explicitSide));
-        setSelectedId(b.nodeId);
-      }
-      return;
-    }
-    setPanning(false);
-    panDragRef.current = null;
+    if (pinchActiveRef.current || e.button !== 0) return;
+    if ((e.target as HTMLElement).closest('[data-node="1"], [data-float-ui="1"]')) return;
+    gestureRef.current = {
+      kind: 'pan',
+      startX: e.clientX,
+      startY: e.clientY,
+      panX: pan.x,
+      panY: pan.y,
+      moved: false,
+      clickedNodeId: null,
+    };
   };
 
   const adjustZoom = (delta: number) => setZoom((z) => Number(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z + delta)).toFixed(2)));
@@ -520,132 +623,19 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
     downloadText(noteFileName(title || doc.root.text).replace(/\.md$/, '.svg'), svg);
   };
 
-  const saveNodeLink = () => {
-    const raw = linkDraft.trim();
-    if (!raw) {
-      commit(updateNodeUrl(doc, selectedNode.id, null));
-      setLinkEditOpen(false);
-      return;
-    }
-    const normalized = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-    commit(updateNodeUrl(doc, selectedNode.id, normalized));
-    setLinkEditOpen(false);
-  };
-
-  const activeColor = selectedNode.color ?? selectedLayout?.color ?? MINDMAP_COLORS[0];
+  const activeColor = selectedNode?.color ?? selectedLayout?.color ?? MINDMAP_COLORS[0];
   const stageRect = stageRef.current?.getBoundingClientRect();
-
-  // Toạ độ màn hình cho Thanh công cụ ngữ cảnh nổi phía trên nhánh đang chọn
-  const floatPos = useMemo(() => {
-    if (!selectedLayout || editingId || dragBranch?.active) return null;
-    const sx = selectedLayout.x * zoom + pan.x;
-    const sy = (selectedLayout.y - selectedLayout.h / 2) * zoom + pan.y - 46;
-    return { x: sx, y: Math.max(10, sy) };
-  }, [selectedLayout, zoom, pan, editingId, dragBranch?.active]);
+  const showFloatBar = Boolean(selectedLayout && selectedNode && !editingId && !dragPreview);
 
   return (
     <section className={styles.wrap} aria-label="Trình vẽ sơ đồ tư duy">
-      <div className={styles.toolbar}>
-        <div className={styles.toolGroup}>
-          <button type="button" className={`${styles.toolBtn} ${styles.toolBtnPrimary}`} onClick={() => handleAddChild()} title="Thêm nhánh con (Tab)">
-            <Plus size={14} aria-hidden="true" /> Nhánh con
-          </button>
-          <button
-            type="button"
-            className={styles.toolBtn}
-            onClick={() => handleAddSibling()}
-            disabled={selectedId === doc.root.id}
-            title="Thêm nhánh cùng cấp (Enter)"
-          >
-            <Plus size={14} aria-hidden="true" /> Cùng cấp
-          </button>
-          <button
-            type="button"
-            className={`${styles.toolBtn} ${styles.toolBtnDanger}`}
-            onClick={handleDelete}
-            disabled={selectedId === doc.root.id}
-            title="Xoá nhánh đang chọn (Delete)"
-            aria-label="Xoá nhánh"
-          >
-            <Trash2 size={14} aria-hidden="true" />
-          </button>
-
-          {onCreateTaskFromBranch && (
-            <button
-              type="button"
-              className={styles.toolBtn}
-              disabled={!selectedNode.text.trim()}
-              onClick={() => onCreateTaskFromBranch(selectedNode.text.trim())}
-              title="Tạo một Công việc từ nhánh đang chọn và nối luôn với sơ đồ này"
-            >
-              <CheckSquare size={14} aria-hidden="true" /> Tạo việc
-            </button>
-          )}
-
-          <span className={styles.sep} aria-hidden="true" />
-
-          <div className={styles.swatches} role="group" aria-label="Màu nhánh">
-            {MINDMAP_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={`${styles.swatch} ${activeColor.toLowerCase() === c ? styles.swatchActive : ''}`}
-                style={{ background: c }}
-                aria-label={`Đổi màu nhánh ${c}`}
-                onClick={() => commit(updateNodeColor(doc, selectedNode.id, c))}
-              />
-            ))}
-          </div>
-
-          {!onHistoryChange && (
-            <>
-              <span className={styles.sep} aria-hidden="true" />
-              <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={handleUndo} disabled={past.length === 0} title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác">
-                <Undo2 size={14} />
-              </button>
-              <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={handleRedo} disabled={future.length === 0} title="Làm lại" aria-label="Làm lại">
-                <Redo2 size={14} />
-              </button>
-            </>
-          )}
-        </div>
-
-        <div className={styles.toolGroup}>
-          <div className={styles.segment} role="group" aria-label="Bố cục sơ đồ">
-            <button type="button" className={`${styles.segBtn} ${doc.layout === 'balanced' ? styles.segBtnActive : ''}`} onClick={() => handleLayout('balanced')}>
-              Hai bên
-            </button>
-            <button type="button" className={`${styles.segBtn} ${doc.layout === 'right' ? styles.segBtnActive : ''}`} onClick={() => handleLayout('right')}>
-              Cây ngang
-            </button>
-          </div>
-
-          <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={() => adjustZoom(-0.15)} title="Thu nhỏ" aria-label="Thu nhỏ">
-            <ZoomOut size={14} />
-          </button>
-          <span className={styles.zoomLabel}>{Math.round(zoom * 100)}%</span>
-          <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={() => adjustZoom(0.15)} title="Phóng to" aria-label="Phóng to">
-            <ZoomIn size={14} />
-          </button>
-          <button type="button" className={`${styles.toolBtn} ${styles.iconBtn}`} onClick={fitView} title="Căn vừa khung" aria-label="Căn vừa khung">
-            <Maximize2 size={14} />
-          </button>
-          <button type="button" className={styles.toolBtn} onClick={exportSvg} title="Tải sơ đồ dạng ảnh SVG">
-            <Download size={14} aria-hidden="true" /> SVG
-          </button>
-        </div>
-      </div>
-
       <div
         ref={stageRef}
         tabIndex={0}
-        className={`${styles.stage} ${panning ? styles.stagePanning : ''} ${dragBranch?.active ? styles.stageDragging : ''}`}
+        className={`${styles.stage} ${panning ? styles.stagePanning : ''} ${dragPreview ? styles.stageDragging : ''}`}
         onKeyDown={onStageKeyDown}
         onPaste={onStagePaste}
         onPointerDown={onStagePointerDown}
-        onPointerMove={onStagePointerMove}
-        onPointerUp={onStagePointerUp}
-        onPointerCancel={onStagePointerUp}
       >
         <div className={styles.viewport} style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}>
           <svg className={styles.svgLayer} width={1} height={1}>
@@ -656,7 +646,7 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
                 fill="none"
                 stroke={e.color}
                 strokeWidth={e.to.depth === 1 ? 2.6 : 1.8}
-                strokeOpacity={0.82}
+                strokeOpacity={0.84}
                 strokeLinecap="round"
               />
             ))}
@@ -669,15 +659,19 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
             const isSelected = ln.node.id === selectedId;
             const isEditing = ln.node.id === editingId;
             const hasKids = ln.node.children.length > 0;
-            const isDraggingThis = dragBranch?.active && dragBranch.nodeId === ln.node.id;
-            const isDropTarget = dragBranch?.active && dragBranch.targetId === ln.node.id;
-            const dropPos = isDropTarget ? dragBranch.position : null;
+            const isDraggingThis = dragPreview?.nodeId === ln.node.id;
+            const isDropTarget = dragPreview?.targetId === ln.node.id;
+            const dropPos = isDropTarget ? dragPreview.position : null;
+
+            const plusRightClass = hasKids ? styles.quickPlusRightFar : styles.quickPlusRight;
+            const plusLeftClass = hasKids ? styles.quickPlusLeftFar : styles.quickPlusLeft;
 
             return (
               <div
                 key={ln.node.id}
                 data-node="1"
                 data-node-id={ln.node.id}
+                data-selected={isSelected || undefined}
                 role="button"
                 aria-label={ln.node.text}
                 tabIndex={-1}
@@ -686,7 +680,6 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
                   isRoot ? styles.nodeRoot : isL1 ? styles.nodeL1 : styles.nodeSub,
                   isSub && ln.side === 'left' ? styles.nodeAlignRight : isSub ? styles.nodeAlignLeft : '',
                   isSelected ? styles.nodeSelected : '',
-                  ln.node.done ? styles.nodeDone : '',
                   isDraggingThis ? styles.nodeDragging : '',
                   dropPos === 'inside' ? styles.nodeDropInside : '',
                 ]
@@ -701,16 +694,6 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
                   ...(isSub && isSelected ? { borderColor: ln.color } : {}),
                 }}
                 onPointerDown={(e) => onNodePointerDown(e, ln)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (editingId && editingId !== ln.node.id) commitEdit();
-                  setSelectedId(ln.node.id);
-                  stageRef.current?.focus();
-                }}
-                onDoubleClick={(e) => {
-                  e.stopPropagation();
-                  startEdit(ln.node.id, ln.node.text);
-                }}
               >
                 {dropPos === 'before' && <span className={styles.dropLineTop} aria-hidden="true" />}
                 {dropPos === 'after' && <span className={styles.dropLineBottom} aria-hidden="true" />}
@@ -724,44 +707,25 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
                     aria-label="Nội dung nhánh"
                     onChange={(e) => setDraftText(e.target.value)}
                     onBlur={commitEdit}
+                    onPointerDown={(e) => e.stopPropagation()}
                     onKeyDown={(e) => {
                       e.stopPropagation();
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
                         commitEdit();
-                        stageRef.current?.focus();
+                        stageRef.current?.focus({ preventScroll: true });
                       } else if (e.key === 'Escape') {
                         e.preventDefault();
                         setEditingId(null);
-                        stageRef.current?.focus();
+                        stageRef.current?.focus({ preventScroll: true });
                       }
                     }}
                   />
                 ) : (
-                  <span className={styles.nodeContent}>
-                    {ln.node.done && (
-                      <span className={styles.doneMark} aria-label="Đã xong">
-                        <Check size={11} strokeWidth={3} />
-                      </span>
-                    )}
-                    <span className={styles.nodeText}>{ln.node.text}</span>
-                    {ln.node.url && (
-                      <a
-                        href={safeHref(ln.node.url)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={styles.nodeLinkIcon}
-                        title={ln.node.url}
-                        aria-label="Mở liên kết của nhánh"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <ExternalLink size={11} />
-                      </a>
-                    )}
-                  </span>
+                  <span className={styles.nodeText}>{ln.node.text}</span>
                 )}
 
-                {/* Khớp nối tròn `○` mang màu nhánh (chuẩn MindMeister): bấm để thu gọn / mở rộng nhánh con */}
+                {/* Khớp nối tròn `○` mang màu nhánh chuẩn MindMeister: bấm để thu gọn / mở rộng nhánh con */}
                 {!isRoot && hasKids && (
                   <button
                     type="button"
@@ -772,6 +736,7 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
                     }}
                     title={ln.node.collapsed ? `Mở rộng ${ln.node.children.length} nhánh con` : 'Thu gọn nhánh'}
                     aria-label={ln.node.collapsed ? 'Mở rộng nhánh' : 'Thu gọn nhánh'}
+                    onPointerDown={(e) => e.stopPropagation()}
                     onClick={(e) => {
                       e.stopPropagation();
                       commit(toggleNodeCollapse(doc, ln.node.id));
@@ -781,14 +746,15 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
                   </button>
                 )}
 
-                {/* Nút `+` trực tiếp ngay trên nhánh đang chọn (chuẩn MindMeister) */}
-                {isSelected && !isEditing && !dragBranch?.active && (
+                {/* Nút `+` trực tiếp ngay cạnh & dưới nhánh đang chọn (tách hẳn khỏi `○`, không bao giờ đè nhau!) */}
+                {isSelected && !isEditing && !dragPreview && (
                   <>
                     <button
                       type="button"
-                      className={`${styles.quickPlus} ${ln.side === 'left' ? styles.quickPlusLeft : styles.quickPlusRight}`}
+                      className={`${styles.quickPlus} ${ln.side === 'left' ? plusLeftClass : plusRightClass}`}
                       title="Thêm nhánh con (Tab)"
-                      aria-label="Thêm con (Tab)"
+                      aria-label="Nhánh con"
+                      onPointerDown={(e) => e.stopPropagation()}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleAddChild(ln.node.id);
@@ -801,7 +767,8 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
                         type="button"
                         className={`${styles.quickPlus} ${styles.quickPlusBottom}`}
                         title="Thêm nhánh cùng cấp (Enter)"
-                        aria-label="Thêm anh em (Enter)"
+                        aria-label="Cùng cấp"
+                        onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleAddSibling(ln.node.id);
@@ -817,27 +784,43 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
           })}
         </div>
 
-        {/* Thanh nổi ngữ cảnh nhỏ gọn ngay phía trên nhánh đang chọn (MindMeister floating bar) */}
-        {floatPos && (
+        {/* Thanh nổi ngữ cảnh cố định gọn ở mép trên giữa khung (không bao giờ đè lên nhánh lân cận!) */}
+        {showFloatBar && selectedNode && (
           <div
-            data-float-bar="1"
+            data-float-ui="1"
             className={styles.floatBar}
-            style={{ left: floatPos.x, top: floatPos.y }}
             role="toolbar"
-            aria-label="Thao tác nhanh cho nhánh"
+            aria-label="Tuỳ chỉnh nhánh"
             onPointerDown={(e) => e.stopPropagation()}
           >
-            {selectedId !== doc.root.id && (
+            {selectedNode.id !== doc.root.id && (
               <>
-                <button
-                  type="button"
-                  className={`${styles.floatBtn} ${selectedNode.done ? styles.floatBtnOn : ''}`}
-                  title={selectedNode.done ? 'Bỏ đánh dấu xong' : 'Đánh dấu nhánh đã xong'}
-                  aria-label="Đánh dấu xong nhánh"
-                  onClick={() => commit(toggleNodeDone(doc, selectedNode.id))}
-                >
-                  <Check size={13} />
-                </button>
+                <div className={styles.swatches} role="group" aria-label="Màu nhánh">
+                  {MINDMAP_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      className={`${styles.swatch} ${activeColor.toLowerCase() === c ? styles.swatchActive : ''}`}
+                      style={{ background: c }}
+                      aria-label={`Đổi màu nhánh ${c}`}
+                      onClick={() => commit(updateNodeColor(doc, selectedNode.id, c))}
+                    />
+                  ))}
+                </div>
+                <span className={styles.sep} aria-hidden="true" />
+              </>
+            )}
+            <button
+              type="button"
+              className={styles.floatBtn}
+              title="Sửa nội dung nhánh (Nhấp đúp / F2)"
+              aria-label="Sửa chữ nhánh"
+              onClick={() => startEdit(selectedNode.id, selectedNode.text)}
+            >
+              <Pencil size={13} />
+            </button>
+            {selectedNode.id !== doc.root.id && (
+              <>
                 <button
                   type="button"
                   className={styles.floatBtn}
@@ -856,106 +839,68 @@ export default function MindmapEditor({ value, title, onChange, onCreateTaskFrom
                 >
                   <ArrowDown size={13} />
                 </button>
-              </>
-            )}
-            <button
-              type="button"
-              className={`${styles.floatBtn} ${selectedNode.url || linkEditOpen ? styles.floatBtnOn : ''}`}
-              title="Gắn liên kết web cho nhánh"
-              aria-label="Gắn liên kết cho nhánh"
-              onClick={() => {
-                setLinkDraft(selectedNode.url ?? '');
-                setLinkEditOpen((v) => !v);
-              }}
-            >
-              <Link2 size={13} />
-            </button>
-            {onCreateTaskFromBranch && (
-              <button
-                type="button"
-                className={styles.floatBtn}
-                title="Tạo công việc từ nhánh này"
-                aria-label="Tạo công việc từ nhánh này"
-                onClick={() => onCreateTaskFromBranch(selectedNode.text.trim())}
-              >
-                <CheckSquare size={13} />
-              </button>
-            )}
-            {selectedId !== doc.root.id && (
-              <button
-                type="button"
-                className={`${styles.floatBtn} ${styles.floatBtnDanger}`}
-                title="Xoá nhánh (Delete)"
-                aria-label="Xoá nhánh đang chọn"
-                onClick={handleDelete}
-              >
-                <Trash2 size={13} />
-              </button>
-            )}
-
-            {linkEditOpen && (
-              <div className={styles.linkPop} onClick={(e) => e.stopPropagation()}>
-                <input
-                  type="url"
-                  autoFocus
-                  className={styles.linkInput}
-                  value={linkDraft}
-                  placeholder="https://..."
-                  aria-label="Đường dẫn của nhánh"
-                  onChange={(e) => setLinkDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    e.stopPropagation();
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      saveNodeLink();
-                    } else if (e.key === 'Escape') {
-                      setLinkEditOpen(false);
-                    }
-                  }}
-                />
-                <button type="button" className={styles.linkSave} onClick={saveNodeLink}>
-                  Lưu
+                <button
+                  type="button"
+                  className={`${styles.floatBtn} ${styles.floatBtnDanger}`}
+                  title="Xoá nhánh (Delete)"
+                  aria-label="Xoá nhánh"
+                  onClick={handleDelete}
+                >
+                  <Trash2 size={13} />
                 </button>
-              </div>
+              </>
             )}
           </div>
         )}
 
-        {/* Bóng mờ nhánh đang kéo thả */}
-        {dragBranch?.active && stageRect && (
+        {/* Gợi ý nhỏ góc trên trái khi chưa chọn gì (tinh tế như MindMeister) */}
+        {!selectedId && !editingId && (
+          <div className={styles.cornerHint} aria-hidden="true">
+            Bấm chọn nhánh để thêm / đổi màu · Nhấp đúp sửa chữ · Kéo nhánh để chuyển chỗ
+          </div>
+        )}
+
+        {/* Cụm điều khiển nổi góc dưới phải chuẩn MindMeister */}
+        <div data-float-ui="1" className={styles.bottomDock} onPointerDown={(e) => e.stopPropagation()}>
+          <div className={styles.segment} role="group" aria-label="Bố cục sơ đồ">
+            <button type="button" className={`${styles.segBtn} ${doc.layout === 'balanced' ? styles.segBtnActive : ''}`} onClick={() => handleLayout('balanced')}>
+              Hai bên
+            </button>
+            <button type="button" className={`${styles.segBtn} ${doc.layout === 'right' ? styles.segBtnActive : ''}`} onClick={() => handleLayout('right')}>
+              Cây ngang
+            </button>
+          </div>
+          <span className={styles.sep} aria-hidden="true" />
+          <button type="button" className={styles.dockBtn} onClick={() => adjustZoom(-0.15)} title="Thu nhỏ" aria-label="Thu nhỏ">
+            <ZoomOut size={14} />
+          </button>
+          <span className={styles.zoomLabel}>{Math.round(zoom * 100)}%</span>
+          <button type="button" className={styles.dockBtn} onClick={() => adjustZoom(0.15)} title="Phóng to" aria-label="Phóng to">
+            <ZoomIn size={14} />
+          </button>
+          <button type="button" className={styles.dockBtn} onClick={fitView} title="Căn vừa khung" aria-label="Căn vừa khung">
+            <Maximize2 size={14} />
+          </button>
+          <span className={styles.sep} aria-hidden="true" />
+          <button type="button" className={styles.dockTextBtn} onClick={exportSvg} title="Tải ảnh SVG">
+            <Download size={13} aria-hidden="true" /> SVG
+          </button>
+        </div>
+
+        {/* Bóng mờ nhánh khi đang kéo thả */}
+        {dragPreview && stageRect && (
           <div
             className={styles.dragGhost}
             style={{
-              left: dragBranch.clientX - stageRect.left + 12,
-              top: dragBranch.clientY - stageRect.top + 12,
-              borderColor: dragBranch.color,
+              left: dragPreview.clientX - stageRect.left + 12,
+              top: dragPreview.clientY - stageRect.top + 12,
+              borderColor: dragPreview.color,
             }}
           >
-            <span className={styles.dragGhostDot} style={{ background: dragBranch.color }} />
-            <span>{dragBranch.text}</span>
+            <span className={styles.dragGhostDot} style={{ background: dragPreview.color }} />
+            <span>{dragPreview.text}</span>
           </div>
         )}
-      </div>
-
-      <div className={styles.hintBar}>
-        <div className={styles.hintKeys}>
-          <span>
-            <kbd>Nhấp đúp</kbd> sửa chữ
-          </span>
-          <span>
-            <kbd>Tab</kbd> nhánh con
-          </span>
-          <span>
-            <kbd>Enter</kbd> cùng cấp
-          </span>
-          <span>
-            <kbd>↑↓←→</kbd> di chuyển
-          </span>
-          <span>
-            <kbd>Kéo nhánh</kbd> đổi cha / thứ tự
-          </span>
-        </div>
-        <span>Kéo nền trượt · Ctrl+Cuộn phóng to · {layout.nodes.length} nhánh</span>
       </div>
     </section>
   );

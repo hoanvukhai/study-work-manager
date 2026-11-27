@@ -2452,7 +2452,7 @@ test('P66 Tìm và lọc ghi chú (G-1): tìm không dấu; thẻ ghi mục đã
   await expect(page.getByRole('button', { name: /Ghi chú trơn/ })).toBeVisible();
 });
 
-test('P67 Đủ 4 đợt tri thức: Padlet Liên kết, Bảng/Callout trong Ghi chú, Bản đồ Bảng thẻ, Sơ đồ tư duy (tạo việc từ nhánh) & Bảng vẽ tự do', async ({ page, request }) => {
+test('P67 Đủ 4 đợt tri thức: Nguồn ghi chú, Bảng/Callout, Bản đồ Bảng thẻ, Sơ đồ tư duy chuẩn MindMeister & Bảng vẽ tự do chuẩn FigJam (chọn/bỏ chọn/nhấp đúp/kéo nhánh không kẹt)', async ({ page, request }) => {
   const u = await newUser(request);
   const api = client(request, u);
   const sp = await api.post('/spaces', { name: 'Đồ án Sơ đồ' });
@@ -2476,38 +2476,96 @@ test('P67 Đủ 4 đợt tri thức: Padlet Liên kết, Bảng/Callout trong Gh
   await page.getByRole('button', { name: /Ghi nhớ/ }).click();
   await expect(page.getByRole('textbox', { name: 'Nội dung ghi chú' })).toContainText('Ghi nhớ:');
 
-  // 3. Đợt 4A: Tạo Sơ đồ tư duy qua menu gộp «Tuỳ chọn tạo mới», thêm nhánh, tự lưu, tạo Công việc trực tiếp từ nhánh
+  // 3. Đợt 4A: Sơ đồ tư duy chuẩn MindMeister — chọn nhánh, thêm trực tiếp bằng dấu +, bấm nền/Esc bỏ chọn sạch, nhấp đúp sửa chữ, kéo thả nhánh
   await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Tuỳ chọn tạo mới' }).click();
   await page.getByRole('menuitem', { name: /Sơ đồ tư duy/ }).click();
   await expect(page).toHaveURL(/\/notes\/new\?.*kind=diagram/);
   const editor = page.getByRole('region', { name: 'Trình vẽ sơ đồ tư duy' });
   await expect(editor).toBeVisible();
+  await expect(editor.getByRole('button', { name: 'Tạo việc' })).toHaveCount(0);
 
+  // Mới mở không bị kẹt sẵn thanh chọn
+  await expect(editor.locator('[data-selected="true"]')).toHaveCount(0);
+  await expect(editor.getByRole('toolbar', { name: 'Tuỳ chỉnh nhánh' })).toHaveCount(0);
+
+  // Bấm vào Chủ đề chính -> chọn ngay, hiện dấu + Nhánh con & thanh nổi
   await page.getByLabel('Tiêu đề', { exact: true }).fill('Sơ đồ hệ thống');
-  await editor.getByRole('button', { name: 'Nhánh con' }).click();
+  await editor.getByRole('button', { name: 'Chủ đề chính', exact: true }).click();
+  await expect(editor.locator('[data-selected="true"]')).toHaveCount(1);
+  await expect(editor.getByRole('toolbar', { name: 'Tuỳ chỉnh nhánh' })).toBeVisible();
+
+  await editor.getByRole('button', { name: 'Nhánh con', exact: true }).click();
   const nodeInput = editor.getByLabel('Nội dung nhánh');
   await nodeInput.fill('Kiến trúc API');
   await nodeInput.press('Enter');
   await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}/, { timeout: 8000 });
   await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
 
-  await editor.getByRole('button', { name: 'Tạo việc', exact: true }).click();
-  await expect(page.getByRole('group', { name: 'Liên kết' })).toContainText('Kiến trúc API', { timeout: 8000 });
-  await expect(editor.getByRole('toolbar', { name: 'Thao tác nhanh cho nhánh' })).toBeVisible();
-  await expect(editor.getByRole('button', { name: 'Thêm con (Tab)', exact: true })).toBeVisible();
+  // Đổi sang nhánh khác, sau đó bấm nền trống -> BỎ CHỌN sạch sẽ (không bao giờ bị mắc kẹt!)
+  await editor.getByRole('button', { name: 'Ý chính 2', exact: true }).click();
+  await expect(editor.getByRole('button', { name: 'Ý chính 2', exact: true })).toHaveAttribute('data-selected', 'true');
+  await editor.click({ position: { x: 24, y: 80 } });
+  await expect(editor.locator('[data-selected="true"]')).toHaveCount(0);
+  await expect(editor.getByRole('toolbar', { name: 'Tuỳ chỉnh nhánh' })).toHaveCount(0);
 
-  // 4. Đợt 4B: Tạo Bảng vẽ tự do (Whiteboard), có nút Căn vừa khung, Tẩy, tay nắm resize & thanh nổi
+  // Bấm chọn lại rồi nhấn Escape -> BỎ CHỌN sạch sẽ
+  await editor.getByRole('button', { name: 'Kiến trúc API', exact: true }).click();
+  await expect(editor.locator('[data-selected="true"]')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(editor.locator('[data-selected="true"]')).toHaveCount(0);
+
+  // Nhấp đúp vào nhánh -> mở sửa chữ trực tiếp, kéo thả sang nhánh khác & thu gọn bằng khớp tròn `○`
+  await editor.getByRole('button', { name: 'Ý chính 1', exact: true }).dblclick();
+  await expect(nodeInput).toBeVisible();
+  await nodeInput.fill('Quản lý người dùng');
+  await nodeInput.press('Enter');
+  await expect(editor.getByRole('button', { name: 'Quản lý người dùng', exact: true })).toBeVisible();
+
+  await editor.getByRole('button', { name: 'Quản lý người dùng', exact: true }).dragTo(
+    editor.getByRole('button', { name: 'Ý chính 3', exact: true }),
+  );
+  const y3 = editor.locator('[data-node="1"]', { hasText: 'Ý chính 3' });
+  await expect(y3.getByRole('button', { name: 'Thu gọn nhánh' })).toBeVisible();
+  await y3.getByRole('button', { name: 'Thu gọn nhánh' }).click();
+  await expect(editor.getByRole('button', { name: 'Quản lý người dùng', exact: true })).toHaveCount(0);
+  await y3.getByRole('button', { name: 'Mở rộng nhánh' }).click();
+  await expect(editor.getByRole('button', { name: 'Quản lý người dùng', exact: true })).toBeVisible();
+
+  // 4. Đợt 4B: Bảng vẽ tự do chuẩn FigJam — 4 tay nắm góc + 4 chấm neo cạnh, bấm nền/Esc bỏ chọn sạch, nhấp đúp sửa chữ, không có Tạo việc thừa
   await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Tuỳ chọn tạo mới' }).click();
   await page.getByRole('menuitem', { name: /Bảng vẽ tự do/ }).click();
   const wb = page.getByRole('region', { name: 'Bảng vẽ tự do' });
   await expect(wb).toBeVisible();
   await expect(wb.getByRole('button', { name: 'Căn vừa khung' })).toBeVisible();
-  await expect(wb.getByRole('button', { name: 'Tẩy' })).toBeVisible();
+  await expect(wb.getByRole('button', { name: /Kéo nền/ })).toBeVisible();
+  await expect(wb.getByRole('button', { name: /Tẩy/ })).toBeVisible();
+  await expect(wb.getByRole('button', { name: 'Tạo việc' })).toHaveCount(0);
+
   await wb.locator('[data-shape-id]').first().click();
-  await expect(wb.locator('[data-resize-handle]')).toHaveCount(8);
+  await expect(wb.locator('[data-resize-handle]')).toHaveCount(4);
+  await expect(wb.locator('[data-anchor-side]')).toHaveCount(4);
   await expect(wb.getByRole('toolbar', { name: 'Tuỳ chỉnh hình đang chọn' })).toBeVisible();
+
+  // Bấm nền trống & nhấn Esc đều bỏ chọn sạch sẽ
+  await wb.click({ position: { x: 24, y: 120 } });
+  await expect(wb.locator('[data-resize-handle]')).toHaveCount(0);
+  await expect(wb.getByRole('toolbar', { name: 'Tuỳ chỉnh hình đang chọn' })).toHaveCount(0);
+
+  await wb.locator('[data-shape-id]').first().click();
+  await expect(wb.locator('[data-resize-handle]')).toHaveCount(4);
+  await page.keyboard.press('Escape');
+  await expect(wb.locator('[data-resize-handle]')).toHaveCount(0);
+
+  // Nhấp đúp sửa chữ trực tiếp trong khối
+  await wb.locator('[data-shape-id]').first().dblclick();
+  const shapeInput = wb.getByLabel('Nội dung hình');
+  await expect(shapeInput).toBeVisible();
+  await shapeInput.fill('Khởi tạo hệ thống');
+  await shapeInput.press('Enter');
+  await expect(wb).toContainText('Khởi tạo hệ thống');
+
   await page.getByLabel('Tiêu đề', { exact: true }).fill('Lưu đồ đăng nhập');
   await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}/, { timeout: 8000 });
   await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
