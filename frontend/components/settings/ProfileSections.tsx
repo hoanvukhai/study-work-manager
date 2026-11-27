@@ -13,6 +13,7 @@ import PushCard from '@/components/notifications/PushCard';
 import ImportCard from '@/components/notifications/ImportCard';
 import SessionsCard from './SessionsCard';
 import DeleteAccountCard from './DeleteAccountCard';
+import VerifyEmailNotice from '@/components/auth/VerifyEmailNotice';
 
 export type SettingsTab = 'account' | 'notifications' | 'data' | 'security';
 
@@ -141,6 +142,7 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
             <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
               {user?.email}
             </div>
+            <VerifyEmailNotice variant="inline" />
             {user?.role === 'ADMIN' && (
               <span
                 style={{

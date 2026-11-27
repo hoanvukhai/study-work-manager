@@ -16,6 +16,7 @@ import WeekSummary from './WeekSummary';
 import RescheduleMenu from '@/components/tasks/RescheduleMenu';
 import styles from './Today.module.css';
 import { spaceUrl } from '@/lib/space-url';
+import VerifyEmailNotice from '@/components/auth/VerifyEmailNotice';
 
 const WEEKDAY_LONG = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 const DAY = 24 * 3600 * 1000;
@@ -109,6 +110,7 @@ export default function TodayScreen() {
       </div>
 
       <div className={styles.stageViewport}>
+        <VerifyEmailNotice variant="card" />
         <div className={styles.home}>
           <section className={styles.card} aria-label="Hôm nay">
             <div className={styles.cardHead}>

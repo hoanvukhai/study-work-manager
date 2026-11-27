@@ -3158,3 +3158,26 @@ test('P91 Tổng quan Bento không cuộn trên màn hình máy tính, thứ t�
   await page.locator('aside').getByRole('link', { name: 'Tổng quan', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Chọn Không gian', exact: true })).toContainText('🎯');
 });
+
+test('P98 xác thực email (QD-94): Trang chủ nhắc xác thực, gửi lại phải đợi, «Để sau» ẩn nhắc; Cài đặt ghi chưa xác thực; liên kết sai báo lỗi', async ({ page, request }) => {
+  const u = await newUser(request);
+  expect(u.user.emailVerified).toBe(false);
+  await signIn(page, u);
+  await page.goto('/');
+
+  const notice = page.getByRole('region', { name: 'Xác thực email' });
+  await expect(notice).toContainText(u.email);
+  await notice.getByRole('button', { name: 'Gửi lại thư' }).click();
+  await expect(notice.getByRole('status')).toContainText('đợi 1 phút'); // thư vừa gửi lúc đăng ký
+  await notice.getByRole('button', { name: 'Để sau' }).click();
+  await expect(page.getByRole('region', { name: 'Xác thực email' })).toHaveCount(0);
+
+  await page.goto('/settings?tab=account');
+  await expect(page.getByText('Chưa xác thực', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Gửi lại thư xác thực' })).toBeVisible();
+
+  await page.goto(`/verify-email?token=${'0'.repeat(64)}`);
+  await expect(page.getByText('không hợp lệ hoặc đã hết hạn')).toBeVisible();
+  await expect(page).toHaveURL(/\/verify-email$/); // token đã bị bỏ khỏi thanh địa chỉ
+  await expect(page.getByRole('button', { name: 'Gửi lại thư xác thực' })).toBeVisible();
+});

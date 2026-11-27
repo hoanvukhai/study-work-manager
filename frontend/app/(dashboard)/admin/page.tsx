@@ -121,7 +121,10 @@ function UsersTab() {
               <tr key={u.id}>
                 <td data-label="Tài khoản">
                   <div>{u.fullName}</div>
-                  <div className={styles.muted}>{u.email}</div>
+                  <div className={styles.muted}>
+                    {u.email}
+                    {u.emailVerified === false && ' · chưa xác thực'}
+                  </div>
                 </td>
                 <td data-label="Vai trò">
                   <span className={`${styles.pill} ${u.role === 'ADMIN' ? styles.pillAdmin : ''}`}>{u.role === 'ADMIN' ? 'Admin' : 'Người dùng'}</span>

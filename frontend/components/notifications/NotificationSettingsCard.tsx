@@ -8,6 +8,8 @@ import { parseTime } from '@/lib/datetime';
 import type { NotificationSettings } from '@/lib/notifications-api';
 import profileStyles from '@/components/settings/Profile.module.css';
 import styles from './Notifications.module.css';
+import { useAuth } from '@/lib/auth-context';
+import VerifyEmailNotice from '@/components/auth/VerifyEmailNotice';
 
 const REMIND_OPTIONS = [
   { value: 15, label: '15 phút' },
@@ -35,6 +37,7 @@ const fromTime = (value: string) => {
 };
 
 export default function NotificationSettingsCard() {
+  const { user } = useAuth();
   const { data: s } = useNotificationSettings();
   const update = useUpdateNotificationSettings();
   const toast = useToast();
@@ -163,6 +166,12 @@ export default function NotificationSettingsCard() {
               </label>
             ))}
           </div>
+          {user?.emailVerified === false && (
+            <div className={styles.rowHint}>
+              Thư qua email chỉ gửi tới địa chỉ đã xác thực.
+              <VerifyEmailNotice variant="inline" />
+            </div>
+          )}
 
           <div className={styles.row}>
             <label className={styles.check}>

@@ -8,6 +8,8 @@ export interface AdminUser {
   createdAt: string;
   lastLoginAt: string | null;
   lockedAt: string | null;
+  /** Đã xác thực email chưa (QD-94). */
+  emailVerified?: boolean;
   spacesCount: number;
   objectsCount: number;
 }

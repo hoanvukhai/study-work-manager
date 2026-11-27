@@ -12,6 +12,8 @@ export interface User {
   role?: 'USER' | 'ADMIN';
   lockedAt?: string | null;
   createdAt: string;
+  /** Đã xác thực email chưa (QD-94); thiếu = phiên cũ chưa tải lại hồ sơ. */
+  emailVerified?: boolean;
 }
 
 interface AuthContextType {
