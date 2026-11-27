@@ -121,6 +121,19 @@
   line-height: 1.45;
 }
 
+:global([data-theme='dark']) .option,
+:global([data-theme='dark']) .link,
+:global([data-theme='dark']) .privacyBox,
+:global([data-theme='dark']) .input {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+:global([data-theme='dark']) .option[aria-checked='true'] {
+  background: var(--space-accent-soft, rgba(59, 130, 246, 0.16));
+  border-color: var(--space-accent, var(--primary-blue));
+}
+
 @media (max-width: 640px) {
   .options,
   .privacyGrid {

@@ -14,15 +14,25 @@
 .content {
   background-color: var(--surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08);
   width: 100%;
   max-width: 500px;
-  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 32px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   animation: scaleUp 0.15s ease-out;
+}
+
+:global([data-theme='dark']) .content {
+  background-color: #20242d;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.62), 0 6px 16px rgba(0, 0, 0, 0.42);
+}
+
+:global([data-theme='dark']) .footer {
+  background-color: #161920;
 }
 
 .header {

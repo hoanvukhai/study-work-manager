@@ -38,7 +38,7 @@ export function AiTriggerIcon() {
   );
 }
 
-/** Nút viên thuốc nổi góc trên-phải ở Tầng ngoài máy tính (khớp đúng vị trí SpaceTopBar khi vào Không gian). */
+/** Nút viên thuốc nổi góc dưới-phải ở Tầng ngoài máy tính (không che nút hành động trên thanh đầu trang). */
 export function AiFloatingOutsideTrigger() {
   const { open, toggleAi } = useAi();
   if (open) return null;

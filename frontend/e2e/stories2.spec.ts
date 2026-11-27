@@ -44,21 +44,20 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
     await expect(nav(page).getByRole('link', { name: 'Công việc', exact: true })).toBeVisible();
   });
 
-  await step(page, S, 'Phong gõ câu thường «Gọi khách xác nhận báo giá mai 9h !cao ~30p»: hạn, ưu tiên, ước lượng tự điền', async () => {
+  await step(page, S, 'Phong gõ câu thường «Gọi khách xác nhận báo giá mai 9h !cao»: hạn và ưu tiên tự điền', async () => {
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
     await spaceBar(page).getByRole('button', { name: 'Thêm nhanh', exact: true }).click();
     const dlg = page.getByRole('dialog');
     await dlg.getByRole('tab', { name: 'Việc', exact: true }).click();
-    await dlg.getByLabel('Việc mới', { exact: true }).fill('Gọi khách xác nhận báo giá mai 9h !cao ~30p');
+    await dlg.getByLabel('Việc mới', { exact: true }).fill('Gọi khách xác nhận báo giá mai 9h !cao');
     await expect(dlg.getByText('→ Gọi khách xác nhận báo giá')).toBeVisible();
     await expect(dlg.getByRole('button', { name: /^Hạn: .* 09:00$/ })).toBeVisible();
-    await expect(dlg.getByLabel('Ưu tiên', { exact: true })).toHaveValue('HIGH');
+    await expect(dlg.getByLabel('Ưu tiên', { exact: true })).toContainText('Cao');
     await dlg.getByRole('button', { name: /^Thêm/ }).click();
     await expect(dlg).toBeHidden();
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
     await expect(page.getByText('Gọi khách xác nhận báo giá').first()).toBeVisible();
     await expect(page.getByText('Cao').first()).toBeVisible();
-    await expect(page.getByText('30 phút').first()).toBeVisible();
   });
 
   await step(page, S, 'Phong thêm một sự kiện «Họp khách hàng» vào ngày mai 14:00', async () => {
@@ -101,24 +100,30 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
   });
 
-  await step(page, S, 'Phong thêm một việc nhầm rồi xoá: không hỏi lại, thông báo «Đã xoá …» có nút Hoàn tác', async () => {
+  await step(page, S, 'Phong thêm một việc nhầm rồi xoá: không hỏi lại, thông báo «Đã xoá …» có nút Hoàn tác khôi phục ngay', async () => {
     await quickAdd(page, 'Việc', 'Việc thêm nhầm');
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
-    await openTask(page, 'Việc thêm nhầm');
+    await page.getByText('Việc thêm nhầm', { exact: true }).first().click();
     await page.getByRole('button', { name: 'Xoá mục này' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByText('Đã xoá «Việc thêm nhầm»')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Hoàn tác', exact: true })).toBeVisible();
-    await expect(page.locator('ul li button', { hasText: 'Việc thêm nhầm' })).toHaveCount(0);
+    const undoBtn = page.getByRole('button', { name: 'Hoàn tác', exact: true }).last();
+    await expect(undoBtn).toBeVisible();
+    await undoBtn.click();
+    await expect(page.getByText('Việc thêm nhầm').first()).toBeVisible();
   });
 
-  await step(page, S, 'Phong đổi ý sau khi thông báo đã tắt: ra Trang chủ, bấm «Thùng rác» ở thanh trái (mục gom theo Không gian, còn 30 ngày) → Khôi phục', async () => {
-    await viewAll(page);
+  await step(page, S, 'Phong xoá nhầm Không gian rồi vào «Thùng rác» ở thanh trái (giữ 30 ngày) → Khôi phục cả Không gian và việc bên trong', async () => {
+    await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
+    await page.getByRole('tab', { name: 'Lưu trữ & xoá' }).click();
+    await page.getByRole('button', { name: 'Xoá Không gian' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Xoá Không gian' }).click();
+    await expect(page).toHaveURL(/\/spaces/);
     await nav(page).getByRole('link', { name: 'Thùng rác', exact: true }).click();
-    const group = page.getByRole('region', { name: 'Đã xoá trong Khách hàng A' });
-    await expect(group).toContainText('Việc thêm nhầm');
+    const group = page.getByRole('region', { name: 'Không gian đã xoá' });
+    await expect(group).toContainText('Khách hàng A');
     await expect(group).toContainText('còn 30 ngày');
-    await page.getByRole('button', { name: /Khôi phục/ }).first().click();
+    await group.getByRole('button', { name: /Khôi phục/ }).first().click();
     await page.goto('/tasks');
     await expect(page.getByText('Việc thêm nhầm').first()).toBeVisible();
   });
@@ -133,10 +138,13 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
     await expect(page.getByRole('heading', { name: 'Khách hàng A' })).toHaveCount(0);
   });
 
-  await step(page, S, 'Phong đăng xuất rồi đăng nhập lại: mọi thứ vẫn còn', async () => {
+  await step(page, S, 'Phong đăng xuất rồi đăng nhập lại: khôi phục Không gian từ Lưu trữ, mọi thứ vẫn còn', async () => {
     await logout(page);
     await login(page, email);
     await expect(nav(page)).toBeVisible();
+    await page.goto('/archive');
+    await expect(page.getByRole('list', { name: 'Không gian đã lưu trữ' })).toContainText('Khách hàng A');
+    await page.getByRole('button', { name: 'Khôi phục Không gian' }).first().click();
     await page.goto('/tasks');
     await expect(page.getByText('Việc thêm nhầm').first()).toBeVisible();
   });

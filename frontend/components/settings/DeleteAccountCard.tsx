@@ -45,7 +45,7 @@ export default function DeleteAccountCard() {
   };
 
   return (
-    <div className={styles.card} style={{ borderColor: 'var(--danger)' }}>
+    <div className={`${styles.card} ${styles.dangerCard}`}>
       <div className={styles.cardHeader}>
         <Trash2 size={18} style={{ color: 'var(--danger)' }} />
         <h2 className={styles.cardTitle} style={{ color: 'var(--danger)' }}>

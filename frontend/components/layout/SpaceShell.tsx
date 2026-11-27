@@ -21,7 +21,9 @@ export default function SpaceShell({ children }: { children: React.ReactNode }) 
     pathname === '/calendar' ||
     pathname === '/map' ||
     pathname === '/review' ||
-    pathname.startsWith('/review/');
+    pathname.startsWith('/review/') ||
+    pathname === '/reports' ||
+    pathname === '/notifications';
 
   return (
     <>

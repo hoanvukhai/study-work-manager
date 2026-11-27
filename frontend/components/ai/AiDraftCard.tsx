@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { Calendar, Check, CheckSquare, FileText, Layers, ListChecks, Sparkles } from 'lucide-react';
+import { Calendar, Check, CheckSquare, ChevronDown, FileText, Layers, ListChecks, Sparkles } from 'lucide-react';
 import type { AiDraft, DraftPriority } from '@/lib/ai-api';
 import { createObject, getObject, updateObject } from '@/lib/objects-api';
 import { addCards } from '@/lib/study-api';
@@ -53,6 +53,39 @@ export default function AiDraftCard({ draft, defaultSpaceId, decks = [], applied
   const [targetSpaceId, setTargetSpaceId] = useState<string>(defaultSpaceId || defaultSpace?.id || liveSpaces[0]?.id || '');
   const [targetDeckId, setTargetDeckId] = useState<string>(decks[0]?.id || '__new__');
   const [newDeckTitle, setNewDeckTitle] = useState<string>('Bộ thẻ từ Trợ lý AI');
+  const [spaceMenuOpen, setSpaceMenuOpen] = useState(false);
+  const [deckMenuOpen, setDeckMenuOpen] = useState(false);
+  const spaceWrapRef = useRef<HTMLDivElement>(null);
+  const deckWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!spaceMenuOpen && !deckMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (spaceMenuOpen && spaceWrapRef.current && !spaceWrapRef.current.contains(e.target as Node)) setSpaceMenuOpen(false);
+      if (deckMenuOpen && deckWrapRef.current && !deckWrapRef.current.contains(e.target as Node)) setDeckMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSpaceMenuOpen(false);
+        setDeckMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [spaceMenuOpen, deckMenuOpen]);
+
+  const currentSpace = useMemo(
+    () => liveSpaces.find((s) => s.id === targetSpaceId) ?? liveSpaces[0] ?? null,
+    [liveSpaces, targetSpaceId],
+  );
+  const currentDeck = useMemo(
+    () => decks.find((d) => d.id === targetDeckId) ?? null,
+    [decks, targetDeckId],
+  );
 
   const count = draft.kind === 'note' ? 1 : draft.items.length;
   const [picked, setPicked] = useState<Set<number>>(() => new Set(Array.from({ length: count }, (_, i) => i)));
@@ -308,35 +341,102 @@ export default function AiDraftCard({ draft, defaultSpaceId, decks = [], applied
 
       <div className={styles.draftFooter}>
         {(draft.kind === 'tasks' || draft.kind === 'events' || draft.kind === 'note' || (draft.kind === 'cards' && targetDeckId === '__new__')) && liveSpaces.length > 0 && (
-          <select
-            className={styles.draftSelect}
-            value={targetSpaceId}
-            onChange={(e) => setTargetSpaceId(e.target.value)}
-            aria-label="Chọn Không gian lưu"
-          >
-            {liveSpaces.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.icon || '📁'} {s.name}
-              </option>
-            ))}
-          </select>
+          <div className={styles.draftPickerWrap} ref={spaceWrapRef}>
+            <button
+              type="button"
+              className={styles.draftPickerBtn}
+              aria-label="Chọn Không gian lưu"
+              aria-haspopup="menu"
+              aria-expanded={spaceMenuOpen}
+              onClick={() => setSpaceMenuOpen((v) => !v)}
+            >
+              <span className={styles.draftPickerText}>
+                {currentSpace ? `${currentSpace.icon || '📁'} ${currentSpace.name}` : 'Chọn Không gian'}
+              </span>
+              <ChevronDown size={13} className={styles.draftPickerCaret} />
+            </button>
+            {spaceMenuOpen && (
+              <div className={styles.draftPickerMenu} role="menu" aria-label="Danh sách Không gian lưu">
+                {liveSpaces.map((s) => {
+                  const checked = s.id === targetSpaceId;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={checked}
+                      className={`${styles.draftPickerOption} ${checked ? styles.draftPickerOptionActive : ''}`}
+                      onClick={() => {
+                        setTargetSpaceId(s.id);
+                        setSpaceMenuOpen(false);
+                      }}
+                    >
+                      <span>{s.icon || '📁'}</span>
+                      <span className={styles.draftPickerOptionName}>{s.name}</span>
+                      {checked && <Check size={13} />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         )}
 
         {draft.kind === 'cards' && (
           <div className={styles.draftDeckRow}>
-            <select
-              className={styles.draftSelect}
-              value={targetDeckId}
-              onChange={(e) => setTargetDeckId(e.target.value)}
-              aria-label="Chọn Bộ thẻ lưu"
-            >
-              {decks.map((d) => (
-                <option key={d.id} value={d.id}>
-                  🗂 {d.title}
-                </option>
-              ))}
-              <option value="__new__">＋ Tạo bộ thẻ mới…</option>
-            </select>
+            <div className={styles.draftPickerWrap} ref={deckWrapRef}>
+              <button
+                type="button"
+                className={styles.draftPickerBtn}
+                aria-label="Chọn Bộ thẻ lưu"
+                aria-haspopup="menu"
+                aria-expanded={deckMenuOpen}
+                onClick={() => setDeckMenuOpen((v) => !v)}
+              >
+                <span className={styles.draftPickerText}>
+                  {targetDeckId === '__new__' || !currentDeck ? '＋ Tạo bộ thẻ mới…' : `🗂 ${currentDeck.title}`}
+                </span>
+                <ChevronDown size={13} className={styles.draftPickerCaret} />
+              </button>
+              {deckMenuOpen && (
+                <div className={styles.draftPickerMenu} role="menu" aria-label="Danh sách Bộ thẻ lưu">
+                  {decks.map((d) => {
+                    const checked = d.id === targetDeckId;
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={checked}
+                        className={`${styles.draftPickerOption} ${checked ? styles.draftPickerOptionActive : ''}`}
+                        onClick={() => {
+                          setTargetDeckId(d.id);
+                          setDeckMenuOpen(false);
+                        }}
+                      >
+                        <span>🗂</span>
+                        <span className={styles.draftPickerOptionName}>{d.title}</span>
+                        {checked && <Check size={13} />}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={targetDeckId === '__new__'}
+                    className={`${styles.draftPickerOption} ${targetDeckId === '__new__' ? styles.draftPickerOptionActive : ''}`}
+                    onClick={() => {
+                      setTargetDeckId('__new__');
+                      setDeckMenuOpen(false);
+                    }}
+                  >
+                    <span>＋</span>
+                    <span className={styles.draftPickerOptionName}>Tạo bộ thẻ mới…</span>
+                    {targetDeckId === '__new__' && <Check size={13} />}
+                  </button>
+                </div>
+              )}
+            </div>
             {targetDeckId === '__new__' && (
               <input
                 type="text"

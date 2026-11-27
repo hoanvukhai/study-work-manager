@@ -75,10 +75,20 @@
   z-index: 200;
   width: 248px;
   background: var(--surface);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 55%, var(--border-subtle));
   border-radius: 14px;
   padding: 6px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.15), 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+:global([data-theme='dark']) .menu {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
+:global([data-theme='dark']) .segmented {
+  background: #161920;
 }
 
 .menuDown {

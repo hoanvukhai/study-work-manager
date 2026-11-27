@@ -1,9 +1,8 @@
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg, 12px);
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
 .group {
@@ -216,6 +215,36 @@
   padding: 14px 24px;
   background: var(--canvas-bg);
   border-top: 1px solid var(--border-subtle);
+  border-radius: 0 0 16px 16px;
+}
+
+:global([data-theme='dark']) .card {
+  background: #20242d;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+}
+
+:global([data-theme='dark']) .divider {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+:global([data-theme='dark']) .input,
+:global([data-theme='dark']) .textarea,
+:global([data-theme='dark']) .emojiBtn,
+:global([data-theme='dark']) .miniInput {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+:global([data-theme='dark']) .input:focus,
+:global([data-theme='dark']) .textarea:focus,
+:global([data-theme='dark']) .miniInput:focus {
+  background: #1e222b;
+}
+
+:global([data-theme='dark']) .actions {
+  background: #161920;
+  border-top-color: rgba(255, 255, 255, 0.08);
 }
 
 .dirtyHint {

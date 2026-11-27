@@ -14,12 +14,18 @@
 .modal {
   background: var(--surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  border-radius: 16px;
   box-shadow: var(--shadow-lg);
   width: 100%;
   max-width: 440px;
   padding: 24px;
   animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:global([data-theme='dark']) .modal {
+  background: #20242d;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.62);
 }
 
 .header {

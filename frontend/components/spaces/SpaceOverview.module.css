@@ -134,11 +134,30 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg, 12px);
   padding: 13px 16px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.02);
   min-width: 0;
   display: flex;
   flex-direction: column;
   transition: border-color 0.15s ease;
+}
+
+:global([data-theme='dark']) .card,
+:global([data-theme='dark']) .metaStrip {
+  background: #20242d;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+:global([data-theme='dark']) .noteTile,
+:global([data-theme='dark']) .filterPills,
+:global([data-theme='dark']) .urgencyPill,
+:global([data-theme='dark']) .dueChip {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+:global([data-theme='dark']) .filterPillActive {
+  background: #252932;
 }
 
 .card:hover {

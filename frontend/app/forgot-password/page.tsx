@@ -32,14 +32,16 @@ export default function ForgotPasswordPage() {
     <div className={styles.pageWrapper}>
       <div className={styles.authCard}>
         <div className={styles.brandHeader}>
-          <div className={styles.brandIcon}><OrbitMark size={28} /></div>
+          <div className={styles.brandIcon}>
+            <OrbitMark size={28} />
+          </div>
           <h1 className={styles.brandTitle}>Quên mật khẩu</h1>
           <p className={styles.brandSubtitle}>Nhập email đã đăng ký, chúng tôi sẽ gửi liên kết đặt lại mật khẩu.</p>
         </div>
 
         {sent ? (
           <div className={styles.form}>
-            <div className={styles.errorBox} style={{ background: 'var(--primary-blue-subtle)', color: 'var(--primary-blue)' }}>
+            <div className={styles.infoBox} style={{ marginBottom: 0 }}>
               Nếu email này đã đăng ký, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu. Liên kết có hiệu lực 30 phút — hãy kiểm tra cả
               hộp thư rác.
             </div>
@@ -56,7 +58,7 @@ export default function ForgotPasswordPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="ví dụ: demo@example.com"
               />
-              <Button type="submit" variant="primary" disabled={loading || !email} style={{ width: '100%', marginTop: 6 }}>
+              <Button type="submit" variant="primary" disabled={loading || !email} className={styles.submitBtn}>
                 {loading ? 'Đang gửi...' : 'Gửi liên kết đặt lại'}
               </Button>
             </form>

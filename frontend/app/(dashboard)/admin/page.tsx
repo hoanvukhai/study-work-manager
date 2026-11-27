@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Shield } from 'lucide-react';
+import { Shield, Search, Lock } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useAdminStats, useAdminUsers, useAuditLogs, useBroadcast, useDeleteAdminUser, useSetLocked } from '@/hooks/useAdmin';
 import type { AdminUser } from '@/lib/admin-api';
@@ -87,13 +87,16 @@ function UsersTab() {
 
   return (
     <div className={styles.panel}>
-      <input
-        className={styles.search}
-        type="search"
-        placeholder="Tìm theo tên hoặc email..."
-        value={input}
-        onChange={(e) => setInput(e.target.value)}
-      />
+      <div className={styles.searchWrap}>
+        <Search size={15} className={styles.searchIcon} />
+        <input
+          className={styles.search}
+          type="search"
+          placeholder="Tìm theo tên hoặc email..."
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+        />
+      </div>
 
       {isLoading && <Skeleton height={200} />}
       {isError && <div className={styles.empty}>Không tải được danh sách.</div>}
@@ -240,18 +243,24 @@ function UsersTab() {
 
 function BarChart({ title, values, dates, alt }: { title: string; values: number[]; dates: string[]; alt?: boolean }) {
   const max = Math.max(1, ...values);
+  const sum = values.reduce((a, b) => a + b, 0);
   return (
-    <div>
-      <div className={styles.chartTitle}>{title}</div>
+    <div className={styles.chartCard}>
+      <div className={styles.chartHead}>
+        <span className={styles.chartTitle}>{title}</span>
+        <span className={styles.chartTotal}>{sum}</span>
+      </div>
       <div className={styles.bars}>
         {values.map((v, i) => (
           <div key={dates[i]} className={styles.barCol} title={`${dates[i]}: ${v}`}>
-            <span>{v || ''}</span>
-            <div
-              className={`${styles.bar} ${alt ? styles.barAlt : ''} ${v === 0 ? styles.barEmpty : ''}`}
-              style={{ height: `${Math.max(3, (v / max) * 80)}%` }}
-            />
-            <span>{dates[i].slice(8)}</span>
+            <span className={styles.barVal}>{v || ''}</span>
+            <div className={styles.barTrack}>
+              <div
+                className={`${styles.bar} ${alt ? styles.barAlt : ''} ${v === 0 ? styles.barEmpty : ''}`}
+                style={{ height: `${v === 0 ? 4 : Math.max(10, (v / max) * 100)}%` }}
+              />
+            </div>
+            <span className={styles.barDate}>{dates[i].slice(8)}</span>
           </div>
         ))}
       </div>
@@ -393,27 +402,50 @@ export default function AdminPage() {
   if (loading || !user || user.role !== 'ADMIN') return <Skeleton height={300} />;
 
   return (
-    <div className={styles.page}>
-      <div>
-        <h1 className={styles.title}>
-          <Shield size={22} color="var(--primary-blue)" /> Quản trị
-        </h1>
-        <p className={styles.sub}>Quản lý tài khoản và theo dõi hệ thống.</p>
-      </div>
-      <div className={styles.privacy}>Quản trị viên chỉ thấy thông tin tài khoản và số liệu tổng hợp, không xem được nội dung công việc, ghi chú hay Không gian của người dùng.</div>
+    <div className={styles.pageShell}>
+      <header className={styles.headerBand}>
+        <div className={styles.headerInner}>
+          <div className={styles.headerTop}>
+            <div>
+              <h1 className={styles.title}>
+                <span className={styles.titleBadge} aria-hidden>
+                  <Shield size={20} />
+                </span>
+                Quản trị
+              </h1>
+              <p className={styles.sub}>Quản lý tài khoản và theo dõi hoạt động tổng quan của hệ thống.</p>
+            </div>
+            <div className={styles.privacy}>
+              <Lock size={14} className={styles.privacyIcon} />
+              <span>Quản trị viên chỉ thấy thông tin tài khoản và số liệu tổng hợp, không xem được nội dung riêng tư của người dùng.</span>
+            </div>
+          </div>
 
-      <div className={styles.tabs} role="tablist">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`${styles.tab} ${tab === t.id ? styles.tabActive : ''}`} onClick={() => setTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+          <div className={styles.tabs} role="tablist">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                className={`${styles.tab} ${tab === t.id ? styles.tabActive : ''}`}
+                onClick={() => setTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
 
-      {tab === 'users' && <UsersTab />}
-      {tab === 'stats' && <StatsTab />}
-      {tab === 'broadcast' && <BroadcastTab />}
-      {tab === 'audit' && <AuditTab />}
+      <div className={styles.stageViewport}>
+        <div className={styles.stageInner}>
+          {tab === 'users' && <UsersTab />}
+          {tab === 'stats' && <StatsTab />}
+          {tab === 'broadcast' && <BroadcastTab />}
+          {tab === 'audit' && <AuditTab />}
+        </div>
+      </div>
     </div>
   );
 }

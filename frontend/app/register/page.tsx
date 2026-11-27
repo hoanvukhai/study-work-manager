@@ -106,7 +106,7 @@ export default function RegisterPage() {
             type="submit"
             variant="primary"
             disabled={loading}
-            style={{ width: '100%', marginTop: '6px' }}
+            className={styles.submitBtn}
           >
             {loading ? 'Đang tạo tài khoản...' : 'Đăng ký tài khoản'}
           </Button>

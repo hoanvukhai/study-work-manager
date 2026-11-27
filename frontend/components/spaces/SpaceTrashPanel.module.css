@@ -173,6 +173,19 @@
   color: var(--text-secondary);
 }
 
+:global([data-theme='dark']) .filterChip,
+:global([data-theme='dark']) .typeIcon,
+:global([data-theme='dark']) .kindBadge,
+:global([data-theme='dark']) .emptyIcon {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+:global([data-theme='dark']) .filterChipOn {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: var(--primary-blue);
+}
+
 @media (max-width: 640px) {
   .headBar {
     flex-direction: column;

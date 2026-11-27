@@ -145,3 +145,15 @@
   font-size: 13.5px;
   color: var(--text-secondary);
 }
+
+.searchMark {
+  background: color-mix(in srgb, #facc15 45%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+:global([data-theme='dark']) .searchMark {
+  background: rgba(250, 204, 21, 0.28);
+  color: #fef08a;
+}

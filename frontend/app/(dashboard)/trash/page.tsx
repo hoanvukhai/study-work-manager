@@ -66,71 +66,93 @@ export default function TrashPage() {
   };
 
   return (
-    <div className={styles.container}>
-      <div className={styles.header}>
-        <div className={styles.titleArea}>
-          <h1 className={styles.title}>
-            <Trash2 size={24} style={{ color: 'var(--danger)' }} />
-            Thùng rác
-          </h1>
-          <p className={styles.subtitle}>
-            Không gian đã xoá nằm ở đây {TRASH_KEEP_DAYS} ngày rồi tự xoá hẳn. Ghi chú, Sơ đồ và Bộ thẻ của từng Không gian nằm trong mục «Cài đặt → Thùng rác» bên trong Không gian đó.
-          </p>
-        </div>
+    <div className={styles.pageShell}>
+      <header className={styles.headerBand}>
+        <div className={styles.headerInner}>
+          <div className={styles.titleArea}>
+            <h1 className={styles.title}>
+              <span className={styles.titleBadge} aria-hidden>
+                <Trash2 size={20} />
+              </span>
+              Thùng rác
+            </h1>
+            <p className={styles.subtitle}>
+              Không gian đã xoá nằm ở đây {TRASH_KEEP_DAYS} ngày rồi tự xoá hẳn. Ghi chú, Sơ đồ và Bộ thẻ của từng Không gian nằm trong mục «Cài đặt → Thùng rác» bên trong Không gian đó.
+            </p>
+          </div>
 
-        {!empty && (
-          <Button
-            variant="outline"
-            style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}
-            onClick={() => setShowEmptyConfirm(true)}
-            disabled={emptying || purgeSpaceMut.isPending}
-          >
-            <Trash2 size={16} /> Dọn sạch Thùng rác
-          </Button>
-        )}
-      </div>
-
-      {isLoading ? (
-        <div className={styles.list}>
-          <Skeleton height="56px" />
-          <Skeleton height="56px" />
+          {!empty && (
+            <Button
+              variant="outline"
+              style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}
+              onClick={() => setShowEmptyConfirm(true)}
+              disabled={emptying || purgeSpaceMut.isPending}
+            >
+              <Trash2 size={16} /> Dọn sạch Thùng rác
+            </Button>
+          )}
         </div>
-      ) : empty ? (
-        <EmptyState
-          icon={<Trash2 size={36} />}
-          title="Thùng rác trống"
-          description="Không gian bạn xoá sẽ nằm ở đây 30 ngày trước khi xoá hẳn."
-        />
-      ) : (
-        <section aria-label="Không gian đã xoá" className={styles.group}>
-          <h2 className={styles.groupTitle}>Không gian đã xoá · {trashedSpaces.length}</h2>
-          <div className={styles.list}>
-            {trashedSpaces.map((sp) => (
-              <div key={sp.id} className={styles.itemCard}>
-                <div className={styles.itemLeft}>
-                  <span aria-hidden>{sp.icon || '📁'}</span>
-                  <div className={styles.itemInfo}>
-                    <span className={styles.itemTitle}>{sp.name}</span>
-                    <div className={styles.itemMeta}>
-                      <span>{sp._count.spaceObjects} mục bên trong</span>
-                      <span>xoá {when(sp.deletedAt)}</span>
-                      <span className={styles.left}>{left(sp.deletedAt)}</span>
+      </header>
+
+      <div className={styles.stageViewport}>
+        <div className={styles.container}>
+          {isLoading ? (
+            <div className={styles.list}>
+              <Skeleton height="64px" />
+              <Skeleton height="64px" />
+            </div>
+          ) : empty ? (
+            <div className={styles.emptyWrap}>
+              <EmptyState
+                icon={<Trash2 size={36} />}
+                title="Thùng rác trống"
+                description="Không gian bạn xoá sẽ nằm ở đây 30 ngày trước khi xoá hẳn."
+              />
+            </div>
+          ) : (
+            <section aria-label="Không gian đã xoá" className={styles.group}>
+              <h2 className={styles.groupTitle}>Không gian đã xoá · {trashedSpaces.length}</h2>
+              <div className={styles.list}>
+                {trashedSpaces.map((sp) => (
+                  <div key={sp.id} className={styles.itemCard}>
+                    <div className={styles.itemLeft}>
+                      <span className={styles.spaceIconBox} aria-hidden>
+                        {sp.icon || '📁'}
+                      </span>
+                      <div className={styles.itemInfo}>
+                        <span className={styles.itemTitle}>{sp.name}</span>
+                        <div className={styles.itemMeta}>
+                          <span className={styles.metaPill}>{sp._count.spaceObjects} mục bên trong</span>
+                          <span>xoá {when(sp.deletedAt)}</span>
+                          <span className={styles.left}>{left(sp.deletedAt)}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className={styles.itemActions}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleRestoreSpace(sp.id, sp.name)}
+                        disabled={restoreSpaceMut.isPending}
+                      >
+                        <RotateCcw size={14} /> Khôi phục
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        style={{ color: 'var(--danger)' }}
+                        onClick={() => setPurgeSpaceId(sp.id)}
+                      >
+                        <Trash2 size={14} /> Xoá vĩnh viễn
+                      </Button>
                     </div>
                   </div>
-                </div>
-                <div className={styles.itemActions}>
-                  <Button size="sm" variant="outline" onClick={() => handleRestoreSpace(sp.id, sp.name)} disabled={restoreSpaceMut.isPending}>
-                    <RotateCcw size={14} /> Khôi phục
-                  </Button>
-                  <Button size="sm" variant="outline" style={{ color: 'var(--danger)' }} onClick={() => setPurgeSpaceId(sp.id)}>
-                    <Trash2 size={14} /> Xoá vĩnh viễn
-                  </Button>
-                </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
-      )}
+            </section>
+          )}
+        </div>
+      </div>
 
       <ConfirmDialog
         isOpen={showEmptyConfirm}

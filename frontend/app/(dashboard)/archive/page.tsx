@@ -29,51 +29,75 @@ export default function ArchivePage() {
   };
 
   return (
-    <div className={styles.container}>
-      <div className={styles.header}>
-        <div className={styles.titleArea}>
-          <h1 className={styles.title}>
-            <ArchiveIcon size={24} style={{ color: 'var(--warning)' }} />
-            Lưu trữ
-          </h1>
-          <p className={styles.subtitle}>Không gian đã xong việc hoặc tạm gác: ẩn khỏi menu và danh sách, mọi thứ bên trong giữ nguyên. Khôi phục để dùng tiếp.</p>
+    <div className={styles.pageShell}>
+      <header className={styles.headerBand}>
+        <div className={styles.headerInner}>
+          <div className={styles.titleArea}>
+            <h1 className={styles.title}>
+              <span className={styles.titleBadge} aria-hidden>
+                <ArchiveIcon size={20} />
+              </span>
+              Lưu trữ
+            </h1>
+            <p className={styles.subtitle}>
+              Không gian đã xong việc hoặc tạm gác: ẩn khỏi menu và danh sách, mọi thứ bên trong giữ nguyên. Khôi phục để dùng tiếp.
+            </p>
+          </div>
+          {!isLoading && archivedSpaces.length > 0 && (
+            <span className={styles.countBadge}>{archivedSpaces.length} Không gian</span>
+          )}
         </div>
-      </div>
+      </header>
 
-      {isLoading ? (
-        <div className={styles.list}>
-          <Skeleton height="56px" />
-          <Skeleton height="56px" />
-        </div>
-      ) : archivedSpaces.length === 0 ? (
-        <EmptyState
-          icon={<Folder size={36} />}
-          title="Chưa có Không gian nào được lưu trữ"
-          description="Lưu trữ một Không gian ở Cài đặt Không gian → Lưu trữ & xoá."
-        />
-      ) : (
-        <div className={styles.list} role="list" aria-label="Không gian đã lưu trữ">
-          {archivedSpaces.map((space) => (
-            <div key={space.id} className={styles.itemCard} role="listitem">
-              <div className={styles.itemLeft}>
-                <span style={{ fontSize: 20 }}>{space.icon || '📁'}</span>
-                <div className={styles.itemInfo}>
-                  <span className={styles.itemTitle}>{space.name}</span>
-                  <div className={styles.itemMeta}>
-                    <span>{space._count?.spaceObjects ?? 0} mục</span>
-                    {space.archivedAt && <span>Lưu trữ ngày {new Date(space.archivedAt).toLocaleDateString('vi-VN')}</span>}
+      <div className={styles.stageViewport}>
+        <div className={styles.container}>
+          {isLoading ? (
+            <div className={styles.list}>
+              <Skeleton height="64px" />
+              <Skeleton height="64px" />
+            </div>
+          ) : archivedSpaces.length === 0 ? (
+            <div className={styles.emptyWrap}>
+              <EmptyState
+                icon={<Folder size={36} />}
+                title="Chưa có Không gian nào được lưu trữ"
+                description="Lưu trữ một Không gian ở Cài đặt Không gian → Lưu trữ & xoá."
+              />
+            </div>
+          ) : (
+            <div className={styles.list} role="list" aria-label="Không gian đã lưu trữ">
+              {archivedSpaces.map((space) => (
+                <div key={space.id} className={styles.itemCard} role="listitem">
+                  <div className={styles.itemLeft}>
+                    <span className={styles.spaceIconBox} aria-hidden>
+                      {space.icon || '📁'}
+                    </span>
+                    <div className={styles.itemInfo}>
+                      <span className={styles.itemTitle}>{space.name}</span>
+                      <div className={styles.itemMeta}>
+                        <span className={styles.metaPill}>{space._count?.spaceObjects ?? 0} mục</span>
+                        {space.archivedAt && (
+                          <span>Lưu trữ ngày {new Date(space.archivedAt).toLocaleDateString('vi-VN')}</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className={styles.itemActions}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => restore(space.id, space.name)}
+                      disabled={updateSpace.isPending}
+                    >
+                      <RotateCcw size={14} /> Khôi phục Không gian
+                    </Button>
                   </div>
                 </div>
-              </div>
-              <div className={styles.itemActions}>
-                <Button size="sm" variant="outline" onClick={() => restore(space.id, space.name)} disabled={updateSpace.isPending}>
-                  <RotateCcw size={14} /> Khôi phục Không gian
-                </Button>
-              </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

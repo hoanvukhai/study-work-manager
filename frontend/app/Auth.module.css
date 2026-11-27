@@ -1,75 +1,127 @@
+/* Trang xác thực (Đăng nhập · Đăng ký · Quên mật khẩu · Đặt lại mật khẩu) — Mặt bàn xám đá dịu & Dark Mode 3 lớp */
+
 .pageWrapper {
-  min-height: 100vh;
-  width: 100vw;
+  --auth-stage-bg: #eef2f6;
+  min-height: 100dvh;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--canvas-bg);
-  padding: 24px;
+  background-color: var(--auth-stage-bg);
+  background-image: radial-gradient(
+    ellipse 720px 420px at 50% 0%,
+    color-mix(in srgb, var(--primary-blue) 10%, transparent),
+    transparent 70%
+  );
+  padding: 24px 16px;
   box-sizing: border-box;
+}
+
+:global([data-theme='dark']) .pageWrapper {
+  --auth-stage-bg: #0e1015;
+  background-image: radial-gradient(
+    ellipse 720px 420px at 50% 0%,
+    rgba(138, 180, 248, 0.09),
+    transparent 70%
+  );
 }
 
 .authCard {
   width: 100%;
-  max-width: 420px;
+  max-width: 428px;
   background-color: var(--surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  border-radius: 18px;
   padding: 36px 32px;
-  box-shadow: none;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+:global([data-theme='dark']) .authCard {
+  background-color: #20242d;
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.48), 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
 .brandHeader {
   text-align: center;
-  margin-bottom: 28px;
+  margin-bottom: 26px;
 }
 
 .brandIcon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-md);
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
   background: var(--primary-fill);
   color: var(--on-primary-fill);
   font-weight: 700;
   font-size: 22px;
   margin-bottom: 12px;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-blue) 16%, transparent);
 }
 
 .brandTitle {
-  font-size: 20px;
-  font-weight: 600;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
   margin: 0 0 6px 0;
 }
 
 .brandSubtitle {
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--text-secondary);
+  line-height: 1.45;
   margin: 0;
 }
 
 .errorBox {
-  background-color: var(--danger-subtle, rgba(239, 68, 68, 0.1));
+  background-color: var(--danger-subtle);
   color: var(--danger);
   padding: 10px 14px;
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   font-size: 13px;
+  line-height: 1.45;
   margin-bottom: 18px;
-  border: 1px solid rgba(239, 68, 68, 0.2);
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+}
+
+.infoBox {
+  background-color: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 18px;
+  border: 1px solid color-mix(in srgb, var(--primary-blue) 35%, transparent);
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 15px;
+}
+
+.forgotRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -6px;
+}
+
+.submitBtn {
+  width: 100%;
+  margin-top: 4px;
+  height: 40px;
 }
 
 .footerText {
   text-align: center;
   margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
   font-size: 13px;
   color: var(--text-secondary);
 }
@@ -82,4 +134,15 @@
 
 .footerLink:hover {
   text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .authCard {
+    padding: 26px 20px;
+    border-radius: 16px;
+  }
+
+  .brandTitle {
+    font-size: 19.5px;
+  }
 }

@@ -19,14 +19,12 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  // Nếu đã đăng nhập thì tự động chuyển vào Dashboard
   useEffect(() => {
     if (user) {
       router.replace('/');
     }
   }, [user, router]);
 
-  // Bị đưa về đây do phiên hết hạn (lib/api.ts) hoặc vừa tự xoá tài khoản (CD-3)
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
     if (sp.get('expired')) {
@@ -54,18 +52,15 @@ export default function LoginPage() {
   return (
     <div className={styles.pageWrapper}>
       <div className={styles.authCard}>
-        {/* Brand Header */}
         <div className={styles.brandHeader}>
-          <div className={styles.brandIcon}><OrbitMark size={28} /></div>
+          <div className={styles.brandIcon}>
+            <OrbitMark size={28} />
+          </div>
           <h1 className={styles.brandTitle}>{APP_NAME}</h1>
           <p className={styles.brandSubtitle}>{APP_TAGLINE}</p>
         </div>
 
-        {notice && (
-          <div className={styles.errorBox} style={{ background: 'var(--primary-blue-subtle)', color: 'var(--primary-blue)', borderColor: 'var(--primary-blue)' }}>
-            {notice}
-          </div>
-        )}
+        {notice && <div className={styles.infoBox}>{notice}</div>}
         {error && <div className={styles.errorBox}>{error}</div>}
 
         <form onSubmit={handleSubmit} className={styles.form}>
@@ -74,7 +69,7 @@ export default function LoginPage() {
             type="email"
             required
             value={email}
-            onChange={e => setEmail(e.target.value)}
+            onChange={(e) => setEmail(e.target.value)}
             placeholder="ví dụ: demo@example.com"
           />
 
@@ -83,22 +78,17 @@ export default function LoginPage() {
             type="password"
             required
             value={password}
-            onChange={e => setPassword(e.target.value)}
+            onChange={(e) => setPassword(e.target.value)}
             placeholder="Nhập mật khẩu..."
           />
 
-          <div style={{ textAlign: 'right', marginTop: -4 }}>
+          <div className={styles.forgotRow}>
             <Link href="/forgot-password" className={styles.footerLink} style={{ fontSize: 13 }}>
               Quên mật khẩu?
             </Link>
           </div>
 
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={loading}
-            style={{ width: '100%', marginTop: '6px' }}
-          >
+          <Button type="submit" variant="primary" disabled={loading} className={styles.submitBtn}>
             {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </Button>
         </form>

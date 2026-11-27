@@ -1261,7 +1261,7 @@ test('P8 không còn mời thành viên: Cài đặt Không gian chỉ có Chung
   await signIn(page, u);
   await page.goto(`/space-settings?space=${pub.id}`);
   const tabs = page.getByRole('tablist', { name: 'Nhóm cài đặt Không gian' });
-  await expect(tabs.getByRole('tab')).toHaveText(['Chung', 'Tính năng', 'Chia sẻ', 'Lưu trữ & xoá']);
+  await expect(tabs.getByRole('tab')).toHaveText(['Chung', 'Tính năng', 'Chia sẻ', 'Thùng rác', 'Lưu trữ & xoá']);
 
   await page.goto('/spaces');
   await page.getByRole('button', { name: 'Công khai', exact: true }).click();
@@ -1829,7 +1829,8 @@ test('P25 Báo cáo tuần: lọc theo một Không gian bằng ?only=', async (
   const s = await api.post('/spaces', { name: 'Báo cáo X' });
   await signIn(page, u);
   await page.goto('/reports', { waitUntil: 'networkidle' });
-  await page.getByLabel('Lọc theo Không gian').selectOption(s.id);
+  await page.getByRole('button', { name: 'Lọc theo Không gian' }).click();
+  await page.getByRole('menuitemradio', { name: /Báo cáo X/ }).click();
   await expect(page).toHaveURL(new RegExp(`only=${s.id}`));
   await expect(page.getByRole('heading', { name: 'Báo cáo tuần' }).first()).toBeVisible();
 });

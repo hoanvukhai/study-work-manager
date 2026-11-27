@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import DateTimeInput from '@/components/ui/DateTimeInput';
 import { useToast } from '@/components/ui/Toast';
 import { useUpdateSpace } from '@/hooks/useSpaces';
 import { isoToLocalInput, localInputToIso } from '@/lib/datetime';
@@ -110,24 +111,17 @@ export default function SpaceGeneralForm({ space, readOnly }: { space: Space; re
             </div>
 
             <div className={styles.row}>
-              <label htmlFor="space-due-input" className={styles.label}>
-                Hạn chót
-              </label>
+              <span className={styles.label}>Hạn chót</span>
               <div className={styles.control}>
                 <div className={styles.dateRow}>
-                  <input
-                    id="space-due-input"
-                    className={`${styles.input} ${styles.dateInput}`}
-                    type="date"
+                  <DateTimeInput
+                    dateOnly
+                    clearable
                     value={due}
-                    onChange={(e) => setDue(e.target.value)}
+                    onChange={setDue}
                     disabled={readOnly}
+                    aria-label="Hạn chót"
                   />
-                  {due && !readOnly && (
-                    <button type="button" className={styles.clearDate} onClick={() => setDue('')} title="Xoá hạn chót">
-                      Xoá ngày
-                    </button>
-                  )}
                 </div>
               </div>
             </div>

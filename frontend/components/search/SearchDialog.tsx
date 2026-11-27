@@ -6,6 +6,7 @@ import { Calendar, CheckSquare, FileText, Layers, Search, SquareStack, X } from 
 import { Dialog } from '@/components/ui/Dialog';
 import { useItemOpener } from '@/components/objects/ItemOpener';
 import { useScope } from '@/lib/scope-context';
+import { renderHighlightedText } from '@/lib/highlight-match';
 import { searchInSpace, type SearchGroup, type SearchGroupType, type SearchResultItem } from '@/lib/search-api';
 import styles from './SearchDialog.module.css';
 
@@ -203,10 +204,16 @@ function SearchModal({ spaceId, href, open, onClose }: { spaceId: string; href: 
                       <span className={styles.optionIcon} aria-hidden="true">
                         {groupIcon(g.type)}
                       </span>
-                      <span className={styles.optionTitle}>{item.title}</span>
+                      <span className={styles.optionTitle}>
+                        {renderHighlightedText(item.title, query.trim(), styles.searchMark)}
+                      </span>
                       {g.type === 'CARD' && item.deckTitle && <span className={styles.badge}>{item.deckTitle}</span>}
                     </span>
-                    {item.snippet && <span className={styles.snippet}>{item.snippet}</span>}
+                    {item.snippet && (
+                      <span className={styles.snippet}>
+                        {renderHighlightedText(item.snippet, query.trim(), styles.searchMark)}
+                      </span>
+                    )}
                   </button>
                 );
               })}

@@ -39,8 +39,10 @@ function ResetForm() {
   if (!token) {
     return (
       <div className={styles.form}>
-        <div className={styles.errorBox}>Liên kết không hợp lệ. Hãy yêu cầu một liên kết mới.</div>
-        <Link href="/forgot-password" className={styles.footerLink}>
+        <div className={styles.errorBox} style={{ marginBottom: 0 }}>
+          Liên kết không hợp lệ. Hãy yêu cầu một liên kết mới.
+        </div>
+        <Link href="/forgot-password" className={styles.footerLink} style={{ textAlign: 'center' }}>
           Yêu cầu liên kết mới
         </Link>
       </div>
@@ -50,11 +52,11 @@ function ResetForm() {
   if (done) {
     return (
       <div className={styles.form}>
-        <div className={styles.errorBox} style={{ background: 'var(--primary-blue-subtle)', color: 'var(--primary-blue)' }}>
+        <div className={styles.infoBox} style={{ marginBottom: 0 }}>
           Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.
         </div>
         <Link href="/login">
-          <Button variant="primary" style={{ width: '100%' }}>
+          <Button variant="primary" className={styles.submitBtn}>
             Đến trang đăng nhập
           </Button>
         </Link>
@@ -69,7 +71,7 @@ function ResetForm() {
         <Input label="Mật khẩu mới" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Tối thiểu 8 ký tự" />
         <PasswordStrengthBar password={password} />
         <Input label="Nhập lại mật khẩu mới" type="password" required minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-        <Button type="submit" variant="primary" disabled={loading || password.length < 8} style={{ width: '100%', marginTop: 6 }}>
+        <Button type="submit" variant="primary" disabled={loading || password.length < 8} className={styles.submitBtn}>
           {loading ? 'Đang lưu...' : 'Đặt lại mật khẩu'}
         </Button>
       </form>
@@ -82,7 +84,9 @@ export default function ResetPasswordPage() {
     <div className={styles.pageWrapper}>
       <div className={styles.authCard}>
         <div className={styles.brandHeader}>
-          <div className={styles.brandIcon}><OrbitMark size={28} /></div>
+          <div className={styles.brandIcon}>
+            <OrbitMark size={28} />
+          </div>
           <h1 className={styles.brandTitle}>Đặt lại mật khẩu</h1>
           <p className={styles.brandSubtitle}>Chọn mật khẩu mới cho tài khoản của bạn.</p>
         </div>
