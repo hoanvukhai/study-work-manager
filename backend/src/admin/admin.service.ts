@@ -78,7 +78,11 @@ export class AdminService {
       throw new BadRequestException('Không thể khoá tài khoản quản trị viên khác');
     }
 
-    await this.prisma.user.update({ where: { id: targetId }, data: { lockedAt: locked ? new Date() : null } });
+    // Khoá thì thu hồi luôn mọi phiên: mở khoá sau đó, token cũ (có thể đã lộ) không dùng lại được (QD-93, S-8)
+    await this.prisma.user.update({
+      where: { id: targetId },
+      data: { lockedAt: locked ? new Date() : null, ...(locked && { tokenVersion: { increment: 1 } }) },
+    });
     await this.audit(adminId, locked ? 'LOCK_USER' : 'UNLOCK_USER', targetId, target.email);
     return { id: targetId, locked };
   }

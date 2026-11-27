@@ -144,7 +144,7 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
       await http.patch('/api/v1/admin/users/abc/lock').set(auth(adminToken)).expect(400);
     });
 
-    it('khoá thì không đăng nhập được và token cũ bị từ chối; mở khoá thì dùng lại được', async () => {
+    it('khoá thì không đăng nhập được và token cũ bị từ chối; mở khoá thì đăng nhập lại được, token cũ vẫn hết hiệu lực (QD-93)', async () => {
       const victim = await register('victim2@test.local');
       await http.patch(`/api/v1/admin/users/${victim.id}/lock`).set(auth(adminToken)).expect(200);
 
@@ -152,7 +152,10 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
       await http.post('/api/v1/auth/login').send({ email: 'victim2@test.local', password: 'Password123!' }).expect(401);
 
       await http.patch(`/api/v1/admin/users/${victim.id}/unlock`).set(auth(adminToken)).expect(200);
-      await http.get('/api/v1/objects').set(auth(victim.token)).expect(200);
+      // Khoá đã thu hồi mọi phiên: token cũ (có thể đã lộ) không sống lại sau khi mở khoá
+      await http.get('/api/v1/objects').set(auth(victim.token)).expect(401);
+      const relogin = await http.post('/api/v1/auth/login').send({ email: 'victim2@test.local', password: 'Password123!' }).expect(200);
+      await http.get('/api/v1/objects').set(auth(relogin.body.accessToken)).expect(200);
     });
 
     it('hạ vai trò: người từng là Admin mà bị đổi về USER thì mất quyền ngay (vai trò đọc lại từ CSDL)', async () => {

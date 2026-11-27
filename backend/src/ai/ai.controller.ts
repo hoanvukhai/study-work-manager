@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpException,
   HttpStatus,
+  Logger,
   Post,
   Res,
   UploadedFiles,
@@ -69,6 +70,8 @@ export class ChatStreamDto {
 @Controller('ai')
 @UseGuards(JwtAuthGuard)
 export class AiController {
+  private readonly logger = new Logger(AiController.name);
+
   constructor(
     private readonly ai: AiService,
     private readonly attachments: AiAttachmentService,
@@ -144,7 +147,9 @@ export class AiController {
       );
     } catch (e) {
       const status = e instanceof HttpException ? e.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
-      const message = e instanceof Error ? e.message : 'Lỗi dịch vụ AI';
+      // Chỉ trả thông báo của lỗi có chủ đích (HttpException); lỗi nội bộ ghi log, không lộ chi tiết ra ngoài (QD-93, S-8)
+      const message = e instanceof HttpException ? e.message : 'Lỗi dịch vụ AI, hãy thử lại';
+      if (!(e instanceof HttpException)) this.logger.error(e instanceof Error ? e.stack ?? e.message : String(e));
       if (!sseStarted && !res.headersSent) {
         res.status(status).json({ statusCode: status, message });
       } else {

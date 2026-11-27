@@ -58,6 +58,8 @@ export class AuthController {
     return this.authService.updateProfile(userId, dto);
   }
 
+  // Có token cũng không được thử mật khẩu hiện tại liên tục (QD-93, S-8)
+  @Throttle({ default: { limit: AUTH_LIMIT, ttl: 60000 } })
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @Post('change-password')

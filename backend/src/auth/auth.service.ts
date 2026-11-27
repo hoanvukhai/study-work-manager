@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import { ConflictException, Injectable, Logger, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
@@ -11,6 +11,7 @@ import { APP_NAME } from '../common/brand';
 import { APP_TIMEZONE_OFFSET_MIN } from '../common/timezone';
 import { ensureDefaultSpace } from '../space/default-space';
 import { passwordProblem } from './password-policy';
+import { hashPassword } from './password-hash';
 import { createHash, randomBytes } from 'crypto';
 
 function formatVnTime(d: Date): string {
@@ -25,7 +26,14 @@ export const LOCKOUT_MINUTES = 15;
 /** Liên kết đặt lại mật khẩu hết hạn sau ngần này phút. */
 export const RESET_TOKEN_MINUTES = 30;
 export const FORGOT_PASSWORD_MESSAGE = 'Nếu email này đã đăng ký, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu.';
+/** Mỗi tài khoản: hai thư đặt lại mật khẩu cách nhau ít nhất ngần này giây, tối đa ngần này thư trong 24 giờ (QD-93, S-7). */
+export const RESET_COOLDOWN_SECONDS = 60;
+export const RESET_MAX_PER_DAY = 5;
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+
+/** Băm giả: đăng nhập bằng email không tồn tại cũng chạy bcrypt, thời gian phản hồi không lộ email nào có tài khoản (QD-93, S-6). */
+let dummyHashPromise: Promise<string> | null = null;
+const dummyHash = () => (dummyHashPromise ??= hashPassword(randomBytes(16).toString('hex')));
 
 /** Một thông báo duy nhất cho mọi lý do đăng nhập thất bại → không lộ tài khoản nào tồn tại / đang bị khoá tạm. */
 export const LOGIN_FAILED_MESSAGE =
@@ -33,6 +41,8 @@ export const LOGIN_FAILED_MESSAGE =
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
@@ -51,8 +61,7 @@ export class AuthService {
       throw new ConflictException('Email này đã được đăng ký trong hệ thống');
     }
 
-    const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash(dto.password, salt);
+    const passwordHash = await hashPassword(dto.password);
 
     const user = await this.prisma.user.create({
       data: {
@@ -88,6 +97,8 @@ export class AuthService {
       where: { email: dto.email.toLowerCase().trim() },
     });
 
+    // Luôn chạy bcrypt (băm giả khi email không tồn tại) để mọi nhánh thất bại tốn thời gian như nhau (QD-93, S-6)
+    const isMatch = await bcrypt.compare(dto.password, user?.passwordHash ?? (await dummyHash()));
     if (!user) {
       throw new UnauthorizedException(LOGIN_FAILED_MESSAGE);
     }
@@ -97,7 +108,6 @@ export class AuthService {
       throw new UnauthorizedException(LOGIN_FAILED_MESSAGE);
     }
 
-    const isMatch = await bcrypt.compare(dto.password, user.passwordHash);
     if (!isMatch) {
       const failed = user.failedLoginCount + 1;
       const lock = failed >= MAX_FAILED_LOGINS;
@@ -205,8 +215,7 @@ export class AuthService {
     const problem = passwordProblem(dto.newPassword, user.email);
     if (problem) throw new BadRequestException(problem);
 
-    const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash(dto.newPassword, salt);
+    const passwordHash = await hashPassword(dto.newPassword);
 
     const updated = await this.prisma.user.update({
       where: { id: userId },
@@ -222,11 +231,11 @@ export class AuthService {
 
   /**
    * Quên mật khẩu: luôn trả cùng một thông báo dù email có tồn tại hay không (không lộ tài khoản).
-   * Mỗi lần yêu cầu mới sẽ vô hiệu hoá các liên kết cũ chưa dùng.
+   * Mỗi lần yêu cầu mới sẽ vô hiệu hoá các liên kết cũ chưa dùng. Thư gửi nền và có giới hạn theo tài khoản (QD-93, S-7).
    */
   async forgotPassword(email: string) {
     const user = await this.prisma.user.findUnique({ where: { email: email.toLowerCase().trim() } });
-    if (user && !user.lockedAt) {
+    if (user && !user.lockedAt && (await this.canSendReset(user.id))) {
       const token = randomBytes(32).toString('hex');
       await this.prisma.$transaction([
         this.prisma.passwordReset.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } }),
@@ -235,17 +244,37 @@ export class AuthService {
         }),
       ]);
       const base = (process.env.APP_URL ?? 'http://localhost:3000').replace(/\/$/, '');
-      await this.mail.send({
-        to: user.email,
-        subject: `Đặt lại mật khẩu ${APP_NAME}`,
-        text:
-          `Xin chào ${user.fullName},\n\n` +
-          `Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu. Mở liên kết sau trong ${RESET_TOKEN_MINUTES} phút:\n` +
-          `${base}/reset-password?token=${token}\n\n` +
-          `Nếu không phải bạn yêu cầu, hãy bỏ qua thư này — mật khẩu của bạn không bị thay đổi.`,
-      });
+      // Gửi nền: phản hồi không chờ máy chủ thư, nên thời gian trả lời (và lỗi SMTP) không lộ email có thật
+      void this.mail
+        .send({
+          to: user.email,
+          subject: `Đặt lại mật khẩu ${APP_NAME}`,
+          text:
+            `Xin chào ${user.fullName},\n\n` +
+            `Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu. Mở liên kết sau trong ${RESET_TOKEN_MINUTES} phút:\n` +
+            `${base}/reset-password?token=${token}\n\n` +
+            `Nếu không phải bạn yêu cầu, hãy bỏ qua thư này — mật khẩu của bạn không bị thay đổi.`,
+        })
+        .catch((e) => this.logger.warn(`Không gửi được thư đặt lại mật khẩu: ${e instanceof Error ? e.message : String(e)}`));
     }
     return { message: FORGOT_PASSWORD_MESSAGE };
+  }
+
+  /**
+   * Chống dùng «Quên mật khẩu» để làm phiền hộp thư người khác (QD-93, S-7): mỗi tài khoản hai thư cách nhau
+   * ít nhất RESET_COOLDOWN_SECONDS giây và tối đa RESET_MAX_PER_DAY thư trong 24 giờ. Vượt thì im lặng bỏ qua
+   * (vẫn trả cùng thông báo, không lộ gì).
+   */
+  private async canSendReset(userId: string): Promise<boolean> {
+    const now = Date.now();
+    const recent = await this.prisma.passwordReset.findMany({
+      where: { userId, createdAt: { gte: new Date(now - 24 * 3600 * 1000) } },
+      select: { createdAt: true },
+      orderBy: { createdAt: 'desc' },
+      take: RESET_MAX_PER_DAY,
+    });
+    if (recent.length >= RESET_MAX_PER_DAY) return false;
+    return !(recent[0] && now - recent[0].createdAt.getTime() < RESET_COOLDOWN_SECONDS * 1000);
   }
 
   /** Đặt mật khẩu mới bằng token: dùng được một lần, còn hạn; thành công thì huỷ mọi liên kết còn lại và thu hồi mọi phiên. */
@@ -261,7 +290,7 @@ export class AuthService {
     const problem = passwordProblem(newPassword, record.user.email);
     if (problem) throw new BadRequestException(problem);
 
-    const passwordHash = await bcrypt.hash(newPassword, await bcrypt.genSalt(10));
+    const passwordHash = await hashPassword(newPassword);
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: record.userId },
