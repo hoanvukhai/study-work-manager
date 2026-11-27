@@ -224,9 +224,17 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
       await http.delete('/api/v1/admin/users/abc').set(auth(adminToken)).expect(400);
     });
 
+    it('QD-96: admin phải nhập lại đúng mật khẩu của mình mới xoá được', async () => {
+      const target = await register('to-delete-reauth@test.local');
+      await http.delete(`/api/v1/admin/users/${target.id}`).set(auth(adminToken)).expect(400);
+      await http.delete(`/api/v1/admin/users/${target.id}`).set(auth(adminToken)).send({ password: 'SaiMatKhau1!' }).expect(400);
+      expect(await prisma.user.findUnique({ where: { id: target.id } })).not.toBeNull();
+      await http.delete(`/api/v1/admin/users/${target.id}`).set(auth(adminToken)).send({ password: 'Password123!' }).expect(200);
+    });
+
     it('xoá tài khoản thường → 200, dữ liệu và phiên bị xoá, nhật ký DELETE_USER vẫn giữ email', async () => {
       const target = await register('to-delete@test.local');
-      await http.delete(`/api/v1/admin/users/${target.id}`).set(auth(adminToken)).expect(200);
+      await http.delete(`/api/v1/admin/users/${target.id}`).set(auth(adminToken)).send({ password: 'Password123!' }).expect(200);
 
       await http.get('/api/v1/objects').set(auth(target.token)).expect(401);
       expect(await prisma.user.findUnique({ where: { id: target.id } })).toBeNull();

@@ -32,7 +32,7 @@ export function useSetLocked() {
 export function useDeleteAdminUser() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => deleteAdminUser(id),
+    mutationFn: ({ id, password }: { id: string; password?: string }) => deleteAdminUser(id, password),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 }

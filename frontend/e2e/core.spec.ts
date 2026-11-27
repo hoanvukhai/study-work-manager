@@ -3051,7 +3051,7 @@ test('P88 Khu Bản đồ hiện đúng số mục đã nối, chưa nối; Tổ
   await expect(page.getByText('· còn 1 mục chưa nối')).toBeVisible();
 });
 
-test('P89 Quản trị viên xoá tài khoản thường phải gõ đúng email và ghi nhật ký DELETE_USER (CD-5)', async ({ page, request }) => {
+test('P89 Quản trị viên xoá tài khoản thường phải gõ đúng email, nhập lại mật khẩu của mình (QD-96) và ghi nhật ký DELETE_USER (CD-5)', async ({ page, request }) => {
   const victim = await newUser(request);
   await page.goto('/login', { waitUntil: 'networkidle' });
   await page.getByPlaceholder('ví dụ: demo@example.com').fill('admin@example.com');
@@ -3070,6 +3070,11 @@ test('P89 Quản trị viên xoá tài khoản thường phải gõ đúng email
   await page.getByLabel('Xác nhận email tài khoản cần xoá').fill('sai@example.com');
   await expect(confirmBtn).toBeDisabled();
   await page.getByLabel('Xác nhận email tài khoản cần xoá').fill(victim.email);
+  await expect(confirmBtn).toBeDisabled(); // QD-96: còn phải nhập lại mật khẩu của admin
+  await page.getByLabel('Mật khẩu quản trị viên').fill('SaiMatKhau1!');
+  await confirmBtn.click();
+  await expect(page.getByText('Mật khẩu không đúng')).toBeVisible();
+  await page.getByLabel('Mật khẩu quản trị viên').fill('Admin12345!');
   await expect(confirmBtn).toBeEnabled();
   await confirmBtn.click();
 

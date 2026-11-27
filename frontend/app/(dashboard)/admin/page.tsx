@@ -42,6 +42,8 @@ function UsersTab() {
   const [target, setTarget] = useState<AdminUser | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
   const [confirmEmail, setConfirmEmail] = useState('');
+  /** Mật khẩu của chính admin, nhập lại khi xoá tài khoản (QD-96). */
+  const [adminPassword, setAdminPassword] = useState('');
 
   // Chờ người dùng gõ xong 300ms mới tìm
   useEffect(() => {
@@ -72,14 +74,20 @@ function UsersTab() {
   };
 
   const emailMatches = !!deleteTarget && confirmEmail.trim().toLowerCase() === deleteTarget.email.toLowerCase();
+  const passwordless = me?.hasPassword === false;
+  const canDelete = emailMatches && (passwordless || adminPassword.length > 0);
+  const closeDelete = () => {
+    setDeleteTarget(null);
+    setConfirmEmail('');
+    setAdminPassword('');
+  };
   const confirmDelete = () => {
-    if (!deleteTarget || !emailMatches) return;
+    if (!deleteTarget || !canDelete) return;
     const victimEmail = deleteTarget.email;
-    deleteUser.mutate(deleteTarget.id, {
+    deleteUser.mutate({ id: deleteTarget.id, password: passwordless ? undefined : adminPassword }, {
       onSuccess: () => {
         toast.success(`Đã xoá ${victimEmail}`);
-        setDeleteTarget(null);
-        setConfirmEmail('');
+        closeDelete();
       },
       onError: (e) => toast.error(e instanceof Error ? e.message : 'Không xoá được tài khoản'),
     });
@@ -196,10 +204,7 @@ function UsersTab() {
 
       <Dialog
         open={Boolean(deleteTarget)}
-        onClose={() => {
-          setDeleteTarget(null);
-          setConfirmEmail('');
-        }}
+        onClose={closeDelete}
         title="Xoá tài khoản vĩnh viễn?"
         description={
           deleteTarget
@@ -209,16 +214,10 @@ function UsersTab() {
         maxWidth={460}
         footer={
           <>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setDeleteTarget(null);
-                setConfirmEmail('');
-              }}
-            >
+            <Button variant="ghost" onClick={closeDelete}>
               Huỷ
             </Button>
-            <Button variant="danger" disabled={!emailMatches} loading={deleteUser.isPending} onClick={confirmDelete}>
+            <Button variant="danger" disabled={!canDelete} loading={deleteUser.isPending} onClick={confirmDelete}>
               Xoá vĩnh viễn
             </Button>
           </>
@@ -235,10 +234,30 @@ function UsersTab() {
             aria-label="Xác nhận email tài khoản cần xoá"
             onChange={(e) => setConfirmEmail(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && emailMatches && !deleteUser.isPending) confirmDelete();
+              if (e.key === 'Enter' && canDelete && !deleteUser.isPending) confirmDelete();
             }}
           />
         </label>
+        {passwordless ? (
+          <p className={styles.muted} style={{ margin: '10px 0 0' }}>
+            Vì an toàn, tài khoản đăng nhập bằng Google chỉ xoá được trong 10 phút sau khi đăng nhập.
+          </p>
+        ) : (
+          <label className={styles.field} style={{ marginTop: 10 }}>
+            Mật khẩu của bạn (quản trị viên)
+            <input
+              className={styles.input}
+              type="password"
+              autoComplete="current-password"
+              value={adminPassword}
+              aria-label="Mật khẩu quản trị viên"
+              onChange={(e) => setAdminPassword(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && canDelete && !deleteUser.isPending) confirmDelete();
+              }}
+            />
+          </label>
+        )}
       </Dialog>
     </div>
   );

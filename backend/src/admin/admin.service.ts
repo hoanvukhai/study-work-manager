@@ -4,6 +4,7 @@ import { Prisma, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { localDateKeyDaysAgo, startOfLocalDay } from '../common/timezone';
+import { assertReauth } from '../auth/reauth';
 
 /**
  * QUY TẮC QUYỀN RIÊNG TƯ: Admin quản lý HỆ THỐNG, không đọc NỘI DUNG của người dùng.
@@ -90,7 +91,7 @@ export class AdminService {
   }
 
   /** Xoá tài khoản thường (ghi nhật ký kèm email trước khi xoá để sau cascade vẫn còn email trong detail, CD-5). */
-  async deleteUser(adminId: string, targetId: string) {
+  async deleteUser(adminId: string, targetId: string, reauth: { password?: string; tokenIssuedAt?: number } = {}) {
     if (adminId === targetId) {
       throw new BadRequestException('Bạn không thể tự xoá tài khoản của chính mình');
     }
@@ -99,6 +100,9 @@ export class AdminService {
     if (target.role === Role.ADMIN) {
       throw new BadRequestException('Không thể xoá tài khoản quản trị viên khác');
     }
+    // Xác nhận lại danh tính admin: token admin bị lộ không đủ để xoá tài khoản người khác (QD-96)
+    const me = await this.prisma.user.findUnique({ where: { id: adminId }, select: { passwordHash: true } });
+    await assertReauth({ passwordHash: me?.passwordHash ?? null }, reauth, 'xoá tài khoản người dùng');
 
     await this.audit(adminId, 'DELETE_USER', targetId, target.email);
     await this.prisma.user.delete({ where: { id: targetId } });

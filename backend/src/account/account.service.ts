@@ -1,6 +1,6 @@
-import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Role } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
+import { assertReauth } from '../auth/reauth';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -12,9 +12,6 @@ import { PrismaService } from '../prisma/prisma.service';
  * 7: bỏ bảng `reflections` và các giá trị cũ đã dọn ở KT-1 (QD-84, 25/11).
  */
 export const EXPORT_FORMAT_VERSION = 7;
-
-/** Tài khoản không mật khẩu (chỉ Google) chỉ xoá được trong ngần này giây sau khi đăng nhập (QD-95). */
-export const RECENT_LOGIN_SECONDS = 10 * 60;
 
 /** Xuất TOÀN BỘ dữ liệu của chính người dùng (quyền sở hữu và mang dữ liệu đi). Không bao giờ chứa mật khẩu hay token. */
 @Injectable()
@@ -77,20 +74,10 @@ export class AccountService {
     if (user.role === Role.ADMIN) {
       throw new BadRequestException('Tài khoản quản trị không tự xoá được');
     }
-    if (user.passwordHash) {
-      if (!dto.password) throw new BadRequestException('Vui lòng nhập mật khẩu');
-      const ok = await bcrypt.compare(dto.password, user.passwordHash);
-      if (!ok) {
-        throw new BadRequestException('Mật khẩu không đúng');
-      }
-    } else {
-      if ((dto.confirmEmail ?? '').trim().toLowerCase() !== user.email) {
-        throw new BadRequestException('Hãy gõ đúng địa chỉ email của tài khoản để xác nhận');
-      }
-      if (!tokenIssuedAt || Date.now() / 1000 - tokenIssuedAt > RECENT_LOGIN_SECONDS) {
-        throw new ForbiddenException('Vì an toàn, hãy đăng xuất rồi đăng nhập lại bằng Google, sau đó xoá tài khoản trong vòng 10 phút');
-      }
+    if (!user.passwordHash && (dto.confirmEmail ?? '').trim().toLowerCase() !== user.email) {
+      throw new BadRequestException('Hãy gõ đúng địa chỉ email của tài khoản để xác nhận');
     }
+    await assertReauth(user, { password: dto.password, tokenIssuedAt }, 'xoá tài khoản');
     await this.prisma.user.delete({ where: { id: userId } });
     return { message: 'Đã xoá tài khoản và toàn bộ dữ liệu' };
   }
