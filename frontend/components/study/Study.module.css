@@ -1,77 +1,233 @@
+/* Khu Học tập & Trang chi tiết Bộ thẻ: Đồng bộ Thanh đầu trang + Mặt bàn xám đá dịu + Popover + Dark Mode 3 lớp */
+
+.stageRoot {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.studyHeaderBand {
+  flex: none;
+  width: 100%;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 12px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 5;
+}
+
+.headerTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+}
+
+.headerTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.headerTitle {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.headerSub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.studyViewport {
+  --study-stage-bg: #eef2f6;
+  flex: 1;
+  min-height: calc(100dvh - 140px);
+  overflow-y: auto;
+  padding: 20px 24px 72px;
+  background-color: var(--study-stage-bg);
+}
+
+:global([data-theme='dark']) .studyViewport {
+  --study-stage-bg: #0e1015;
+}
+
+.studyInner {
+  width: 100%;
+  max-width: 1140px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.deckPageInner {
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.quizStage {
+  width: 100%;
+  max-width: 740px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
 .pageTitle {
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .pageSub {
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--text-secondary);
   margin-top: 2px;
 }
 
+/* ---- 3 thẻ KPI hàng đầu ---- */
 .statsGrid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 
 .statCard {
   background: var(--surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: 14px;
   padding: 14px 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.statHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .statValue {
   font-size: 24px;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
+  line-height: 1.25;
 }
 
 .statLabel {
   font-size: 12px;
-  color: var(--text-secondary);
-  margin-top: 2px;
+  color: var(--text-muted);
 }
 
 .mainGrid {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 20px;
+  gap: 18px;
   align-items: start;
 }
 
-.panel {
+.sideStack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.panel,
+.deckHeroCard {
   background: var(--surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 20px;
+  border-radius: 16px;
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.02);
+}
+
+:global([data-theme='dark']) .statCard,
+:global([data-theme='dark']) .panel,
+:global([data-theme='dark']) .deckHeroCard {
+  background: #20242d;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
 .panelTitle {
+  margin: 0;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--text-primary);
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-/* ---- Thẻ ôn ---- */
+.sidePanelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sideBadge {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.countPill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Thẻ ôn Flashcard Studio ---- */
 .cardFace {
-  min-height: 180px;
+  min-height: 208px;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: 14px;
   background: var(--canvas-bg);
   padding: 24px;
   display: flex;
@@ -79,30 +235,51 @@
   gap: 12px;
   justify-content: center;
   text-align: center;
+  transition: border-color 0.15s ease;
+}
+
+:global([data-theme='dark']) .cardFace {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.cardFaceRevealed {
+  border-color: color-mix(in srgb, var(--primary-blue) 42%, var(--border-subtle));
 }
 
 .cardLabel {
   font-size: 11px;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
 .cardText {
   font-size: 20px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-primary);
   white-space: pre-wrap;
   word-break: break-word;
+  line-height: 1.45;
+}
+
+.cardAnswerWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px dashed var(--border-subtle);
+  padding-top: 14px;
+  margin-top: 2px;
 }
 
 .cardAnswer {
   font-size: 18px;
+  font-weight: 500;
   color: var(--primary-blue);
   white-space: pre-wrap;
   word-break: break-word;
-  border-top: 1px dashed var(--border-subtle);
-  padding-top: 12px;
+  line-height: 1.45;
 }
 
 .cardMeta {
@@ -114,14 +291,32 @@
 }
 
 .chip {
-  padding: 2px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: var(--surface-hover);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
+  font-weight: 500;
+}
+
+:global([data-theme='dark']) .chip {
+  background: #20242d;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.chipNew {
+  background: var(--primary-blue-subtle);
+  border-color: transparent;
+  color: var(--primary-blue);
+  font-weight: 600;
 }
 
 .chipContext {
   background: var(--primary-blue-subtle);
+  border-color: transparent;
   color: var(--primary-blue);
 }
 
@@ -129,27 +324,37 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--text-secondary);
+}
+
+.progressCount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 .progressTrack {
   flex: 1;
   height: 6px;
   border-radius: 999px;
-  background: var(--border-subtle);
+  background: var(--surface-hover);
   overflow: hidden;
 }
 
 .progressFill {
   height: 100%;
   background: var(--primary-blue);
-  transition: width 0.2s;
+  transition: width 0.22s ease;
+}
+
+.revealBtn {
+  align-self: center;
+  min-width: 180px;
 }
 
 .gradeRow {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -158,209 +363,196 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 10px 6px;
-  border-radius: var(--radius-md);
+  padding: 10px 8px;
+  border-radius: 10px;
   border: 1px solid var(--border-subtle);
-  background: var(--surface);
+  background: var(--canvas-bg);
   color: var(--text-primary);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 650;
   cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.1s ease;
+}
+
+:global([data-theme='dark']) .gradeBtn {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .gradeBtn small {
   font-size: 11px;
-  font-weight: 400;
-  color: var(--text-secondary);
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
-.gradeAgain:hover { border-color: #ef4444; }
-.gradeHard:hover { border-color: #f59e0b; }
-.gradeGood:hover { border-color: #3b82f6; }
-.gradeEasy:hover { border-color: #10b981; }
+.gradeAgain:hover {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+}
+.gradeHard:hover {
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 12%, var(--surface));
+}
+.gradeGood:hover {
+  border-color: var(--primary-blue);
+  background: color-mix(in srgb, var(--primary-blue) 12%, var(--surface));
+}
+.gradeEasy:hover {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 12%, var(--surface));
+}
 
 .hint {
+  margin: 0;
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   text-align: center;
 }
 
 .done {
   text-align: center;
-  padding: 24px 8px;
+  padding: 28px 12px;
   color: var(--text-secondary);
   font-size: 14px;
-}
-
-.doneEmoji {
-  font-size: 36px;
-}
-
-/* ---- Pomodoro ---- */
-.timer {
-  font-size: 56px;
-  font-weight: 700;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
-}
-
-.timerBreak {
-  color: #10b981;
-}
-
-.timerMode {
-  text-align: center;
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.controls {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.select {
-  padding: 8px 10px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface);
-  color: var(--text-primary);
-  font-size: 14px;
-  width: 100%;
-}
-
-.soundToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--text-secondary);
-  cursor: pointer;
 }
 
 /* ---- Biểu đồ 7 ngày ---- */
 .bars {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
   align-items: end;
-  height: 90px;
+  height: 98px;
+  padding-top: 6px;
 }
 
 .barCol {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
+  gap: 6px;
   height: 100%;
-  font-size: 10px;
-  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.barStage {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 4px;
 }
 
 .bar {
-  width: 100%;
-  max-width: 28px;
-  border-radius: 4px 4px 0 0;
+  width: min(22px, 75%);
+  border-radius: 6px 6px 2px 2px;
+  background: color-mix(in srgb, var(--primary-blue) 74%, var(--surface));
+  transition: background-color 0.15s ease;
+}
+
+.barCol:hover .bar,
+.barColToday .bar {
   background: var(--primary-blue);
-  min-height: 2px;
 }
 
-.barEmpty {
+.barEmptyTick {
+  width: 10px;
+  height: 3px;
+  border-radius: 99px;
   background: var(--border-subtle);
+  opacity: 0.7;
 }
 
-/* ---- Khối thẻ trong Drawer ---- */
-.noteCards {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.noteCardsHint {
-  font-size: 12px;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
-.noteCardsHint code {
-  background: var(--surface-hover);
-  padding: 1px 6px;
-  border-radius: 4px;
-}
-
-.noteCardItem {
-  font-size: 13px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: var(--surface-hover);
-  color: var(--text-primary);
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.noteCardDue {
-  flex-shrink: 0;
+.barDayLabel {
   font-size: 11px;
-  color: var(--text-secondary);
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
-/* ---- Thẻ trên Dashboard ---- */
-.dashCard {
+.barColToday .barDayLabel {
+  color: var(--primary-blue);
+  font-weight: 700;
+}
+
+/* ---- Tìm nhanh nội bộ ---- */
+.inlineSearch {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  background: var(--surface);
+  width: 220px;
+  max-width: 100%;
+  height: 32px;
+  padding: 0 6px 0 30px;
+  border-radius: 8px;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 16px 20px;
-  flex-wrap: wrap;
+  background: var(--canvas-bg);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
-.dashText {
-  font-size: 14px;
-  color: var(--text-secondary);
+:global([data-theme='dark']) .inlineSearch {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
-.dashText strong {
+.inlineSearch:focus-within {
+  background: var(--surface);
+  border-color: var(--primary-blue);
+}
+
+.inlineSearchIcon {
+  position: absolute;
+  left: 10px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.inlineSearch input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
   color: var(--text-primary);
 }
 
-@media (max-width: 900px) {
-  .mainGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .statsGrid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.inlineSearch input::placeholder {
+  color: var(--text-muted);
 }
 
-@media (max-width: 480px) {
-  .timer {
-    font-size: 44px;
-  }
-  .cardText {
-    font-size: 18px;
-  }
-  .gradeRow {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.inlineSearchClear {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
 }
 
-/* ---------------- Bộ thẻ (QD-66) ---------------- */
+.inlineSearchClear:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.searchMark {
+  background: color-mix(in srgb, #facc15 45%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+:global([data-theme='dark']) .searchMark {
+  background: rgba(250, 204, 21, 0.28);
+  color: #fef08a;
+}
+
+/* ---------------- Danh sách Bộ thẻ (QD-66) ---------------- */
 .panelLink {
   margin-left: auto;
   font-size: 13px;
@@ -376,8 +568,9 @@
 .sourceLink {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  margin-top: 10px;
+  margin-top: 6px;
   font-size: 13px;
   color: var(--primary-blue);
   text-decoration: none;
@@ -390,20 +583,33 @@
 .input {
   flex: 1;
   min-width: 0;
-  padding: 7px 10px;
+  padding: 8px 11px;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  border-radius: 9px;
+  background: var(--canvas-bg);
   font: inherit;
   font-size: 14px;
   color: var(--text-primary);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+:global([data-theme='dark']) .input {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .input:focus,
 .cardInput:focus,
 .bulkInput:focus {
   outline: none;
+  background: var(--surface);
   border-color: var(--primary-blue);
+}
+
+:global([data-theme='dark']) .input:focus,
+:global([data-theme='dark']) .cardInput:focus,
+:global([data-theme='dark']) .bulkInput:focus {
+  background: #1e222b;
 }
 
 .deckHead {
@@ -412,6 +618,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+.deckHeadTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .deckNew {
@@ -427,7 +640,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
   gap: 12px;
 }
 
@@ -435,12 +648,19 @@
   position: relative;
   display: flex;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  border-radius: 12px;
+  background: var(--canvas-bg);
+  transition: border-color 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
+}
+
+:global([data-theme='dark']) .deckItem {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .deckItem:hover {
   border-color: var(--border-strong);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
 }
 
 .deckLink {
@@ -448,7 +668,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   padding: 14px 16px;
   color: inherit;
   text-decoration: none;
@@ -456,14 +676,14 @@
 
 .deckTitle {
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 
 .deckMeta {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12.75px;
   color: var(--text-secondary);
 }
 
@@ -471,6 +691,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-top: 2px;
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -478,7 +699,7 @@
 .deckBar {
   flex: 1;
   height: 6px;
-  border-radius: 3px;
+  border-radius: 999px;
   background: var(--surface-hover);
   overflow: hidden;
 }
@@ -487,31 +708,35 @@
   display: block;
   height: 100%;
   background: var(--success);
+  transition: width 0.2s ease;
 }
 
 .deckStudy {
   align-self: center;
-  margin-right: 12px;
+  margin-right: 14px;
   padding: 5px 14px;
-  border: 1px solid var(--primary-blue);
-  border-radius: var(--radius-full);
-  font-size: 13px;
-  font-weight: 500;
+  border: 1px solid color-mix(in srgb, var(--primary-blue) 45%, var(--border-subtle));
+  border-radius: 999px;
+  background: var(--primary-blue-subtle);
+  font-size: 12.75px;
+  font-weight: 600;
   color: var(--primary-blue);
   text-decoration: none;
+  transition: filter 0.14s ease;
 }
 
 .deckStudy:hover {
-  background: var(--primary-blue-subtle);
+  filter: brightness(0.95);
 }
 
-.deckTop {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.deckHeadRow {
+/* ---------------- Trang chi tiết một Bộ thẻ ---------------- */
+.deckNavBand {
+  flex: none;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -521,25 +746,58 @@
 .backLink {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  padding: 5px 10px;
+  margin-left: -6px;
+  border-radius: 8px;
   font-size: 13px;
+  font-weight: 500;
   color: var(--text-secondary);
   text-decoration: none;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 
 .backLink:hover {
+  background: var(--surface-hover);
   color: var(--text-primary);
+}
+
+.moreBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.moreBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.deckHeadRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .deckName {
   margin: 0;
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .deckNameBtn {
-  padding: 0;
+  padding: 2px 6px;
+  margin-left: -6px;
   border: none;
+  border-radius: 8px;
   background: none;
   font: inherit;
   color: var(--text-primary);
@@ -547,20 +805,66 @@
   cursor: text;
 }
 
+.deckNameBtn:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
 .deckNameBtn:disabled {
   cursor: default;
 }
 
 .deckTitleInput {
-  max-width: 520px;
+  max-width: 560px;
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 650;
+}
+
+.deckStatsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.deckHeroBar {
+  flex: 0 1 180px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  overflow: hidden;
+}
+
+.deckHeroBar i {
+  display: block;
+  height: 100%;
+  background: var(--success);
 }
 
 .trashNote {
   margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--danger-subtle);
   font-size: 13px;
   color: var(--danger);
+}
+
+.deckNotes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.deckNotesLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .deckActions {
@@ -568,44 +872,86 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 4px;
+  padding-top: 4px;
 }
 
 .primaryLink {
   display: inline-flex;
   align-items: center;
-  padding: 6px 16px;
-  border-radius: var(--radius-md);
-  background: var(--primary-blue);
+  height: 32px;
+  padding: 0 15px;
+  border-radius: 8px;
+  background: var(--primary-fill);
   font-size: 13px;
-  font-weight: 500;
-  color: var(--surface);
+  font-weight: 600;
+  color: var(--on-primary-fill);
   text-decoration: none;
+  transition: background-color 0.14s ease;
 }
 
 .primaryLink:hover {
-  opacity: 0.9;
+  background: var(--primary-fill-hover);
+}
+
+.secondaryLink {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+:global([data-theme='dark']) .secondaryLink {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.secondaryLink:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
 }
 
 .addRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   align-items: start;
-  gap: 8px;
+  gap: 10px;
 }
 
 .cardInput,
 .bulkInput {
   width: 100%;
-  padding: 8px 10px;
+  padding: 9px 12px;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  border-radius: 10px;
+  background: var(--canvas-bg);
   font: inherit;
   font-size: 14px;
   line-height: 1.45;
   color: var(--text-primary);
   resize: vertical;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+:global([data-theme='dark']) .cardInput,
+:global([data-theme='dark']) .bulkInput {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.cardFilterRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .cardList {
@@ -620,13 +966,14 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   align-items: start;
   gap: 12px;
-  padding: 10px 2px;
+  padding: 11px 4px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .cardRowEditing {
   background: var(--surface-hover);
-  padding: 10px 8px;
+  border-radius: 8px;
+  padding: 10px;
 }
 
 .cardSide {
@@ -634,6 +981,7 @@
   color: var(--text-primary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  line-height: 1.45;
 }
 
 .cardSideBack {
@@ -648,18 +996,41 @@
 
 .cardStatus {
   margin-right: 6px;
-  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  font-size: 11.5px;
+  font-weight: 500;
   color: var(--text-muted);
   white-space: nowrap;
+}
+
+.cardStatusNew {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 600;
+}
+
+.cardStatusLearned {
+  background: var(--success-subtle);
+  color: var(--success);
+  font-weight: 600;
+}
+
+.cardStatusDue {
+  background: var(--warning-subtle);
+  color: var(--warning);
+  font-weight: 600;
 }
 
 .iconBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 5px;
+  width: 28px;
+  height: 28px;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 7px;
   background: none;
   color: var(--text-muted);
   cursor: pointer;
@@ -677,6 +1048,7 @@
 
 .iconDanger:hover:not(:disabled) {
   color: var(--danger);
+  background: var(--danger-subtle);
 }
 
 .bulkPreview {
@@ -686,43 +1058,62 @@
   color: var(--text-secondary);
 }
 
-@media (max-width: 768px) {
-  .addRow,
-  .cardRow,
-  .mainGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.sessionList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* ---------------- Tab Kiểm tra & Popover Chọn Bộ thẻ ---------------- */
+.field {
   display: flex;
   flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
 }
 
-.sessionRow {
+.fieldLabel {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.popAnchor {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+}
+
+.deckSelectTrigger {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 2px;
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: 13px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
-.sessionRow:last-child {
-  border-bottom: none;
+:global([data-theme='dark']) .deckSelectTrigger {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
-.sessionTime {
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-  white-space: nowrap;
+.deckSelectTrigger:hover,
+.deckSelectOpen {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
 }
 
-.sessionTarget {
+.deckSelectIcon {
+  color: var(--primary-blue);
+  flex-shrink: 0;
+}
+
+.deckSelectText {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -730,55 +1121,91 @@
   white-space: nowrap;
 }
 
-.sessionLink {
-  padding: 0;
+.deckSelectCaret {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.deckSelectCaretOpen {
+  transform: rotate(180deg);
+}
+
+.deckPopover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 45;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 55%, var(--border-subtle));
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.15), 0 2px 6px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+:global([data-theme='dark']) .deckPopover {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
+.deckOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
   border: none;
-  background: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
   font: inherit;
-  color: var(--primary-blue);
-  text-decoration: none;
-  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
   text-align: left;
-  max-width: 100%;
+  cursor: pointer;
+}
+
+.deckOption:hover {
+  background: var(--surface-hover);
+}
+
+.deckOptionSelected {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 600;
+}
+
+.deckOptionTitle {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.sessionLink:hover {
-  text-decoration: underline;
-}
-
-.sessionMuted {
+.deckOptionCount {
+  font-size: 11.5px;
   color: var(--text-muted);
-}
-
-.sessionDuration {
-  font-weight: 600;
-  color: var(--text-primary);
   white-space: nowrap;
 }
 
-.emptyHint {
-  font-size: 13px;
-  color: var(--text-muted);
+.deckOptionCheck {
+  color: var(--primary-blue);
+  flex-shrink: 0;
 }
 
-.secondaryLink {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-primary);
-  text-decoration: none;
-}
-
-.secondaryLink:hover {
-  background: var(--surface-hover);
+.deckPopoverDivider {
+  height: 1px;
+  margin: 3px 4px;
+  background: var(--border-subtle);
 }
 
 .quizChipRow {
@@ -788,14 +1215,27 @@
 }
 
 .quizChip {
-  padding: 6px 12px;
+  height: 32px;
+  padding: 0 14px;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  border-radius: 999px;
+  background: var(--canvas-bg);
   color: var(--text-secondary);
   font: inherit;
   font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+:global([data-theme='dark']) .quizChip {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.quizChip:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
 }
 
 .quizChipActive {
@@ -816,10 +1256,16 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 14px;
+  font-size: 13.75px;
   font-weight: 400;
   color: var(--text-primary);
   cursor: pointer;
+}
+
+.quizCheckLabel input[type='checkbox'] {
+  accent-color: var(--primary-blue);
+  width: 15px;
+  height: 15px;
 }
 
 .quizDisabledNote {
@@ -837,10 +1283,11 @@
 }
 
 .quizPrompt {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 18.5px;
+  font-weight: 650;
   color: var(--text-primary);
   white-space: pre-wrap;
+  line-height: 1.45;
 }
 
 .quizChoices {
@@ -852,13 +1299,19 @@
 .quizChoice {
   padding: 12px 14px;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  border-radius: 10px;
+  background: var(--canvas-bg);
   color: var(--text-primary);
   font: inherit;
   font-size: 14px;
   text-align: left;
   cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+:global([data-theme='dark']) .quizChoice {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .quizChoice:hover:not(:disabled) {
@@ -868,12 +1321,14 @@
 
 .quizChoiceRight {
   border-color: var(--success);
-  background: var(--surface-hover);
+  background: var(--success-subtle);
+  color: var(--success);
   font-weight: 600;
 }
 
 .quizChoiceWrong {
   border-color: var(--danger);
+  background: var(--danger-subtle);
 }
 
 .quizTf {
@@ -888,24 +1343,28 @@
 }
 
 .quizStatus {
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  border-radius: 10px;
   font-size: 14px;
+  font-weight: 500;
   border: 1px solid var(--border-subtle);
 }
 
 .quizStatusRight {
-  border-color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  background: var(--success-subtle);
   color: var(--success);
 }
 
 .quizStatusWrong {
-  border-color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--danger-subtle);
   color: var(--danger);
 }
 
 .quizStatusNear {
-  border-color: var(--primary-blue);
+  border-color: color-mix(in srgb, var(--primary-blue) 45%, transparent);
+  background: var(--primary-blue-subtle);
   color: var(--text-primary);
 }
 
@@ -918,6 +1377,7 @@
 .quizNearBtns {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .quizActions {
@@ -954,25 +1414,83 @@
   color: var(--text-secondary);
 }
 
-@media (max-width: 768px) {
-  .quizChoices {
+.sessionMuted {
+  color: var(--text-muted);
+}
+
+/* ---------------- Responsive di động ---------------- */
+@media (max-width: 900px) {
+  .mainGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.deckNotes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 6px;
+@media (max-width: 768px) {
+  .studyHeaderBand {
+    padding: 10px 14px;
+  }
+
+  .headerTitle {
+    font-size: 18.5px;
+  }
+
+  .headerSub {
+    width: 100%;
+    font-size: 12.25px;
+  }
+
+  .deckNavBand {
+    padding: 0 14px;
+  }
+
+  .studyViewport {
+    padding: 14px 12px 32px;
+    min-height: 0;
+  }
+
+  .panel,
+  .deckHeroCard {
+    padding: 16px;
+  }
+
+  .statsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .statCard {
+    padding: 11px 10px;
+  }
+
+  .statValue {
+    font-size: 19px;
+  }
+
+  .addRow,
+  .cardRow,
+  .quizChoices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cardActions {
+    justify-content: flex-end;
+  }
+
+  .inlineSearch {
+    width: 100%;
+  }
 }
 
-.deckNotesLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding-top: 5px;
-  font-size: 13px;
-  color: var(--text-secondary);
+@media (max-width: 480px) {
+  .statsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cardText {
+    font-size: 18px;
+  }
+
+  .gradeRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

@@ -3,11 +3,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowLeftRight, ClipboardList, Copy, FileText, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, ClipboardList, Copy, FileText, MoreHorizontal, Pencil, Search, Trash2, X } from 'lucide-react';
 import { useAddCards, useDeck, useDeleteCard, useUpdateCard } from '@/hooks/useStudy';
 import { useCopyWithUndo, useMoveToSpaceWithUndo, useTrashWithUndo, useUpdateObject } from '@/hooks/useObjects';
 import { useSpaces } from '@/hooks/useSpaces';
 import SpacePickerList from '@/components/spaces/SpacePickerList';
+import { fold } from '@/components/knowledge/LinkPicker';
+import { renderHighlightedText } from '@/lib/highlight-match';
 import { useScope } from '@/lib/scope-context';
 import { spaceUrl } from '@/lib/space-url';
 import { formatDue } from '@/lib/datetime';
@@ -23,14 +25,27 @@ import styles from './Study.module.css';
 
 const MAX_FRONT = 500;
 
-function cardStatus(c: DeckCard): string {
-  if (c.isNew) return 'Mới';
-  if (c.learned) return 'Đã thuộc';
-  return new Date(c.dueAt).getTime() <= Date.now() ? 'Đến hạn' : `Ôn ${formatDue(c.dueAt, false)}`;
+function cardStatusInfo(c: DeckCard): { text: string; tone: 'new' | 'learned' | 'due' | 'later' } {
+  if (c.isNew) return { text: 'Mới', tone: 'new' };
+  if (c.learned) return { text: 'Đã thuộc', tone: 'learned' };
+  if (new Date(c.dueAt).getTime() <= Date.now()) return { text: 'Đến hạn', tone: 'due' };
+  return { text: `Ôn ${formatDue(c.dueAt, false)}`, tone: 'later' };
 }
 
 /** Một dòng thẻ: bấm để sửa (Enter lưu, Shift+Enter xuống dòng, Esc thôi), đảo mặt, xoá (có Hoàn tác). */
-function CardRow({ card, noteHref, onSave, onDelete }: { card: DeckCard; noteHref?: string; onSave: (patch: { front?: string; back?: string }) => Promise<unknown>; onDelete: () => void }) {
+function CardRow({
+  card,
+  query,
+  noteHref,
+  onSave,
+  onDelete,
+}: {
+  card: DeckCard;
+  query?: string;
+  noteHref?: string;
+  onSave: (patch: { front?: string; back?: string }) => Promise<unknown>;
+  onDelete: () => void;
+}) {
   const [editing, setEditing] = useState(false);
   const [front, setFront] = useState(card.front);
   const [back, setBack] = useState(card.back);
@@ -72,12 +87,27 @@ function CardRow({ card, noteHref, onSave, onDelete }: { card: DeckCard; noteHre
       </li>
     );
   }
+
+  const st = cardStatusInfo(card);
+  const stClass =
+    st.tone === 'new'
+      ? styles.cardStatusNew
+      : st.tone === 'learned'
+        ? styles.cardStatusLearned
+        : st.tone === 'due'
+          ? styles.cardStatusDue
+          : '';
+
   return (
     <li className={styles.cardRow}>
-      <span className={styles.cardSide}>{card.front}</span>
-      <span className={`${styles.cardSide} ${styles.cardSideBack}`}>{card.back}</span>
+      <span className={styles.cardSide}>
+        {query ? renderHighlightedText(card.front, query, styles.searchMark) : card.front}
+      </span>
+      <span className={`${styles.cardSide} ${styles.cardSideBack}`}>
+        {query ? renderHighlightedText(card.back, query, styles.searchMark) : card.back}
+      </span>
       <span className={styles.cardActions}>
-        <span className={styles.cardStatus}>{cardStatus(card)}</span>
+        <span className={`${styles.cardStatus} ${stClass}`}>{st.text}</span>
         {noteHref && (
           <Link href={noteHref} className={styles.iconBtn} title={`Ghi chú nguồn: ${card.noteTitle}`} aria-label={`Mở ghi chú nguồn «${card.noteTitle}»`}>
             <FileText size={14} />
@@ -104,7 +134,7 @@ function CardRow({ card, noteHref, onSave, onDelete }: { card: DeckCard; noteHre
   );
 }
 
-/** Hộp «Dán nhiều thẻ»: mỗi dòng một thẻ, hai mặt cách nhau bằng Tab (dán từ Excel, Google Sheets, Quizlet) hoặc « - ». */
+/** Hộp «Dán nhiều thẻ»: mỗi dòng một thẻ, hai mặt cách nhau bằng Tab hoặc « - ». */
 function BulkAddDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (cards: { front: string; back: string }[]) => Promise<boolean> }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -161,17 +191,11 @@ function BulkAddDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (cards:
   );
 }
 
-/** Đổi danh sách thẻ thành các dòng «mặt trước ⇥ mặt sau» (bỏ xuống dòng/tab bên trong thẻ) để dán vào Quizlet, Anki, bảng tính. */
 function formatCardsForCopy(cards: DeckCard[]): string {
   const clean = (s: string) => s.replace(/[\r\n\t]+/g, ' ').trim();
   return cards.map((c) => `${clean(c.front)}\t${clean(c.back)}`).join('\n');
 }
 
-/**
- * Trang một bộ thẻ (QD-66): tên (bấm để đổi), số thẻ, % đã thuộc, «Ôn bộ này»; mục «Ghi chú» nối bộ với ghi chú (như
- * việc, sự kiện); dòng thêm thẻ (Tab sang mặt sau, Enter là thêm và gõ tiếp), «Dán nhiều thẻ», «Sao chép các thẻ»; danh sách thẻ mới thêm
- * ở trên: sửa, đảo mặt, xoá (có Hoàn tác). Xoá bộ thì vào Thùng rác.
- */
 export default function DeckScreen({ deckId }: { deckId: string }) {
   const { href, spaceId } = useScope();
   const router = useRouter();
@@ -190,12 +214,12 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
   const [front, setFront] = useState('');
   const [back, setBack] = useState('');
   const [bulk, setBulk] = useState(false);
+  const [cardQuery, setCardQuery] = useState('');
   const [copyFallback, setCopyFallback] = useState<string | null>(null);
   const frontRef = useRef<HTMLTextAreaElement>(null);
   const backRef = useRef<HTMLTextAreaElement>(null);
   const copyAreaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Mở từ ngoài hoặc từ Không gian khác thì vào trong Không gian của chính bộ thẻ (như trang ghi chú)
   useEffect(() => {
     if (deck?.spaceId && deck.spaceId !== spaceId) router.replace(spaceUrl(deck.spaceId, `/review/decks/${deck.id}`));
   }, [deck?.spaceId, deck?.id, spaceId, router]);
@@ -204,11 +228,39 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
     if (copyFallback !== null) copyAreaRef.current?.select();
   }, [copyFallback]);
 
-  if (isLoading) return <Skeleton height={300} />;
-  if (isError || !deck) return <div className={styles.done}>Không tìm thấy bộ thẻ này (có thể đã bị xoá).</div>;
+  const newestFirst = useMemo(() => (deck ? [...deck.cards].reverse() : []), [deck]);
+  const trimmedCardQuery = cardQuery.trim();
+  const shownCards = useMemo(() => {
+    const q = fold(trimmedCardQuery);
+    if (!q) return newestFirst;
+    return newestFirst.filter((c) => fold(c.front).includes(q) || fold(c.back).includes(q));
+  }, [newestFirst, trimmedCardQuery]);
+
+  if (isLoading) {
+    return (
+      <div className={styles.stageRoot}>
+        <div className={styles.studyViewport}>
+          <div className={styles.deckPageInner}>
+            <Skeleton height={300} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (isError || !deck) {
+    return (
+      <div className={styles.stageRoot}>
+        <div className={styles.studyViewport}>
+          <div className={styles.deckPageInner}>
+            <div className={styles.done}>Không tìm thấy bộ thẻ này (có thể đã bị xoá).</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const inTrash = deck.lifecycle !== 'ACTIVE';
   const pct = learnedPct(deck.learned, deck.total);
-  const newestFirst = [...deck.cards].reverse();
 
   const currentSpaceId = deck.spaceId ?? spaceId;
   const otherSpaces = spaces.filter((sp) => sp.id !== currentSpaceId && !sp.archivedAt);
@@ -305,135 +357,188 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
   };
 
   return (
-    <div className={styles.page}>
-      <div className={styles.deckTop}>
+    <div className={styles.stageRoot}>
+      <div className={styles.deckNavBand}>
         <Link href={href('/review?view=decks')} className={styles.backLink}>
           <ArrowLeft size={14} aria-hidden="true" /> Bộ thẻ
         </Link>
-        <div className={styles.deckHeadRow}>
-          {renaming ? (
-            <input
-              className={`${styles.input} ${styles.deckTitleInput}`}
-              autoFocus
-              value={title}
-              maxLength={255}
-              aria-label="Tên bộ thẻ"
-              onChange={(e) => setTitle(e.target.value)}
-              onBlur={() => void rename()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void rename();
-                else if (e.key === 'Escape') setRenaming(false);
-              }}
-            />
-          ) : (
-            <h1 className={styles.deckName}>
-              <button
-                type="button"
-                className={styles.deckNameBtn}
-                title="Bấm để đổi tên"
-                disabled={inTrash}
-                onClick={() => {
-                  setTitle(deck.title);
-                  setRenaming(true);
-                }}
-              >
-                {deck.title}
-              </button>
-            </h1>
-          )}
-          {!inTrash && <PopMenu label="Thêm tuỳ chọn" className={styles.iconBtn} icon={<MoreHorizontal size={18} />} items={menuItems} />}
-        </div>
-        <p className={styles.deckMeta}>
-          {deck.total} thẻ · {deck.due} đến hạn · {deck.newCount} mới · {pct}% đã thuộc
-        </p>
-        {inTrash && <p className={styles.trashNote}>Bộ thẻ này đang ở Thùng rác. Khôi phục ở Thùng rác để dùng tiếp.</p>}
-        <div className={styles.deckNotes} role="group" aria-label="Ghi chú của bộ thẻ">
-          <span className={styles.deckNotesLabel}>
-            <FileText size={14} aria-hidden="true" />
-            Ghi chú
-          </span>
-          <TaskNotes
-            taskId={deck.id}
-            itemType="DECK"
-            readOnly={inTrash}
-            onOpenNote={(id) => router.push(href(`/notes/${id}`))}
-            onNewNote={() => router.push(href(`/notes/new?for=${deck.id}`))}
-            onOpenMap={() => router.push(href(`/map?from=${deck.id}`))}
-            onViewAll={() => router.push(href(`/notes?task=${deck.id}`))}
-          />
-        </div>
-        {!inTrash && (
-          <div className={styles.deckActions}>
-            {deck.total > 0 && (
-              <Link href={href(`/review?deck=${deck.id}`)} className={styles.primaryLink}>
-                Ôn bộ này
-              </Link>
-            )}
-            {deck.total >= 2 && (
-              <Link href={href(`/review?view=quiz&deck=${deck.id}`)} className={styles.secondaryLink}>
-                Kiểm tra bộ này
-              </Link>
-            )}
-            <Button variant="outline" size="sm" onClick={() => setBulk(true)}>
-              <ClipboardList size={14} aria-hidden="true" /> Dán nhiều thẻ
-            </Button>
-            {deck.total > 0 && (
-              <Button variant="outline" size="sm" onClick={() => void copyCards()}>
-                <Copy size={14} aria-hidden="true" /> Sao chép các thẻ
-              </Button>
-            )}
-          </div>
-        )}
+        {!inTrash && <PopMenu label="Thêm tuỳ chọn" className={styles.moreBtn} icon={<MoreHorizontal size={17} />} items={menuItems} />}
       </div>
 
-      <section className={styles.panel} aria-label="Thẻ trong bộ">
-        {!inTrash && (
-          <div className={styles.addRow}>
-            <textarea
-              ref={frontRef}
-              className={styles.cardInput}
-              rows={2}
-              value={front}
-              maxLength={MAX_FRONT}
-              placeholder="Mặt trước (câu hỏi, thuật ngữ)"
-              aria-label="Mặt trước của thẻ mới"
-              autoFocus={deck.total === 0}
-              onChange={(e) => setFront(e.target.value)}
-              onKeyDown={addKeys('front')}
-            />
-            <textarea
-              ref={backRef}
-              className={styles.cardInput}
-              rows={2}
-              value={back}
-              maxLength={2000}
-              placeholder="Mặt sau (đáp án, nghĩa)"
-              aria-label="Mặt sau của thẻ mới"
-              onChange={(e) => setBack(e.target.value)}
-              onKeyDown={addKeys('back')}
-            />
-            <Button variant="primary" onClick={() => void addOne()} disabled={!front.trim() || !back.trim()}>
-              Thêm thẻ
-            </Button>
-          </div>
-        )}
-        {!inTrash && <p className={styles.hint}>Tab sang mặt sau, Enter là thêm rồi gõ thẻ tiếp; Shift+Enter để xuống dòng.</p>}
-        {deck.total === 0 ? (
-          <div className={styles.done}>Bộ này chưa có thẻ nào.</div>
-        ) : (
-          <ul className={styles.cardList} aria-label="Các thẻ">
-            {newestFirst.map((c) => (
-              <CardRow
-                key={c.id}
-                card={c}
-                noteHref={c.noteId ? href(`/notes/${c.noteId}`) : undefined}
-                onSave={(patch) => updateCard(c.id, patch)}
-                onDelete={() => void deleteCard(c)}
+      <div className={styles.studyViewport}>
+        <div className={styles.deckPageInner}>
+          <div className={styles.deckHeroCard}>
+            <div className={styles.deckHeadRow}>
+              {renaming ? (
+                <input
+                  className={`${styles.input} ${styles.deckTitleInput}`}
+                  autoFocus
+                  value={title}
+                  maxLength={255}
+                  aria-label="Tên bộ thẻ"
+                  onChange={(e) => setTitle(e.target.value)}
+                  onBlur={() => void rename()}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void rename();
+                    else if (e.key === 'Escape') setRenaming(false);
+                  }}
+                />
+              ) : (
+                <h1 className={styles.deckName}>
+                  <button
+                    type="button"
+                    className={styles.deckNameBtn}
+                    title="Bấm để đổi tên"
+                    disabled={inTrash}
+                    onClick={() => {
+                      setTitle(deck.title);
+                      setRenaming(true);
+                    }}
+                  >
+                    {deck.title}
+                  </button>
+                </h1>
+              )}
+            </div>
+
+            <div className={styles.deckStatsRow}>
+              <p className={styles.deckMeta}>
+                {deck.total} thẻ · {deck.due} đến hạn · {deck.newCount} mới · {pct}% đã thuộc
+              </p>
+              {deck.total > 0 && (
+                <span className={styles.deckHeroBar} aria-hidden="true">
+                  <i style={{ width: `${pct}%` }} />
+                </span>
+              )}
+            </div>
+
+            {inTrash && <p className={styles.trashNote}>Bộ thẻ này đang ở Thùng rác. Khôi phục ở Thùng rác để dùng tiếp.</p>}
+
+            <div className={styles.deckNotes} role="group" aria-label="Ghi chú của bộ thẻ">
+              <span className={styles.deckNotesLabel}>
+                <FileText size={14} aria-hidden="true" />
+                Ghi chú
+              </span>
+              <TaskNotes
+                taskId={deck.id}
+                itemType="DECK"
+                readOnly={inTrash}
+                onOpenNote={(id) => router.push(href(`/notes/${id}`))}
+                onNewNote={() => router.push(href(`/notes/new?for=${deck.id}`))}
+                onOpenMap={() => router.push(href(`/map?from=${deck.id}`))}
+                onViewAll={() => router.push(href(`/notes?task=${deck.id}`))}
               />
-            ))}
-          </ul>
-        )}
-      </section>
+            </div>
+
+            {!inTrash && (
+              <div className={styles.deckActions}>
+                {deck.total > 0 && (
+                  <Link href={href(`/review?deck=${deck.id}`)} className={styles.primaryLink}>
+                    Ôn bộ này
+                  </Link>
+                )}
+                {deck.total >= 2 && (
+                  <Link href={href(`/review?view=quiz&deck=${deck.id}`)} className={styles.secondaryLink}>
+                    Kiểm tra bộ này
+                  </Link>
+                )}
+                <Button variant="outline" size="sm" onClick={() => setBulk(true)}>
+                  <ClipboardList size={14} aria-hidden="true" /> Dán nhiều thẻ
+                </Button>
+                {deck.total > 0 && (
+                  <Button variant="outline" size="sm" onClick={() => void copyCards()}>
+                    <Copy size={14} aria-hidden="true" /> Sao chép các thẻ
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <section className={styles.panel} aria-label="Thẻ trong bộ">
+            {!inTrash && (
+              <div className={styles.addRow}>
+                <textarea
+                  ref={frontRef}
+                  className={styles.cardInput}
+                  rows={2}
+                  value={front}
+                  maxLength={MAX_FRONT}
+                  placeholder="Mặt trước (câu hỏi, thuật ngữ)"
+                  aria-label="Mặt trước của thẻ mới"
+                  autoFocus={deck.total === 0}
+                  onChange={(e) => setFront(e.target.value)}
+                  onKeyDown={addKeys('front')}
+                />
+                <textarea
+                  ref={backRef}
+                  className={styles.cardInput}
+                  rows={2}
+                  value={back}
+                  maxLength={2000}
+                  placeholder="Mặt sau (đáp án, nghĩa)"
+                  aria-label="Mặt sau của thẻ mới"
+                  onChange={(e) => setBack(e.target.value)}
+                  onKeyDown={addKeys('back')}
+                />
+                <Button variant="primary" onClick={() => void addOne()} disabled={!front.trim() || !back.trim()}>
+                  Thêm thẻ
+                </Button>
+              </div>
+            )}
+            {!inTrash && <p className={styles.hint}>Tab sang mặt sau, Enter là thêm rồi gõ thẻ tiếp; Shift+Enter để xuống dòng.</p>}
+
+            {deck.cards.length >= 6 && (
+              <div className={styles.cardFilterRow}>
+                <div className={styles.inlineSearch}>
+                  <Search size={14} className={styles.inlineSearchIcon} aria-hidden="true" />
+                  <input
+                    type="text"
+                    value={cardQuery}
+                    placeholder="Lọc thẻ trong bộ…"
+                    aria-label="Lọc thẻ trong bộ"
+                    onChange={(e) => setCardQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape' && cardQuery) {
+                        e.stopPropagation();
+                        setCardQuery('');
+                      }
+                    }}
+                  />
+                  {cardQuery && (
+                    <button type="button" className={styles.inlineSearchClear} aria-label="Xoá lọc thẻ" onClick={() => setCardQuery('')}>
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
+                {trimmedCardQuery && (
+                  <span className={styles.sideBadge}>
+                    {shownCards.length}/{deck.total} thẻ
+                  </span>
+                )}
+              </div>
+            )}
+
+            {deck.total === 0 ? (
+              <div className={styles.done}>Bộ này chưa có thẻ nào.</div>
+            ) : shownCards.length === 0 ? (
+              <div className={styles.done}>Không có thẻ nào khớp «{trimmedCardQuery}».</div>
+            ) : (
+              <ul className={styles.cardList} aria-label="Các thẻ">
+                {shownCards.map((c) => (
+                  <CardRow
+                    key={c.id}
+                    card={c}
+                    query={trimmedCardQuery}
+                    noteHref={c.noteId ? href(`/notes/${c.noteId}`) : undefined}
+                    onSave={(patch) => updateCard(c.id, patch)}
+                    onDelete={() => void deleteCard(c)}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
 
       {bulk && <BulkAddDialog onClose={() => setBulk(false)} onAdd={async (cards) => !!(await addCards(cards))} />}
       <Dialog

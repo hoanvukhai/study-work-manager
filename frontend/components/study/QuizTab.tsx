@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQueries } from '@tanstack/react-query';
+import { Check, ChevronDown, Layers } from 'lucide-react';
 import { buildQuiz, gradeTyped, uniqueAnswerCount, type AskSide, type QuizCard, type QuizQuestion, type QuizType } from '@/lib/quiz';
 import { getDeck } from '@/lib/study-api';
 import { STUDY_QUERY_KEY, useDecks } from '@/hooks/useStudy';
@@ -38,6 +39,8 @@ export default function QuizTab({
   const eligibleDecks = (decks ?? []).filter((d) => d.total >= 2);
 
   const [selectedDeckId, setSelectedDeckId] = useState<string>(initialDeckId ?? '');
+  const [deckMenuOpen, setDeckMenuOpen] = useState(false);
+  const deckAnchorRef = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState<number | 'all'>(10);
   const [types, setTypes] = useState<QuizType[]>(['mcq', 'tf', 'type']);
   const [askSide, setAskSide] = useState<AskSide>('front');
@@ -49,6 +52,25 @@ export default function QuizTab({
   const [pendingUserAnswer, setPendingUserAnswer] = useState('');
   const [typed, setTyped] = useState('');
   const [results, setResults] = useState<AnswerRecord[]>([]);
+
+  useEffect(() => {
+    if (!deckMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (deckAnchorRef.current && !deckAnchorRef.current.contains(e.target as Node)) setDeckMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setDeckMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [deckMenuOpen]);
 
   useEffect(() => {
     if (eligibleDecks.length === 0) return;
@@ -187,7 +209,7 @@ export default function QuizTab({
     };
 
     return (
-      <div className={styles.page}>
+      <div className={styles.quizStage}>
         <div className={styles.quizMeta}>
           <span>
             Câu {idx + 1}/{questions.length}
@@ -295,7 +317,7 @@ export default function QuizTab({
     const wrongCardIds = new Set(wrongItems.map((r) => r.question.cardId));
 
     return (
-      <div className={styles.page}>
+      <div className={styles.quizStage}>
         <section className={styles.panel} aria-label="Kết quả kiểm tra">
           <h2 className={styles.panelTitle}>
             Đúng {rightCount}/{total} câu ({pct} %)
@@ -345,96 +367,154 @@ export default function QuizTab({
     );
   }
 
+  const activeDeck = eligibleDecks.find((d) => d.id === selectedDeckId);
+  const selectedDeckLabel =
+    selectedDeckId === '__all__'
+      ? `Mọi bộ thẻ (${eligibleDecks.reduce((sum, d) => sum + d.total, 0)} thẻ)`
+      : activeDeck
+        ? `${activeDeck.title} (${activeDeck.total} thẻ)`
+        : 'Chọn bộ thẻ';
+
   return (
-    <section className={styles.panel} aria-label="Thiết lập bài kiểm tra">
-      <label className={styles.field}>
-        Bộ thẻ
-        <select
-          className={styles.select}
-          value={selectedDeckId}
-          onChange={(e) => setSelectedDeckId(e.target.value)}
-        >
-          {eligibleDecks.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.title} ({d.total} thẻ)
-            </option>
-          ))}
-          {eligibleDecks.length >= 2 && <option value="__all__">Mọi bộ thẻ</option>}
-        </select>
-      </label>
-
-      <div className={styles.field}>
-        Số câu
-        <div className={styles.quizChipRow}>
-          {QUESTION_COUNTS.map((opt) => (
+    <div className={styles.quizStage}>
+      <section className={styles.panel} aria-label="Thiết lập bài kiểm tra">
+        <div className={styles.field}>
+          <span className={styles.fieldLabel}>Bộ thẻ</span>
+          <div ref={deckAnchorRef} className={styles.popAnchor}>
             <button
-              key={String(opt.value)}
               type="button"
-              className={`${styles.quizChip} ${count === opt.value ? styles.quizChipActive : ''}`}
-              aria-pressed={count === opt.value}
-              onClick={() => setCount(opt.value)}
+              className={`${styles.deckSelectTrigger} ${deckMenuOpen ? styles.deckSelectOpen : ''}`}
+              aria-label="Bộ thẻ"
+              aria-haspopup="menu"
+              aria-expanded={deckMenuOpen}
+              onClick={() => setDeckMenuOpen((v) => !v)}
             >
-              {opt.label}
+              <Layers size={15} className={styles.deckSelectIcon} aria-hidden="true" />
+              <span className={styles.deckSelectText}>{selectedDeckLabel}</span>
+              <ChevronDown size={15} className={`${styles.deckSelectCaret} ${deckMenuOpen ? styles.deckSelectCaretOpen : ''}`} aria-hidden="true" />
             </button>
-          ))}
-        </div>
-      </div>
 
-      <div className={styles.field}>
-        Kiểu câu
-        <div className={styles.quizCheckList}>
-          <label className={styles.quizCheckLabel}>
-            <input
-              type="checkbox"
-              checked={canMcq && types.includes('mcq')}
-              disabled={!canMcq}
-              onChange={() => toggleType('mcq')}
-            />
-            <span>Trắc nghiệm</span>
-            {!canMcq && <span className={styles.quizDisabledNote}>Cần ít nhất 4 thẻ có đáp án khác nhau</span>}
-          </label>
-          <label className={styles.quizCheckLabel}>
-            <input type="checkbox" checked={types.includes('tf')} onChange={() => toggleType('tf')} />
-            <span>Đúng / Sai</span>
-          </label>
-          <label className={styles.quizCheckLabel}>
-            <input type="checkbox" checked={types.includes('type')} onChange={() => toggleType('type')} />
-            <span>Gõ đáp án</span>
-          </label>
+            {deckMenuOpen && (
+              <div className={styles.deckPopover} role="menu" aria-label="Chọn bộ thẻ kiểm tra">
+                {eligibleDecks.map((d) => {
+                  const selected = selectedDeckId === d.id;
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={selected}
+                      className={`${styles.deckOption} ${selected ? styles.deckOptionSelected : ''}`}
+                      onClick={() => {
+                        setSelectedDeckId(d.id);
+                        setDeckMenuOpen(false);
+                      }}
+                    >
+                      <span className={styles.deckOptionTitle}>{d.title}</span>
+                      <span className={styles.deckOptionCount}>{d.total} thẻ</span>
+                      {selected && <Check size={14} className={styles.deckOptionCheck} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+                {eligibleDecks.length >= 2 && (
+                  <>
+                    <div className={styles.deckPopoverDivider} />
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={selectedDeckId === '__all__'}
+                      className={`${styles.deckOption} ${selectedDeckId === '__all__' ? styles.deckOptionSelected : ''}`}
+                      onClick={() => {
+                        setSelectedDeckId('__all__');
+                        setDeckMenuOpen(false);
+                      }}
+                    >
+                      <span className={styles.deckOptionTitle}>Mọi bộ thẻ</span>
+                      <span className={styles.deckOptionCount}>
+                        {eligibleDecks.reduce((sum, d) => sum + d.total, 0)} thẻ
+                      </span>
+                      {selectedDeckId === '__all__' && <Check size={14} className={styles.deckOptionCheck} aria-hidden="true" />}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
 
-      <div className={styles.field}>
-        Hỏi bằng
-        <div className={styles.quizChipRow}>
-          <button
-            type="button"
-            className={`${styles.quizChip} ${askSide === 'front' ? styles.quizChipActive : ''}`}
-            aria-pressed={askSide === 'front'}
-            onClick={() => setAskSide('front')}
+        <div className={styles.field}>
+          <span className={styles.fieldLabel}>Số câu</span>
+          <div className={styles.quizChipRow}>
+            {QUESTION_COUNTS.map((opt) => (
+              <button
+                key={String(opt.value)}
+                type="button"
+                className={`${styles.quizChip} ${count === opt.value ? styles.quizChipActive : ''}`}
+                aria-pressed={count === opt.value}
+                onClick={() => setCount(opt.value)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.field}>
+          <span className={styles.fieldLabel}>Kiểu câu</span>
+          <div className={styles.quizCheckList}>
+            <label className={styles.quizCheckLabel}>
+              <input
+                type="checkbox"
+                checked={canMcq && types.includes('mcq')}
+                disabled={!canMcq}
+                onChange={() => toggleType('mcq')}
+              />
+              <span>Trắc nghiệm</span>
+              {!canMcq && <span className={styles.quizDisabledNote}>Cần ít nhất 4 thẻ có đáp án khác nhau</span>}
+            </label>
+            <label className={styles.quizCheckLabel}>
+              <input type="checkbox" checked={types.includes('tf')} onChange={() => toggleType('tf')} />
+              <span>Đúng / Sai</span>
+            </label>
+            <label className={styles.quizCheckLabel}>
+              <input type="checkbox" checked={types.includes('type')} onChange={() => toggleType('type')} />
+              <span>Gõ đáp án</span>
+            </label>
+          </div>
+        </div>
+
+        <div className={styles.field}>
+          <span className={styles.fieldLabel}>Hỏi bằng</span>
+          <div className={styles.quizChipRow}>
+            <button
+              type="button"
+              className={`${styles.quizChip} ${askSide === 'front' ? styles.quizChipActive : ''}`}
+              aria-pressed={askSide === 'front'}
+              onClick={() => setAskSide('front')}
+            >
+              Mặt trước
+            </button>
+            <button
+              type="button"
+              className={`${styles.quizChip} ${askSide === 'back' ? styles.quizChipActive : ''}`}
+              aria-pressed={askSide === 'back'}
+              onClick={() => setAskSide('back')}
+            >
+              Mặt sau
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <Button
+            variant="primary"
+            disabled={cardsLoading || activeTypes.length === 0 || allCards.length < 2}
+            onClick={() => startQuiz(allCards)}
           >
-            Mặt trước
-          </button>
-          <button
-            type="button"
-            className={`${styles.quizChip} ${askSide === 'back' ? styles.quizChipActive : ''}`}
-            aria-pressed={askSide === 'back'}
-            onClick={() => setAskSide('back')}
-          >
-            Mặt sau
-          </button>
+            Bắt đầu
+          </Button>
         </div>
-      </div>
-
-      <div>
-        <Button
-          variant="primary"
-          disabled={cardsLoading || activeTypes.length === 0 || allCards.length < 2}
-          onClick={() => startQuiz(allCards)}
-        >
-          Bắt đầu
-        </Button>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

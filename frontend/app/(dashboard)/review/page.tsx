@@ -2,7 +2,6 @@
 
 import React, { Suspense } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import PageHead from '@/components/layout/PageHead';
 import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import StudyScreen from '@/components/screens/StudyScreen';
 import DeckList from '@/components/study/DeckList';
@@ -10,6 +9,7 @@ import QuizTab from '@/components/study/QuizTab';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useStudyStats } from '@/hooks/useStudy';
 import { useScope } from '@/lib/scope-context';
+import styles from '@/components/study/Study.module.css';
 
 /**
  * Khu Học tập (QD-66): tab «Ôn hôm nay» (ôn mọi bộ, hoặc một bộ với `?deck=<id>`), tab «Bộ thẻ» (`?view=decks`)
@@ -28,7 +28,7 @@ function ReviewInner() {
   ];
   const [view] = useViewParam(views);
   const deckId = params.get('deck') ?? undefined;
-  // Đổi tab thì thôi ôn/kiểm tra riêng một bộ (bỏ ?deck=)
+
   const setView = (v: string) => {
     const next = new URLSearchParams(params.toString());
     next.delete('deck');
@@ -37,27 +37,37 @@ function ReviewInner() {
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
+
+  const subText =
+    view === 'decks'
+      ? 'Mỗi bộ một chủ đề: thêm thẻ, sửa, đảo mặt, dán nhiều dòng.'
+      : view === 'quiz'
+        ? 'Tự kiểm tra nhanh bằng trắc nghiệm, đúng sai hoặc gõ đáp án; không đổi lịch ôn.'
+        : 'Ôn đúng lúc sắp quên; thẻ của ghi chú liên quan việc sắp tới được xếp trước.';
+
   return (
-    <div>
-      <PageHead
-        title="Học tập"
-        sub={
-          view === 'decks'
-            ? 'Mỗi bộ một chủ đề: thêm thẻ, sửa, đảo mặt, dán nhiều dòng.'
-            : view === 'quiz'
-              ? 'Tự kiểm tra nhanh bằng trắc nghiệm, đúng sai hoặc gõ đáp án; không đổi lịch ôn.'
-              : 'Ôn đúng lúc sắp quên; thẻ của ghi chú liên quan việc sắp tới được xếp trước.'
-        }
-      >
-        <ViewTabs options={views} value={view} onChange={setView} label="Học tập" />
-      </PageHead>
-      {view === 'decks' ? (
-        <DeckList spaceId={spaceId} />
-      ) : view === 'quiz' ? (
-        <QuizTab spaceId={spaceId} initialDeckId={deckId} onPickDecks={() => setView('decks')} />
-      ) : (
-        <StudyScreen embedded deckId={deckId} onPickDecks={() => setView('decks')} />
-      )}
+    <div className={styles.stageRoot}>
+      <div className={styles.studyHeaderBand}>
+        <div className={styles.headerTopRow}>
+          <div className={styles.headerTitleGroup}>
+            <h1 className={styles.headerTitle}>Học tập</h1>
+            <ViewTabs options={views} value={view} onChange={setView} label="Học tập" />
+          </div>
+          <p className={styles.headerSub}>{subText}</p>
+        </div>
+      </div>
+
+      <div className={styles.studyViewport}>
+        <div className={styles.studyInner}>
+          {view === 'decks' ? (
+            <DeckList spaceId={spaceId} />
+          ) : view === 'quiz' ? (
+            <QuizTab spaceId={spaceId} initialDeckId={deckId} onPickDecks={() => setView('decks')} />
+          ) : (
+            <StudyScreen embedded deckId={deckId} onPickDecks={() => setView('decks')} />
+          )}
+        </div>
+      </div>
     </div>
   );
 }
