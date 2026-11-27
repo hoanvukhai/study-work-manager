@@ -68,6 +68,32 @@ export function useBulkTasks() {
     [each, record],
   );
 
+  const reopen = useCallback(
+    async (tasks: AppObject[]) => {
+      const ok = await each(tasks, (t) => updateObject(t.id, { status: 'TODO' }));
+      if (ok.length === 0) return;
+      const w = what(ok.map((x) => x.t));
+      const undo = () => Promise.all(ok.map(({ t }) => updateObject(t.id, { status: (t.status ?? 'DONE') as TaskStatus })));
+      const redo = () => Promise.all(ok.map(({ t }) => updateObject(t.id, { status: 'TODO' })));
+      record(`Mở lại ${w}`, `Đã mở lại ${w}`, undo, redo);
+    },
+    [each, record],
+  );
+
+  const clearDue = useCallback(
+    async (tasks: AppObject[]) => {
+      const eligible = tasks.filter((t) => t.dueDate && !t.recurrence);
+      if (eligible.length === 0) return;
+      const ok = await each(eligible, (t) => updateObject(t.id, { dueDate: null }));
+      if (ok.length === 0) return;
+      const w = what(ok.map((x) => x.t));
+      const undo = () => Promise.all(ok.map(({ t }) => updateObject(t.id, { dueDate: t.dueDate })));
+      const redo = () => Promise.all(ok.map(({ t }) => updateObject(t.id, { dueDate: null })));
+      record(`Bỏ hạn ${w}`, `Đã bỏ hạn chót của ${w}`, undo, redo);
+    },
+    [each, record],
+  );
+
   const priority = useCallback(
     async (tasks: AppObject[], p: Priority) => {
       const ok = await each(tasks, (t) => updateObject(t.id, { priority: p }));
@@ -135,5 +161,5 @@ export function useBulkTasks() {
     [rescheduleOne],
   );
 
-  return useMemo(() => ({ done, priority, trash, move, reschedule }), [done, priority, trash, move, reschedule]);
+  return useMemo(() => ({ done, reopen, clearDue, priority, trash, move, reschedule }), [done, reopen, clearDue, priority, trash, move, reschedule]);
 }

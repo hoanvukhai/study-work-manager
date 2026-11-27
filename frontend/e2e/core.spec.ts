@@ -721,12 +721,18 @@ test('P60 chọn nhiều việc (QD-73): «Chọn nhiều», bấm và Shift ch�
   await page.getByRole('checkbox', { name: 'Chọn «Việc 3»' }).click({ modifiers: ['Shift'] });
   await expect(bar.getByText('Đã chọn 3 việc')).toBeVisible();
 
-  // Ưu tiên cho cả ba, một lần Hoàn tác trả lại cả ba
-  await bar.getByLabel('Đặt ưu tiên cho việc đã chọn').selectOption('HIGH');
+  // Ưu tiên cho cả ba qua Popover bung ngược lên trên, một lần Hoàn tác trả lại cả ba
+  await bar.getByRole('button', { name: 'Đặt ưu tiên cho việc đã chọn' }).click();
+  await page.getByRole('menuitem', { name: 'Cao' }).click();
   await expect(page.getByText('Đã đặt ưu tiên Cao cho 3 việc')).toBeVisible();
   await expect.poll(async () => (await rows()).filter((t) => t.priority === 'HIGH').length).toBe(3);
   await page.getByRole('button', { name: 'Hoàn tác thao tác trước' }).click();
   await expect.poll(async () => (await rows()).filter((t) => t.priority === 'HIGH').length).toBe(0);
+
+  // Dời hạn hàng loạt qua Popover «Dời hạn» → «Sang ngày mai»
+  await bar.getByRole('button', { name: 'Dời hạn các việc đã chọn' }).click();
+  await page.getByRole('menuitem', { name: /Sang ngày mai/ }).click();
+  await expect(page.getByText('Đã dời 3 việc sang mai')).toBeVisible();
 
   // Xong cả ba: hết chọn, thanh thao tác ẩn
   await bar.getByRole('button', { name: 'Xong' }).click();
@@ -1474,10 +1480,12 @@ test('P17 trang Việc ngoài có khung lọc: tìm, theo Không gian; không c�
   await expect(page.getByText('Việc ở Không gian mặc định').first()).toBeVisible();
   await expect(page.getByText('Việc trong đồ án').first()).toBeVisible();
   await expect(page.getByLabel('Phạm vi').locator('option[value="unassigned"]')).toHaveCount(0);
-  await page.getByLabel('Lọc theo Không gian').selectOption(sp.id);
+  await page.getByRole('button', { name: 'Lọc theo Không gian' }).click();
+  await page.getByRole('menuitem', { name: 'Đồ án' }).click();
   await expect(page.getByText('Việc trong đồ án').first()).toBeVisible();
   await expect(page.getByText('Việc ở Không gian mặc định')).toHaveCount(0);
-  await page.getByLabel('Lọc theo Không gian').selectOption('');
+  await page.getByRole('button', { name: 'Lọc theo Không gian' }).click();
+  await page.getByRole('menuitem', { name: 'Mọi Không gian' }).click();
   await page.getByLabel('Tìm việc').fill('mặc định');
   await expect(page.getByText('Việc ở Không gian mặc định').first()).toBeVisible();
   await expect(page.getByText('Việc trong đồ án')).toHaveCount(0);

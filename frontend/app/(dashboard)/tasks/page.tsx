@@ -1,7 +1,7 @@
 'use client';
 
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
-import { CheckSquare, Hand, Kanban, List, Search, X } from 'lucide-react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, CheckSquare, ChevronDown, Flag, Folder, Hand, Kanban, List, Search, X } from 'lucide-react';
 import ViewTabs, { useViewParam } from '@/components/layout/ViewTabs';
 import TaskList, { type QuickTaskLens } from '@/components/tasks/TaskList';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
@@ -13,11 +13,11 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import KanbanScreen from '@/components/screens/KanbanScreen';
 import styles from './TasksPage.module.css';
 
-const PRIO_OPTIONS: { value: Priority; label: string }[] = [
-  { value: 'URGENT', label: 'Khẩn cấp' },
-  { value: 'HIGH', label: 'Cao' },
-  { value: 'MEDIUM', label: 'Trung bình' },
-  { value: 'LOW', label: 'Thấp' },
+const PRIO_OPTIONS: { value: Priority; label: string; dotCls: string }[] = [
+  { value: 'URGENT', label: 'Khẩn cấp', dotCls: styles.prioUrgent },
+  { value: 'HIGH', label: 'Cao', dotCls: styles.prioHigh },
+  { value: 'MEDIUM', label: 'Trung bình', dotCls: styles.prioMedium },
+  { value: 'LOW', label: 'Thấp', dotCls: styles.prioLow },
 ];
 
 function TasksInner() {
@@ -36,12 +36,36 @@ function TasksInner() {
   const [prioF, setPrioF] = useState('');
   const [lens, setLens] = useState<QuickTaskLens>('all');
   const [selecting, setSelecting] = useState(false);
+  const [openFilterMenu, setOpenFilterMenu] = useState<'space' | 'prio' | null>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
 
   // Chuyển giữa Danh sách ↔ Bảng thì bỏ chế độ chọn nhiều và đóng khung chi tiết đang mở
   useEffect(() => {
     setSelecting(false);
     setOpenId(null);
+    setOpenFilterMenu(null);
   }, [view]);
+
+  useEffect(() => {
+    if (!openFilterMenu) return;
+    const onDown = (e: MouseEvent) => {
+      if (toolbarRef.current?.contains(e.target as Node | null)) return;
+      setOpenFilterMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenFilterMenu(null);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [openFilterMenu]);
+
+  const activeSpaces = useMemo(() => spaces.filter((s) => !s.archivedAt), [spaces]);
+  const selectedSpaceObj = useMemo(() => activeSpaces.find((s) => s.id === filterSpace), [activeSpaces, filterSpace]);
+  const selectedPrioObj = useMemo(() => PRIO_OPTIONS.find((p) => p.value === prioF), [prioF]);
 
   const effectiveSpaceId = inside ? spaceId : filterSpace || undefined;
   const canAdd = inside && !!space;
@@ -150,7 +174,7 @@ function TasksInner() {
           {inside && <ViewTabs options={views} value={view} onChange={setView} label="Cách xem" />}
         </div>
 
-        <div className={styles.toolbar} role="search">
+        <div ref={toolbarRef} className={styles.toolbar} role="search">
           <div className={styles.searchWrap}>
             <Search size={14} className={styles.searchIcon} aria-hidden="true" />
             <input
@@ -169,36 +193,116 @@ function TasksInner() {
           </div>
 
           {!inside && (
-            <select
-              className={styles.select}
-              value={filterSpace}
-              onChange={(e) => setFilterSpace(e.target.value)}
-              aria-label="Lọc theo Không gian"
-            >
-              <option value="">Mọi Không gian</option>
-              {spaces
-                .filter((s) => !s.archivedAt)
-                .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.icon} {s.name}
-                  </option>
-                ))}
-            </select>
+            <div className={styles.filterAnchor}>
+              <button
+                type="button"
+                className={`${styles.filterTrigger} ${filterSpace ? styles.filterTriggerActive : ''}`}
+                aria-label="Lọc theo Không gian"
+                aria-haspopup="menu"
+                aria-expanded={openFilterMenu === 'space'}
+                onClick={() => setOpenFilterMenu((cur) => (cur === 'space' ? null : 'space'))}
+              >
+                <span aria-hidden="true">{selectedSpaceObj ? selectedSpaceObj.icon || '📁' : <Folder size={13} />}</span>
+                <span>{selectedSpaceObj ? selectedSpaceObj.name : 'Mọi Không gian'}</span>
+                <ChevronDown size={13} className={`${styles.filterCaret} ${openFilterMenu === 'space' ? styles.filterCaretOpen : ''}`} aria-hidden="true" />
+              </button>
+
+              {openFilterMenu === 'space' && (
+                <div className={styles.filterPopover} role="menu" aria-label="Lọc theo Không gian">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`${styles.filterOption} ${!filterSpace ? styles.filterOptionCurrent : ''}`}
+                    onClick={() => {
+                      setFilterSpace('');
+                      setOpenFilterMenu(null);
+                    }}
+                  >
+                    <Folder size={14} className={styles.filterOptionMuted} aria-hidden="true" />
+                    <span className={styles.filterOptionLabel}>Mọi Không gian</span>
+                    {!filterSpace && <Check size={14} className={styles.filterCheck} aria-hidden="true" />}
+                  </button>
+                  {activeSpaces.map((s) => {
+                    const current = filterSpace === s.id;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        role="menuitem"
+                        className={`${styles.filterOption} ${current ? styles.filterOptionCurrent : ''}`}
+                        onClick={() => {
+                          setFilterSpace(s.id);
+                          setOpenFilterMenu(null);
+                        }}
+                      >
+                        <span className={styles.filterEmoji} aria-hidden="true">
+                          {s.icon || '📁'}
+                        </span>
+                        <span className={styles.filterOptionLabel}>{s.name}</span>
+                        {current && <Check size={14} className={styles.filterCheck} aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           )}
 
-          <select
-            className={styles.select}
-            value={prioF}
-            onChange={(e) => setPrioF(e.target.value)}
-            aria-label="Lọc theo ưu tiên"
-          >
-            <option value="">Mọi ưu tiên</option>
-            {PRIO_OPTIONS.map((p) => (
-              <option key={p.value} value={p.value}>
-                {p.label}
-              </option>
-            ))}
-          </select>
+          <div className={styles.filterAnchor}>
+            <button
+              type="button"
+              className={`${styles.filterTrigger} ${prioF ? styles.filterTriggerActive : ''}`}
+              aria-label="Lọc theo ưu tiên"
+              aria-haspopup="menu"
+              aria-expanded={openFilterMenu === 'prio'}
+              onClick={() => setOpenFilterMenu((cur) => (cur === 'prio' ? null : 'prio'))}
+            >
+              {selectedPrioObj ? (
+                <span className={`${styles.prioDot} ${selectedPrioObj.dotCls}`} aria-hidden="true" />
+              ) : (
+                <Flag size={13} className={styles.filterOptionMuted} aria-hidden="true" />
+              )}
+              <span>{selectedPrioObj ? selectedPrioObj.label : 'Mọi ưu tiên'}</span>
+              <ChevronDown size={13} className={`${styles.filterCaret} ${openFilterMenu === 'prio' ? styles.filterCaretOpen : ''}`} aria-hidden="true" />
+            </button>
+
+            {openFilterMenu === 'prio' && (
+              <div className={styles.filterPopover} role="menu" aria-label="Lọc theo ưu tiên">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`${styles.filterOption} ${!prioF ? styles.filterOptionCurrent : ''}`}
+                  onClick={() => {
+                    setPrioF('');
+                    setOpenFilterMenu(null);
+                  }}
+                >
+                  <Flag size={13} className={styles.filterOptionMuted} aria-hidden="true" />
+                  <span className={styles.filterOptionLabel}>Mọi ưu tiên</span>
+                  {!prioF && <Check size={14} className={styles.filterCheck} aria-hidden="true" />}
+                </button>
+                {PRIO_OPTIONS.map((p) => {
+                  const current = prioF === p.value;
+                  return (
+                    <button
+                      key={p.value}
+                      type="button"
+                      role="menuitem"
+                      className={`${styles.filterOption} ${current ? styles.filterOptionCurrent : ''}`}
+                      onClick={() => {
+                        setPrioF(p.value);
+                        setOpenFilterMenu(null);
+                      }}
+                    >
+                      <span className={`${styles.prioDot} ${p.dotCls}`} aria-hidden="true" />
+                      <span className={styles.filterOptionLabel}>{p.label}</span>
+                      {current && <Check size={14} className={styles.filterCheck} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           <div className={styles.rightTools}>
             {view === 'list' ? (
