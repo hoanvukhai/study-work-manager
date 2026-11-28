@@ -119,8 +119,9 @@ test('P5 khu Bản đồ (QD-58, QD-65): mục riêng trên thanh trái; mặc �
   await page.getByRole('button', { name: 'Hiện tất cả', exact: true }).click();
   await expect(scope.getByRole('button', { name: 'Tất cả', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('3 ghi chú · 1 việc · 2 liên kết')).toBeVisible();
-  await expect(page.locator('svg circle[data-node-shape]')).toHaveCount(3);
-  await expect(page.locator('svg rect[data-node-shape]')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Mạng chấm' })).toHaveCount(0);
+  await expect(page.locator('svg [data-node-type="NOTE"] [data-node-shape]')).toHaveCount(3);
+  await expect(page.locator('svg [data-node-type="TASK"] [data-node-shape]')).toHaveCount(1);
   await expect(page.locator('svg [data-node-title="Việc đã huỷ"]')).toHaveCount(0);
 
   // Lọc theo loại
@@ -333,9 +334,8 @@ test('P45 giới hạn phóng và kéo trên Bản đồ (QD-60): nút ＋ / −
   for (let i = 0; i < 25 && (await minus.isEnabled()); i++) await minus.click();
   await expect(zoom).toContainText('30%');
   await expect(minus).toBeDisabled();
-  await expect(page.locator('svg text')).toHaveCount(0);
-  await shape('Docker').hover();
-  await expect(page.locator('svg text', { hasText: 'Docker' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mạng chấm' })).toHaveCount(0);
+  await expect(shape('Docker')).toContainText('Docker');
 
   // Kéo nền thật xa: vẫn còn chấm trong khung
   const frame = (await page.locator('svg[role="img"]').boundingBox())!;
@@ -2597,10 +2597,10 @@ test('P67 Đủ 4 đợt tri thức: Nguồn ghi chú, Bảng/Callout, Bản đ�
   await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}/, { timeout: 8000 });
   await expect(page.getByText('● Đã lưu')).toBeVisible({ timeout: 8000 });
 
-  // 5. Đợt 3: Khu Bản đồ chuyển sang chế độ Bảng thẻ (Canvas) và tick hoàn thành việc trực tiếp
+  // 5. Đợt 3: Khu Bản đồ hiển thị trực tiếp dạng Bảng thẻ thuần tuý (không còn Mạng chấm) và tick hoàn thành việc ngay trên thẻ
   await page.goto(`/map?space=${sp.id}`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('button', { name: 'Mạng chấm' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Tất cả', exact: true }).click();
-  await page.getByRole('button', { name: 'Bảng thẻ', exact: true }).click();
   const tickBtn = page.getByRole('checkbox', { name: 'Đánh dấu xong «Hoàn thiện kiến trúc»' });
   await expect(tickBtn).toBeVisible();
   await tickBtn.click();

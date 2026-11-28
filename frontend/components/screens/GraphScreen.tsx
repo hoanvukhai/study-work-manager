@@ -31,9 +31,7 @@ const SHOWN_TYPES: Shown[] = ['NOTE', 'TASK', 'EVENT', 'DECK'];
 const ALL_SHOWN: Record<Shown, boolean> = { NOTE: true, TASK: true, EVENT: true, DECK: true };
 const SHOWN_LABEL: Record<Shown, string> = { NOTE: 'Ghi chú', TASK: 'Việc', EVENT: 'Sự kiện', DECK: 'Bộ thẻ' };
 type MapScope = 'linked' | 'all';
-type MapDisplay = 'dots' | 'cards';
 const SCOPE_KEY = 'orbit.map.scope';
-const DISPLAY_KEY = 'orbit.map.display';
 const MAX_RESULTS = 8;
 
 /** Gọi tên và đường quay về của mục đang nối (QD-78). */
@@ -53,7 +51,6 @@ function GraphPageInner() {
   const createObject = useCreateObject();
   const setStatusWithUndo = useSetStatusWithUndo();
   const [scope, setScopeState] = useState<MapScope>(fromParam ? 'all' : 'linked');
-  const [displayMode, setDisplayModeState] = useState<MapDisplay>('dots');
   const [shown, setShown] = useState<Record<Shown, boolean>>(ALL_SHOWN);
   const [selectedId, setSelectedId] = useState<string | null>(fromParam);
   const [connectOpen, setConnectOpen] = useState(false);
@@ -103,24 +100,6 @@ function GraphPageInner() {
     setScopeState(s);
     try {
       window.localStorage.setItem(SCOPE_KEY, s);
-    } catch {
-      /* bỏ qua */
-    }
-  };
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(DISPLAY_KEY);
-      if (saved === 'dots' || saved === 'cards') setDisplayModeState(saved);
-    } catch {
-      /* bỏ qua */
-    }
-  }, []);
-
-  const setDisplayMode = (m: MapDisplay) => {
-    setDisplayModeState(m);
-    try {
-      window.localStorage.setItem(DISPLAY_KEY, m);
     } catch {
       /* bỏ qua */
     }
@@ -445,26 +424,6 @@ function GraphPageInner() {
           </div>
 
           <div className={styles.filterScrollRow}>
-            <div className={styles.modes} role="group" aria-label="Kiểu hiển thị bản đồ">
-              {(
-                [
-                  ['dots', 'Mạng chấm', 'Xem tổng quan dạng mạng chấm'],
-                  ['cards', 'Bảng thẻ', 'Biến mỗi mục thành khối thẻ đọc nhanh nội dung & tick việc trực tiếp'],
-                ] as const
-              ).map(([v, label, tip]) => (
-                <button
-                  key={v}
-                  type="button"
-                  className={`${styles.modeBtn} ${displayMode === v ? styles.modeOn : ''}`}
-                  aria-pressed={displayMode === v}
-                  title={tip}
-                  onClick={() => setDisplayMode(v)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
             <div className={styles.modes} role="group" aria-label="Phạm vi bản đồ">
               {(
                 [
@@ -550,7 +509,6 @@ function GraphPageInner() {
                 focusId={focus.id}
                 focusSignal={focus.n}
                 onBackgroundClick={selectedId && !connecting ? deselect : undefined}
-                displayMode={displayMode}
                 onToggleTaskDone={(n) => void toggleTaskDone(n)}
                 onOpenNode={openItem}
               />

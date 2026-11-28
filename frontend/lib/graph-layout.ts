@@ -27,8 +27,8 @@ export function forceLayout(
   edges: { from: string; to: string }[],
   opts: LayoutOptions = {},
 ): Map<string, Point> {
-  const width = opts.width ?? 1000;
-  const height = opts.height ?? 700;
+  const optsW = opts.width ?? 1000;
+  const optsH = opts.height ?? 700;
   const iterations = opts.iterations ?? (ids.length > 250 ? 150 : 260);
   const n = ids.length;
   const out = new Map<string, Point>();
@@ -41,7 +41,7 @@ export function forceLayout(
     return out;
   }
   if (!incremental && n === 1) {
-    out.set(ids[0], { x: width / 2, y: height / 2 });
+    out.set(ids[0], { x: optsW / 2, y: optsH / 2 });
     return out;
   }
 
@@ -57,9 +57,16 @@ export function forceLayout(
     if (a !== undefined && b !== undefined && a !== b) links.push([a, b]);
   }
 
-  const pad = 40;
+  const baseW = opts.width ?? 1000;
+  const baseH = opts.height ?? 700;
+  // Đảm bảo không gian ảo luôn đủ rộng cho các khối thẻ 224×108px không bị chèn ép
+  const minArea = Math.max(baseW * baseH, n * 310 * 190);
+  const scale = Math.max(1, Math.sqrt(minArea / Math.max(1, baseW * baseH)));
+  const width = Math.round(baseW * scale);
+  const height = Math.round(baseH * scale);
+  const pad = 130;
   const area = width * height;
-  const k = Math.sqrt(area / n) * 0.8;
+  const k = Math.max(270, Math.sqrt(area / n) * 0.85);
   const reach = k * 3;
 
   // Vùng giữ nút và tâm hút: cả khung khi xếp từ đầu; vùng bao các nút cũ (nới thêm) khi chỉ xếp nút mới
@@ -96,7 +103,7 @@ export function forceLayout(
       c = Math.max(c, p.x);
       d = Math.max(d, p.y);
     }
-    const margin = Math.max(120, 0.25 * Math.max(c - a, d - b));
+    const margin = Math.max(280, 0.3 * Math.max(c - a, d - b));
     minX = a - margin;
     minY = b - margin;
     maxX = c + margin;
@@ -195,6 +202,47 @@ export function forceLayout(
       py[i] = Math.min(maxY, Math.max(minY, py[i]));
     }
     temp -= cool;
+  }
+
+  // Tách va chạm hình chữ nhật cho Bảng thẻ (224×108px + khoảng thở): thẻ có vị trí đã lưu (`isFixed`) luôn đứng yên tuyệt đối
+  const MIN_DX = 262;
+  const MIN_DY = 142;
+  for (let pass = 0; pass < 24; pass++) {
+    let moved = false;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        if (isFixed[i] && isFixed[j]) continue;
+        let rx = px[i] - px[j];
+        let ry = py[i] - py[j];
+        if (Math.abs(rx) >= MIN_DX || Math.abs(ry) >= MIN_DY) continue;
+        if (Math.abs(rx) < 0.01 && Math.abs(ry) < 0.01) {
+          rx = (i - j) * 1.5;
+          ry = 1;
+        }
+        const ox = MIN_DX - Math.abs(rx);
+        const oy = MIN_DY - Math.abs(ry);
+        moved = true;
+        // Đẩy theo trục có tỷ lệ chồng lấn nhỏ hơn để bố cục tự nhiên nhất
+        if (ox / MIN_DX <= oy / MIN_DY) {
+          const dir = rx >= 0 ? 1 : -1;
+          if (isFixed[i]) px[j] -= dir * ox;
+          else if (isFixed[j]) px[i] += dir * ox;
+          else {
+            px[i] += dir * (ox * 0.5);
+            px[j] -= dir * (ox * 0.5);
+          }
+        } else {
+          const dir = ry >= 0 ? 1 : -1;
+          if (isFixed[i]) py[j] -= dir * oy;
+          else if (isFixed[j]) py[i] += dir * oy;
+          else {
+            py[i] += dir * (oy * 0.5);
+            py[j] -= dir * (oy * 0.5);
+          }
+        }
+      }
+    }
+    if (!moved) break;
   }
 
   for (let i = 0; i < n; i++) out.set(ids[i], { x: px[i], y: py[i] });

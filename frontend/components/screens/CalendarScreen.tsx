@@ -93,10 +93,11 @@ export default function CalendarScreen({
           <button
             type="button"
             className={styles.primaryBtn}
+            aria-label="＋ Sự kiện"
             onClick={() => capture.open({ type: 'EVENT', spaceId: selectedSpaceId, fromCalendar: true })}
           >
             <Plus size={15} aria-hidden="true" />
-            <span>＋ Sự kiện</span>
+            <span>Sự kiện</span>
           </button>
         </div>
       )}

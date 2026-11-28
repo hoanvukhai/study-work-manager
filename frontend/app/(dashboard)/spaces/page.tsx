@@ -57,9 +57,14 @@ export default function SpacesPage() {
             <h1 className={styles.pageTitle}>Không gian</h1>
             <p className={styles.pageSub}>Mỗi dự án, mảng việc hay chủ đề của bạn là một Không gian. Bên trong tự bật những chức năng cần dùng.</p>
           </div>
-          <button type="button" className={styles.primaryBtn} onClick={() => setCreating(true)}>
+          <button
+            type="button"
+            className={styles.primaryBtn}
+            aria-label="＋ Tạo Không gian"
+            onClick={() => setCreating(true)}
+          >
             <Plus size={15} aria-hidden="true" />
-            <span>＋ Tạo Không gian</span>
+            <span>Tạo Không gian</span>
           </button>
         </div>
 
