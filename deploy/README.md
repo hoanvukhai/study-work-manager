@@ -20,6 +20,17 @@ Tạo quản trị viên (seed không chạy ở production):
 docker compose -f docker-compose.prod.yml exec backend node dist/cli/create-admin.js <email> --name "Họ tên"
 ```
 
+## Dữ liệu mẫu để trình bày (tuỳ chọn)
+Tạo 3 tài khoản `sinhvien@`, `thanhvien@`, `khach@demo.orbit.id.vn` kèm dữ liệu dày (việc, ghi chú, sơ đồ, bộ thẻ, lịch, tập trung, thông báo; tài khoản `khach` để trống). Mật khẩu bạn tự gõ (ẩn), không nằm trong mã nguồn:
+```bash
+docker compose -f docker-compose.prod.yml exec backend node dist/cli/seed-demo.js
+```
+Chạy lại thì dữ liệu mẫu được làm mới (mốc ngày tính lại theo hôm nay). Xoá sạch sau buổi trình bày:
+```bash
+docker compose -f docker-compose.prod.yml exec backend node dist/cli/seed-demo.js --xoa
+```
+Lệnh chỉ đụng tới email `@demo.orbit.id.vn` và từ chối nếu email đó là quản trị viên.
+
 ## Cập nhật
 ```bash
 cd study-work-manager
