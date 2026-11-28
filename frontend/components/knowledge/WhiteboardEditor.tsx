@@ -12,7 +12,10 @@ import {
   Eraser,
   Hand,
   Maximize2,
+  Minus,
   MousePointer2,
+  MoveHorizontal,
+  MoveRight,
   Pencil,
   Square,
   StickyNote,
@@ -39,6 +42,7 @@ import {
   whiteboardToSvg,
   type AnchorSide,
   type ArrowCurve,
+  type ArrowHeads,
   type ShapeFill,
   type ShapeKind,
   type WhiteboardDoc,
@@ -161,6 +165,7 @@ export default function WhiteboardEditor({ value, title, onChange, onHistoryChan
   const [doc, setDoc] = useState<WhiteboardDoc>(() => parseWhiteboard(value));
   const [tool, setTool] = useState<Tool>('select');
   const [color, setColor] = useState<string>(BOARD_COLORS[0]);
+  const [arrowHeads, setArrowHeads] = useState<ArrowHeads>('end');
   const [colorOpen, setColorOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -811,6 +816,7 @@ export default function WhiteboardEditor({ value, title, onChange, onHistoryChan
           fromId,
           fromSide,
           curve: 'curved',
+          heads: arrowHeads,
           color: BOARD_COLORS[7],
         };
         gestureRef.current = {
@@ -931,6 +937,7 @@ export default function WhiteboardEditor({ value, title, onChange, onHistoryChan
         y2: sy,
         ...(snap ? { fromId: snap.shapeId, fromSide: snap.side } : {}),
         curve: 'curved',
+        heads: arrowHeads,
         color,
       };
     } else if (tool === 'text') {
@@ -1039,6 +1046,13 @@ export default function WhiteboardEditor({ value, title, onChange, onHistoryChan
     updateSelected((s) => (s.kind === 'arrow' ? { ...s, curve: next } : s));
   };
 
+  const applyArrowHeads = (nextHeads: ArrowHeads) => {
+    setArrowHeads(nextHeads);
+    if (selectedIds.length > 0) {
+      updateSelected((s) => (s.kind === 'arrow' ? { ...s, heads: nextHeads } : s));
+    }
+  };
+
   const showFloatBar = selectedIds.length > 0 && !editingId && !previewShape && !marquee;
 
   const activeColor = primaryShape?.color ?? color;
@@ -1120,7 +1134,7 @@ export default function WhiteboardEditor({ value, title, onChange, onHistoryChan
         <svg className={styles.svg}>
           <defs>
             <marker id="wb-head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" />
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke" />
             </marker>
           </defs>
           <g transform={`translate(${pan.x} ${pan.y}) scale(${zoom})`}>
@@ -1154,13 +1168,18 @@ export default function WhiteboardEditor({ value, title, onChange, onHistoryChan
 
               if (s.kind === 'arrow') {
                 const info = arrowPathInfo(s, shapesById);
+                const heads: ArrowHeads = s.heads ?? 'end';
+                const markerStart = heads === 'both' ? 'url(#wb-head)' : undefined;
+                const markerEnd = heads === 'end' || heads === 'both' ? 'url(#wb-head)' : undefined;
                 return (
                   <g
                     key={s.id}
                     data-shape-id={s.id}
+                    data-arrow-heads={heads}
                     data-selected={sel || undefined}
                     style={{ color: s.color, cursor: tool === 'select' ? 'pointer' : undefined }}
                   >
+                    <circle cx={info.midX} cy={info.midY} r={8} fill="transparent" />
                     <path d={info.d} fill="none" stroke="transparent" strokeWidth={16} />
                     <path
                       d={info.d}
@@ -1168,7 +1187,8 @@ export default function WhiteboardEditor({ value, title, onChange, onHistoryChan
                       stroke={s.color}
                       strokeWidth={sel ? 3 : 2.2}
                       strokeDasharray={dashArr}
-                      markerEnd="url(#wb-head)"
+                      markerStart={markerStart}
+                      markerEnd={markerEnd}
                     />
                     {isEdit ? (
                       <foreignObject x={info.midX - 68} y={info.midY - 16} width={136} height={32}>
@@ -1434,9 +1454,43 @@ export default function WhiteboardEditor({ value, title, onChange, onHistoryChan
             )}
 
             {primaryShape && primaryShape.kind === 'arrow' && (
-              <button type="button" className={styles.floatChip} onClick={cycleArrowCurve} title="Đổi kiểu đường mũi tên">
-                {primaryShape.curve === 'curved' ? 'Cong' : primaryShape.curve === 'elbow' ? 'Vuông góc' : 'Thẳng'}
-              </button>
+              <>
+                <div className={styles.headSegment} role="group" aria-label="Kiểu đầu đường nối">
+                  <button
+                    type="button"
+                    className={`${styles.headSegBtn} ${(primaryShape.heads ?? 'end') === 'none' ? styles.headSegBtnActive : ''}`}
+                    aria-pressed={(primaryShape.heads ?? 'end') === 'none'}
+                    aria-label="Không mũi tên"
+                    title="Đường nối không mũi tên"
+                    onClick={() => applyArrowHeads('none')}
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.headSegBtn} ${(primaryShape.heads ?? 'end') === 'end' ? styles.headSegBtnActive : ''}`}
+                    aria-pressed={(primaryShape.heads ?? 'end') === 'end'}
+                    aria-label="Mũi tên 1 chiều"
+                    title="Mũi tên 1 chiều"
+                    onClick={() => applyArrowHeads('end')}
+                  >
+                    <MoveRight size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.headSegBtn} ${(primaryShape.heads ?? 'end') === 'both' ? styles.headSegBtnActive : ''}`}
+                    aria-pressed={(primaryShape.heads ?? 'end') === 'both'}
+                    aria-label="Mũi tên 2 chiều"
+                    title="Mũi tên 2 chiều"
+                    onClick={() => applyArrowHeads('both')}
+                  >
+                    <MoveHorizontal size={14} />
+                  </button>
+                </div>
+                <button type="button" className={styles.floatChip} onClick={cycleArrowCurve} title="Đổi kiểu đường nối (Cong / Vuông góc / Thẳng)">
+                  {primaryShape.curve === 'curved' ? 'Cong' : primaryShape.curve === 'elbow' ? 'Vuông góc' : 'Thẳng'}
+                </button>
+              </>
             )}
 
             {primaryShape && primaryShape.kind !== 'pen' && primaryShape.kind !== 'text' && primaryShape.kind !== 'sticky' && (
@@ -1471,8 +1525,50 @@ export default function WhiteboardEditor({ value, title, onChange, onHistoryChan
           </div>
         )}
 
+        {/* Khi đang chọn công cụ Mũi tên nhưng chưa chọn hình: cho phép chọn trước kiểu Không đầu / 1 chiều / 2 chiều */}
+        {!showFloatBar && !editingId && tool === 'arrow' && (
+          <div data-float-ui="1" className={styles.floatBar} role="group" aria-label="Kiểu đường nối sắp vẽ" onPointerDown={(e) => e.stopPropagation()}>
+            <span className={styles.barHintLabel}>Đầu đường nối:</span>
+            <div className={styles.headSegment} role="group" aria-label="Kiểu đầu đường nối">
+              <button
+                type="button"
+                className={`${styles.headSegBtn} ${arrowHeads === 'none' ? styles.headSegBtnActive : ''}`}
+                aria-pressed={arrowHeads === 'none'}
+                aria-label="Không mũi tên"
+                title="Đường nối không mũi tên"
+                onClick={() => setArrowHeads('none')}
+              >
+                <Minus size={14} />
+                <span>Không đầu</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.headSegBtn} ${arrowHeads === 'end' ? styles.headSegBtnActive : ''}`}
+                aria-pressed={arrowHeads === 'end'}
+                aria-label="Mũi tên 1 chiều"
+                title="Mũi tên 1 chiều"
+                onClick={() => setArrowHeads('end')}
+              >
+                <MoveRight size={14} />
+                <span>1 chiều</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.headSegBtn} ${arrowHeads === 'both' ? styles.headSegBtnActive : ''}`}
+                aria-pressed={arrowHeads === 'both'}
+                aria-label="Mũi tên 2 chiều"
+                title="Mũi tên 2 chiều"
+                onClick={() => setArrowHeads('both')}
+              >
+                <MoveHorizontal size={14} />
+                <span>2 chiều</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Gợi ý nhỏ tinh tế ở góc dưới trái khi chưa chọn hình */}
-        {!showFloatBar && !editingId && (
+        {!showFloatBar && !editingId && tool !== 'arrow' && (
           <div className={styles.cornerHint} aria-hidden="true">
             Bấm chọn khối · Nhấp đúp sửa chữ · Kéo chấm xanh cạnh khối để nối mũi tên
           </div>

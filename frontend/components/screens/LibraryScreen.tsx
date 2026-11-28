@@ -32,6 +32,7 @@ import { Button } from '@/components/ui/Button';
 import PopMenu, { type PopMenuItem } from '@/components/ui/PopMenu';
 import SpacePickerList from '@/components/spaces/SpacePickerList';
 import ObjectDetailDrawer from '@/components/objects/ObjectDetailDrawer';
+import NoteLinkDialog from '@/components/notes/NoteLinkDialog';
 import type { LibraryItem, LibraryKind, LibraryParams } from '@/lib/library-api';
 import { resourceLabel } from '@/lib/link-source';
 import { safeHref } from '@/lib/safe-url';
@@ -128,6 +129,7 @@ export default function LibraryScreen({
   const copyWithUndo = useCopyWithUndo();
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [linkTarget, setLinkTarget] = useState<{ id: string; title: string; spaceId?: string } | null>(null);
   const q = useDebounced(search.trim(), 220);
 
   const buildMenuItems = (it: LibraryItem): PopMenuItem[] => {
@@ -138,6 +140,15 @@ export default function LibraryScreen({
       {
         label: 'Mở',
         onSelect: () => openItem(it),
+      },
+      {
+        label: 'Thêm liên kết…',
+        dividerBefore: true,
+        onSelect: () => setLinkTarget({ id: it.id, title: it.title, spaceId: ownSpaceId }),
+      },
+      {
+        label: 'Nối trên bản đồ',
+        onSelect: () => router.push(spaceUrl(ownSpaceId, `/map?from=${it.id}`)),
       },
       {
         label: 'Chuyển sang Không gian',
@@ -597,6 +608,15 @@ export default function LibraryScreen({
       )}
 
       {openId && <ObjectDetailDrawer objectId={openId} onClose={() => setOpenId(null)} onSelectObject={setOpenId} />}
+      {linkTarget && (
+        <NoteLinkDialog
+          open={Boolean(linkTarget)}
+          onClose={() => setLinkTarget(null)}
+          noteId={linkTarget.id}
+          noteTitle={linkTarget.title}
+          spaceId={linkTarget.spaceId}
+        />
+      )}
     </>
   );
 

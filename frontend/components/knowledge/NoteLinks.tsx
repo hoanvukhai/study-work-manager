@@ -41,6 +41,7 @@ export default function NoteLinks({
   onOpenTask,
   mapHref,
   text = '',
+  hideActions = false,
 }: {
   noteId: string;
   spaceId?: string;
@@ -51,6 +52,8 @@ export default function NoteLinks({
   mapHref?: string;
   /** Tiêu đề và nội dung ghi chú đang viết, để gợi ý nối với mục được nhắc tới (#5). */
   text?: string;
+  /** Chế độ thu gọn trên Sơ đồ: chỉ hiện chip các mục đã nối (nếu chưa có thì ẩn hoàn toàn), bỏ 2 nút «+ Thêm liên kết» / «Nối trên bản đồ». */
+  hideActions?: boolean;
 }) {
   const { data: rel } = useObjectRelations(noteId);
   const { data: notes = [] } = useObjects({ type: 'NOTE', spaceId });
@@ -181,6 +184,9 @@ export default function NoteLinks({
     void qc.invalidateQueries({ queryKey: RELATIONS_QUERY_KEY });
   };
 
+  const totalLinked = noteLinks.length + taskLinks.length + eventLinks.length + deckLinks.length;
+  if (hideActions && totalLinked === 0) return null;
+
   return (
     <>
     <div className={styles.row} role="group" aria-label="Liên kết">
@@ -256,26 +262,28 @@ export default function NoteLinks({
           </button>
         </span>
       ))}
-      <div className={styles.addWrap}>
-        <button type="button" className={styles.add} aria-label="Thêm liên kết" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          <Plus size={14} aria-hidden="true" />
-          {noteLinks.length + taskLinks.length + eventLinks.length + deckLinks.length === 0 && 'Thêm liên kết'}
-        </button>
-        {open && (
-          <LinkPicker
-            className={styles.picker}
-            label={reviewOn ? 'Chọn việc, sự kiện, ghi chú hoặc bộ thẻ để liên kết' : 'Chọn việc, sự kiện hoặc ghi chú để liên kết'}
-            groups={groups}
-            onClose={() => setOpen(false)}
-            onPick={(it) => {
-              setOpen(false);
-              link(it.id);
-            }}
-            create={{ needsText: true, label: (q) => (q ? `＋ Việc mới «${q}»` : '＋ Việc mới: gõ tên vào ô trên'), onCreate: (q) => void newTask(q) }}
-          />
-        )}
-      </div>
-      {mapHref && (
+      {!hideActions && (
+        <div className={styles.addWrap}>
+          <button type="button" className={styles.add} aria-label="Thêm liên kết" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+            <Plus size={14} aria-hidden="true" />
+            {totalLinked === 0 && 'Thêm liên kết'}
+          </button>
+          {open && (
+            <LinkPicker
+              className={styles.picker}
+              label={reviewOn ? 'Chọn việc, sự kiện, ghi chú hoặc bộ thẻ để liên kết' : 'Chọn việc, sự kiện hoặc ghi chú để liên kết'}
+              groups={groups}
+              onClose={() => setOpen(false)}
+              onPick={(it) => {
+                setOpen(false);
+                link(it.id);
+              }}
+              create={{ needsText: true, label: (q) => (q ? `＋ Việc mới «${q}»` : '＋ Việc mới: gõ tên vào ô trên'), onCreate: (q) => void newTask(q) }}
+            />
+          )}
+        </div>
+      )}
+      {!hideActions && mapHref && (
         <Link href={mapHref} className={styles.mapLink} title="Nối ghi chú này với nhiều ghi chú, việc trên bản đồ">
           <Waypoints size={13} aria-hidden="true" />
           Nối trên bản đồ

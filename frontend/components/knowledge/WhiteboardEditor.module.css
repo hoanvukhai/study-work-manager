@@ -359,6 +359,51 @@
   color: var(--primary-blue);
 }
 
+.barHintLabel {
+  font-size: 11.75px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.headSegment {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--canvas-bg);
+  border: 1px solid var(--border-subtle);
+}
+
+.headSegBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.headSegBtn:hover {
+  color: var(--text-primary);
+}
+
+.headSegBtnActive {
+  background: var(--surface);
+  color: var(--space-accent, var(--primary-blue));
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
 .floatBtn {
   width: 26px;
   height: 26px;

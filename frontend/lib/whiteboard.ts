@@ -6,6 +6,7 @@
 export type ShapeKind = 'rect' | 'diamond' | 'ellipse' | 'sticky' | 'text' | 'arrow' | 'pen';
 export type AnchorSide = 'top' | 'right' | 'bottom' | 'left';
 export type ArrowCurve = 'straight' | 'curved' | 'elbow';
+export type ArrowHeads = 'end' | 'both' | 'none';
 export type ShapeFill = 'surface' | 'tinted' | 'none';
 
 export interface WhiteboardShape {
@@ -25,6 +26,8 @@ export interface WhiteboardShape {
   toSide?: AnchorSide;
   /** Kiểu đường mũi tên: thẳng, cong mượt, hoặc gấp khúc vuông góc chuẩn lưu đồ. */
   curve?: ArrowCurve;
+  /** Kiểu đầu đường nối: 1 chiều (`end`, mặc định), 2 chiều (`both`), hoặc đường nối không mũi tên (`none`). */
+  heads?: ArrowHeads;
   /** Kiểu nền cho khối: bề mặt trắng/tối, nền dịu theo màu viền, hoặc trong suốt (khoanh vùng). */
   fill?: ShapeFill;
   /** Viền / nét đứt (rất tiện để khoanh nhóm module kiến trúc hoặc luồng phụ). */
@@ -125,6 +128,7 @@ export function parseWhiteboard(raw: string | null | undefined): WhiteboardDoc {
         ...(typeof s.toId === 'string' ? { toId: s.toId } : {}),
         ...(s.toSide ? { toSide: s.toSide } : {}),
         ...(s.curve ? { curve: s.curve } : {}),
+        ...(s.heads === 'end' || s.heads === 'both' || s.heads === 'none' ? { heads: s.heads } : {}),
         ...(s.fill ? { fill: s.fill } : {}),
         ...(s.dashed ? { dashed: true } : {}),
         ...(Array.isArray(s.points) ? { points: s.points } : {}),
@@ -401,10 +405,13 @@ export function whiteboardToSvg(doc: WhiteboardDoc): string {
       }
       if (s.kind === 'arrow') {
         const info = arrowPathInfo(s, byId);
+        const heads: ArrowHeads = s.heads ?? 'end';
+        const mStart = heads === 'both' ? ' marker-start="url(#wb-arrow)"' : '';
+        const mEnd = heads === 'end' || heads === 'both' ? ' marker-end="url(#wb-arrow)"' : '';
         const label = s.text?.trim()
           ? `<rect x="${info.midX - 28}" y="${info.midY - 11}" width="56" height="22" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" /><text x="${info.midX}" y="${info.midY + 4}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#334155">${escXml(s.text.trim())}</text>`
           : '';
-        return `<g><path d="${info.d}" fill="none" stroke="${escXml(s.color)}" stroke-width="2.2"${dash} marker-end="url(#wb-arrow)" />${label}</g>`;
+        return `<g><path d="${info.d}" fill="none" stroke="${escXml(s.color)}" stroke-width="2.2"${dash}${mStart}${mEnd} />${label}</g>`;
       }
       const cx = s.x + s.w / 2;
       const cy = s.y + s.h / 2;
@@ -438,7 +445,7 @@ export function whiteboardToSvg(doc: WhiteboardDoc): string {
     .join('\n  ');
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx} ${vy} ${vw} ${vh}" width="${Math.round(vw)}" height="${Math.round(vh)}" style="background:#f8fafc">
-  <defs><marker id="wb-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569" /></marker></defs>
+  <defs><marker id="wb-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke" /></marker></defs>
   ${els}
 </svg>`;
 }

@@ -2532,8 +2532,25 @@ test('P67 Đủ 4 đợt tri thức: Nguồn ghi chú, Bảng/Callout, Bản đ�
   await y3.getByRole('button', { name: 'Mở rộng nhánh' }).click();
   await expect(editor.getByRole('button', { name: 'Quản lý người dùng', exact: true })).toBeVisible();
 
-  // 4. Đợt 4B: Bảng vẽ tự do chuẩn FigJam — 4 tay nắm góc + 4 chấm neo cạnh, bấm nền/Esc bỏ chọn sạch, nhấp đúp sửa chữ, không có Tạo việc thừa
+  // Trang Sơ đồ thu gọn thanh tiêu đề: không hiện nút cố định «Thêm liên kết» hay «Nối trên bản đồ» khi chưa nối
+  await expect(page.getByRole('button', { name: 'Thêm liên kết' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Nối trên bản đồ' })).toHaveCount(0);
+
+  // 4. Đợt 4B: Bảng vẽ tự do chuẩn FigJam — 4 tay nắm góc + 4 chấm neo cạnh, đường nối Không đầu / 1 chiều / 2 chiều, bấm nền/Esc bỏ chọn sạch
   await page.goto(`/notes?space=${sp.id}`, { waitUntil: 'networkidle' });
+
+  // Nối trực tiếp Sơ đồ từ menu `⋯` trên thẻ ở ngoài danh sách `/notes`
+  const diagramCard = page.locator('article', { hasText: 'Sơ đồ hệ thống' });
+  await diagramCard.getByRole('button', { name: 'Thao tác khác' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Nối trên bản đồ' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Thêm liên kết…' }).click();
+  const linkDlg = page.getByRole('dialog', { name: 'Liên kết mục' });
+  await expect(linkDlg).toBeVisible();
+  await linkDlg.getByRole('option', { name: /Hoàn thiện kiến trúc/ }).click();
+  await expect(linkDlg.getByRole('group', { name: 'Đang liên kết' })).toContainText('Hoàn thiện kiến trúc');
+  await linkDlg.getByRole('button', { name: 'Xong', exact: true }).click();
+  await expect(diagramCard.getByLabel('Đã nối với')).toContainText('Hoàn thiện kiến trúc');
+
   await page.getByRole('button', { name: 'Tuỳ chọn tạo mới' }).click();
   await page.getByRole('menuitem', { name: /Bảng vẽ tự do/ }).click();
   const wb = page.getByRole('region', { name: 'Bảng vẽ tự do' });
@@ -2542,6 +2559,16 @@ test('P67 Đủ 4 đợt tri thức: Nguồn ghi chú, Bảng/Callout, Bản đ�
   await expect(wb.getByRole('button', { name: /Kéo nền/ })).toBeVisible();
   await expect(wb.getByRole('button', { name: /Tẩy/ })).toBeVisible();
   await expect(wb.getByRole('button', { name: 'Tạo việc' })).toHaveCount(0);
+
+  // Kiểm tra 3 chế độ đầu đường nối: Mũi tên 1 chiều (mặc định) -> Không mũi tên -> Mũi tên 2 chiều
+  const firstArrow = wb.locator('[data-arrow-heads]').first();
+  await expect(firstArrow).toHaveAttribute('data-arrow-heads', 'end');
+  await firstArrow.click();
+  await wb.getByRole('button', { name: 'Không mũi tên' }).click();
+  await expect(firstArrow).toHaveAttribute('data-arrow-heads', 'none');
+  await wb.getByRole('button', { name: 'Mũi tên 2 chiều' }).click();
+  await expect(firstArrow).toHaveAttribute('data-arrow-heads', 'both');
+  await page.keyboard.press('Escape');
 
   await wb.locator('[data-shape-id]').first().click();
   await expect(wb.locator('[data-resize-handle]')).toHaveCount(4);

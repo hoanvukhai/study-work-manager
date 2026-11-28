@@ -21,6 +21,7 @@ import WhiteboardEditor from '@/components/knowledge/WhiteboardEditor';
 import NoteLinks from '@/components/knowledge/NoteLinks';
 import NoteSource from '@/components/knowledge/NoteSource';
 import NoteCards from '@/components/knowledge/NoteCards';
+import NoteLinkDialog from '@/components/notes/NoteLinkDialog';
 import type { Editor } from '@tiptap/react';
 import { extractToc } from '@/lib/toc';
 import { downloadText, noteFileName, noteMarkdown, printNote } from '@/lib/note-export';
@@ -103,6 +104,7 @@ export default function NotePage() {
   const [editorKey, setEditorKey] = useState<string | null>(isNew ? 'new' : null);
   const [readyId, setReadyId] = useState<string | null>(null);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [save, setSave] = useState<SaveState>('idle');
   const [cardsFrom, setCardsFrom] = useState<string | null>(null);
   const [editorHistory, setEditorHistory] = useState<EditorHistoryBridge | null>(null);
@@ -408,6 +410,18 @@ export default function NotePage() {
                   downloadText(noteFileName(effTitle).replace(/\.md$/, '.svg'), svg);
                 },
               },
+              { heading: 'Liên kết', dividerBefore: true },
+              {
+                label: 'Thêm liên kết…',
+                onSelect: () => setLinkDialogOpen(true),
+              },
+              {
+                label: 'Nối trên bản đồ',
+                onSelect: () => {
+                  flush();
+                  router.push(href(`/map?from=${note.id}`));
+                },
+              },
             ]
           : [
               {
@@ -582,8 +596,7 @@ export default function NotePage() {
                     spaceId={currentSpaceId}
                     onOpenNote={(oid) => router.push(href(`/notes/${oid}`))}
                     onOpenTask={(tid) => setOpenTaskId(tid)}
-                    mapHref={href(`/map?from=${note.id}`)}
-                    text={mentionSourceText}
+                    hideActions
                   />
                 </div>
               )}
@@ -692,6 +705,16 @@ export default function NotePage() {
 
       {note && !isDiagram && currentSpaceId && reviewOn && cardsFrom !== null && (
         <NoteCards noteId={note.id} noteTitle={effTitle === UNTITLED_NOTE ? 'Thẻ ôn' : effTitle} spaceId={currentSpaceId} initialBack={cardsFrom} onClose={() => setCardsFrom(null)} />
+      )}
+
+      {note && isDiagram && linkDialogOpen && (
+        <NoteLinkDialog
+          open={linkDialogOpen}
+          onClose={() => setLinkDialogOpen(false)}
+          noteId={note.id}
+          noteTitle={effTitle}
+          spaceId={currentSpaceId}
+        />
       )}
 
       {openTaskId && (
