@@ -23,6 +23,8 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/prisma ./prisma
 COPY package*.json ./
+# Không chạy bằng root (A-3, QD-98): mã đã chép vào ảnh chỉ cần đọc, API không ghi tệp xuống đĩa
+USER node
 EXPOSE 3001
 # Áp mọi migration chưa chạy rồi mới khởi động API
 CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main"]

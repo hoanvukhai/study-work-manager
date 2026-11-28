@@ -5,7 +5,7 @@ import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { MailMessage, MailService } from '../src/mail/mail.service';
-import { FORGOT_PASSWORD_MESSAGE } from '../src/auth/auth.service';
+import { FORGOT_PASSWORD_MESSAGE, RESET_MAX_PER_DAY } from '../src/auth/auth.service';
 
 describe('Quên / đặt lại mật khẩu (e2e)', () => {
   let app: INestApplication;
@@ -19,7 +19,13 @@ describe('Quên / đặt lại mật khẩu (e2e)', () => {
   const reset = (token: string, newPassword: string) => http.post('/api/v1/auth/reset-password').send({ token, newPassword });
   const login = (email: string, password: string) => http.post('/api/v1/auth/login').send({ email, password });
   const tokenFrom = (mail: MailMessage) => /token=([0-9a-f]{64})/.exec(mail.text)![1];
-  const lastMailTo = (email: string) => [...outbox].reverse().find((m) => m.to === email);
+  // Thư đặt lại gần nhất (từ QD-94, đăng ký cũng gửi thư xác thực có token)
+  const lastMailTo = (email: string) => [...outbox].reverse().find((m) => m.to === email && m.text.includes('/reset-password?token='));
+  /** Lùi giờ tạo các yêu cầu đặt lại của một tài khoản (giả như đã qua khoảng chờ 60 giây, QD-93). */
+  const ageResets = async (email: string, ms: number) => {
+    const u = await prisma.user.findUnique({ where: { email } });
+    await prisma.passwordReset.updateMany({ where: { userId: u!.id }, data: { createdAt: new Date(Date.now() - ms) } });
+  };
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -88,6 +94,7 @@ describe('Quên / đặt lại mật khẩu (e2e)', () => {
     await register('pw5@test.local');
     await forgot('pw5@test.local').expect(200);
     const oldToken = tokenFrom(lastMailTo('pw5@test.local')!);
+    await ageResets('pw5@test.local', 2 * 60 * 1000); // đã qua khoảng chờ giữa hai thư
     await forgot('pw5@test.local').expect(200);
     const newToken = tokenFrom(lastMailTo('pw5@test.local')!);
     expect(newToken).not.toBe(oldToken);
@@ -127,6 +134,31 @@ describe('Quên / đặt lại mật khẩu (e2e)', () => {
     await forgot('pw8@test.local').expect(200);
     await reset(tokenFrom(lastMailTo('pw8@test.local')!), 'MatKhauMoi456!').expect(200);
     await login('pw8@test.local', 'MatKhauMoi456!').expect(200);
+  });
+
+  it('QD-93 (S-7): hai thư cách nhau ít nhất 60 giây, tối đa 5 thư / 24 giờ; vượt thì im lặng (cùng phản hồi)', async () => {
+    await register('pw10@test.local');
+    const count = () => outbox.filter((m) => m.to === 'pw10@test.local' && m.text.includes('/reset-password?token=')).length;
+
+    await forgot('pw10@test.local').expect(200);
+    const first = tokenFrom(lastMailTo('pw10@test.local')!);
+    const again = await forgot('pw10@test.local').expect(200); // ngay sau đó: không gửi thêm, liên kết cũ vẫn dùng được
+    expect(again.body).toEqual({ message: FORGOT_PASSWORD_MESSAGE });
+    expect(count()).toBe(1);
+
+    for (let i = 1; i < RESET_MAX_PER_DAY; i++) {
+      await ageResets('pw10@test.local', 2 * 60 * 1000);
+      await forgot('pw10@test.local').expect(200);
+    }
+    expect(count()).toBe(RESET_MAX_PER_DAY);
+    await ageResets('pw10@test.local', 2 * 60 * 1000);
+    await forgot('pw10@test.local').expect(200); // đủ 5 thư trong 24 giờ: không gửi nữa
+    expect(count()).toBe(RESET_MAX_PER_DAY);
+
+    await ageResets('pw10@test.local', 25 * 3600 * 1000); // qua 24 giờ thì gửi lại được
+    await forgot('pw10@test.local').expect(200);
+    expect(count()).toBe(RESET_MAX_PER_DAY + 1);
+    expect(tokenFrom(lastMailTo('pw10@test.local')!)).not.toBe(first);
   });
 
   it('tài khoản bị Admin khoá không nhận thư đặt lại; email sai định dạng bị từ chối', async () => {

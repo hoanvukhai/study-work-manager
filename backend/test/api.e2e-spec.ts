@@ -91,7 +91,7 @@ describe('API (e2e) — cách ly dữ liệu, vòng đời, ràng buộc', () =>
       await http.get(`/api/v1/relations/object/${taskA}`).set(auth(tokenB)).expect(404);
 
       const rel = (
-        await http.post('/api/v1/relations').set(auth(tokenA)).send({ fromObjectId: taskA, toObjectId: noteA, relationType: 'REFERENCES' }).expect(201)
+        await http.post('/api/v1/relations').set(auth(tokenA)).send({ fromObjectId: taskA, toObjectId: noteA, relationType: 'RELATES_TO' }).expect(201)
       ).body.id;
       await http.delete(`/api/v1/relations/${rel}`).set(auth(tokenB)).expect(404);
     });
@@ -114,16 +114,17 @@ describe('API (e2e) — cách ly dữ liệu, vòng đời, ràng buộc', () =>
       await http.patch(`/api/v1/objects/${noteA}`).set(auth(tokenA)).send({ type: 'TASK' }).expect(400);
     });
 
-    it('Lưu trữ → Thùng rác → Khôi phục thì quay về Lưu trữ; Khôi phục lần nữa về ACTIVE', async () => {
+    it('Thùng rác → Khôi phục về ACTIVE; không còn Lưu trữ từng mục (ARCHIVE và lọc ARCHIVED trả 400)', async () => {
       const id = (await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'NOTE', title: 'Vòng đời' }).expect(201)).body.id;
-      await http.patch(`/api/v1/objects/${id}/lifecycle`).set(auth(tokenA)).send({ action: 'ARCHIVE' }).expect(200);
+      await http.patch(`/api/v1/objects/${id}/lifecycle`).set(auth(tokenA)).send({ action: 'ARCHIVE' }).expect(400);
+      await http.get('/api/v1/objects?lifecycle=ARCHIVED').set(auth(tokenA)).expect(400);
       const trashed = await http.patch(`/api/v1/objects/${id}/lifecycle`).set(auth(tokenA)).send({ action: 'TRASH' }).expect(200);
       expect(trashed.body.lifecycle).toBe('TRASH');
-      const r1 = await http.patch(`/api/v1/objects/${id}/lifecycle`).set(auth(tokenA)).send({ action: 'RESTORE' }).expect(200);
-      expect(r1.body.lifecycle).toBe('ARCHIVED');
-      const r2 = await http.patch(`/api/v1/objects/${id}/lifecycle`).set(auth(tokenA)).send({ action: 'RESTORE' }).expect(200);
-      expect(r2.body.lifecycle).toBe('ACTIVE');
-      expect(r2.body.archivedAt).toBeNull();
+      expect(trashed.body.deletedAt).not.toBeNull();
+      const r = await http.patch(`/api/v1/objects/${id}/lifecycle`).set(auth(tokenA)).send({ action: 'RESTORE' }).expect(200);
+      expect(r.body.lifecycle).toBe('ACTIVE');
+      expect(r.body.deletedAt).toBeNull();
+      expect('archivedAt' in r.body).toBe(false);
     });
 
     it('chuyển vào Thùng rác xong thì xoá vĩnh viễn được và dọn sạch gán Space + liên kết', async () => {
@@ -144,21 +145,21 @@ describe('API (e2e) — cách ly dữ liệu, vòng đời, ràng buộc', () =>
     });
   });
 
-  describe('Gán nhiều Space và xoá Space (QD-04)', () => {
-    it('một Object nằm ở 2 Space; xoá 1 Space thì Object vẫn còn, xoá nốt thì về Hộp nhận', async () => {
+  describe('Chuyển Space và xoá Space (plan/14)', () => {
+    it('gắn sang Space khác là chuyển (chỉ còn một Space); xoá Space đưa mục vào Thùng rác', async () => {
       const s2 = (await http.post('/api/v1/spaces').set(auth(tokenA)).send({ name: 'Space A2' }).expect(201)).body.id;
       const id = (
         await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'NOTE', title: 'Đa Space', spaceId: spaceA }).expect(201)
       ).body.id;
       await http.post(`/api/v1/objects/${id}/spaces/${s2}`).set(auth(tokenA)).expect(201);
+      const moved = await http.get(`/api/v1/objects/${id}`).set(auth(tokenA)).expect(200);
+      expect(moved.body.spaceObjects.map((x: { spaceId: string }) => x.spaceId)).toEqual([s2]);
 
       await http.delete(`/api/v1/spaces/${s2}`).set(auth(tokenA)).expect(200);
-      const stillThere = await http.get(`/api/v1/objects/${id}`).set(auth(tokenA)).expect(200);
-      expect(stillThere.body.spaceObjects).toHaveLength(1);
-
-      await http.delete(`/api/v1/objects/${id}/spaces/${spaceA}`).set(auth(tokenA)).expect(200);
-      const inbox = await http.get('/api/v1/objects?unassigned=true').set(auth(tokenA)).expect(200);
-      expect(inbox.body.some((o: { id: string }) => o.id === id)).toBe(true);
+      const trashed = await http.get(`/api/v1/objects/${id}`).set(auth(tokenA)).expect(200);
+      expect(trashed.body.lifecycle).toBe('TRASH');
+      const list = await http.get('/api/v1/objects').set(auth(tokenA)).expect(200);
+      expect(list.body.some((o: { id: string }) => o.id === id)).toBe(false);
     });
   });
 
@@ -172,9 +173,20 @@ describe('API (e2e) — cách ly dữ liệu, vòng đời, ràng buộc', () =>
         .expect(400);
     });
 
-    it('Reference thiếu hoặc sai URL → 400', async () => {
-      await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'REFERENCE', title: 'R' }).expect(400);
+    it('QD-61 ghi chú có nguồn: URL sai → 400 (tạo và sửa); không có nguồn thì được; kiểu «REFERENCE» đã bỏ trả 400 (QD-84)', async () => {
+      await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'NOTE', title: 'N', url: 'khong-phai-url' }).expect(400);
       await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'REFERENCE', title: 'R', url: 'khong-phai-url' }).expect(400);
+      await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'REFERENCE', title: 'Bài giảng', url: 'https://youtu.be/abc' }).expect(400);
+      const plain = (await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'NOTE', title: 'Sách giáo trình' }).expect(201)).body;
+      expect(plain.url).toBeNull();
+      await http.patch(`/api/v1/objects/${plain.id}`).set(auth(tokenA)).send({ url: 'khong-phai-url' }).expect(400);
+      // QD-93 (S-1): liên kết chạy mã hoặc nhúng dữ liệu bị chặn ở mọi loại mục, cả khi sửa
+      await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'NOTE', title: 'N', url: 'javascript:alert(1)' }).expect(400);
+      await http.post('/api/v1/objects').set(auth(tokenA)).send({ type: 'TASK', title: 'T', url: 'javascript:alert(1)' }).expect(400);
+      await http.patch(`/api/v1/objects/${plain.id}`).set(auth(tokenA)).send({ url: 'data:text/html,<b>x</b>' }).expect(400);
+      await http.patch(`/api/v1/objects/${plain.id}`).set(auth(tokenA)).send({ url: 'https://a.com/' + 'x'.repeat(2048) }).expect(400);
+      const withSource = (await http.patch(`/api/v1/objects/${plain.id}`).set(auth(tokenA)).send({ url: 'https://example.com/giao-trinh' }).expect(200)).body;
+      expect(withSource.url).toBe('https://example.com/giao-trinh');
     });
 
     it('Note không có status/priority; Task mặc định TODO + MEDIUM', async () => {

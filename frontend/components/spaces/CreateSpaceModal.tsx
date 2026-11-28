@@ -4,13 +4,10 @@ import React, { useState } from 'react';
 import { useCreateSpace, useCreateSpaceFromTemplate, useSpaceTemplates } from '@/hooks/useSpaces';
 import { useToast } from '@/components/ui/Toast';
 import { X, Check } from 'lucide-react';
-
-const PRESET_ICONS = ['📁', '📚', '💼', '🎯', '🚀', '🏠', '🎓', '💡', '📝', '🔬', '🎨', '🌿', '⚡', '🏗️', '🎮', '🔧'];
-const PRESET_COLORS = [
-  '#1a73e8', '#6366f1', '#8b5cf6', '#ec4899', '#ef4444',
-  '#f59e0b', '#10b981', '#06b6d4', '#3b82f6', '#64748b',
-  '#a855f7', '#f97316',
-];
+import { Button } from '@/components/ui/Button';
+import { TOOLS, TOOL_DEFAULTS, toolOn, type ToolKey } from '@/lib/features';
+import { SPACE_PRESET_COLORS, SPACE_PRESET_ICONS } from '@/lib/space-theme';
+import styles from './CreateSpaceModal.module.css';
 
 interface Props {
   onClose: () => void;
@@ -19,7 +16,6 @@ interface Props {
 
 export default function CreateSpaceModal({ onClose, onCreated }: Props) {
   const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
   const [icon, setIcon] = useState('📁');
   const [color, setColor] = useState('#1a73e8');
   const [error, setError] = useState('');
@@ -28,16 +24,18 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
   const fromTemplateMutation = useCreateSpaceFromTemplate();
   const { data: templates = [] } = useSpaceTemplates();
   const [templateId, setTemplateId] = useState<string | null>(null);
+  const [tools, setTools] = useState<Record<ToolKey, boolean>>({ ...TOOL_DEFAULTS });
 
   const pickTemplate = (id: string | null) => {
     setTemplateId(id);
-    const t = templates.find(x => x.id === id);
+    const t = templates.find((x) => x.id === id);
     if (t) {
       setName(t.name);
-      setDescription(t.description);
       setIcon(t.icon);
       setColor(t.color);
     }
+    const base = templates.find((x) => x.id === id)?.settings;
+    setTools(Object.fromEntries(TOOLS.map((k) => [k.key, toolOn(base, k.key)])) as Record<ToolKey, boolean>);
   };
   const toast = useToast();
 
@@ -54,15 +52,15 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
         ? await fromTemplateMutation.mutateAsync({
             templateId,
             name: name.trim(),
-            description: description.trim() || undefined,
             icon,
             color,
+            settings: tools,
           })
         : await createSpaceMutation.mutateAsync({
             name: name.trim(),
-            description: description.trim() || undefined,
             icon,
             color,
+            settings: tools,
           });
       toast.success(`Đã tạo Không gian "${created.name}" thành công`);
       onCreated(created);
@@ -72,80 +70,40 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
     }
   };
 
+  const busy = createSpaceMutation.isPending || fromTemplateMutation.isPending;
+
   return (
     <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1000,
-        background: 'rgba(0,0,0,0.5)',
-        backdropFilter: 'blur(3px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px',
-        animation: 'fadeIn 0.15s ease',
-      }}
+      className={styles.overlay}
       onClick={(e) => {
-        if (e.target === e.currentTarget && !createSpaceMutation.isPending) onClose();
+        if (e.target === e.currentTarget && !busy) onClose();
       }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-space-title"
     >
-      <div
-        style={{
-          background: 'var(--surface)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-lg)',
-          width: '480px',
-          maxWidth: '100%',
-          boxShadow: 'var(--shadow-lg)',
-          animation: 'slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-        }}
-      >
-        {/* Header */}
-        <div
-          style={{
-            padding: '18px 24px',
-            borderBottom: '1px solid var(--border-subtle)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
+      <div className={styles.modal}>
+        <div className={styles.header}>
           <div>
-            <h2 id="create-space-title" style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+            <h2 id="create-space-title" className={styles.headerTitle}>
               Tạo Không gian mới
             </h2>
-            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '4px 0 0' }}>
-              Bàn làm việc nhóm các công việc, ghi chú và lịch trình
-            </p>
+            <p className={styles.headerSub}>Bàn làm việc nhóm các công việc, ghi chú và lịch trình</p>
           </div>
-          <button
-            onClick={onClose}
-            disabled={createSpaceMutation.isPending}
-            style={{
-              padding: '6px',
-              borderRadius: 'var(--radius-sm)',
-              color: 'var(--text-secondary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            aria-label="Đóng"
-          >
+          <button type="button" onClick={onClose} disabled={busy} className={styles.closeBtn} aria-label="Đóng">
             <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ padding: '24px' }}>
-          {/* Mẫu dựng sẵn */}
+        <form onSubmit={handleSubmit} className={styles.form}>
           {templates.length > 0 && (
-            <div style={{ marginBottom: '18px' }}>
-              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>Bắt đầu từ</div>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                {[{ id: null as string | null, label: 'Trống', hint: 'Tự tạo từ đầu' }, ...templates.map(t => ({ id: t.id as string | null, label: `${t.icon} ${t.name}`, hint: `${t.taskCount} việc, ${t.noteCount} ghi chú` }))].map(opt => {
+            <div>
+              <span className={styles.sectionTitle}>Bắt đầu từ</span>
+              <div className={styles.pillRow}>
+                {[
+                  { id: null as string | null, label: 'Trống', hint: 'Tự tạo từ đầu' },
+                  ...templates.map((t) => ({ id: t.id as string | null, label: `${t.icon} ${t.name}`, hint: `${t.taskCount} việc, ${t.noteCount} ghi chú` })),
+                ].map((opt) => {
                   const active = templateId === opt.id;
                   return (
                     <button
@@ -154,140 +112,71 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
                       onClick={() => pickTemplate(opt.id)}
                       aria-pressed={active}
                       title={opt.hint}
-                      style={{
-                        padding: '6px 12px',
-                        borderRadius: '999px',
-                        fontSize: '13px',
-                        border: `1px solid ${active ? 'var(--primary-blue)' : 'var(--border-subtle)'}`,
-                        background: active ? 'var(--primary-blue-subtle)' : 'var(--surface)',
-                        color: active ? 'var(--primary-blue)' : 'var(--text-primary)',
-                        cursor: 'pointer',
-                      }}
+                      className={`${styles.tplPill} ${active ? styles.tplPillActive : ''}`}
                     >
                       {opt.label}
                     </button>
                   );
                 })}
               </div>
-              {templateId && (
-                <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '8px' }}>
-                  Sẽ tạo kèm các việc và ghi chú khởi đầu (các bước trong chuỗi chờ bước trước). Bạn sửa hoặc xoá tự do sau đó.
-                </div>
-              )}
+              {templateId && <div className={styles.tplNote}>Sẽ tạo kèm các việc và ghi chú khởi đầu. Bạn sửa hoặc xoá tự do sau đó.</div>}
             </div>
           )}
 
-          {/* Preview */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              marginBottom: '20px',
-              padding: '14px 16px',
-              background: 'var(--canvas-bg)',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border-subtle)',
-            }}
-          >
+          <div className={styles.previewCard}>
             <div
+              className={styles.previewIcon}
               style={{
-                width: '44px',
-                height: '44px',
-                borderRadius: 'var(--radius-md)',
-                background: color + '22',
+                background: `${color}22`,
                 border: `2px solid ${color}`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '22px',
-                flexShrink: 0,
               }}
             >
               {icon}
             </div>
             <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '15px' }}>
-                {name || 'Tên Không gian'}
-              </div>
-              <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {description || 'Mô tả (tuỳ chọn)'}
-              </div>
+              <div className={styles.previewName}>{name || 'Tên Không gian'}</div>
+              <div className={styles.previewSub}>{templates.find((x) => x.id === templateId)?.summary ?? 'Không gian trống'}</div>
             </div>
           </div>
 
-          {/* Name */}
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
-              Tên Không gian *
-            </label>
+          <div>
+            <label className={styles.sectionTitle}>Tên Không gian *</label>
             <input
               type="text"
+              className={styles.nameInput}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="VD: Đồ án tốt nghiệp, Việc Freelance..."
               maxLength={100}
               required
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                fontSize: '14px',
-                background: 'var(--surface)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-md)',
-                color: 'var(--text-primary)',
-                outline: 'none',
-              }}
             />
           </div>
 
-          {/* Description */}
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
-              Mô tả mục tiêu
-            </label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Mục tiêu hoặc tóm tắt ngắn về Không gian này..."
-              rows={2}
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                fontSize: '14px',
-                background: 'var(--surface)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-md)',
-                color: 'var(--text-primary)',
-                outline: 'none',
-                resize: 'none',
-                fontFamily: 'inherit',
-              }}
-            />
+          <div>
+            <span className={styles.sectionTitle} style={{ marginBottom: 4 }}>
+              Tính năng
+            </span>
+            <div className={styles.sectionHint}>Công việc, Ghi chú, Thời gian, Bản đồ luôn có. Bật tắt lại được sau trong Cài đặt Không gian.</div>
+            <div className={styles.pillRow}>
+              {TOOLS.map((t) => (
+                <label key={t.key} title={t.hint} className={`${styles.toolLabel} ${tools[t.key] ? styles.toolLabelOn : ''}`}>
+                  <input type="checkbox" checked={tools[t.key]} onChange={(e) => setTools((s) => ({ ...s, [t.key]: e.target.checked }))} />
+                  {t.label}
+                </label>
+              ))}
+            </div>
           </div>
 
-          {/* Icon Picker */}
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>
-              Biểu tượng
-            </label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-              {PRESET_ICONS.map((ic) => (
+          <div>
+            <label className={styles.sectionTitle}>Biểu tượng</label>
+            <div className={styles.iconGrid}>
+              {SPACE_PRESET_ICONS.map((ic) => (
                 <button
                   key={ic}
                   type="button"
                   onClick={() => setIcon(ic)}
-                  style={{
-                    width: '38px',
-                    height: '38px',
-                    fontSize: '18px',
-                    borderRadius: 'var(--radius-sm)',
-                    border: ic === icon ? `2px solid ${color}` : '1px solid var(--border-subtle)',
-                    background: ic === icon ? color + '22' : 'var(--surface)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
+                  className={styles.iconChoice}
+                  style={ic === icon ? { border: `2px solid ${color}`, background: `${color}22` } : undefined}
                 >
                   {ic}
                 </button>
@@ -295,26 +184,18 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
             </div>
           </div>
 
-          {/* Color Picker */}
-          <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>
-              Màu chủ đạo
-            </label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              {PRESET_COLORS.map((c) => (
+          <div>
+            <label className={styles.sectionTitle}>Màu chủ đạo</label>
+            <div className={styles.colorRow}>
+              {SPACE_PRESET_COLORS.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setColor(c)}
+                  className={styles.colorSwatch}
                   style={{
-                    width: '30px',
-                    height: '30px',
-                    borderRadius: '50%',
                     background: c,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    boxShadow: c === color ? '0 0 0 2px var(--surface), 0 0 0 4px ' + c : 'none',
+                    boxShadow: c === color ? `0 0 0 2px var(--surface), 0 0 0 4px ${c}` : 'none',
                   }}
                 >
                   {c === color && <Check size={14} color="white" />}
@@ -323,39 +204,15 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
             </div>
           </div>
 
-          {error && (
-            <div
-              style={{
-                marginBottom: '16px',
-                padding: '10px 14px',
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--danger-subtle)',
-                color: 'var(--danger)',
-                fontSize: '13px',
-              }}
-            >
-              {error}
-            </div>
-          )}
+          {error && <div className={styles.errorBox}>{error}</div>}
 
-          {/* Actions */}
-          <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={createSpaceMutation.isPending}
-              className="btn-secondary"
-            >
+          <div className={styles.actions}>
+            <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
               Huỷ
-            </button>
-            <button
-              type="submit"
-              disabled={createSpaceMutation.isPending}
-              className="btn-primary"
-              style={{ background: color }}
-            >
-              {createSpaceMutation.isPending ? 'Đang tạo...' : 'Tạo Không gian'}
-            </button>
+            </Button>
+            <Button type="submit" variant="primary" loading={busy} style={{ background: color, color: '#ffffff' }}>
+              {busy ? 'Đang tạo...' : 'Tạo Không gian'}
+            </Button>
           </div>
         </form>
       </div>

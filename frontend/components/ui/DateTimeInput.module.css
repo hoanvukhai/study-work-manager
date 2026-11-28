@@ -9,43 +9,339 @@
   flex: 1;
   min-width: 0;
   width: 100%;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  padding: 6px 34px 6px 9px;
+  height: 36px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 6px 36px 6px 11px;
   background: var(--surface);
   color: var(--text-primary);
   font: inherit;
   font-size: 13px;
+  outline: none;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+.text:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.text:focus {
+  border-color: var(--primary-blue);
+  box-shadow: 0 0 0 3px var(--primary-blue-subtle);
+}
+
+.text:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: var(--surface-hover);
+}
+
+.text::placeholder {
+  color: var(--text-muted);
+}
+
+.hasClear .text {
+  padding-right: 60px;
 }
 
 .bad .text {
   border-color: var(--danger);
 }
 
-.pick {
+.actions {
   position: absolute;
-  right: 4px;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  font-size: 14px;
-  padding: 2px 4px;
+  right: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
-.native {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
+.clear,
+.pick {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.clear:hover:not(:disabled),
+.pick:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.pickOpen {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+}
+
+.pick:disabled,
+.clear:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .err {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 2px);
   left: 2px;
   font-size: 11.5px;
   color: var(--danger);
+}
+
+/* ---- Popover Lịch tiếng Việt (T2 → CN + Giờ 24h) ---- */
+.popover {
+  position: fixed;
+  z-index: 1200;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 58%, var(--border-subtle));
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16), 0 3px 8px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  user-select: none;
+}
+
+:global([data-theme='dark']) .popover {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
+.calHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.calMonthTitle {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.calNav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.calNavBtn {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.calNavBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+}
+
+.weekday {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 2px 0;
+}
+
+.daysGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.dayBtn {
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.75px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.dayBtn:hover {
+  background: var(--surface-hover);
+}
+
+.dayOutside {
+  color: var(--text-muted);
+  opacity: 0.48;
+}
+
+.dayToday:not(.daySelected) {
+  color: var(--primary-blue);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--primary-blue) 50%, transparent);
+}
+
+.daySelected,
+.daySelected:hover {
+  background: var(--primary-blue);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.timeSection {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.timeHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.timeLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.timeInput {
+  width: 72px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.timeInput:focus {
+  background: var(--surface);
+  border-color: var(--primary-blue);
+  box-shadow: 0 0 0 2px var(--primary-blue-subtle);
+}
+
+.quickTimeRow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.quickTimePill {
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.quickTimePill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.quickTimePillActive {
+  border-color: color-mix(in srgb, var(--primary-blue) 55%, var(--border-subtle));
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 700;
+}
+
+.calFooter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.calGhostBtn,
+.calClearBtn {
+  height: 28px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.calGhostBtn {
+  color: var(--primary-blue);
+}
+
+.calGhostBtn:hover {
+  background: var(--primary-blue-subtle);
+}
+
+.calClearBtn {
+  color: var(--danger);
+}
+
+.calClearBtn:hover {
+  background: var(--danger-subtle);
+}
+
+.calDoneBtn {
+  margin-left: auto;
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 7px;
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.calDoneBtn:hover {
+  opacity: 0.92;
 }

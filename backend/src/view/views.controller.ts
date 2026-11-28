@@ -30,7 +30,7 @@ export class ViewsController {
     @CurrentUser('id') userId: string,
     @Query() query: CalendarQueryDto,
   ) {
-    return this.viewsService.getCalendar(userId, query.from, query.to, query.spaceId);
+    return this.viewsService.getCalendar(userId, query.from, query.to, query.spaceId, query.expand);
   }
 
   // TECH-06: Hỗ trợ đồng thời cả /views/summary và /dashboard/summary

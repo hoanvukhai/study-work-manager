@@ -26,6 +26,7 @@ export function useCreateRelation() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['planning'] });
       queryClient.invalidateQueries({ queryKey: ['knowledge'] });
+      queryClient.invalidateQueries({ queryKey: ['library'] });
       queryClient.invalidateQueries({
         queryKey: [...RELATIONS_QUERY_KEY, variables.fromObjectId],
       });
@@ -43,6 +44,7 @@ export function useDeleteRelation(objectId?: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['planning'] });
       queryClient.invalidateQueries({ queryKey: ['knowledge'] });
+      queryClient.invalidateQueries({ queryKey: ['library'] });
       if (objectId) {
         queryClient.invalidateQueries({
           queryKey: [...RELATIONS_QUERY_KEY, objectId],

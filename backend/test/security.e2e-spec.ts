@@ -48,6 +48,13 @@ describe('Bảo mật đăng nhập (e2e) — khoá tạm, giới hạn tần su
     expect(correct.body.message).toBe(LOGIN_FAILED_MESSAGE);
   });
 
+  it('nhiều lần sai gửi cùng lúc vẫn bị đếm đủ và khoá tạm (bộ đếm tăng ngay trong CSDL)', async () => {
+    await register('lock-par@test.local').expect(201);
+    await Promise.all(Array.from({ length: MAX_FAILED_LOGINS + 1 }, () => login('lock-par@test.local', 'sai-mat-khau').expect(401)));
+    const user = await prisma.user.findUnique({ where: { email: 'lock-par@test.local' } });
+    expect(user!.lockoutUntil!.getTime()).toBeGreaterThan(Date.now());
+  });
+
   it('hết thời gian khoá thì đăng nhập lại được và bộ đếm được đặt lại', async () => {
     await register('lock2@test.local').expect(201);
     for (let i = 0; i < MAX_FAILED_LOGINS; i++) await login('lock2@test.local', 'sai').expect(401);

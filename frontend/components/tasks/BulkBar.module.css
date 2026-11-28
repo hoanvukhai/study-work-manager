@@ -1,0 +1,461 @@
+/* Floating Action Dock dưới đáy vùng làm việc + Popover Menu bung ngược mượt mà */
+
+.dockWrap {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 18px;
+  z-index: 35;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.bar {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  padding: 7px 10px 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 70%, var(--border-subtle));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+  font-size: 13px;
+  animation: dockSlideUp 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.barIdle {
+  gap: 10px;
+  padding: 6px 8px 6px 10px;
+}
+
+@keyframes dockSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes popUpIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+/* Huy hiệu đếm số việc đang chọn */
+.countBadge {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ghostLink {
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.ghostLink:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--primary-blue);
+}
+
+.selectAllBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--primary-blue) 35%, var(--border-subtle));
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.12s ease, transform 0.1s ease;
+}
+
+.selectAllBtn:hover {
+  filter: brightness(0.97);
+}
+
+.idleHint {
+  color: var(--text-secondary);
+  font-size: 12.75px;
+  padding: 0 4px;
+}
+
+.exitBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--canvas-bg);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
+}
+
+.exitBtn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border-subtle);
+  margin: 0 2px;
+}
+
+/* Neo Popover cho từng nút trên thanh */
+.popAnchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px 0 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--canvas-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.75px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.13s ease, background-color 0.13s ease, color 0.13s ease;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btnActive,
+.btnActive:hover:not(:disabled) {
+  border-color: var(--primary-blue);
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+}
+
+.btnActive .btnIcon,
+.btnActive .caret {
+  color: var(--primary-blue);
+}
+
+.btnIcon {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.caret {
+  color: var(--text-muted);
+  margin-left: 1px;
+  transition: transform 0.16s ease, color 0.13s ease;
+}
+
+.caretOpen {
+  transform: rotate(180deg);
+}
+
+.btnSuccess {
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 35%, var(--border-subtle));
+  background: color-mix(in srgb, var(--success-subtle) 55%, var(--surface));
+  font-weight: 600;
+}
+
+.btnSuccess:hover:not(:disabled) {
+  border-color: var(--success);
+  background: var(--success-subtle);
+}
+
+/* Khung Popover bung ngược lên phía trên thanh Dock */
+.popover {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 65%, var(--border-subtle));
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18), 0 3px 10px rgba(15, 23, 42, 0.08);
+  animation: popUpIn 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.popoverDue {
+  width: 248px;
+}
+
+.popoverPriority {
+  width: 196px;
+}
+
+.popoverMove {
+  width: 232px;
+}
+
+.popScroll {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.popHeading {
+  padding: 5px 10px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.popItem {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.popItem:hover,
+.popItem:focus-visible {
+  background: var(--surface-hover);
+  outline: none;
+}
+
+.popItemCurrent {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 600;
+}
+
+.popLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.popHint {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.checkMark {
+  flex: none;
+  color: var(--primary-blue);
+}
+
+.iconAmber {
+  flex: none;
+  color: var(--warning);
+}
+
+.iconBlue {
+  flex: none;
+  color: var(--primary-blue);
+}
+
+.iconPurple {
+  flex: none;
+  color: #8b5cf6;
+}
+
+.iconMuted {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.prioDot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.dotUrgent {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-subtle);
+}
+
+.dotHigh {
+  background: var(--warning);
+  box-shadow: 0 0 0 3px var(--warning-subtle);
+}
+
+.dotMedium {
+  background: var(--primary-blue);
+  box-shadow: 0 0 0 3px var(--primary-blue-subtle);
+}
+
+.dotLow {
+  background: var(--border-strong);
+}
+
+.spaceEmoji {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--canvas-bg);
+  border: 1px solid var(--border-subtle);
+  display: inline-grid;
+  place-items: center;
+  font-size: 12.5px;
+}
+
+.popDivider {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--border-subtle);
+}
+
+.popDateBlock {
+  padding: 4px 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.popDateLabel {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.danger {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--border-subtle));
+  background: color-mix(in srgb, var(--danger-subtle) 45%, var(--surface));
+  font-weight: 600;
+}
+
+.danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger-subtle);
+}
+
+.clear {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.clear:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+:global([data-theme='dark']) .bar {
+  background: rgba(32, 36, 45, 0.96);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.58), 0 3px 10px rgba(0, 0, 0, 0.36);
+}
+
+:global([data-theme='dark']) .popover {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
+@media (max-width: 768px) {
+  .dockWrap {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: calc(var(--bottom-nav-height, 60px) + 10px);
+  }
+  .bar {
+    position: relative;
+    justify-content: center;
+    padding: 6px 8px;
+    gap: 5px;
+  }
+  .popAnchor {
+    position: static;
+  }
+  .popover {
+    max-width: calc(100vw - 24px);
+  }
+  .idleHint {
+    display: none;
+  }
+}

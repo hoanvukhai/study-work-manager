@@ -1,8 +1,9 @@
+// Nhiều lượt nhập ghi chú trong file này: nới giới hạn 10 lần / phút (QD-98), đặt trước khi nạp AppModule
+process.env.THROTTLE_IMPORT_LIMIT = '30';
+
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
-import * as fs from 'fs';
-import * as path from 'path';
 import AdmZip = require('adm-zip');
 import * as webpush from 'web-push';
 import { AppModule } from '../src/app.module';
@@ -11,11 +12,9 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { NotificationsService } from '../src/notifications/notifications.service';
 import { MailService } from '../src/mail/mail.service';
 import { AI_PROVIDER } from '../src/ai/ai.provider';
-import { makeApi, D, H } from './loop-helpers';
+import { makeApi, D, H } from './helpers';
 
 jest.mock('web-push', () => ({ setVapidDetails: jest.fn(), sendNotification: jest.fn() }));
-
-const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
 
 describe('Mở rộng bậc B + C1-lite (e2e)', () => {
   let app: INestApplication;
@@ -53,15 +52,12 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       const s = await api.space(u.token, 'Đồ án');
       const a = await api.create(u.token, { type: 'TASK', title: 'Viết chương 2', estimatedMinutes: 90, dueDate: new Date(Date.now() + 2 * D).toISOString(), spaceId: s.id });
       await api.create(u.token, { type: 'TASK', title: 'Không ước lượng' });
-      const blocker = await api.create(u.token, { type: 'TASK', title: 'Chặn', estimatedMinutes: 30 });
-      const blocked = await api.create(u.token, { type: 'TASK', title: 'Bị chặn', estimatedMinutes: 30 });
-      await api.post(u.token, '/relations', { fromObjectId: blocked.id, toObjectId: blocker.id, relationType: 'DEPENDS_ON' }).expect(201);
+      await api.create(u.token, { type: 'TASK', title: 'Việc nhỏ', estimatedMinutes: 30 });
 
       const sug = (await api.get(u.token, '/planning/schedule-suggestions?days=7').expect(200)).body;
       const titles = sug.blocks.map((b: { title: string }) => b.title);
       expect(titles).toContain('Viết chương 2');
-      expect(titles).toContain('Chặn');
-      expect(titles).not.toContain('Bị chặn'); // đang chờ việc khác
+      expect(titles).toContain('Việc nhỏ'); // «Đang chờ» đã bỏ (QD-48): không còn việc bị chặn
       expect(titles).not.toContain('Không ước lượng');
       const mine = sug.blocks.filter((b: { taskId: string }) => b.taskId === a.id);
       expect(new Date(mine[0].end).getTime()).toBeLessThanOrEqual(new Date(a.dueDate).getTime());
@@ -92,8 +88,11 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       const notifications = app.get(NotificationsService);
       const on = await api.newUser();
       const off = await api.newUser();
+      const unverified = await api.newUser();
+      await prisma.user.update({ where: { id: on.id }, data: { emailVerifiedAt: new Date() } });
       await api.patch(on.token, '/notifications/settings', { emailDigest: true }).expect(200);
-      for (const u of [on, off]) await api.create(u.token, { type: 'TASK', title: 'Hôm nay', dueDate: new Date().toISOString() });
+      await api.patch(unverified.token, '/notifications/settings', { emailDigest: true }).expect(200);
+      for (const u of [on, off, unverified]) await api.create(u.token, { type: 'TASK', title: 'Hôm nay', dueDate: new Date().toISOString() });
       mail.send.mockClear();
       const now = new Date();
       await notifications.sendDailyDigest(now);
@@ -101,8 +100,9 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       const to = mail.send.mock.calls.map((c) => c[0].to);
       expect(to.filter((x) => x === on.email)).toHaveLength(1);
       expect(to).not.toContain(off.email);
+      expect(to).not.toContain(unverified.email); // QD-94: email chưa xác thực không nhận bản tin qua thư
       const msg = mail.send.mock.calls.find((c) => c[0].to === on.email)![0];
-      expect(msg.subject).toContain('Tri Hành');
+      expect(msg.subject).toContain('Orbit');
       expect(msg.text).toContain('Muốn tắt email này');
       const st = (await api.get(on.token, '/notifications/settings').expect(200)).body;
       expect(st).toMatchObject({ emailDigest: true, emailWeekly: false });
@@ -110,7 +110,7 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
   });
 
   describe('B7 — nhập Markdown / Obsidian', () => {
-    it('E-IM-01 nhiều tệp .md: tiêu đề từ H1, front-matter bị bỏ, [[ ]] nối với nhau, thẻ ôn tạo ra, tệp lạ bị bỏ qua', async () => {
+    it('E-IM-01 nhiều tệp .md: tiêu đề từ H1, front-matter bị bỏ, [[ ]] thành liên kết thường giữa các ghi chú, thẻ ôn tạo ra, tệp lạ bị bỏ qua', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'Nhập');
       const res = await api
@@ -124,11 +124,14 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       expect(res.body.created).toBe(2);
       expect(res.body.skipped.map((x: { file: string }) => x.file).sort()).toEqual(['anh.png', 'rong.md']);
       const docker = await prisma.object.findFirst({ where: { userId: u.id, title: 'Docker' } });
-      expect(docker!.description).not.toContain('tags');
+      expect(docker!.body).not.toContain('tags');
       const k = await prisma.object.findFirst({ where: { userId: u.id, title: 'Kubernetes' } });
-      expect(await prisma.objectRelation.count({ where: { fromObjectId: docker!.id, toObjectId: k!.id, auto: true } })).toBe(1);
-      expect(await prisma.flashcard.count({ where: { objectId: docker!.id } })).toBe(1);
-      expect(await prisma.spaceObject.count({ where: { spaceId: s.id } })).toBe(2);
+      expect(await prisma.objectRelation.count({ where: { fromObjectId: docker!.id, toObjectId: k!.id, auto: false } })).toBe(1);
+      // Dòng «Hỏi :: Đáp» thành thẻ trong bộ cùng tên, cùng Không gian, nối với ghi chú (QD-66)
+      expect(await prisma.flashcard.count({ where: { noteId: docker!.id } })).toBe(1);
+      const deck = await prisma.object.findFirst({ where: { userId: u.id, type: 'DECK', title: 'Docker' } });
+      expect(await prisma.objectRelation.count({ where: { fromObjectId: deck!.id, toObjectId: docker!.id } })).toBe(1);
+      expect(await prisma.spaceObject.count({ where: { spaceId: s.id } })).toBe(3);
     });
 
     it('E-IM-02 tệp zip: lấy .md, bỏ đường dẫn không an toàn và tệp ẩn; zip hỏng / không chọn tệp → báo lỗi', async () => {
@@ -137,9 +140,9 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       zip.addFile('notes/a.md', Buffer.from('# A\nnội dung'));
       zip.addFile('.obsidian/cfg.md', Buffer.from('# ẩn'));
       zip.addFile('../evil.md', Buffer.from('# Evil'));
-      zip.addFile('readme.txt', Buffer.from('bỏ'));
+      zip.addFile('anh.png', Buffer.from('bỏ'));
       const res = await api.up(u.token, '/import/markdown').attach('files', zip.toBuffer(), 'vault.zip').expect(201);
-      // Chỉ đọc trong bộ nhớ, không ghi ra đĩa nên '../' không gây hại; thư viện zip còn tự chuẩn hoá tên. Tệp ẩn và .txt phải bị bỏ.
+      // Chỉ đọc trong bộ nhớ, không ghi ra đĩa nên '../' không gây hại; thư viện zip còn tự chuẩn hoá tên. Tệp ẩn và tệp không phải .md / .txt bị bỏ.
       const titles = res.body.notes.map((n: { title: string }) => n.title).sort();
       expect(titles).toContain('A');
       expect(titles).not.toContain('ẩn');
@@ -150,89 +153,67 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       await api.up(u.token, '/import/markdown').expect(400);
       await api.up(u.token, '/import/markdown').field('spaceId', '11111111-1111-4111-8111-111111111111').attach('files', Buffer.from('# x'), 'x.md').expect(404);
     });
+
+    it('E-IM-03 «bom zip» khai man kích thước: bị chặn ở 20 MB giải nén thật, máy chủ vẫn chạy (A-3, QD-98)', async () => {
+      const u = await api.newUser();
+      const zip = new AdmZip();
+      zip.addFile('bom.md', Buffer.alloc(30 * 1024 * 1024, 0x61));
+      const buf = zip.toBuffer();
+      // Khai man kích thước giải nén = 10 byte ở tiêu đề cục bộ (vị trí +22) và mục lục trung tâm (+24)
+      buf.writeUInt32LE(10, buf.indexOf(Buffer.from([0x50, 0x4b, 0x03, 0x04])) + 22);
+      buf.writeUInt32LE(10, buf.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02])) + 24);
+      expect(buf.length).toBeLessThan(1024 * 1024);
+      const res = await api.up(u.token, '/import/markdown').attach('files', buf, 'bom.zip').expect(400);
+      expect(res.body.message).toContain('Giải nén vượt 20 MB');
+      await api.up(u.token, '/import/markdown').attach('files', Buffer.from('# Vẫn chạy'), 'ok.md').expect(201);
+    });
+
+    it('E-IM-04 tệp .txt (QD-100): tải thẳng và nằm trong zip; tiêu đề theo tên tệp; đọc được UTF-16 của Notepad', async () => {
+      const u = await api.newUser();
+      const utf16 = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('Lưu kiểu Unicode của Notepad', 'utf16le')]);
+      const res = await api
+        .up(u.token, '/import/markdown')
+        .attach('files', Buffer.from('Mua sách\nGọi thầy Cường'), 'việc cần nhớ.txt')
+        .attach('files', utf16, 'notepad.txt')
+        .attach('files', Buffer.from('x'), 'bao-cao.docx')
+        .expect(201);
+      expect(res.body.created).toBe(2);
+      expect(res.body.skipped).toEqual([{ file: 'bao-cao.docx', reason: 'Chỉ nhận .md, .txt hoặc .zip' }]);
+      const n = await prisma.object.findFirst({ where: { userId: u.id, title: 'việc cần nhớ' } });
+      expect(n!.body).toBe('Mua sách\nGọi thầy Cường');
+      expect((await prisma.object.findFirst({ where: { userId: u.id, title: 'notepad' } }))!.body).toBe('Lưu kiểu Unicode của Notepad');
+
+      const zip = new AdmZip();
+      zip.addFile('ghi-chu/so-tay.txt', Buffer.from('Trong zip'));
+      zip.addFile('ghi-chu/a.md', Buffer.from('# Từ md'));
+      const z = await api.up(u.token, '/import/markdown').attach('files', zip.toBuffer(), 'kho.zip').expect(201);
+      expect(z.body.notes.map((x: { title: string }) => x.title).sort()).toEqual(['Từ md', 'so-tay']);
+    });
   });
 
-  describe('B3 — tệp đính kèm', () => {
-    it('E-AT-01 tải lên, liệt kê, tải về đúng nội dung, xem ảnh có CSP sandbox, xoá', async () => {
+  describe('B3 — tệp đính kèm (đã bỏ, QD-45)', () => {
+    it('E-AT-05 app không còn nhận tải tệp: các đường dẫn tệp đều không tồn tại', async () => {
       const u = await api.newUser();
-      const o = await api.note(u.token, 'Có tệp');
-      const up = (await api.up(u.token, `/objects/${o.id}/attachments`).attach('file', PNG, 'sơ đồ.png').expect(201)).body;
-      expect(up).toMatchObject({ fileName: 'sơ đồ.png', mime: 'image/png', sizeBytes: PNG.length, inline: true });
-      const list = (await api.get(u.token, `/objects/${o.id}/attachments`).expect(200)).body;
-      expect(list).toHaveLength(1);
-      const dl = await api.get(u.token, `/attachments/${up.id}/download`).buffer(true).parse((res, cb) => { const c: Buffer[] = []; res.on('data', (d: Buffer) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); }).expect(200);
-      expect(Buffer.compare(dl.body as Buffer, PNG)).toBe(0);
-      expect(dl.headers['content-disposition']).toContain("filename*=UTF-8''s%C6%A1");
-      const view = await api.get(u.token, `/attachments/${up.id}/view`).expect(200);
-      expect(view.headers['content-security-policy']).toBe('sandbox');
-      expect(view.headers['x-content-type-options']).toBe('nosniff');
-      await api.http.delete(`/api/v1/attachments/${up.id}`).set(api.auth(u.token)).expect(200);
-      expect((await api.get(u.token, `/objects/${o.id}/attachments`).expect(200)).body).toHaveLength(0);
-    });
-
-    it('E-AT-02 từ chối: sai loại, đổi đuôi, rỗng; chỉ ảnh/pdf mới xem inline', async () => {
-      const u = await api.newUser();
-      const o = await api.note(u.token, 'Thử');
-      let r = await api.up(u.token, `/objects/${o.id}/attachments`).attach('file', Buffer.from('MZ'), 'virus.exe').expect(400);
-      expect(r.body.message).toBe('Loại tệp không được hỗ trợ');
-      r = await api.up(u.token, `/objects/${o.id}/attachments`).attach('file', Buffer.from('<script>1</script>'), 'a.png').expect(400);
-      expect(r.body.message).toBe('Nội dung tệp không khớp với phần mở rộng');
-      await api.post(u.token, `/objects/${o.id}/attachments`).expect(400);
-      const txt = (await api.up(u.token, `/objects/${o.id}/attachments`).attach('file', Buffer.from('xin chào'), 'a.txt').expect(201)).body;
-      await api.get(u.token, `/attachments/${txt.id}/view`).expect(400);
-    });
-
-    it('E-AT-03 cách ly + giới hạn số tệp mỗi mục; mục trong Thùng rác không nhận tệp', async () => {
-      const a = await api.newUser();
-      const b = await api.newUser();
-      const o = await api.note(a.token, 'Của A');
-      const f = (await api.up(a.token, `/objects/${o.id}/attachments`).attach('file', PNG, 'x.png').expect(201)).body;
-      await api.get(b.token, `/objects/${o.id}/attachments`).expect(404);
-      await api.get(b.token, `/attachments/${f.id}/download`).expect(404);
-      await api.http.delete(`/api/v1/attachments/${f.id}`).set(api.auth(b.token)).expect(404);
-      await api.up(b.token, `/objects/${o.id}/attachments`).attach('file', PNG, 'y.png').expect(404);
-      for (let i = 0; i < 19; i++) await api.up(a.token, `/objects/${o.id}/attachments`).attach('file', PNG, `n${i}.png`).expect(201);
-      const r = await api.up(a.token, `/objects/${o.id}/attachments`).attach('file', PNG, 'qua.png').expect(400);
-      expect(r.body.message).toBe('Mỗi mục tối đa 20 tệp');
-      const t = await api.note(a.token, 'Sẽ vào rác');
-      await api.patch(a.token, `/objects/${t.id}/lifecycle`, { action: 'TRASH' }).expect(200);
-      await api.up(a.token, `/objects/${t.id}/attachments`).attach('file', PNG, 'z.png').expect(400);
-    });
-
-    it('E-AT-04 xoá vĩnh viễn mục thì tệp trên đĩa cũng bị xoá', async () => {
-      const u = await api.newUser();
-      const o = await api.note(u.token, 'Sẽ xoá');
-      const f = (await api.up(u.token, `/objects/${o.id}/attachments`).attach('file', PNG, 'x.png').expect(201)).body;
-      const row = await prisma.attachment.findUnique({ where: { id: f.id } });
-      const abs = path.join(process.env.UPLOAD_DIR as string, row!.storageKey);
-      expect(fs.existsSync(abs)).toBe(true);
-      expect(row!.storageKey).not.toContain('x.png'); // không dùng tên gốc trên đĩa
-      await api.patch(u.token, `/objects/${o.id}/lifecycle`, { action: 'TRASH' }).expect(200);
-      await api.http.delete(`/api/v1/objects/${o.id}`).set(api.auth(u.token)).expect(200);
-      expect(fs.existsSync(abs)).toBe(false);
-      expect(await prisma.attachment.count({ where: { id: f.id } })).toBe(0);
+      const o = await api.note(u.token, 'Không có tệp');
+      await api.up(u.token, `/objects/${o.id}/attachments`).attach('file', Buffer.from('xin chào'), 'a.txt').expect(404);
+      await api.get(u.token, `/objects/${o.id}/attachments`).expect(404);
     });
   });
 
   describe('B1 — trợ lý AI có duyệt', () => {
-    it('E-AI-01 trạng thái, bản nháp bài học, thẻ ôn hợp lệ; nội dung gửi đi có tiêu đề việc', async () => {
+    it('E-AI-01 trạng thái và thẻ ôn hợp lệ; bản nháp bài học đã gỡ', async () => {
       const u = await api.newUser();
       aiReply = 'Alpine nhẹ hơn.\nVì sao dùng alpine? :: Image nhỏ.';
-      const t = await api.doneTask(u.token, 'Viết Dockerfile', { description: 'ghi chép lúc làm' });
+      const t = await api.doneTask(u.token, 'Viết Dockerfile');
       const st = (await api.get(u.token, '/ai/status').expect(200)).body;
       expect(st).toMatchObject({ enabled: true, provider: 'mock', remainingToday: 3 });
-      const d = (await api.post(u.token, '/ai/lesson-draft', { objectId: t.id }).expect(200)).body;
-      expect(d.draft).toContain('Alpine nhẹ hơn.');
-      expect(aiCalls[aiCalls.length - 1]).toContain('Viết Dockerfile');
-      expect(aiCalls[aiCalls.length - 1]).toContain('ghi chép lúc làm');
-      // AI chỉ soạn nháp: không có gì được lưu
-      expect(await prisma.reflection.count({ where: { userId: u.id } })).toBe(0);
+      await api.post(u.token, '/ai/lesson-draft', { objectId: t.id }).expect(404); // tính năng bản nháp bài học đã gỡ
 
       const n = await api.note(u.token, 'Docker', 'Image là khuôn.');
       aiReply = '```json\n[{"front":"Image là gì?","back":"Khuôn chỉ đọc"},{"front":"hỏng :: dấu","back":"x"}]\n```';
       const c = (await api.post(u.token, '/ai/cards', { noteId: n.id }).expect(200)).body;
       expect(c.cards).toEqual([{ front: 'Image là gì?', back: 'Khuôn chỉ đọc' }]);
-      expect((await api.get(u.token, '/ai/status').expect(200)).body.remainingToday).toBe(1);
+      expect((await api.get(u.token, '/ai/status').expect(200)).body.remainingToday).toBe(2);
     });
 
     it('E-AI-02 trả lời sai định dạng → 502; vượt lượt mỗi ngày → 429; cách ly → 404', async () => {
@@ -247,7 +228,6 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       expect(lim.body.message).toBe('Hết lượt AI hôm nay (3 lượt)');
       const o = await api.newUser();
       await api.post(o.token, '/ai/cards', { noteId: n.id }).expect(404);
-      await api.post(o.token, '/ai/lesson-draft', { objectId: '11111111-1111-4111-8111-111111111111' }).expect(404);
     });
 
     it('E-AI-03 bản tóm tắt tuần chỉ gửi số liệu, không gửi tiêu đề/nội dung', async () => {
@@ -257,6 +237,25 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       await api.post(u.token, '/ai/weekly-summary', {}).expect(200);
       expect(aiCalls[aiCalls.length - 1]).not.toContain('QWE-777');
       expect(aiCalls[aiCalls.length - 1]).toContain('viecXong');
+    });
+
+    it('E-AI-05 gợi ý các bước (24/11, QD-76): chỉ trả bản nháp, không lưu; bỏ bước đã có; gửi tên việc và các bước đã có; mục không phải việc, người khác → 404', async () => {
+      const u = await api.newUser();
+      const steps = [{ text: 'Gom số liệu', done: true }];
+      const t = await api.create(u.token, { type: 'TASK', title: 'Viết báo cáo tuần', steps });
+      aiReply = '["Gom số liệu", "1. Viết phần kết quả", "Rà lỗi chính tả"]';
+      const r = (await api.post(u.token, '/ai/steps', { objectId: t.id }).expect(200)).body;
+      expect(r.steps).toEqual(['Viết phần kết quả', 'Rà lỗi chính tả']);
+      const sent = aiCalls[aiCalls.length - 1];
+      expect(sent).toContain('Viết báo cáo tuần');
+      expect(sent).toContain('- Gom số liệu');
+      expect((await api.get(u.token, `/objects/${t.id}`).expect(200)).body.steps).toEqual(steps);
+      aiReply = 'không phải JSON';
+      await api.post(u.token, '/ai/steps', { objectId: t.id }).expect(502);
+      const n = await api.note(u.token, 'Ghi chú');
+      await api.post(u.token, '/ai/steps', { objectId: n.id }).expect(404);
+      const o = await api.newUser();
+      await api.post(o.token, '/ai/steps', { objectId: t.id }).expect(404);
     });
 
     it('E-AI-04 chưa cấu hình AI → 503 và status.enabled=false', async () => {
@@ -276,18 +275,20 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
   });
 
   describe('B2 — thông báo đẩy', () => {
-    const sub = (n: string) => ({ endpoint: `https://push.example.com/${n}`, keys: { p256dh: 'p256dh-key', auth: 'auth-key' } });
+    // web-push đã được mock nên không gọi mạng; địa chỉ phải thuộc dịch vụ đẩy đã biết (plan/11 A12)
+    const sub = (n: string) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh: 'p256dh-key', auth: 'auth-key' } });
     const send = webpush.sendNotification as jest.Mock;
 
     it('E-PS-01 đăng ký, gửi thử, huỷ; địa chỉ không https bị từ chối', async () => {
       const u = await api.newUser();
       expect((await api.get(u.token, '/push/public-key').expect(200)).body.publicKey).toBe('BPublicKeyForTests');
       await api.post(u.token, '/push/subscriptions', { endpoint: 'http://x.com/a', keys: { p256dh: 'a', auth: 'b' } }).expect(400);
+      await api.post(u.token, '/push/subscriptions', { endpoint: 'https://10.0.0.5/x', keys: { p256dh: 'a', auth: 'b' } }).expect(400);
       await api.post(u.token, '/push/subscriptions', sub('a1')).expect(201);
       send.mockResolvedValue({});
       const t = (await api.post(u.token, '/push/test').expect(200)).body;
       expect(t).toEqual({ sent: 1, configured: true });
-      expect(JSON.parse(send.mock.calls[send.mock.calls.length - 1][1]).title).toBe('Tri Hành');
+      expect(JSON.parse(send.mock.calls[send.mock.calls.length - 1][1]).title).toBe('Orbit');
       await api.http.delete('/api/v1/push/subscriptions').set(api.auth(u.token)).send({ endpoint: sub('a1').endpoint }).expect(200);
       expect((await api.get(u.token, '/push/subscriptions/count').expect(200)).body.count).toBe(0);
     });
@@ -318,14 +319,13 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
   });
 
   describe('C1-lite — chia sẻ chỉ xem', () => {
-    it('E-SH-01 tạo liên kết, xem công khai (không có bài học/thẻ ôn/mục trong rác), thay liên kết thu hồi cái cũ, thu hồi', async () => {
+    it('E-SH-01 tạo liên kết, xem công khai (không có bài học còn sót từ bản cũ/thẻ ôn/mục trong rác), thay liên kết thu hồi cái cũ, thu hồi', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'Công khai');
-      const note = await api.note(u.token, 'Ghi chú công khai', 'Nội dung chung', s.id);
+      const note = await api.note(u.token, 'Ghi chú công khai', 'Nội dung chung\n\n## Bài học thực hành\n\nBài học riêng tư', s.id);
       const t = await api.create(u.token, { type: 'TASK', title: 'Việc chung', spaceId: s.id, status: 'DONE' });
       const bin = await api.note(u.token, 'Trong rác', 'x', s.id);
       await api.patch(u.token, `/objects/${bin.id}/lifecycle`, { action: 'TRASH' }).expect(200);
-      await api.post(u.token, '/loop/reflections', { objectId: t.id, kind: 'APPEND_OTHER', noteId: note.id, content: 'Bài học riêng tư' }).expect(201);
 
       expect((await api.get(u.token, `/spaces/${s.id}/share-link`).expect(200)).body.shared).toBe(false);
       const link = (await api.post(u.token, `/spaces/${s.id}/share-link`).expect(201)).body;
@@ -360,6 +360,23 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       await api.get(b.token, `/spaces/${s.id}/share-link`).expect(404);
       await api.http.delete(`/api/v1/spaces/${s.id}/share-link`).set(api.auth(b.token)).expect(404);
       await api.http.post(`/api/v1/spaces/${s.id}/share-link`).expect(401);
+    });
+
+    it('E-SH-03 cờ isPublic theo liên kết; Không gian vào Thùng rác thì liên kết thôi mở được, khôi phục thì mở lại', async () => {
+      const u = await api.newUser();
+      const s = await api.space(u.token, 'Sẽ xoá');
+      const isPublic = async () => (await api.get(u.token, '/spaces').expect(200)).body.find((x: { id: string }) => x.id === s.id).isPublic;
+      expect(await isPublic()).toBe(false);
+      const link = (await api.post(u.token, `/spaces/${s.id}/share-link`).expect(201)).body;
+      expect(await isPublic()).toBe(true);
+      expect((await api.get(u.token, `/spaces/${s.id}`).expect(200)).body.isPublic).toBe(true);
+      await api.http.get(`/api/v1/shared/${link.token}`).expect(200);
+      await api.http.delete(`/api/v1/spaces/${s.id}`).set(api.auth(u.token)).expect(200);
+      await api.http.get(`/api/v1/shared/${link.token}`).expect(404);
+      await api.post(u.token, `/spaces/${s.id}/restore`).expect(200);
+      await api.http.get(`/api/v1/shared/${link.token}`).expect(200);
+      await api.http.delete(`/api/v1/spaces/${s.id}/share-link`).set(api.auth(u.token)).expect(200);
+      expect(await isPublic()).toBe(false);
     });
   });
 });

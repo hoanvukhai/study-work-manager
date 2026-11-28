@@ -4,8 +4,10 @@ import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { startOfLocalWeek } from '../src/common/timezone';
 
 const D = 24 * 3600 * 1000;
+const lastWeek = () => new Date(startOfLocalWeek(new Date()).getTime() - 3 * D);
 
 describe('Báo cáo tuần (e2e)', () => {
   let app: INestApplication;
@@ -73,7 +75,7 @@ describe('Báo cáo tuần (e2e)', () => {
     const u = await newUser();
     const t = await create(u.token, { type: 'TASK', title: 'Cũ' });
     await setStatus(u.token, t.id, 'DONE');
-    await prisma.object.update({ where: { id: t.id }, data: { completedAt: new Date(Date.now() - 9 * D) } }); // tuần trước
+    await prisma.object.update({ where: { id: t.id }, data: { completedAt: lastWeek() } }); // giữa tuần trước (thứ Sáu)
     await http.patch(`/api/v1/objects/${t.id}`).set(auth(u.token)).send({ title: 'Mới' }).expect(200);
 
     expect((await report(u.token, 0)).tasks.completed).toBe(0);
@@ -91,7 +93,7 @@ describe('Báo cáo tuần (e2e)', () => {
     for (let i = 0; i < 3; i++) {
       const t = await create(u.token, { type: 'TASK', title: `Tuần trước ${i}` });
       await setStatus(u.token, t.id, 'DONE');
-      await prisma.object.update({ where: { id: t.id }, data: { completedAt: new Date(Date.now() - 8 * D) } });
+      await prisma.object.update({ where: { id: t.id }, data: { completedAt: lastWeek() } });
     }
 
     const r = await report(u.token);
@@ -102,8 +104,12 @@ describe('Báo cáo tuần (e2e)', () => {
 
   it('thống kê học tập: lượt ôn, tỉ lệ nhớ, phút tập trung, số ngày hoạt động', async () => {
     const u = await newUser();
-    const note = await create(u.token, { type: 'NOTE', title: 'Học', description: 'A :: 1\nB :: 2\nC :: 3\nD :: 4' });
-    await http.post(`/api/v1/study/notes/${note.id}/sync-cards`).set(auth(u.token)).expect(200);
+    const deck = await create(u.token, { type: 'DECK', title: 'Học' });
+    await http
+      .post(`/api/v1/study/decks/${deck.id}/cards`)
+      .set(auth(u.token))
+      .send({ cards: ['A', 'B', 'C', 'D'].map((front, i) => ({ front, back: String(i + 1) })) })
+      .expect(201);
     const cards = (await http.get('/api/v1/study/due?limit=10').set(auth(u.token)).expect(200)).body.cards;
     const grades = ['GOOD', 'EASY', 'AGAIN', 'GOOD'];
     for (let i = 0; i < 4; i++) {
@@ -132,6 +138,17 @@ describe('Báo cáo tuần (e2e)', () => {
     expect(r.topSpaces).toEqual([expect.objectContaining({ name: 'Đồ án', completed: 2 })]);
   });
 
+  it('TG-4: báo cáo tuần theo Không gian tính cả phiên tập trung không gắn mục', async () => {
+    const u = await newUser();
+    const s1 = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Không gian 1' }).expect(201)).body.id;
+    const s2 = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Không gian 2' }).expect(201)).body.id;
+    await http.post('/api/v1/study/sessions').set(auth(u.token)).send({ minutes: 25, spaceId: s1 }).expect(201);
+    const r1 = (await http.get(`/api/v1/reports/weekly?spaceId=${s1}`).set(auth(u.token)).expect(200)).body;
+    const r2 = (await http.get(`/api/v1/reports/weekly?spaceId=${s2}`).set(auth(u.token)).expect(200)).body;
+    expect(r1.study.minutes).toBe(25);
+    expect(r2.study.minutes).toBe(0);
+  });
+
   it('cách ly dữ liệu giữa người dùng; kiểm tra tham số', async () => {
     const a = await newUser();
     const b = await newUser();
@@ -142,5 +159,38 @@ describe('Báo cáo tuần (e2e)', () => {
     await http.get('/api/v1/reports/weekly?offset=-1').set(auth(a.token)).expect(400);
     await http.get('/api/v1/reports/weekly?offset=9999').set(auth(a.token)).expect(400);
     await http.get('/api/v1/reports/weekly').expect(401);
+  });
+
+  it('biểu đồ hoạt động 16 tuần & cơ cấu công việc theo Không gian', async () => {
+    const u = await newUser();
+    const s1 = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Bento 1' }).expect(201)).body.id;
+    const s2 = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Bento 2' }).expect(201)).body.id;
+
+    const tDone = await create(u.token, { type: 'TASK', title: 'Đã xong', spaceId: s1 });
+    await setStatus(u.token, tDone.id, 'DONE');
+    const tProg = await create(u.token, { type: 'TASK', title: 'Đang làm', spaceId: s1 });
+    await setStatus(u.token, tProg.id, 'IN_PROGRESS');
+    await create(u.token, { type: 'TASK', title: 'Quá hạn', spaceId: s1, dueDate: new Date(Date.now() - D).toISOString() });
+    await create(u.token, { type: 'NOTE', title: 'Ghi chú hoạt động', spaceId: s1 });
+    await create(u.token, { type: 'TASK', title: 'Việc bên khác', spaceId: s2 });
+    await http.post('/api/v1/study/sessions').set(auth(u.token)).send({ minutes: 25, spaceId: s1 }).expect(201);
+
+    const r = (await http.get(`/api/v1/reports/activity?spaceId=${s1}&weeks=12`).set(auth(u.token)).expect(200)).body;
+    expect(r.weeks).toBe(12);
+    expect(r.days).toHaveLength(12 * 7);
+    expect(new Date(`${r.startDate}T12:00:00Z`).getUTCDay()).toBe(1);
+    expect(r.activeDays).toBe(1);
+    expect(r.currentStreak).toBe(1);
+    expect(r.longestStreak).toBe(1);
+    expect(r.totals).toEqual({ tasksCompleted: 1, notesTouched: 1, reviews: 0, minutes: 25 });
+    expect(r.taskBreakdown).toMatchObject({ todo: 1, inProgress: 1, done: 1, overdue: 1, total: 3 });
+
+    const rOther = (await http.get(`/api/v1/reports/activity?spaceId=${s2}`).set(auth(u.token)).expect(200)).body;
+    expect(rOther.days).toHaveLength(16 * 7);
+    expect(rOther.activeDays).toBe(0);
+    expect(rOther.taskBreakdown).toMatchObject({ todo: 1, inProgress: 0, done: 0, overdue: 0, total: 1 });
+
+    await http.get('/api/v1/reports/activity?weeks=1').set(auth(u.token)).expect(400);
+    await http.get('/api/v1/reports/activity').expect(401);
   });
 });

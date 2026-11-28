@@ -1,23 +1,18 @@
-import { AccessService } from '../collab/access.service';
-import { ActivityService } from '../collab/activity.service';
+import { SpacesService } from '../space/spaces.service';
+import { AccessService } from '../access/access.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ObjectsService } from './objects.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { KnowledgeService } from '../knowledge/knowledge.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RecurrenceService } from '../recurrence/recurrence.service';
-import { ReflectionContextService } from '../loop/reflection-context.service';
-import { AttachmentsService } from '../attachments/attachments.service';
 import { ObjectType, TaskStatus, Priority, ObjectLifecycle } from '@prisma/client';
 
 const mockAccess = {
   spaceRole: jest.fn().mockResolvedValue('OWNER'),
   rolesIn: jest.fn().mockImplementation(async (_u: string, ids: string[]) => new Map(ids.map((i) => [i, 'OWNER']))),
-  objectAccess: jest.fn().mockImplementation(async (u: string, id: string) => ({ isOwner: true, canView: true, canEdit: true, visibleSpaceIds: [], object: { id, userId: u, type: 'TASK', title: 't', status: null } })),
-  isMemberOfAnyOf: jest.fn().mockResolvedValue(true),
+  objectAccess: jest.fn().mockImplementation(async (u: string, id: string) => ({ visibleSpaceIds: [], object: { id, userId: u, type: 'TASK', title: 't', status: null } })),
 };
-const mockActivity = { logForObject: jest.fn(), logForSpace: jest.fn() };
 
 describe('ObjectsService (Unit Tests)', () => {
   let service: ObjectsService;
@@ -34,12 +29,20 @@ describe('ObjectsService (Unit Tests)', () => {
       update: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
+      updateMany: jest.fn(),
     },
     spaceObject: {
       create: jest.fn(),
+      createMany: jest.fn(),
+      deleteMany: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue(null),
     },
     objectRelation: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+    mapPosition: {
       deleteMany: jest.fn(),
     },
     $transaction: jest.fn((callback) => callback(mockPrismaService)),
@@ -50,12 +53,9 @@ describe('ObjectsService (Unit Tests)', () => {
       providers: [
         ObjectsService,
         { provide: PrismaService, useValue: mockPrismaService },
-        { provide: KnowledgeService, useValue: { syncMentions: jest.fn() } },
         { provide: RecurrenceService, useValue: { spawnNext: jest.fn() } },
-        { provide: AttachmentsService, useValue: { keysOfObjects: jest.fn().mockResolvedValue([]), removeFiles: jest.fn() } },
-        { provide: ReflectionContextService, useValue: { promptFor: jest.fn().mockResolvedValue(null) } },
         { provide: AccessService, useValue: mockAccess },
-        { provide: ActivityService, useValue: mockActivity },
+        { provide: SpacesService, useValue: { ensureDefault: jest.fn().mockResolvedValue({ id: 'default-space' }), purgeAllDeleted: jest.fn().mockResolvedValue({ spaces: 0, items: 0 }) } },
         { provide: NotificationsService, useValue: { onTaskFinished: jest.fn(), clearPendingReminders: jest.fn() } },
       ],
     }).compile();
@@ -79,21 +79,21 @@ describe('ObjectsService (Unit Tests)', () => {
       await expect(service.create(userId, invalidEventDto)).rejects.toThrow(BadRequestException);
     });
 
-    it('2. Nên ném lỗi BadRequestException nếu tạo REFERENCE có URL sai định dạng (SEC-06, QD-07)', async () => {
-      const invalidRefDto = {
-        type: ObjectType.REFERENCE,
-        title: 'Tài liệu không có link hợp lệ',
+    it('2. Nên ném lỗi BadRequestException nếu tạo ghi chú có nguồn với URL sai định dạng (SEC-06, QD-07)', async () => {
+      const invalidNoteDto = {
+        type: ObjectType.NOTE,
+        title: 'Ghi chú có nguồn sai URL',
         url: 'invalid-url-string',
       };
 
-      await expect(service.create(userId, invalidRefDto)).rejects.toThrow(BadRequestException);
+      await expect(service.create(userId, invalidNoteDto)).rejects.toThrow(BadRequestException);
     });
 
     it('3. Nên tạo thành công TASK với status mặc định là TODO và priority là MEDIUM (BUG-07 Transaction)', async () => {
       const taskDto = {
         type: ObjectType.TASK,
         title: 'Nhiệm vụ kiểm thử',
-        description: 'Mô tả chi tiết',
+        steps: [{ text: 'Bước 1', done: false }],
       };
 
       const createdObj = {
@@ -116,6 +116,8 @@ describe('ObjectsService (Unit Tests)', () => {
           userId,
           type: ObjectType.TASK,
           title: 'Nhiệm vụ kiểm thử',
+          steps: [{ text: 'Bước 1', done: false }],
+          body: null,
           status: TaskStatus.TODO,
           priority: Priority.MEDIUM,
           lifecycle: ObjectLifecycle.ACTIVE,
@@ -148,45 +150,24 @@ describe('ObjectsService (Unit Tests)', () => {
       });
     });
 
-    it('5. Nên cập nhật vòng đời sang ARCHIVED và ghi nhận archivedAt (QD-05)', async () => {
-      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId });
-      mockPrismaService.object.update.mockResolvedValue({
-        id: objectId,
-        lifecycle: ObjectLifecycle.ARCHIVED,
-        archivedAt: new Date(),
-      });
-
-      await service.updateLifecycle(userId, objectId, 'ARCHIVE');
-
-      expect(mockPrismaService.object.update).toHaveBeenCalledWith({
-        where: { id: objectId },
-        data: expect.objectContaining({
-          lifecycle: ObjectLifecycle.ARCHIVED,
-          archivedAt: expect.any(Date),
-          deletedAt: null,
-        }),
-      });
-    });
-
-    it('6. Nên khôi phục vòng đời về ACTIVE và xoá archivedAt, deletedAt (QD-05)', async () => {
-      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId });
-      mockPrismaService.object.update.mockResolvedValue({
-        id: objectId,
-        lifecycle: ObjectLifecycle.ACTIVE,
-        archivedAt: null,
-        deletedAt: null,
-      });
+    it('5. Khôi phục từ Thùng rác luôn về ACTIVE, bỏ deletedAt (không còn Lưu trữ từng mục, 22/11)', async () => {
+      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId, lifecycle: ObjectLifecycle.TRASH, deletedAt: new Date() });
+      mockPrismaService.object.update.mockResolvedValue({ id: objectId, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null });
 
       await service.updateLifecycle(userId, objectId, 'RESTORE');
 
       expect(mockPrismaService.object.update).toHaveBeenCalledWith({
         where: { id: objectId },
-        data: expect.objectContaining({
-          lifecycle: ObjectLifecycle.ACTIVE,
-          archivedAt: null,
-          deletedAt: null,
-        }),
+        data: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
       });
+    });
+
+    it('6. Không khôi phục được mục khi Không gian của nó còn trong Thùng rác (QD-05)', async () => {
+      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId, lifecycle: ObjectLifecycle.TRASH });
+      mockPrismaService.spaceObject.findFirst.mockResolvedValueOnce({ space: { name: 'Đồ án' } });
+
+      await expect(service.updateLifecycle(userId, objectId, 'RESTORE')).rejects.toThrow('Khôi phục Không gian «Đồ án» trước');
+      expect(mockPrismaService.object.update).not.toHaveBeenCalled();
     });
   });
 
@@ -210,45 +191,39 @@ describe('ObjectsService (Unit Tests)', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('8. Chuyển loại Note sang Task thiết lập status TODO và priority MEDIUM (QD-06)', async () => {
-      mockPrismaService.object.findFirst.mockResolvedValue({
-        id: objectId,
-        userId,
-        type: ObjectType.NOTE,
-        title: 'Ghi chú ý tưởng',
-      });
-      mockPrismaService.object.update.mockResolvedValue({
-        id: objectId,
-        type: ObjectType.TASK,
-        status: TaskStatus.TODO,
-        priority: Priority.MEDIUM,
-      });
+    it('8. Chuyển mục sang Không gian khác: cập nhật space_objects, reset columnId và xoá vị trí bản đồ cũ (QD-49, QD-59)', async () => {
+      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId, type: ObjectType.TASK, title: 'Việc' });
+      mockPrismaService.spaceObject.findFirst.mockResolvedValueOnce({ spaceId: 'space-a' });
+      mockPrismaService.$transaction.mockImplementationOnce(async (ops: unknown) => ops);
 
-      mockPrismaService.objectRelation.findMany.mockResolvedValue([]);
-      await service.convertType(userId, objectId, ObjectType.TASK);
+      await service.attachToSpace(userId, 'space-b', objectId);
 
-      expect(mockPrismaService.object.update).toHaveBeenCalledWith({
-        where: { id: objectId },
-        data: expect.objectContaining({
-          type: ObjectType.TASK,
-          status: TaskStatus.TODO,
-          priority: Priority.MEDIUM,
-        }),
-      });
+      expect(mockPrismaService.spaceObject.deleteMany).toHaveBeenCalledWith({ where: { objectId } });
+      expect(mockPrismaService.spaceObject.createMany).toHaveBeenCalledWith({ data: [{ spaceId: 'space-b', objectId }] });
+      expect(mockPrismaService.object.updateMany).toHaveBeenCalledWith({ where: { id: objectId }, data: { columnId: null } });
+      expect(mockPrismaService.mapPosition.deleteMany).toHaveBeenCalledWith({ where: { objectId } });
+    });
+
+    it('8c. «Chuyển» vào đúng Không gian đang ở thì giữ vị trí trên Bản đồ (QD-59)', async () => {
+      mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId, type: ObjectType.NOTE, title: 'Ghi chú' });
+      mockPrismaService.spaceObject.findFirst.mockResolvedValueOnce({ spaceId: 'space-b' });
+      mockPrismaService.$transaction.mockImplementationOnce(async (ops: unknown) => ops);
+
+      await service.attachToSpace(userId, 'space-b', objectId);
+
+      expect(mockPrismaService.mapPosition.deleteMany).not.toHaveBeenCalled();
     });
 
     it('9. Dọn sạch Thùng rác xóa vĩnh viễn các đối tượng TRASH của user (BUG-03)', async () => {
-      mockPrismaService.object.deleteMany.mockResolvedValue({ count: 5 });
+      mockPrismaService.object.deleteMany.mockResolvedValue({ count: 2 });
 
       const res = await service.emptyTrash(userId);
 
+      // Chỉ xoá các mục TRASH của user, không đụng mục đi theo Không gian đã xoá (Không gian đó được dọn riêng)
       expect(mockPrismaService.object.deleteMany).toHaveBeenCalledWith({
-        where: {
-          userId,
-          lifecycle: ObjectLifecycle.TRASH,
-        },
+        where: expect.objectContaining({ userId, lifecycle: ObjectLifecycle.TRASH, NOT: expect.anything() }),
       });
-      expect(res.count).toBe(5);
+      expect(res.count).toBe(2);
     });
   });
 });

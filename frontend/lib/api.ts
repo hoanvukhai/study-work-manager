@@ -24,7 +24,9 @@ export async function apiRequest<T = any>(
 
   const data = await response.json().catch(() => ({}));
 
-  if (response.status === 401 && typeof window !== 'undefined' && !endpoint.startsWith('/auth/login') && !endpoint.startsWith('/auth/register')) {
+  // Các bước đăng nhập tự báo lỗi 401 của mình (sai mật khẩu, sai mã hai lớp, Google từ chối), không phải phiên hết hạn
+  const loginStep = ['/auth/login', '/auth/register', '/auth/google', '/auth/2fa/login'].some((p) => endpoint.startsWith(p));
+  if (response.status === 401 && typeof window !== 'undefined' && !loginStep) {
     // Phiên đăng nhập hết hạn hoặc tài khoản bị khoá: xoá phiên và quay về trang đăng nhập
     localStorage.removeItem('accessToken');
     localStorage.removeItem('user');

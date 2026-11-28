@@ -20,20 +20,48 @@ export interface WeeklyReport {
   };
   days: { date: string; tasksCompleted: number; reviews: number; minutes: number }[];
   topSpaces: { id: string; name: string; icon: string; completed: number }[];
-  vsPreviousWeek: { tasksCompleted: number; reviews: number; minutes: number; lessonsWritten?: number };
-  /** Chỉ số vòng Tri–Hành (đo theo hướng tích cực). */
-  loop?: {
-    doneEligible: number;
-    reflected: number;
-    skipped: number;
-    pending: number;
-    reflectionRate: number | null;
-    lessonsWritten: number;
-    notesEnriched: number;
-    spawnedCreated: number;
-    spawnedDone: number;
-    topNotes: { id: string; title: string; lessons: number }[];
-  };
+  vsPreviousWeek: { tasksCompleted: number; reviews: number; minutes: number };
 }
 
-export const getWeeklyReport = (offset: number) => apiRequest<WeeklyReport>(`/reports/weekly?offset=${offset}`);
+export interface ActivityDay {
+  date: string;
+  tasksCompleted: number;
+  notesTouched: number;
+  reviews: number;
+  minutes: number;
+  total: number;
+  level: 0 | 1 | 2 | 3 | 4;
+}
+
+export interface SpaceActivityReport {
+  startDate: string;
+  endDate: string;
+  today: string;
+  weeks: number;
+  activeDays: number;
+  currentStreak: number;
+  longestStreak: number;
+  totals: {
+    tasksCompleted: number;
+    notesTouched: number;
+    reviews: number;
+    minutes: number;
+  };
+  taskBreakdown: {
+    todo: number;
+    inProgress: number;
+    done: number;
+    overdue: number;
+    dueToday: number;
+    dueThisWeek: number;
+    laterOrUnscheduled: number;
+    total: number;
+  };
+  days: ActivityDay[];
+}
+
+export const getWeeklyReport = (offset: number, spaceId?: string) =>
+  apiRequest<WeeklyReport>(`/reports/weekly?offset=${offset}${spaceId ? `&spaceId=${spaceId}` : ''}`);
+
+export const getActivityReport = (weeks = 22, spaceId?: string) =>
+  apiRequest<SpaceActivityReport>(`/reports/activity?weeks=${weeks}${spaceId ? `&spaceId=${spaceId}` : ''}`);

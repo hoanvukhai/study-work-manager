@@ -210,3 +210,49 @@
     padding: 7px 10px;
   }
 }
+
+/* spec/10: ô chọn Không gian trên điện thoại */
+.picker {
+  width: 150px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .picker {
+    width: 112px;
+  }
+}
+
+/* Điện thoại hẹp: thanh trên không được tràn ngang (ô chọn Không gian chiếm chỗ) */
+.leftSection {
+  min-width: 0;
+}
+@media (max-width: 480px) {
+  .header {
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .leftSection {
+    gap: 6px;
+  }
+  .rightSection {
+    gap: 2px;
+  }
+  .searchBar {
+    width: auto;
+    flex: 0 0 auto;
+    padding: 6px 8px;
+  }
+  .searchInput {
+    display: none;
+  }
+  .createText {
+    display: none;
+  }
+}
+
+/* Ở trong Không gian: dải màu Không gian ở mép trên (plan/12 8.4) */
+.inSpace {
+  border-top: 3px solid var(--space-color, transparent);
+}
+

@@ -1,0 +1,21 @@
+/* Trang Tổng quan vừa khít khung nhìn máy tính (không cuộn dọc trang); mặt bàn xám đá dịu đồng bộ toàn hệ thống */
+.overviewMain {
+  --overview-stage-bg: #eef2f6;
+  background-color: var(--overview-stage-bg);
+  max-width: none;
+}
+
+:global([data-theme='dark']) .overviewMain {
+  --overview-stage-bg: #0e1015;
+}
+
+@media (min-width: 1024px) and (min-height: 640px) {
+  .overviewMain {
+    height: calc(100dvh - var(--header-height));
+    max-height: calc(100dvh - var(--header-height));
+    padding: 12px 24px 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+}

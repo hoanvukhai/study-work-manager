@@ -1,7 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useReflectionOptional } from '@/components/loop/ReflectionProvider';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getKanbanView,
   getCalendarView,
@@ -16,10 +15,15 @@ export function useKanban(spaceId?: string) {
   });
 }
 
-export function useCalendar(params?: { from?: string; to?: string; spaceId?: string }) {
+export function useCalendar(
+  params?: { from?: string; to?: string; spaceId?: string; expand?: boolean },
+  opts?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: ['calendar', params],
     queryFn: () => getCalendarView(params),
+    placeholderData: keepPreviousData,
+    enabled: opts?.enabled ?? true,
   });
 }
 
@@ -30,21 +34,14 @@ export function useDashboardSummary() {
   });
 }
 
-/**
- * Kéo thả thẻ Kanban. Thả sang cột Xong mà đáng đúc kết thì hiện toast mời (hoặc hộp thoại) giống khi sửa trạng thái ở nơi khác.
- */
-export function useMoveKanbanCard(options?: { reflectionMode?: 'dialog' | 'toast' | 'none' }) {
+/** Kéo thả thẻ Kanban. */
+export function useMoveKanbanCard() {
   const qc = useQueryClient();
-  const reflection = useReflectionOptional();
-  const mode = options?.reflectionMode ?? 'toast';
   return useMutation({
     mutationFn: moveKanbanCard,
-    onSuccess: (data) => {
-      for (const key of [['objects'], ['kanban'], ['dashboard'], ['planning'], ['calendar'], ['loop'], ['spaces']]) {
+    onSuccess: () => {
+      for (const key of [['objects'], ['kanban'], ['dashboard'], ['planning'], ['calendar'], ['spaces']]) {
         qc.invalidateQueries({ queryKey: key });
-      }
-      if (data?.reflection?.prompt && mode !== 'none') {
-        reflection?.offer({ id: data.id, title: data.title, type: data.type }, data.reflection, mode);
       }
     },
   });

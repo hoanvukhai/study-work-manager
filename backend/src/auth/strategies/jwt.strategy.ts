@@ -3,10 +3,14 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
+import { requireJwtSecret } from '../jwt-secret';
 
 export interface JwtPayload {
   sub: string;
   email: string;
+  tv?: number;
+  /** Thời điểm cấp token (giây), dùng để đòi «vừa đăng nhập» khi xoá tài khoản không mật khẩu (QD-95) */
+  iat?: number;
 }
 
 @Injectable()
@@ -15,14 +19,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private configService: ConfigService,
     private prisma: PrismaService,
   ) {
-    const secret = configService.get<string>('JWT_SECRET');
-    if (!secret) {
-      throw new Error('Biến môi trường JWT_SECRET chưa được cấu hình');
-    }
+    const secret = requireJwtSecret(configService.get<string>('JWT_SECRET'));
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
       secretOrKey: secret,
+      // Chỉ nhận đúng thuật toán đang ký (A-3, QD-98): không để token đổi «alg» được chấp nhận
+      algorithms: ['HS256'],
     });
   }
 
@@ -36,7 +39,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         avatarUrl: true,
         role: true,
         lockedAt: true,
+        tokenVersion: true,
         createdAt: true,
+        totpEnabledAt: true,
       },
     });
 
@@ -48,6 +53,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.');
     }
 
-    return user;
+    // Token cũ chưa có trường tv tính là 0 để không đăng xuất hàng loạt khi nâng cấp (QD-32)
+    if ((payload.tv ?? 0) !== user.tokenVersion) {
+      throw new UnauthorizedException('Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại.');
+    }
+
+    const { tokenVersion: _tv, totpEnabledAt, ...safe } = user;
+    return { ...safe, twoFactorEnabled: totpEnabledAt !== null, tokenIssuedAt: payload.iat };
   }
 }

@@ -1,68 +1,50 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Injectable, Logger, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+import { Prisma, ObjectLifecycle, ObjectType, TaskStatus, Priority } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateObjectDto } from './dto/create-object.dto';
 import { UpdateObjectDto } from './dto/update-object.dto';
 import { QueryObjectsDto } from './dto/query-objects.dto';
-import { KnowledgeService } from '../knowledge/knowledge.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RecurrenceService } from '../recurrence/recurrence.service';
-import { ReflectionContextService } from '../loop/reflection-context.service';
-import { AttachmentsService } from '../attachments/attachments.service';
-import { AccessService } from '../collab/access.service';
-import { ActivityService } from '../collab/activity.service';
-import { NOTIFICATION_TYPES } from '../notifications/notifications.service';
-import { syncChecklistLine } from '../loop/spawn-text';
-import { parseCards } from '../study/cards';
-import { ObjectLifecycle, ObjectType, TaskStatus, Priority, RelationType, ReflectPref } from '@prisma/client';
+import { AccessService } from '../access/access.service';
+import { SpacesService } from '../space/spaces.service';
+import { RecurrenceDto } from './dto/recurrence.dto';
+import { copyTitle, uncheckSteps } from './copy';
+import { asJson, cleanSteps, uncheckAll } from './steps';
+import { isSafeHttpUrl } from '../common/safe-url';
+import { MAX_NOTE_SOURCES, readNoteSources } from '../common/note-sources';
+
+const URL_INVALID_MESSAGE = 'Đường dẫn không hợp lệ (chỉ nhận liên kết bắt đầu bằng http:// hoặc https://)';
 
 /** Giới hạn cứng số mục trả về một lần (chống truy vấn quá nặng). */
 export const MAX_PAGE_SIZE = 500;
 
-/** Ma trận loại mục cho hai liên kết của vòng Tri–Hành (spec/02 §4). */
-export function isLoopLinkAllowed(rel: RelationType, fromType: ObjectType, toType: ObjectType): boolean {
-  if (rel === RelationType.SPAWNED_FROM) {
-    return (fromType === ObjectType.TASK || fromType === ObjectType.EVENT) && (toType === ObjectType.NOTE || toType === ObjectType.REFERENCE);
-  }
-  if (rel === RelationType.LEARNED_FROM) {
-    return fromType === ObjectType.NOTE && (toType === ObjectType.TASK || toType === ObjectType.EVENT || toType === ObjectType.REFERENCE);
-  }
-  return true;
-}
+/** Mục và Không gian nằm trong Thùng rác quá ngần này ngày thì tự xoá hẳn (QD-36). */
+export const TRASH_KEEP_DAYS = 30;
 
 @Injectable()
 export class ObjectsService {
+  private readonly logger = new Logger(ObjectsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
-    private readonly knowledge: KnowledgeService,
     private readonly notifications: NotificationsService,
     private readonly recurrence: RecurrenceService,
-    private readonly reflectionCtx: ReflectionContextService,
-    private readonly attachments: AttachmentsService,
     private readonly access: AccessService,
-    private readonly activity: ActivityService,
+    private readonly spaces: SpacesService,
   ) {}
 
-  /**
-   * `opts` dành cho vòng Tri–Hành: gán thêm nhiều Không gian và nối `SPAWNED_FROM` tới ghi chú nguồn
-   * trong cùng transaction (spec/03 L2.3).
-   */
-  async create(
-    userId: string,
-    dto: CreateObjectDto,
-    opts?: { spaceIds?: string[]; spawnedFrom?: { sourceId: string; label: string | null } },
-  ) {
-    const spaceIds = [...new Set([...(dto.spaceId ? [dto.spaceId] : []), ...(opts?.spaceIds ?? [])])];
+  async create(userId: string, dto: CreateObjectDto) {
+    const spaceIds = dto.spaceId ? [dto.spaceId] : [];
     if (spaceIds.length > 0) {
-      // Chủ Không gian hoặc EDITOR của Không gian chung mới được tạo mục vào đó (VR5)
+      // Chỉ chủ Không gian mới tạo được mục trong đó
       const roles = await this.access.rolesIn(userId, spaceIds);
-      const allowed = spaceIds.every((sid) => roles.get(sid) === 'OWNER' || roles.get(sid) === 'EDITOR');
+      const allowed = spaceIds.every((sid) => roles.has(sid));
       if (!allowed) {
         throw new NotFoundException('Không tìm thấy Không gian được chọn');
       }
     }
-    this.assertReflectPrefAllowed(dto.type, dto.reflectPref);
-
     // Kiểm tra ràng buộc theo loại đối tượng (QD-07, SEC-06)
     if (dto.type === ObjectType.EVENT) {
       if (!dto.startAt) {
@@ -73,20 +55,28 @@ export class ObjectsService {
           throw new BadRequestException('Thời gian kết thúc phải sau thời gian bắt đầu');
         }
       }
-    } else if (dto.type === ObjectType.REFERENCE) {
-      if (!dto.url?.trim()) {
-        throw new BadRequestException('Tài liệu tham khảo bắt buộc phải có đường dẫn URL');
-      }
-      try {
-        new URL(dto.url);
-      } catch {
-        throw new BadRequestException('Đường dẫn URL không hợp lệ');
+    } else if (dto.type === ObjectType.TASK) {
+      // Ngày bắt đầu của việc (Dòng thời gian, 24/11): không được sau hạn
+      if (dto.startAt && dto.dueDate && new Date(dto.startAt).getTime() > new Date(dto.dueDate).getTime()) {
+        throw new BadRequestException('Ngày bắt đầu phải trước hoặc cùng ngày với hạn');
       }
     }
+    // Liên kết của mục (nguồn ghi chú QD-61…): không bắt buộc, có thì phải là http/https (QD-93, S-1)
+    if (dto.url?.trim() && !isSafeHttpUrl(dto.url.trim())) {
+      throw new BadRequestException(URL_INVALID_MESSAGE);
+    }
+    const normalizedCreate = this.normalizeNoteSourcesForWrite(
+      dto.type,
+      dto.url,
+      dto.metadata,
+      undefined,
+      undefined,
+    );
 
     this.assertRecurrenceAllowed(dto.type, dto.recurrence, dto.type === ObjectType.TASK ? dto.dueDate : dto.startAt);
+    this.assertBodyAndSteps(dto.type, dto.body, dto.steps);
 
-    const defaultStatus = dto.type === ObjectType.TASK ? (dto.status ?? TaskStatus.TODO) : null;
+    if (dto.columnId && dto.type !== ObjectType.TASK) throw new BadRequestException('Chỉ công việc mới đặt vào cột');
     const defaultPriority =
       dto.type === ObjectType.TASK || dto.type === ObjectType.EVENT
         ? (dto.priority ?? Priority.MEDIUM)
@@ -94,91 +84,47 @@ export class ObjectsService {
 
     // BUG-07: Đưa tạo Object và gán Space vào transaction
     const created = await this.prisma.$transaction(async (tx) => {
+      // Mỗi mục thuộc đúng một Không gian: không nêu thì vào Không gian mặc định (plan/14 §3.9)
+      const targetSpaceId = spaceIds[0] ?? (await this.spaces.ensureDefault(userId, tx)).id;
+      // Cột tự đặt (QD-49): phải thuộc Không gian đó; trạng thái là nhóm của cột
+      const column = dto.columnId ? await tx.taskColumn.findFirst({ where: { id: dto.columnId, spaceId: targetSpaceId } }) : null;
+      if (dto.columnId && !column) throw new BadRequestException('Cột không thuộc Không gian của việc này');
+      const defaultStatus = dto.type === ObjectType.TASK ? (column?.group ?? dto.status ?? TaskStatus.TODO) : null;
+
       const object = await tx.object.create({
         data: {
           userId,
           type: dto.type,
           title: dto.title.trim(),
-          description: dto.description?.trim() || null,
+          body: dto.type === ObjectType.NOTE ? dto.body?.trim() || null : null,
+          steps: asJson(dto.type === ObjectType.TASK ? cleanSteps(dto.steps) : []),
           status: defaultStatus,
+          columnId: column?.id ?? null,
           priority: defaultPriority,
           dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
           startAt: dto.startAt ? new Date(dto.startAt) : null,
           endAt: dto.endAt ? new Date(dto.endAt) : null,
-          url: dto.url?.trim() || null,
+          url: normalizedCreate.url !== undefined ? normalizedCreate.url : (dto.url?.trim() || null),
           estimatedMinutes: dto.type === ObjectType.TASK ? (dto.estimatedMinutes ?? null) : null,
-          ...(dto.reflectPref && { reflectPref: dto.reflectPref }),
           ...(dto.recurrence && { recurrence: dto.recurrence as unknown as Prisma.InputJsonValue }),
           completedAt: defaultStatus === TaskStatus.DONE ? new Date() : null,
-          metadata: dto.metadata ?? {},
+          metadata: (normalizedCreate.metadata ?? dto.metadata ?? {}) as Prisma.InputJsonValue,
           lifecycle: ObjectLifecycle.ACTIVE,
         },
       });
 
-      if (spaceIds.length > 0) {
-        await tx.spaceObject.createMany({
-          data: spaceIds.map((spaceId) => ({ spaceId, objectId: object.id })),
-        });
-      }
-
-      if (opts?.spawnedFrom) {
-        await tx.objectRelation.create({
-          data: {
-            fromObjectId: object.id,
-            toObjectId: opts.spawnedFrom.sourceId,
-            relationType: RelationType.SPAWNED_FROM,
-            label: opts.spawnedFrom.label,
-          },
-        });
-      }
+      await tx.spaceObject.create({ data: { spaceId: targetSpaceId, objectId: object.id } });
 
       return object;
     });
 
-    if (created.description) await this.knowledge.syncMentions(userId, created.id, created.description);
-    if (spaceIds.length > 0) await this.activity.logForObject(userId, created.id, 'OBJECT_CREATED', { title: created.title, type: created.type });
-
     return this.findOne(userId, created.id);
   }
 
-  /** Sửa dấu tick trong các ghi chú nguồn của một việc (chỉ khi khớp đúng một dòng). */
-  private async syncSourceChecklists(taskId: string, done: boolean) {
-    const links = await this.prisma.objectRelation.findMany({
-      where: { fromObjectId: taskId, relationType: RelationType.SPAWNED_FROM, label: { not: null } },
-      select: { label: true, toObject: { select: { id: true, description: true, type: true } } },
-    });
-    for (const l of links) {
-      if (l.toObject.type !== ObjectType.NOTE) continue;
-      const next = syncChecklistLine(l.toObject.description, l.label, done);
-      if (next !== null) await this.prisma.object.update({ where: { id: l.toObject.id }, data: { description: next } });
-    }
-  }
-
-  /** Thẻ ôn tự thêm/cập nhật khi lưu ghi chú. Việc XOÁ thẻ không tự làm (mất lịch sử ôn) — vẫn qua "Đồng bộ". */
-  private async autoAddCards(userId: string, noteId: string, description: string | null | undefined) {
-    const parsed = parseCards(description);
-    if (parsed.length === 0) return;
-    const existing = await this.prisma.flashcard.findMany({ where: { objectId: noteId, userId }, select: { id: true, front: true, back: true } });
-    const byFront = new Map(existing.map((c) => [c.front, c]));
-    const ops = [
-      ...parsed.filter((p) => !byFront.has(p.front)).map((p) => this.prisma.flashcard.create({ data: { userId, objectId: noteId, front: p.front, back: p.back } })),
-      ...parsed.filter((p) => byFront.has(p.front) && byFront.get(p.front)!.back !== p.back).map((p) => this.prisma.flashcard.update({ where: { id: byFront.get(p.front)!.id }, data: { back: p.back } })),
-    ];
-    if (ops.length) await this.prisma.$transaction(ops);
-  }
-
-  /** Chỉ Việc và Sự kiện có tuỳ chọn nhắc đúc kết khác AUTO (khớp CHECK objects_reflect_pref_type). */
-  private assertReflectPrefAllowed(type: ObjectType, pref?: ReflectPref) {
-    if (pref && pref !== ReflectPref.AUTO && type !== ObjectType.TASK && type !== ObjectType.EVENT) {
-      throw new BadRequestException('Chỉ Việc và Sự kiện có tuỳ chọn nhắc đúc kết');
-    }
-  }
-
-  /** `sharedSpace`: đang xem một Không gian mà người dùng là thành viên → thấy cả mục của người khác trong đó (VR1). */
-  private buildWhere(userId: string, query: QueryObjectsDto, sharedSpace = false): Prisma.ObjectWhereInput {
-    const assignedToMe = query.assignedToMe === true || query.assignedToMe === 'true';
+  /** Chỉ mục của chính người dùng (mỗi Không gian và mục trong đó thuộc về một người). */
+  private buildWhere(userId: string, query: QueryObjectsDto): Prisma.ObjectWhereInput {
     return {
-      ...(assignedToMe ? { assigneeId: userId } : sharedSpace ? {} : { userId }),
+      userId,
       deletedAt: query.lifecycle === ObjectLifecycle.TRASH ? { not: null } : null,
       ...(query.lifecycle ? { lifecycle: query.lifecycle } : { lifecycle: ObjectLifecycle.ACTIVE }),
       ...(query.type && { type: query.type }),
@@ -189,41 +135,27 @@ export class ObjectsService {
           some: { spaceId: query.spaceId },
         },
       }),
-      ...(query.unassigned === true || query.unassigned === 'true'
-        ? {
-            spaceObjects: {
-              none: {},
-            },
-          }
-        : {}),
+      // Mỗi mục đều thuộc một Không gian nên «chưa xếp» luôn rỗng (giữ tham số cho khỏi lỗi)
+      ...(query.unassigned === true || query.unassigned === 'true' ? { id: { in: [] as string[] } } : {}),
+      // Mục đi theo Không gian đã xoá không hiện riêng trong Thùng rác
+      ...(query.lifecycle === ObjectLifecycle.TRASH ? { NOT: { spaceObjects: { some: { space: { deletedAt: { not: null } } } } } } : {}),
       ...(query.search && {
         OR: [
           { title: { contains: query.search, mode: 'insensitive' } },
-          { description: { contains: query.search, mode: 'insensitive' } },
+          { body: { contains: query.search, mode: 'insensitive' } },
         ],
       }),
     };
   }
 
   /** Tổng số mục khớp bộ lọc (không tính giới hạn) — trả qua header X-Total-Count. */
-  /** Có đang xem một Không gian mình có vai trò (chủ hoặc thành viên) — chỉ với mục đang hoạt động. */
-  private async isSharedView(userId: string, query: QueryObjectsDto): Promise<boolean> {
-    if (!query.spaceId || (query.lifecycle && query.lifecycle !== ObjectLifecycle.ACTIVE)) return false;
-    return (await this.access.spaceRole(userId, query.spaceId)) !== null;
-  }
-
   async countAll(userId: string, query: QueryObjectsDto) {
-    return this.prisma.object.count({ where: this.buildWhere(userId, query, await this.isSharedView(userId, query)) });
+    return this.prisma.object.count({ where: this.buildWhere(userId, query) });
   }
 
   async findAll(userId: string, query: QueryObjectsDto) {
-    const rows = await this.findAllRaw(userId, query);
-    return this.redactSpaces(userId, rows);
-  }
-
-  private async findAllRaw(userId: string, query: QueryObjectsDto) {
     return this.prisma.object.findMany({
-      where: this.buildWhere(userId, query, await this.isSharedView(userId, query)),
+      where: this.buildWhere(userId, query),
       orderBy: [{ createdAt: 'desc' }],
       take: Math.min(query.limit ?? MAX_PAGE_SIZE, MAX_PAGE_SIZE),
       skip: query.offset ?? 0,
@@ -235,34 +167,13 @@ export class ObjectsService {
             },
           },
         },
-        user: { select: { id: true, fullName: true } },
-        assignee: { select: { id: true, fullName: true } },
       },
     });
   }
 
-  /** VR2: với mục của người khác, chỉ hiện các Không gian mà mình có vai trò (Không gian riêng của họ bị ẩn). */
-  private async redactSpaces<T extends { userId: string; spaceObjects: { spaceId: string }[] }>(viewerId: string, rows: T[]): Promise<T[]> {
-    const foreign = rows.filter((o) => o.userId !== viewerId);
-    if (foreign.length === 0) return rows;
-    const roles = await this.access.rolesIn(viewerId, [...new Set(foreign.flatMap((o) => o.spaceObjects.map((x) => x.spaceId)))]);
-    return rows.map((o) => (o.userId === viewerId ? o : { ...o, spaceObjects: o.spaceObjects.filter((x) => roles.has(x.spaceId)) }));
-  }
-
-  /** Chi tiết một mục cho người có quyền xem (chủ, hoặc thành viên Không gian chung chứa mục). */
+  /** Chi tiết một mục (chỉ chủ mục). */
   async findAccessible(userId: string, id: string) {
-    const acc = await this.access.objectAccess(userId, id);
-    if (!acc) throw new NotFoundException('Không tìm thấy mục được yêu cầu');
-    const object = await this.prisma.object.findUniqueOrThrow({
-      where: { id },
-      include: {
-        spaceObjects: { include: { space: { select: { id: true, name: true, icon: true, color: true } } } },
-        user: { select: { id: true, fullName: true } },
-        assignee: { select: { id: true, fullName: true } },
-      },
-    });
-    const [safe] = await this.redactSpaces(userId, [object]);
-    return { ...safe, isOwner: acc.isOwner, canEdit: acc.canEdit };
+    return this.findOne(userId, id);
   }
 
   async findOne(userId: string, id: string) {
@@ -286,23 +197,122 @@ export class ObjectsService {
     return object;
   }
 
+  /**
+   * QD-76: nội dung (`body`) chỉ của Ghi chú, các bước (`steps`) chỉ của Việc.
+   * Gửi chữ rỗng / danh sách rỗng cho loại khác thì bỏ qua; có nội dung thì 400.
+   */
+  private assertBodyAndSteps(type: ObjectType, body: string | undefined, steps: unknown[] | undefined) {
+    if (type !== ObjectType.NOTE && body !== undefined && body.trim() !== '') throw new BadRequestException('Chỉ ghi chú mới có nội dung');
+    if (type !== ObjectType.TASK && steps !== undefined && steps.length > 0) {
+      throw new BadRequestException('Chỉ việc mới có các bước');
+    }
+  }
+
+  /**
+   * Chuẩn hoá và đồng bộ hai chiều `url` <-> `metadata.sources` cho Ghi chú:
+   * - Kiểm tra an toàn http/https cho mọi đường dẫn trong `metadata.sources`, chống trùng lặp, tối đa 10 nguồn.
+   * - Đảm bảo `url` luôn bằng nguồn đầu tiên (`sources[0] ?? null`) để mọi API/giao diện cũ & mới nhất quán tuyệt đối.
+   */
+  private normalizeNoteSourcesForWrite(
+    type: ObjectType,
+    dtoUrl: string | null | undefined,
+    dtoMeta: Record<string, unknown> | undefined,
+    existingUrl: string | null | undefined,
+    existingMeta: unknown,
+  ): { url?: string | null; metadata?: Record<string, unknown> } {
+    if (type !== ObjectType.NOTE) return {};
+    const hasMetaObj = dtoMeta !== undefined && dtoMeta !== null && typeof dtoMeta === 'object' && !Array.isArray(dtoMeta);
+    const hasSourcesField = hasMetaObj && 'sources' in dtoMeta;
+
+    if (hasSourcesField) {
+      const rawSources = dtoMeta.sources;
+      if (rawSources !== null && rawSources !== undefined && !Array.isArray(rawSources)) {
+        throw new BadRequestException('Danh sách nguồn của ghi chú phải là một mảng đường dẫn');
+      }
+      const list = Array.isArray(rawSources) ? rawSources : [];
+      if (list.length > MAX_NOTE_SOURCES) {
+        throw new BadRequestException(`Mỗi ghi chú gắn tối đa ${MAX_NOTE_SOURCES} liên kết nguồn`);
+      }
+      const seen = new Set<string>();
+      const clean: string[] = [];
+      for (const item of list) {
+        if (typeof item !== 'string') throw new BadRequestException(URL_INVALID_MESSAGE);
+        const trimmed = item.trim();
+        if (!trimmed) continue;
+        if (!isSafeHttpUrl(trimmed)) throw new BadRequestException(URL_INVALID_MESSAGE);
+        if (!seen.has(trimmed)) {
+          seen.add(trimmed);
+          clean.push(trimmed);
+        }
+      }
+      const baseMeta =
+        existingMeta && typeof existingMeta === 'object' && !Array.isArray(existingMeta)
+          ? { ...(existingMeta as Record<string, unknown>), ...dtoMeta }
+          : { ...dtoMeta };
+      if (clean.length > 0) baseMeta.sources = clean;
+      else delete baseMeta.sources;
+      return { url: clean[0] ?? null, metadata: baseMeta };
+    }
+
+    if (dtoUrl !== undefined) {
+      const cleanUrl = dtoUrl?.trim() || null;
+      const baseMeta =
+        hasMetaObj
+          ? { ...(existingMeta && typeof existingMeta === 'object' && !Array.isArray(existingMeta) ? (existingMeta as Record<string, unknown>) : {}), ...dtoMeta }
+          : existingMeta && typeof existingMeta === 'object' && !Array.isArray(existingMeta)
+            ? { ...(existingMeta as Record<string, unknown>) }
+            : {};
+      if (!cleanUrl) {
+        delete baseMeta.sources;
+        return { url: null, metadata: baseMeta };
+      }
+      const prev = readNoteSources(existingUrl, existingMeta).filter((u) => u !== cleanUrl);
+      const merged = [cleanUrl, ...prev].slice(0, MAX_NOTE_SOURCES);
+      baseMeta.sources = merged;
+      return { url: cleanUrl, metadata: baseMeta };
+    }
+
+    return {};
+  }
+
+  /**
+   * «Bỏ qua lần này» của việc lặp (24/11, plan/13 K22): lần này thành Đã huỷ, sinh lần sau theo lịch cũ như khi xong
+   * (xong muộn hay bỏ qua đều không làm lệch lịch lặp). Chỉ cho việc lặp chưa xong, chưa huỷ.
+   */
+  async skipOccurrence(userId: string, id: string) {
+    const existing = await this.findOne(userId, id);
+    if (existing.type !== ObjectType.TASK || !existing.recurrence) throw new BadRequestException('Chỉ việc lặp lại mới bỏ qua được một lần');
+    if (existing.status === TaskStatus.DONE || existing.status === TaskStatus.CANCELLED) throw new BadRequestException('Việc này đã xong hoặc đã huỷ');
+    await this.update(userId, id, { status: TaskStatus.CANCELLED } as UpdateObjectDto);
+    const nextId = await this.recurrence.spawnNext(id);
+    const next = nextId ? await this.prisma.object.findUnique({ where: { id: nextId }, select: { dueDate: true } }) : null;
+    return { id, nextOccurrenceId: nextId, nextDueDate: next?.dueDate ?? null };
+  }
+
   async update(userId: string, id: string, dto: UpdateObjectDto) {
-    // C1: chủ mục, hoặc OWNER/EDITOR của Không gian chung chứa mục, được sửa (VR3)
-    const acc = await this.access.objectAccess(userId, id);
-    if (!acc) throw new NotFoundException('Không tìm thấy mục được yêu cầu');
-    if (!acc.canEdit) throw new ForbiddenException('Bạn chỉ có quyền xem mục này');
-    const isOwner = acc.isOwner;
-    const ownerId = acc.object.userId;
-    // Luật lặp và nhắc đúc kết là phần riêng của chủ mục (VR7)
-    if (!isOwner) dto = { ...dto, recurrence: undefined, reflectPref: undefined };
+    // Chỉ chủ mục sửa được (không tìm thấy hoặc của người khác đều trả 404)
+    const ownerId = userId;
     const existing = await this.findOne(ownerId, id);
 
-    if (dto.assigneeId !== undefined && existing.type !== ObjectType.TASK) {
-      throw new BadRequestException('Chỉ Việc mới giao được cho người khác');
-    }
-    if (dto.assigneeId) {
-      const ok = await this.access.isMemberOfAnyOf(dto.assigneeId, existing.spaceObjects.map((s) => s.spaceId));
-      if (!ok) throw new BadRequestException('Người được giao phải là thành viên của Không gian chứa việc này');
+    this.assertBodyAndSteps(existing.type, dto.body, dto.steps);
+
+    // Cột tự đặt (QD-49): đặt vào cột thì trạng thái theo nhóm của cột; chỉ đổi trạng thái (tick, chọn ở khung chi tiết)
+    // sang nhóm khác thì về cột đầu của nhóm mới (column_id = null)
+    let columnPatch: { columnId?: string | null } = {};
+    if (dto.columnId !== undefined) {
+      if (existing.type !== ObjectType.TASK) throw new BadRequestException('Chỉ công việc mới đặt vào cột');
+      if (dto.columnId === null) {
+        columnPatch = { columnId: null };
+      } else {
+        const spaceId = existing.spaceObjects[0]?.spaceId;
+        const column = spaceId ? await this.prisma.taskColumn.findFirst({ where: { id: dto.columnId, spaceId } }) : null;
+        if (!column) throw new BadRequestException('Cột không thuộc Không gian của việc này');
+        if (dto.status !== undefined && dto.status !== column.group) throw new BadRequestException('Trạng thái không khớp với nhóm của cột');
+        dto = { ...dto, status: column.group };
+        columnPatch = { columnId: column.id };
+      }
+    } else if (dto.status !== undefined && existing.type === ObjectType.TASK && dto.status !== existing.status) {
+      columnPatch = { columnId: null };
     }
 
     // Kiểm tra ràng buộc thời gian sự kiện (SEC-06)
@@ -313,14 +323,22 @@ export class ObjectsService {
         throw new BadRequestException('Thời gian kết thúc phải sau thời gian bắt đầu');
       }
     }
-
-    if (existing.type === ObjectType.REFERENCE && dto.url !== undefined && dto.url) {
-      try {
-        new URL(dto.url);
-      } catch {
-        throw new BadRequestException('Đường dẫn URL không hợp lệ');
-      }
+    // Ngày bắt đầu của việc không được sau hạn (theo kết quả sau khi sửa)
+    const newDue = dto.dueDate !== undefined ? (dto.dueDate ? new Date(dto.dueDate) : null) : existing.dueDate;
+    if (existing.type === ObjectType.TASK && newStart && newDue && newStart.getTime() > newDue.getTime()) {
+      throw new BadRequestException('Ngày bắt đầu phải trước hoặc cùng ngày với hạn');
     }
+
+    if (dto.url?.trim() && !isSafeHttpUrl(dto.url.trim())) {
+      throw new BadRequestException(URL_INVALID_MESSAGE);
+    }
+    const normalizedUpdate = this.normalizeNoteSourcesForWrite(
+      existing.type,
+      dto.url,
+      dto.metadata,
+      existing.url,
+      existing.metadata,
+    );
 
     // Luật lặp: kiểm tra theo kết quả sau khi sửa (luật mới + ngày mới)
     const finalRule = dto.recurrence !== undefined ? dto.recurrence : (existing.recurrence as unknown);
@@ -329,7 +347,6 @@ export class ObjectsService {
         ? dto.dueDate !== undefined ? dto.dueDate : existing.dueDate
         : dto.startAt !== undefined ? dto.startAt : existing.startAt;
     this.assertRecurrenceAllowed(existing.type, finalRule, finalDate);
-    this.assertReflectPrefAllowed(existing.type, dto.reflectPref);
 
     const normRule = (r: unknown) => {
       if (!r) return null;
@@ -343,9 +360,11 @@ export class ObjectsService {
       where: { id },
       data: {
         ...(dto.title !== undefined && { title: dto.title.trim() }),
-        ...(dto.description !== undefined && { description: dto.description?.trim() || null }),
+        ...(dto.body !== undefined && existing.type === ObjectType.NOTE && { body: dto.body?.trim() || null }),
+        ...(existing.type === ObjectType.TASK && dto.steps !== undefined && { steps: asJson(cleanSteps(dto.steps)) }),
         // Chỉ Task có trạng thái; chỉ Task/Event có độ ưu tiên (khớp ràng buộc CHECK ở CSDL)
         ...(dto.status !== undefined && existing.type === ObjectType.TASK && { status: dto.status }),
+        ...columnPatch,
         // Ghi lại thời điểm hoàn thành thật (phục vụ báo cáo tuần); mở lại việc thì xoá
         ...(dto.status !== undefined && existing.type === ObjectType.TASK && dto.status === TaskStatus.DONE && existing.status !== TaskStatus.DONE && { completedAt: new Date() }),
         ...(dto.status !== undefined && existing.type === ObjectType.TASK && dto.status !== TaskStatus.DONE && existing.status === TaskStatus.DONE && { completedAt: null }),
@@ -354,11 +373,13 @@ export class ObjectsService {
         ...(dto.dueDate !== undefined && { dueDate: dto.dueDate ? new Date(dto.dueDate) : null }),
         ...(dto.startAt !== undefined && { startAt: dto.startAt ? new Date(dto.startAt) : null }),
         ...(dto.endAt !== undefined && { endAt: dto.endAt ? new Date(dto.endAt) : null }),
-        ...(dto.url !== undefined && { url: dto.url?.trim() || null }),
+        ...(normalizedUpdate.url !== undefined
+          ? { url: normalizedUpdate.url }
+          : dto.url !== undefined && { url: dto.url?.trim() || null }),
         ...(dto.estimatedMinutes !== undefined && existing.type === ObjectType.TASK && { estimatedMinutes: dto.estimatedMinutes }),
-        ...(dto.metadata !== undefined && { metadata: dto.metadata }),
-        ...(dto.assigneeId !== undefined && { assigneeId: dto.assigneeId }),
-        ...(dto.reflectPref !== undefined && (existing.type === ObjectType.TASK || existing.type === ObjectType.EVENT) && { reflectPref: dto.reflectPref }),
+        ...(normalizedUpdate.metadata !== undefined
+          ? { metadata: normalizedUpdate.metadata as Prisma.InputJsonValue }
+          : dto.metadata !== undefined && { metadata: dto.metadata as Prisma.InputJsonValue }),
         // Chỉ ghi khi luật thật sự đổi — Drawer gửi lại nguyên luật mỗi lần lưu, không được làm "quên" việc đã sinh lần kế tiếp
         ...(ruleChanged && {
           recurrence: dto.recurrence === null ? Prisma.DbNull : (dto.recurrence as unknown as Prisma.InputJsonValue),
@@ -367,7 +388,7 @@ export class ObjectsService {
       },
     });
 
-    // Task vừa xong/huỷ → dọn nhắc hạn và báo các việc được mở khoá
+    // Task vừa xong/huỷ → dọn nhắc hạn
     if (
       existing.type === ObjectType.TASK &&
       (dto.status === TaskStatus.DONE || dto.status === TaskStatus.CANCELLED) &&
@@ -376,97 +397,37 @@ export class ObjectsService {
       await this.notifications.onTaskFinished(ownerId, id);
     }
 
-    // C1: nhật ký hoạt động + báo người được giao (chỉ có tác dụng ở Không gian chung)
-    if (dto.status !== undefined && existing.type === ObjectType.TASK && dto.status !== existing.status) {
-      await this.activity.logForObject(userId, id, 'STATUS_CHANGED', { title: existing.title, from: existing.status, to: dto.status });
-    }
-    if (dto.assigneeId !== undefined && dto.assigneeId !== existing.assigneeId) {
-      await this.activity.logForObject(userId, id, 'ASSIGNED', { title: existing.title, assigneeId: dto.assigneeId });
-      if (dto.assigneeId && dto.assigneeId !== userId) {
-        const me = await this.prisma.user.findUnique({ where: { id: userId }, select: { fullName: true } });
-        await this.notifications.createOnce({
-          userId: dto.assigneeId,
-          objectId: id,
-          type: NOTIFICATION_TYPES.ASSIGNED,
-          title: 'Bạn được giao một việc',
-          message: `${me?.fullName ?? 'Một thành viên'} giao cho bạn «${existing.title}».`,
-          dedupeKey: `ASSIGNED:${id}:${dto.assigneeId}:${Date.now()}`,
-        });
-      }
-    }
-
     // Task lặp lại vừa xong → sinh lần kế tiếp
     let spawnedId: string | null = null;
     if (existing.type === ObjectType.TASK && dto.status === TaskStatus.DONE && existing.status !== TaskStatus.DONE) {
       spawnedId = await this.recurrence.spawnNext(id);
     }
 
-    // A1b: việc sinh từ dòng `- [ ] …` của ghi chú xong/mở lại → tick/bỏ tick đúng dòng đó
-    if (existing.type === ObjectType.TASK && dto.status !== undefined && (dto.status === TaskStatus.DONE) !== (existing.status === TaskStatus.DONE)) {
-      await this.syncSourceChecklists(id, dto.status === TaskStatus.DONE);
-    }
-
-    // Nội dung đổi → đồng bộ liên kết tự động từ [[Tiêu đề]] và thẻ ôn từ dòng `Hỏi :: Đáp`
-    if (dto.description !== undefined) {
-      if (existing.type === ObjectType.NOTE) await this.autoAddCards(ownerId, id, dto.description);
-      await this.knowledge.syncMentions(ownerId, id, dto.description?.trim() || null);
-    }
-
-    // Dời hạn muộn hơn: cảnh báo các việc đang chờ việc này mà hạn của chúng sẽ bị vượt qua
-    let planningWarnings: { id: string; title: string; dueDate: Date | null }[] = [];
-    if (existing.type === ObjectType.TASK && dto.dueDate) {
-      const newDue = new Date(dto.dueDate);
-      if (!existing.dueDate || newDue.getTime() > existing.dueDate.getTime()) {
-        planningWarnings = await this.findDelayConflicts(ownerId, id, newDue);
-      }
-    }
-
-    // Vòng Tri–Hành: Việc vừa chuyển sang Xong và đáng đúc kết → trả kèm khung hỏi
-    let reflection: Awaited<ReturnType<ReflectionContextService['promptFor']>> = null;
-    // (chỉ chủ mục mới được hỏi: bài học là phần cá nhân — VR7)
-    if (isOwner && existing.type === ObjectType.TASK && dto.status === TaskStatus.DONE && existing.status !== TaskStatus.DONE) {
-      reflection = await this.reflectionCtx.promptFor(userId, id);
-    }
+    // QD-53: lưu nội dung không còn tự nối [[Tiêu đề]] hay tự tạo thẻ ôn từ dòng `Hỏi :: Đáp` (liên kết chỉ do người dùng tự đặt)
 
     const result = await this.findAccessible(userId, id);
     return {
       ...result,
       ...(spawnedId && { nextOccurrenceId: spawnedId }),
-      ...(planningWarnings.length > 0 && { planningWarnings }),
-      ...(reflection && { reflection }),
     };
   }
 
-  async updateLifecycle(userId: string, id: string, action: 'ARCHIVE' | 'TRASH' | 'RESTORE') {
-    const existing = await this.findOne(userId, id);
+  /** Vào Thùng rác hoặc khôi phục (lưu trữ từng mục đã bỏ 22/11; khôi phục luôn về bình thường). */
+  async updateLifecycle(userId: string, id: string, action: 'TRASH' | 'RESTORE') {
+    await this.findOne(userId, id);
 
-    let lifecycle: ObjectLifecycle = ObjectLifecycle.ACTIVE;
-    let archivedAt: Date | null | undefined = null;
-    let deletedAt: Date | null = null;
-
-    if (action === 'TRASH') {
-      lifecycle = ObjectLifecycle.TRASH;
-      deletedAt = new Date();
-      archivedAt = undefined; // giữ nguyên để khôi phục về đúng trạng thái trước đó
-    } else if (action === 'ARCHIVE') {
-      lifecycle = ObjectLifecycle.ARCHIVED;
-      archivedAt = new Date();
-    } else if (action === 'RESTORE') {
-      // Từ Thùng rác: nếu trước đó đã Lưu trữ thì quay về Lưu trữ, ngược lại về ACTIVE
-      if (existing.lifecycle === ObjectLifecycle.TRASH && existing.archivedAt) {
-        lifecycle = ObjectLifecycle.ARCHIVED;
-        archivedAt = existing.archivedAt;
-      }
+    if (action === 'RESTORE') {
+      const inDeleted = await this.prisma.spaceObject.findFirst({ where: { objectId: id, space: { deletedAt: { not: null } } }, select: { space: { select: { name: true } } } });
+      if (inDeleted) throw new ConflictException(`Khôi phục Không gian «${inDeleted.space.name}» trước`);
     }
 
+    const trash = action === 'TRASH';
     await this.prisma.object.update({
       where: { id },
-      data: { lifecycle, deletedAt, ...(archivedAt !== undefined && { archivedAt }) },
+      data: trash ? { lifecycle: ObjectLifecycle.TRASH, deletedAt: new Date() } : { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
     });
 
-    if (action === 'TRASH' || action === 'ARCHIVE') {
-      await this.notifications.clearPendingReminders(userId, id);
-    }
+    if (trash) await this.notifications.clearPendingReminders(userId, id);
 
     return this.findOne(userId, id);
   }
@@ -476,135 +437,79 @@ export class ObjectsService {
     if (existing.lifecycle !== ObjectLifecycle.TRASH) {
       throw new BadRequestException('Chỉ có thể xoá vĩnh viễn mục đang nằm trong Thùng rác');
     }
-    const fileKeys = await this.attachments.keysOfObjects({ objectIds: [id] });
     await this.prisma.object.delete({ where: { id } });
-    await this.attachments.removeFiles(fileKeys); // tệp đính kèm xoá sau khi CSDL đã commit
     return { message: 'Đã xoá mục thành công' };
   }
 
+  /** Chuyển mục sang một Không gian khác của mình (mỗi mục đúng một Không gian). */
   async attachToSpace(userId: string, spaceId: string, objectId: string) {
-    const [space, object] = await Promise.all([
-      this.prisma.space.findFirst({ where: { id: spaceId, userId } }),
-      this.prisma.object.findFirst({ where: { id: objectId, userId } }),
-    ]);
-
-    if (!space) throw new NotFoundException('Không tìm thấy Không gian');
+    const object = await this.prisma.object.findFirst({ where: { id: objectId, userId } });
     if (!object) throw new NotFoundException('Không tìm thấy mục');
+    if (!(await this.access.spaceRole(userId, spaceId))) throw new NotFoundException('Không tìm thấy Không gian');
 
-    await this.prisma.spaceObject.upsert({
-      where: { spaceId_objectId: { spaceId, objectId } },
-      update: {},
-      create: { spaceId, objectId },
-    });
+    const from = await this.prisma.spaceObject.findFirst({ where: { objectId }, select: { spaceId: true } });
+    await this.prisma.$transaction([
+      this.prisma.spaceObject.deleteMany({ where: { objectId } }),
+      this.prisma.spaceObject.createMany({ data: [{ spaceId, objectId }] }),
+      // Cột tự đặt thuộc Không gian cũ: sang chỗ mới thì về cột đầu của cùng nhóm (QD-49)
+      this.prisma.object.updateMany({ where: { id: objectId }, data: { columnId: null } }),
+      // Vị trí trên Bản đồ thuộc bản đồ cũ: sang Không gian khác thì bỏ, bản đồ mới tự đặt (QD-59)
+      ...(from?.spaceId !== spaceId ? [this.prisma.mapPosition.deleteMany({ where: { objectId } })] : []),
+    ]);
 
     return this.findOne(userId, objectId);
   }
 
-  async removeFromSpace(userId: string, spaceId: string, objectId: string) {
-    const spaceObject = await this.prisma.spaceObject.findFirst({
-      where: {
-        spaceId,
-        objectId,
-        space: { userId },
-      },
-    });
+  /**
+   * Tạo bản sao một mục (QD-47) ở Không gian `spaceId` (mặc định: Không gian hiện tại). Bản sao là mục riêng:
+   * sửa bên này không đổi bên kia. Chép tên (cùng Không gian thì thêm «(bản sao)»), nội dung ghi chú, các bước (bỏ tick),
+   * ưu tiên, ước lượng, hạn, giờ, link, lặp lại; việc về «Cần làm».
+   * Không chép «Mục liên quan», thời gian đã ghi, thẻ ôn (trừ bộ thẻ).
+   */
+  async copy(userId: string, id: string, spaceId?: string) {
+    const src = await this.findOne(userId, id);
+    if (src.lifecycle !== ObjectLifecycle.ACTIVE) throw new BadRequestException('Không tạo bản sao được cho mục đang ở Thùng rác');
+    const fromSpaceId = src.spaceObjects[0]?.spaceId;
+    const targetSpaceId = spaceId ?? fromSpaceId;
+    const sameSpace = targetSpaceId === fromSpaceId;
 
-    if (!spaceObject) {
-      throw new NotFoundException('Mục không nằm trong Không gian này');
+    const dto: CreateObjectDto = {
+      type: src.type,
+      title: copyTitle(src.title, sameSpace),
+      ...(src.type === ObjectType.NOTE && src.body && { body: uncheckSteps(src.body) ?? undefined }),
+      ...(src.type === ObjectType.TASK && { steps: uncheckAll(src.steps) }),
+      ...(src.type === ObjectType.TASK && { status: TaskStatus.TODO }),
+      ...(src.priority && { priority: src.priority }),
+      ...(src.dueDate && { dueDate: src.dueDate.toISOString() }),
+      ...(src.startAt && { startAt: src.startAt.toISOString() }),
+      ...(src.endAt && { endAt: src.endAt.toISOString() }),
+      ...(src.url && { url: src.url }),
+      ...(src.estimatedMinutes && { estimatedMinutes: src.estimatedMinutes }),
+      ...(src.recurrence && { recurrence: src.recurrence as unknown as RecurrenceDto }),
+      ...(targetSpaceId && { spaceId: targetSpaceId }),
+    };
+    const copy = await this.create(userId, dto);
+
+    // Bộ thẻ (QD-66): sao chép cả các thẻ, lịch ôn bắt đầu lại; sang Không gian khác thì bỏ ghi chú nguồn (ở Không gian cũ)
+    if (src.type === ObjectType.DECK) {
+      const cards = await this.prisma.flashcard.findMany({
+        where: { deckId: id, userId, deletedAt: null },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: { front: true, back: true, noteId: true },
+      });
+      const base = Date.now();
+      if (cards.length > 0) {
+        await this.prisma.flashcard.createMany({
+          data: cards.map((c, i) => ({ userId, deckId: copy.id, front: c.front, back: c.back, noteId: sameSpace ? c.noteId : null, createdAt: new Date(base + i) })),
+        });
+      }
     }
 
-    await this.prisma.spaceObject.delete({
-      where: { spaceId_objectId: { spaceId, objectId } },
-    });
-
-    return { message: 'Đã gỡ mục khỏi Không gian' };
+    return copy;
   }
 
-  async convertType(userId: string, id: string, targetType: ObjectType) {
-    const existing = await this.findOne(userId, id);
-    if (existing.type === targetType) {
-      return existing;
-    }
-
-    let nextStatus: TaskStatus | null = null;
-    let nextPriority: Priority | null = null;
-    let nextDueDate: Date | null = null;
-    let nextStartAt: Date | null = null;
-    let nextEndAt: Date | null = null;
-    let nextUrl: string | null = null;
-
-    if (targetType === ObjectType.TASK) {
-      nextStatus = existing.status || TaskStatus.TODO;
-      nextPriority = existing.priority || Priority.MEDIUM;
-      nextDueDate = existing.dueDate || existing.startAt || null;
-    } else if (targetType === ObjectType.EVENT) {
-      nextPriority = existing.priority || Priority.MEDIUM;
-      const baseDate = existing.dueDate || existing.startAt || new Date();
-      nextStartAt = baseDate;
-      nextEndAt = existing.endAt || new Date(baseDate.getTime() + 60 * 60 * 1000);
-    } else if (targetType === ObjectType.REFERENCE) {
-      nextUrl = existing.url || null;
-    }
-
-    // Liên kết vòng lặp không còn hợp lệ theo loại mới thì gỡ (spec/02 §8)
-    const loopLinks = await this.prisma.objectRelation.findMany({
-      where: {
-        relationType: { in: [RelationType.SPAWNED_FROM, RelationType.LEARNED_FROM] },
-        OR: [{ fromObjectId: id }, { toObjectId: id }],
-      },
-      select: { id: true, relationType: true, fromObjectId: true, fromObject: { select: { type: true } }, toObject: { select: { type: true } } },
-    });
-    const staleIds = loopLinks
-      .filter((r) => {
-        const fromType = r.fromObjectId === id ? targetType : r.fromObject.type;
-        const toType = r.fromObjectId === id ? r.toObject.type : targetType;
-        return !isLoopLinkAllowed(r.relationType, fromType, toType);
-      })
-      .map((r) => r.id);
-    if (staleIds.length > 0) {
-      await this.prisma.objectRelation.deleteMany({ where: { id: { in: staleIds } } });
-    }
-
-    await this.prisma.object.update({
-      where: { id },
-      data: {
-        type: targetType,
-        ...(targetType !== ObjectType.TASK && targetType !== ObjectType.EVENT && { reflectPref: ReflectPref.AUTO }),
-        status: nextStatus,
-        priority: nextPriority,
-        dueDate: nextDueDate,
-        startAt: nextStartAt,
-        endAt: nextEndAt,
-        url: nextUrl,
-        ...(targetType !== ObjectType.TASK && { estimatedMinutes: null }),
-        recurrence: Prisma.DbNull,
-        recurrenceSpawned: false,
-        completedAt: null,
-      },
-    });
-
-    const converted = await this.findOne(userId, id);
-    return { ...converted, removedLoopLinks: staleIds.length };
-  }
-
-  /** Các việc chưa xong đang chờ `taskId` (DEPENDS_ON) mà hạn của chúng sớm hơn hoặc bằng hạn mới của `taskId`. */
-  async findDelayConflicts(userId: string, taskId: string, newDue: Date) {
-    const rels = await this.prisma.objectRelation.findMany({
-      where: {
-        relationType: 'DEPENDS_ON',
-        toObjectId: taskId,
-        fromObject: {
-          userId,
-          type: ObjectType.TASK,
-          lifecycle: ObjectLifecycle.ACTIVE,
-          deletedAt: null,
-          status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] },
-          dueDate: { not: null, lte: newDue },
-        },
-      },
-      select: { fromObject: { select: { id: true, title: true, dueDate: true } } },
-    });
-    return rels.map((r) => r.fromObject);
+  async removeFromSpace(_userId: string, _spaceId: string, _objectId: string) {
+    throw new BadRequestException('Mục phải thuộc một Không gian. Hãy chuyển sang Không gian khác.');
   }
 
   /** Luật lặp chỉ dùng cho Task (cần hạn chót) và Event (cần giờ bắt đầu). */
@@ -620,15 +525,58 @@ export class ObjectsService {
     }
   }
 
-  async emptyTrash(userId: string) {
-    const fileKeys = await this.attachments.keysOfObjects({ trashedOf: userId });
-    const { count } = await this.prisma.object.deleteMany({
-      where: {
-        userId,
-        lifecycle: ObjectLifecycle.TRASH,
-      },
-    });
-    await this.attachments.removeFiles(fileKeys);
-    return { message: `Đã dọn sạch ${count} mục trong Thùng rác`, count };
+  async emptyTrash(userId: string, spaceId?: string, type?: string) {
+    if (spaceId !== undefined && spaceId !== '') {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(spaceId)) {
+        throw new BadRequestException('spaceId không hợp lệ');
+      }
+      if (type !== undefined && type !== '' && type !== 'NOTE' && type !== 'DECK') {
+        throw new BadRequestException('Loại mục dọn Thùng rác không hợp lệ');
+      }
+      const types: ObjectType[] =
+        type === 'NOTE' ? [ObjectType.NOTE] : type === 'DECK' ? [ObjectType.DECK] : [ObjectType.NOTE, ObjectType.DECK];
+      const { count } = await this.prisma.object.deleteMany({
+        where: {
+          userId,
+          lifecycle: ObjectLifecycle.TRASH,
+          type: { in: types },
+          spaceObjects: { some: { spaceId } },
+        },
+      });
+      return { message: `Đã dọn sạch ${count} mục trong Thùng rác Không gian`, count, spaces: 0 };
+    }
+
+    // Không gian đã xoá đi cùng mọi mục của chúng
+    const purged = await this.spaces.purgeAllDeleted(userId);
+    const where: Prisma.ObjectWhereInput = {
+      userId,
+      lifecycle: ObjectLifecycle.TRASH,
+      NOT: { spaceObjects: { some: { space: { deletedAt: { not: null } } } } },
+    };
+    const { count } = await this.prisma.object.deleteMany({ where });
+    const total = count + purged.items;
+    return { message: `Đã dọn sạch ${total} mục trong Thùng rác`, count: total, spaces: purged.spaces };
+  }
+
+  /**
+   * Thùng rác tự dọn (QD-36): Không gian đã xoá và mục nằm trong Thùng rác quá TRASH_KEEP_DAYS ngày thì xoá hẳn,
+   * Nhận `now` để kiểm thử được. Trả về số Không gian và số mục đã xoá.
+   */
+  async purgeExpiredTrash(now: Date) {
+    const cutoff = new Date(now.getTime() - TRASH_KEEP_DAYS * 24 * 3600 * 1000);
+    const purged = await this.spaces.purgeDeletedBefore(cutoff);
+    const { count } = await this.prisma.object.deleteMany({ where: { lifecycle: ObjectLifecycle.TRASH, deletedAt: { lt: cutoff } } });
+    return { spaces: purged.spaces, items: count + purged.items };
+  }
+
+  /** 00:30 giờ Việt Nam mỗi ngày. */
+  @Cron('30 0 * * *', { timeZone: 'Asia/Ho_Chi_Minh' })
+  async scheduledTrashCleanup() {
+    try {
+      const r = await this.purgeExpiredTrash(new Date());
+      if (r.items + r.spaces > 0) this.logger.log(`Thùng rác tự dọn: ${r.spaces} Không gian, ${r.items} mục`);
+    } catch (e) {
+      this.logger.error('Tự dọn Thùng rác thất bại', e instanceof Error ? e.stack : String(e));
+    }
   }
 }

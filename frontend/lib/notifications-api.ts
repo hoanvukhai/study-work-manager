@@ -5,10 +5,8 @@ export type NotificationType =
   | 'OVERDUE'
   | 'EVENT_SOON'
   | 'DAILY_DIGEST'
+  | 'WEEKLY_SUMMARY'
   | 'STUDY_DUE'
-  | 'UNBLOCKED'
-  | 'REFLECT_EVENT'
-  | 'REFLECT_WEEKLY'
   | 'SYSTEM'
   | string;
 
@@ -18,10 +16,12 @@ export interface AppNotification {
   title: string;
   message: string;
   objectId: string | null;
-  /** Hành động đi kèm: { action: 'reflect', objectId } hoặc { action: 'open', href }. */
-  data?: { action?: 'reflect' | 'open'; objectId?: string; href?: string } | null;
+  /** Hành động đi kèm: { action: 'open', href }. */
+  data?: { action?: 'open'; objectId?: string; href?: string } | null;
   isRead: boolean;
   createdAt: string;
+  /** Không gian của mục liên quan (nếu có). */
+  space?: { id: string; name: string; icon: string } | null;
 }
 
 export interface NotificationList {
@@ -39,8 +39,6 @@ export interface NotificationSettings {
   enableEvent: boolean;
   enableDigest: boolean;
   enableStudy: boolean;
-  enableUnblocked: boolean;
-  enableReflect: boolean;
   emailDigest: boolean;
   emailWeekly: boolean;
 }

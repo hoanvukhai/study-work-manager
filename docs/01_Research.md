@@ -2,6 +2,8 @@
 
 > Tài liệu trước: Tài liệu đầu tiên
 > Tài liệu sau: [02_Requirement.md](02_Requirement.md)
+>
+> Cập nhật 12/11/2026: bổ sung nhóm công cụ ôn tập, khoảng trống mà đề tài nhắm tới, mục tiêu OBJ-08 → OBJ-10 và phạm vi theo bản hiện tại (vòng Tri–Hành, làm nhóm, QD-30).
 
 ---
 
@@ -27,8 +29,12 @@ Từ thực tế đó, đề tài hướng đến việc xây dựng ứng dụn
 | Lưu trữ           | Google Drive                       | Lưu file, chia sẻ dễ dàng                 | Không liên kết tài liệu với deadline hay công việc cụ thể                                | Reference gắn vào đúng chủ đề       |
 | Bookmark          | Padlet, Raindrop                   | Lưu link dạng thẻ trực quan               | Không quản lý tiến độ, không liên kết với công việc                                      | Note Card                           |
 | Learning          | Moodle, Google Classroom, Coursera | Lộ trình học tập có cấu trúc              | Chỉ phục vụ môi trường học, không dùng được cho công việc cá nhân                        | —                                   |
+| Ôn tập ngắt quãng | Anki, Quizlet | Ôn đúng lúc sắp quên (thuật toán lặp lại ngắt quãng) | Thẻ tách rời khỏi ghi chú và công việc; người dùng phải soạn lại thẻ ở một nơi khác | Thẻ sinh thẳng từ dòng `Hỏi :: Đáp` trong ghi chú; thẻ của ghi chú liên quan việc sắp hạn được ôn trước |
 
 Mỗi phần mềm trên đều có ưu điểm riêng nhưng chỉ tập trung giải quyết các vấn đề cụ thể. Khi sử dụng nhiều phần mềm cùng lúc, thông tin dễ bị phân tán, người dùng phải chuyển đổi qua lại và khó có cái nhìn tổng quan. Đây là vấn đề mà đề tài hướng đến giải quyết.
+
+
+**Khoảng trống đề tài nhắm tới.** Các nhóm công cụ trên giải quyết từng khâu: ghi lại (ghi chú), làm (việc, lịch), nhớ (thẻ ôn). Công cụ phổ biến thường chỉ nối được hai khâu (ví dụ RemNote nối ghi chú với thẻ ôn, Todoist nối việc với lịch). Đề tài nối cả ba khâu thành một vòng: kiến thức trong ghi chú sinh ra việc, làm xong thì bài học rút ra quay về đúng ghi chú đó, và phần quan trọng được ôn lại đúng lúc. Đề tài gọi vòng này là **vòng Tri–Hành** (biết để làm, làm để biết).
 
 ---
 
@@ -177,6 +183,9 @@ Dựa trên các vấn đề đã nêu, hệ thống cần có:
 | **OBJ-05** | Cung cấp nhiều góc nhìn (View) trên cùng một tập dữ liệu: Calendar View, List View, Board View (Kanban).                                         | PP-02, PP-03      |
 | **OBJ-06** | Cung cấp Dashboard tổng quan giúp người dùng theo dõi Task và Event sắp đến hạn trên toàn bộ Space.                                              | PP-03, PP-04      |
 | **OBJ-07** | Hỗ trợ nhắc nhở tự động các Task và Event sắp đến hạn nhằm giảm tình trạng bỏ sót deadline.                                                      | PP-04             |
+| **OBJ-08** | Nối việc học với việc làm (vòng Tri–Hành): tạo việc từ ghi chú, đúc kết bài học ngược vào ghi chú khi xong việc, sinh thẻ ôn từ ghi chú và ôn bằng SM-2. | PP-03, PP-05 |
+| **OBJ-09** | Cho phép làm nhóm nhỏ theo Không gian: mời thành viên với vai trò, giao việc, bình luận, chia sẻ chỉ xem. | PP-01, PP-03 |
+| **OBJ-10** | Giữ giao diện gọn theo từng người: công cụ nâng cao chỉ hiện khi Không gian bật lên. | PP-02, PP-06 |
 
 ---
 
@@ -190,21 +199,27 @@ Dựa trên các vấn đề đã nêu, hệ thống cần có:
 - Space do người dùng tự tạo, tự đặt tên để phân nhóm nội dung theo chủ đề riêng.
 - 4 loại nội dung (Object): Task (có deadline và trạng thái), Note (ghi chú văn bản/markdown), Event (sự kiện có thời gian), Reference (liên kết tài liệu tham khảo).
 - Mỗi Object tồn tại độc lập và có thể được đặt vào một hoặc nhiều Space tuỳ theo ngữ cảnh.
-- Relation liên kết giữa các Object với nhãn do người dùng tự đặt.
+- Relation liên kết giữa các Object theo các loại có nghĩa với hệ thống (liên quan, phụ thuộc, việc con, tạo từ, rút ra từ, cần học cho), kèm nhãn tuỳ chọn.
 - Vòng đời Object: active → archived → trash → xoá vĩnh viễn.
 - View: Calendar (theo thời gian), List, Board (Kanban theo trạng thái Task).
 - Dashboard tổng quan Task và Event sắp đến hạn.
-- Hệ thống thông báo, nhắc nhở Task và Event sắp đến hạn.
+- Hệ thống thông báo, nhắc nhở Task và Event sắp đến hạn (trong app, email, thông báo đẩy, lịch `.ics`).
+- Vòng Tri–Hành: tạo việc từ ghi chú, đúc kết bài học, thẻ ôn từ ghi chú, ôn tập SM-2, Cần học, Mốc, báo cáo tuần.
+- Công cụ bật tắt theo từng Space; mẫu Space dựng sẵn.
+- Làm nhóm nhỏ theo Space: 3 vai trò, lời mời qua email, giao việc, bình luận, nhật ký hoạt động; liên kết chỉ xem công khai.
+- Tiện ích: tệp đính kèm, nhập ghi chú từ Markdown, xuất toàn bộ dữ liệu, trợ lý AI tuỳ chọn có người duyệt.
+- Khu vực quản trị: quản lý tài khoản, thống kê, thông báo hệ thống, nhật ký (không xem nội dung người dùng).
 
 ### Không thực hiện
 
 Trong phạm vi đồ án, hệ thống không tập trung phát triển các chức năng sau:
 
-- Làm việc nhóm hoặc cộng tác nhiều người trên cùng một Space.
+- Nhiều người sửa cùng một nội dung theo thời gian thực (kiểu Google Docs); bản hiện tại chỉ có làm nhóm theo Space.
+- Quản lý học vụ của nhà trường: môn học, thời khoá biểu, điểm (đã làm thử rồi bỏ theo QD-30, vì chỉ phục vụ sinh viên đang đi học).
 - Phân quyền nhiều cấp hoặc quản lý theo mô hình doanh nghiệp, tổ chức.
 - Phát triển ứng dụng di động dạng native (Android hoặc iOS).
 - Tích hợp thanh toán, thương mại điện tử hoặc các dịch vụ tài chính.
-- Đồng bộ dữ liệu trực tiếp với các nền tảng bên thứ ba như Google Calendar, Google Drive hay Notion (nếu có chỉ dừng ở mức lưu liên kết).
+- Đồng bộ hai chiều với các nền tảng bên thứ ba như Google Calendar, Google Drive hay Notion. Bản hiện tại chỉ xuất lịch `.ics` một chiều và nhập ghi chú từ Markdown.
 - Space chứa Space lồng nhau (nested Space) — cấu trúc phân cấp Space để nghiên cứu ở phiên bản sau.
 - Trình soạn thảo dạng block lồng nhau tự do kiểu Notion — Note trong đề tài này là văn bản và markdown đơn giản.
 

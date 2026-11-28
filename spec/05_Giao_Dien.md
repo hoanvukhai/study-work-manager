@@ -1,5 +1,7 @@
 # 05 — Giao diện
 
+> **Cập nhật 24/11 (QD-76, QD-78):** không còn ô mô tả; khối «Ghi chú» của việc, sự kiện, bộ thẻ có «＋ Ghi chú mới» và «Nối trên bản đồ». Chỗ nào dưới đây nói `description` của mục thì không còn áp dụng.
+
 > Quy ước giữ như cũ (QD-16): CSS Modules + biến màu sáng/tối; không dùng `alert/confirm` (dùng `Dialog`, `ConfirmDialog`, `Toast`); dữ liệu máy chủ đi qua TanStack Query; không dùng `toISOString()` để hiển thị (`lib/datetime.ts`); dùng lại bộ `components/ui`.
 
 ---

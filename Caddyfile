@@ -1,0 +1,37 @@
+# Cổng vào duy nhất của hệ thống (HTTPS tự động qua Let's Encrypt). QD-98/QD-99.
+# Giao diện và API dùng chung một tên miền: /api/* → backend, còn lại → giao diện.
+{$DOMAIN:orbit.id.vn} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# API: giới hạn thân yêu cầu 30 MB (nhập ghi chú tối đa 25 MB)
+	handle /api/* {
+		request_body {
+			max_size 30MB
+		}
+		reverse_proxy backend:3001
+	}
+
+	# Tắt API tối ưu ảnh của Next 14 (giảm rủi ro DoS/SSRF, QD-99)
+	handle /_next/image* {
+		respond 404
+	}
+
+	# Giao diện: chỉ đọc (GET/HEAD), không nhận WebSocket/Upgrade
+	handle {
+		@khongPhaiDoc not method GET HEAD
+		respond @khongPhaiDoc 405
+
+		@nangCap header Connection *Upgrade*
+		respond @nangCap 400
+
+		reverse_proxy frontend:3000
+	}
+}

@@ -1,11 +1,13 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { ValidateNested, IsInt, Min, Max, IsString, IsNotEmpty, IsOptional, IsEnum, MaxLength, IsUUID, IsDateString } from 'class-validator';
+import { ValidateNested, IsInt, Min, Max, IsString, IsNotEmpty, IsOptional, IsEnum, MaxLength, IsUUID, IsDateString, IsArray, ArrayMaxSize } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecurrenceDto } from './recurrence.dto';
-import { ObjectType, TaskStatus, Priority, ReflectPref } from '@prisma/client';
+import { StepDto } from './step.dto';
+import { MAX_STEPS } from '../steps';
+import { ObjectType, TaskStatus, Priority } from '@prisma/client';
 
 export class CreateObjectDto {
-  @IsEnum(ObjectType, { message: 'Loại đối tượng phải là TASK, NOTE, EVENT hoặc REFERENCE' })
+  @IsEnum(ObjectType, { message: 'Loại đối tượng phải là TASK, NOTE, EVENT hoặc DECK' })
   type: ObjectType;
 
   @IsString()
@@ -13,15 +15,20 @@ export class CreateObjectDto {
   @MaxLength(255, { message: 'Tiêu đề tối đa 255 ký tự' })
   title: string;
 
+  /** Nội dung ghi chú (chỉ loại NOTE; loại khác gửi chữ không rỗng thì 400, QD-76). */
   @IsOptional()
   @IsString()
   @MaxLength(100000, { message: 'Nội dung tối đa 100.000 ký tự' })
-  description?: string;
+  body?: string;
 
-  /** Nhắc đúc kết khi xong (chỉ Việc / Sự kiện). */
+  /** Các bước của Việc (loại khác gửi danh sách không rỗng thì 400, QD-76). */
   @IsOptional()
-  @IsEnum(ReflectPref, { message: 'Tuỳ chọn nhắc đúc kết không hợp lệ' })
-  reflectPref?: ReflectPref;
+  @IsArray()
+  @ArrayMaxSize(MAX_STEPS, { message: `Tối đa ${MAX_STEPS} bước` })
+  @ValidateNested({ each: true })
+  @Type(() => StepDto)
+  @ApiPropertyOptional({ type: () => StepDto, isArray: true })
+  steps?: StepDto[];
 
   @IsOptional()
   @IsEnum(TaskStatus, { message: 'Trạng thái không hợp lệ' })
@@ -45,6 +52,7 @@ export class CreateObjectDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(2048, { message: 'Liên kết tối đa 2048 ký tự' })
   url?: string;
 
   @IsOptional()
@@ -56,6 +64,11 @@ export class CreateObjectDto {
   @IsOptional()
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
+
+  /** Cột tự đặt (QD-49), phải thuộc Không gian của việc; trạng thái theo nhóm của cột. */
+  @IsOptional()
+  @IsUUID('4', { message: 'Mã cột không hợp lệ' })
+  columnId?: string;
 
   /** Luật lặp lại (chỉ Task có hạn chót / Event có giờ bắt đầu). null = bỏ lặp. */
   @IsOptional()

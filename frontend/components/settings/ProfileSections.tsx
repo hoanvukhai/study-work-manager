@@ -5,21 +5,40 @@ import { User, Lock, Save, KeyRound, ShieldCheck } from 'lucide-react';
 import styles from './Profile.module.css';
 import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/Button';
+import { PasswordStrengthBar } from '@/components/ui/PasswordStrengthBar';
 import { useToast } from '@/components/ui/Toast';
 import NotificationSettingsCard from '@/components/notifications/NotificationSettingsCard';
-import CalendarFeedCard from '@/components/notifications/CalendarFeedCard';
 import DataExportCard from '@/components/notifications/DataExportCard';
-import { resetOnboarding } from '@/components/loop/OnboardingCard';
 import PushCard from '@/components/notifications/PushCard';
 import ImportCard from '@/components/notifications/ImportCard';
+import SessionsCard from './SessionsCard';
+import DeleteAccountCard from './DeleteAccountCard';
+import TwoFactorCard from './TwoFactorCard';
+import VerifyEmailNotice from '@/components/auth/VerifyEmailNotice';
+import { apiRequest } from '@/lib/api';
 
-export type SettingsTab = 'account' | 'notifications' | 'connect' | 'data' | 'security';
+export type SettingsTab = 'account' | 'notifications' | 'data' | 'security';
 
 /** `tab`: chỉ hiện một nhóm (trang Cài đặt); bỏ trống = hiện tất cả như trang Hồ sơ cũ. */
 export default function ProfileSections({ tab, embedded = false }: { tab?: SettingsTab; embedded?: boolean } = {}) {
   const show = (t: SettingsTab) => !tab || tab === t;
   const { user, updateProfile, changePassword } = useAuth();
   const toast = useToast();
+  const [setPwSending, setSetPwSending] = useState(false);
+
+  /** Tài khoản chỉ có Google (QD-95): đặt mật khẩu qua thư «Quên mật khẩu» để chứng minh giữ hộp thư. */
+  const sendSetPasswordMail = async () => {
+    if (!user?.email) return;
+    setSetPwSending(true);
+    try {
+      await apiRequest('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email: user.email }) });
+      toast.success(`Đã gửi thư đặt mật khẩu tới ${user.email}. Không thấy thư thì đợi 1 phút rồi gửi lại.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không gửi được thư');
+    } finally {
+      setSetPwSending(false);
+    }
+  };
 
   // Profile Form state
   const [fullName, setFullName] = useState('');
@@ -49,13 +68,15 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
 
     setProfileSaving(true);
     try {
+      // Chỉ gửi ảnh khi có đổi; chuỗi rỗng = xoá ảnh đại diện (plan/11 A8)
+      const nextAvatar = avatarUrl.trim();
       await updateProfile({
         fullName: fullName.trim(),
-        avatarUrl: avatarUrl.trim() || undefined,
+        ...(nextAvatar !== (user?.avatarUrl ?? '') && { avatarUrl: nextAvatar }),
       });
       toast.success('Đã cập nhật thông tin cá nhân');
-    } catch {
-      toast.error('Không thể cập nhật hồ sơ');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể cập nhật hồ sơ');
     } finally {
       setProfileSaving(false);
     }
@@ -82,7 +103,7 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
 
     setPasswordSaving(true);
     try {
-      await changePassword({ currentPassword, newPassword });
+      await changePassword({ oldPassword: currentPassword, newPassword });
       toast.success('Đã thay đổi mật khẩu thành công');
       setCurrentPassword('');
       setNewPassword('');
@@ -107,10 +128,10 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
       <div className={styles.header}>
         <h1 className={styles.title}>
           <User size={24} style={{ color: 'var(--primary-blue)' }} />
-          Hồ sơ & Bảo mật
+          Cài đặt
         </h1>
         <p className={styles.subtitle}>
-          Quản lý thông tin tài khoản cá nhân và cài đặt bảo mật cho hệ thống Tri Hành.
+          Quản lý thông tin tài khoản cá nhân và cài đặt bảo mật cho hệ thống.
         </p>
       </div>
       )}
@@ -138,6 +159,10 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
             <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
               {user?.email}
             </div>
+            <VerifyEmailNotice variant="inline" />
+            {user?.googleLinked && (
+              <div style={{ marginTop: 4, fontSize: 12, color: 'var(--text-secondary)' }}>Đã liên kết với tài khoản Google</div>
+            )}
             {user?.role === 'ADMIN' && (
               <span
                 style={{
@@ -202,39 +227,33 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
 
       {show('notifications') && <NotificationSettingsCard />}
 
-      {show('connect') && <CalendarFeedCard />}
-
       {show('data') && <DataExportCard />}
 
       {show('notifications') && <PushCard />}
 
       {show('data') && <ImportCard />}
 
-      {show('account') && (
-      <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', background: 'var(--surface)', padding: 16 }}>
-        <h3 style={{ margin: '0 0 6px', fontSize: 15 }}>Hướng dẫn làm quen</h3>
-        <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--text-secondary)' }}>Xem lại phần giới thiệu vòng Làm – Đúc kết – Ôn ở trang Tổng quan.</p>
-        <button
-          type="button"
-          onClick={() => {
-            resetOnboarding();
-            window.location.href = '/';
-          }}
-          style={{ background: 'none', border: 'none', padding: 0, color: 'var(--primary-blue)', fontWeight: 600, cursor: 'pointer', fontSize: 13 }}
-        >
-          Xem lại hướng dẫn
-        </button>
-      </section>
-      )}
-
       {/* Change Password Card */}
       {show('security') && (
       <div className={styles.card}>
         <div className={styles.cardHeader}>
           <Lock size={18} style={{ color: 'var(--warning)' }} />
-          <h2 className={styles.cardTitle}>Đổi mật khẩu</h2>
+          <h2 className={styles.cardTitle}>{user?.hasPassword === false ? 'Đặt mật khẩu' : 'Đổi mật khẩu'}</h2>
         </div>
 
+        {user?.hasPassword === false ? (
+          <div className={styles.formGrid}>
+            <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+              Tài khoản này đăng nhập bằng Google và chưa có mật khẩu. Muốn đăng nhập thêm bằng email và mật khẩu, hãy đặt mật khẩu qua thư gửi tới{' '}
+              <strong>{user.email}</strong>.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <Button type="button" variant="primary" disabled={setPwSending} onClick={() => void sendSetPasswordMail()}>
+                <KeyRound size={16} /> {setPwSending ? 'Đang gửi…' : 'Gửi thư đặt mật khẩu'}
+              </Button>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={handleChangePassword} className={styles.formGrid}>
           {passwordError && (
             <div className={styles.errorText}>
@@ -265,6 +284,7 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
               minLength={8}
               required
             />
+            <PasswordStrengthBar password={newPassword} email={user?.email} />
           </div>
 
           <div className={styles.formGroup}>
@@ -290,7 +310,16 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
             </Button>
           </div>
         </form>
+        )}
       </div>
+      )}
+
+      {show('security') && (
+        <>
+          <TwoFactorCard />
+          <SessionsCard />
+          <DeleteAccountCard />
+        </>
       )}
     </div>
   );

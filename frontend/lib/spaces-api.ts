@@ -3,7 +3,6 @@ import { apiRequest } from './api';
 export interface Space {
   id: string;
   name: string;
-  description?: string;
   icon: string;
   color: string;
   settings?: Record<string, any>;
@@ -13,17 +12,14 @@ export interface Space {
   createdAt: string;
   updatedAt: string;
   _count?: { spaceObjects: number };
-  /** C1: vai trò của người đang xem; chủ = OWNER */
-  role?: 'OWNER' | 'EDITOR' | 'VIEWER';
-  ownerName?: string;
-  isShared?: boolean;
+  /** Đang công khai bằng liên kết chỉ xem (còn liên kết chưa thu hồi); false = Riêng tư */
+  isPublic?: boolean;
   /** Chỉ có ở GET /spaces/:id */
   progress?: { done: number; total: number };
 }
 
 export interface CreateSpacePayload {
   name: string;
-  description?: string;
   icon?: string;
   color?: string;
   settings?: Record<string, any>;
@@ -87,11 +83,14 @@ export async function reorderSpace(spaceId: string, objectIds: string[]) {
 export interface SpaceTemplateInfo {
   id: string;
   name: string;
-  description: string;
+  /** Một dòng giới thiệu mẫu ở danh sách chọn mẫu. */
+  summary: string;
   icon: string;
   color: string;
   taskCount: number;
   noteCount: number;
+  /** Công cụ mẫu bật sẵn (chỉ các khoá hợp lệ). */
+  settings?: Record<string, boolean>;
 }
 
 export async function getSpaceTemplates() {
@@ -103,7 +102,19 @@ export async function createSpaceFromTemplate(payload: {
   name?: string;
   icon?: string;
   color?: string;
-  description?: string;
+  settings?: Record<string, boolean>;
 }) {
   return apiRequest<Space>('/spaces/from-template', { method: 'POST', body: JSON.stringify(payload) });
 }
+
+export interface TrashedSpace {
+  id: string;
+  name: string;
+  icon: string;
+  color: string | null;
+  deletedAt: string;
+  _count: { spaceObjects: number };
+}
+export const getSpaceTrash = () => apiRequest<TrashedSpace[]>('/spaces/trash');
+export const restoreSpace = (id: string) => apiRequest<unknown>(`/spaces/${id}/restore`, { method: 'POST' });
+export const purgeSpace = (id: string) => apiRequest<unknown>(`/spaces/${id}/permanent`, { method: 'DELETE' });

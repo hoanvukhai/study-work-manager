@@ -1,0 +1,156 @@
+/* Thanh biểu tượng bên trong Không gian; màu nhấn lấy từ --space-accent */
+.rail {
+  width: 76px;
+  flex-shrink: 0;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0 12px;
+  background: var(--surface);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.home,
+.item {
+  position: relative;
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 2px 6px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  font-family: inherit;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.home {
+  color: var(--primary-blue);
+}
+
+.home:hover,
+.item:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.sep {
+  width: 36px;
+  border-top: 1px solid var(--border-subtle);
+  margin: 6px 0;
+}
+
+.tools {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.tools::-webkit-scrollbar {
+  display: none;
+}
+
+.active,
+.active:hover {
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 600;
+}
+
+.active::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 22px;
+  border-radius: 0 3px 3px 0;
+  background: var(--space-accent, var(--primary-blue));
+}
+
+.focusRunning,
+.focusRunning:hover {
+  color: var(--space-accent, var(--primary-blue));
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+}
+
+.bottom {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+.iconWrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 24px;
+}
+
+.badge,
+.alertBadge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--surface);
+}
+
+.badge {
+  background: var(--space-accent, var(--primary-blue));
+  color: var(--surface);
+}
+
+.alertBadge {
+  background: #ea4335;
+  color: #fff;
+}
+
+.liveDot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success, #188038);
+  border: 1.5px solid var(--surface);
+}
+
+.label {
+  max-width: 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

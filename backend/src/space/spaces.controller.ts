@@ -31,7 +31,7 @@ export class SpacesController {
       name: dto.name,
       icon: dto.icon,
       color: dto.color,
-      description: dto.description,
+      settings: dto.settings,
     });
   }
 
@@ -41,6 +41,12 @@ export class SpacesController {
     @Query('includeArchived') includeArchived?: string,
   ) {
     return this.spacesService.findAll(userId, includeArchived === 'true');
+  }
+
+  /** Phải đứng trước `:id` để «trash» không bị hiểu là mã Không gian. */
+  @Get('trash')
+  listTrash(@CurrentUser('id') userId: string) {
+    return this.spacesService.listTrash(userId);
   }
 
   @Get(':id')
@@ -75,6 +81,17 @@ export class SpacesController {
     @Body() dto: ReorderDto,
   ) {
     return this.spacesService.reorder(userId, id, dto.objectIds);
+  }
+
+  @Post(':id/restore')
+  @HttpCode(HttpStatus.OK)
+  restore(@CurrentUser('id') userId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.spacesService.restore(userId, id);
+  }
+
+  @Delete(':id/permanent')
+  purge(@CurrentUser('id') userId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.spacesService.purge(userId, id);
   }
 
   @Delete(':id')

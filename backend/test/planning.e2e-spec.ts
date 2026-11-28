@@ -4,7 +4,7 @@ import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
 
-describe('Trụ Kế hoạch (e2e) — phụ thuộc, việc con, gợi ý hôm nay', () => {
+describe('Trụ Kế hoạch (e2e) — liên kết và gợi ý hôm nay', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
   let token: string;
@@ -43,107 +43,35 @@ describe('Trụ Kế hoạch (e2e) — phụ thuộc, việc con, gợi ý hôm 
     await app.close();
   });
 
-  describe('Phụ thuộc DEPENDS_ON', () => {
-    it('cấm tạo vòng phụ thuộc trực tiếp và gián tiếp (A→B→C→A)', async () => {
+  describe('Các loại liên kết cũ (DEPENDS_ON, REFERENCES, PARENT_OF) đã bỏ', () => {
+    it('E-PL-12 API chỉ còn nhận RELATES_TO', async () => {
       const a = (await createObj({ type: 'TASK', title: 'A' })).id;
       const b = (await createObj({ type: 'TASK', title: 'B' })).id;
-      const c = (await createObj({ type: 'TASK', title: 'C' })).id;
-
-      await link(a, b, 'DEPENDS_ON').expect(201);
-      await link(b, c, 'DEPENDS_ON').expect(201);
-
-      const direct = await link(b, a, 'DEPENDS_ON').expect(400);
-      expect(direct.body.message).toContain('vòng phụ thuộc');
-      await link(c, a, 'DEPENDS_ON').expect(400);
-      await link(a, c, 'DEPENDS_ON').expect(201); // đường tắt vẫn là đồ thị không vòng
-    });
-
-    it('chỉ áp dụng giữa các Task (Note/Event/Reference bị từ chối)', async () => {
-      const t = (await createObj({ type: 'TASK', title: 'T' })).id;
       const n = (await createObj({ type: 'NOTE', title: 'N' })).id;
-      await link(t, n, 'DEPENDS_ON').expect(400);
-      await link(n, t, 'PARENT_OF').expect(400);
-      await link(t, n, 'REFERENCES').expect(201); // các loại khác giữa Task–Note vẫn được
+      const r = await link(a, b, 'DEPENDS_ON').expect(400);
+      expect(String(r.body.message)).toContain('RELATES_TO');
+      await link(a, b, 'PARENT_OF').expect(400);
+      await link(n, a, 'PARENT_OF').expect(400);
+      await link(a, n, 'REFERENCES').expect(400);
+      await link(a, n, 'RELATES_TO').expect(201);
     });
   });
 
-  describe('Việc con PARENT_OF', () => {
-    it('một việc chỉ có một việc cha và không có vòng cha–con', async () => {
-      const p1 = (await createObj({ type: 'TASK', title: 'Cha 1' })).id;
-      const p2 = (await createObj({ type: 'TASK', title: 'Cha 2' })).id;
-      const child = (await createObj({ type: 'TASK', title: 'Con' })).id;
-
-      await link(p1, child, 'PARENT_OF').expect(201);
-      const second = await link(p2, child, 'PARENT_OF').expect(400);
-      expect(second.body.message).toContain('đã có một việc cha');
-
-      const cycle = await link(child, p1, 'PARENT_OF').expect(400);
-      expect(cycle.body.message).toContain('vòng cha');
-    });
-  });
-
-  describe('Cảnh báo khi dời hạn', () => {
-    const day = 24 * 3600 * 1000;
-
-    it('dời hạn việc tiền đề vượt hạn của việc đang chờ nó → trả planningWarnings', async () => {
-      const base = Date.now();
-      const prereq = (await createObj({ type: 'TASK', title: 'Tiền đề dời hạn', dueDate: new Date(base + 2 * day).toISOString() })).id;
-      const next = (await createObj({ type: 'TASK', title: 'Việc phía sau', dueDate: new Date(base + 4 * day).toISOString() })).id;
-      const later = (await createObj({ type: 'TASK', title: 'Việc rất xa', dueDate: new Date(base + 30 * day).toISOString() })).id;
-      await link(next, prereq, 'DEPENDS_ON').expect(201);
-      await link(later, prereq, 'DEPENDS_ON').expect(201);
-
-      // Dời tiền đề tới +6 ngày: vượt hạn của "Việc phía sau" (+4) nhưng không vượt "Việc rất xa" (+30)
-      const res = await http
-        .patch(`/api/v1/objects/${prereq}`)
-        .set(auth(token))
-        .send({ dueDate: new Date(base + 6 * day).toISOString() })
-        .expect(200);
-      expect(res.body.planningWarnings.map((w: { id: string }) => w.id)).toEqual([next]);
-
-      // Dời sớm hơn thì không cảnh báo
-      const earlier = await http.patch(`/api/v1/objects/${prereq}`).set(auth(token)).send({ dueDate: new Date(base + 1 * day).toISOString() }).expect(200);
-      expect(earlier.body.planningWarnings).toBeUndefined();
-    });
-
-    it('việc phía sau đã xong thì không cảnh báo', async () => {
-      const base = Date.now();
-      const prereq = (await createObj({ type: 'TASK', title: 'Tiền đề B', dueDate: new Date(base + 2 * day).toISOString() })).id;
-      const next = (await createObj({ type: 'TASK', title: 'Việc B đã xong', dueDate: new Date(base + 3 * day).toISOString(), status: 'DONE' })).id;
-      await link(next, prereq, 'DEPENDS_ON').expect(201);
-      const res = await http.patch(`/api/v1/objects/${prereq}`).set(auth(token)).send({ dueDate: new Date(base + 9 * day).toISOString() }).expect(200);
+  describe('Dời hạn', () => {
+    it('E-PL-13 không còn cảnh báo «làm trễ việc đang chờ» (planningWarnings) vì «Đang chờ» đã bỏ', async () => {
+      const day = 24 * 3600 * 1000;
+      const t = (await createObj({ type: 'TASK', title: 'Dời hạn', dueDate: new Date(Date.now() + 2 * day).toISOString() })).id;
+      const res = await http.patch(`/api/v1/objects/${t}`).set(auth(token)).send({ dueDate: new Date(Date.now() + 9 * day).toISOString() }).expect(200);
       expect(res.body.planningWarnings).toBeUndefined();
     });
   });
 
   describe('GET /planning/overview', () => {
-    it('việc bị chặn không được gợi ý; xong tiền đề thì được mở khoá', async () => {
-      const prereq = (await createObj({ type: 'TASK', title: 'Tiền đề X' })).id;
-      const next = (await createObj({ type: 'TASK', title: 'Việc cần chờ X', priority: 'URGENT' })).id;
-      await link(next, prereq, 'DEPENDS_ON').expect(201);
-
-      const before = (await http.get('/api/v1/planning/overview').set(auth(token)).expect(200)).body;
-      expect(before.suggestions.some((s: { id: string }) => s.id === next)).toBe(false);
-      const blocked = before.blocked.find((b: { id: string }) => b.id === next);
-      expect(blocked.waitingFor.map((w: { id: string }) => w.id)).toEqual([prereq]);
-      const prereqSuggestion = before.suggestions.find((s: { id: string }) => s.id === prereq);
-      expect(prereqSuggestion.reasons).toContain('Mở khoá 1 việc khác');
-
-      await http.patch(`/api/v1/objects/${prereq}`).set(auth(token)).send({ status: 'DONE' }).expect(200);
-
-      const after = (await http.get('/api/v1/planning/overview').set(auth(token)).expect(200)).body;
-      expect(after.suggestions.some((s: { id: string }) => s.id === next)).toBe(true);
-      expect(after.blocked.some((b: { id: string }) => b.id === next)).toBe(false);
-    });
-
-    it('việc đã huỷ/ở Thùng rác không tính là tiền đề đang chặn', async () => {
-      const prereq = (await createObj({ type: 'TASK', title: 'Tiền đề bị bỏ' })).id;
-      const next = (await createObj({ type: 'TASK', title: 'Việc chờ tiền đề bị bỏ' })).id;
-      await link(next, prereq, 'DEPENDS_ON').expect(201);
-      await http.patch(`/api/v1/objects/${prereq}/lifecycle`).set(auth(token)).send({ action: 'TRASH' }).expect(200);
-
+    it('E-PL-14 gợi ý không còn danh sách «bị chặn»; việc khẩn cấp được gợi ý', async () => {
+      const urgent = (await createObj({ type: 'TASK', title: 'Việc khẩn', priority: 'URGENT' })).id;
       const res = (await http.get('/api/v1/planning/overview').set(auth(token)).expect(200)).body;
-      expect(res.blocked.some((b: { id: string }) => b.id === next)).toBe(false);
+      expect(res.blocked).toBeUndefined();
+      expect(res.suggestions.some((s: { id: string }) => s.id === urgent)).toBe(true);
     });
 
     it('thời gian ước lượng cộng vào mức tải; Note không có thời gian ước lượng', async () => {
@@ -162,7 +90,6 @@ describe('Trụ Kế hoạch (e2e) — phụ thuộc, việc con, gợi ý hôm 
       const mine = await createObj({ type: 'TASK', title: 'Riêng tư của plan1' });
       const other = (await http.get('/api/v1/planning/overview').set(auth(tokenOther)).expect(200)).body;
       expect(other.suggestions.some((s: { id: string }) => s.id === mine.id)).toBe(false);
-      expect(other.blocked).toEqual([]);
       await http.get('/api/v1/planning/overview').expect(401);
     });
   });

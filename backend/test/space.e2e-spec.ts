@@ -86,15 +86,16 @@ describe('Space (e2e) — tiến độ, ghim, sắp xếp, công cụ', () => {
   });
 
   describe('Ghim và sắp xếp', () => {
-    it('ghim một mục chỉ ảnh hưởng Space đó (mục nằm ở 2 Space)', async () => {
+    it('ghim một mục chỉ ảnh hưởng mục đó và Space đó', async () => {
       const a = await mkSpace('Ghim A');
       const b = await mkSpace('Ghim B');
-      const obj = await mkObj({ type: 'NOTE', title: 'Mục đa Space', spaceId: a });
-      await http.post(`/api/v1/objects/${obj}/spaces/${b}`).set(auth(token)).expect(201);
+      const obj = await mkObj({ type: 'NOTE', title: 'Mục A1', spaceId: a });
+      await mkObj({ type: 'NOTE', title: 'Mục A2', spaceId: a });
+      await mkObj({ type: 'NOTE', title: 'Mục B1', spaceId: b });
 
       const res = await http.patch(`/api/v1/spaces/${a}/objects/${obj}`).set(auth(token)).send({ isPinned: true }).expect(200);
       expect(res.body.isPinned).toBe(true);
-      expect((await placements(a))[0].isPinned).toBe(true);
+      expect((await placements(a)).filter((p) => p.isPinned)).toHaveLength(1);
       expect((await placements(b))[0].isPinned).toBe(false);
     });
 
@@ -138,20 +139,21 @@ describe('Space (e2e) — tiến độ, ghim, sắp xếp, công cụ', () => {
   });
 
   describe('Công cụ bật/tắt (settings)', () => {
-    it('lưu cờ công cụ hợp lệ, gộp với giá trị cũ, bỏ khoá lạ và giá trị không phải boolean', async () => {
-      const space = await mkSpace('Công cụ', token, { settings: { enableKanban: false, haha: true } });
+    it('lưu cờ công cụ hợp lệ, gộp với giá trị cũ, bỏ khoá lạ / khoá cũ và giá trị không phải boolean', async () => {
+      const space = await mkSpace('Công cụ', token, { settings: { enableFocus: false, enableMilestones: true, haha: true } });
       let s = (await http.get(`/api/v1/spaces/${space}`).set(auth(token)).expect(200)).body;
-      expect(s.settings).toEqual({ enableKanban: false });
+      expect(s.settings).toEqual({ enableFocus: false });
 
-      await http.patch(`/api/v1/spaces/${space}`).set(auth(token)).send({ settings: { enableCalendar: false, enableProgress: 'yes' } }).expect(200);
+      await http.patch(`/api/v1/spaces/${space}`).set(auth(token)).send({ settings: { enableReview: false, enableProgress: 'yes' } }).expect(200);
       s = (await http.get(`/api/v1/spaces/${space}`).set(auth(token)).expect(200)).body;
-      expect(s.settings).toEqual({ enableKanban: false, enableCalendar: false });
+      expect(s.settings).toEqual({ enableFocus: false, enableReview: false });
     });
 
     it('sanitizeSettings: mặc định rỗng, không nhận giá trị lạ', () => {
       expect(sanitizeSettings(undefined)).toEqual({});
-      expect(sanitizeSettings(null, { enableKanban: true })).toEqual({ enableKanban: true });
-      expect(sanitizeSettings({ enableKanban: 1, x: 1 }, {})).toEqual({});
+      expect(sanitizeSettings(null, { enableProgress: true, enableMilestones: true })).toEqual({ enableProgress: true });
+      expect(sanitizeSettings({ enableProgress: 1, x: 1 }, {})).toEqual({});
+      expect(sanitizeSettings({ enableFocus: true }, {})).toEqual({ enableFocus: true });
     });
   });
 });

@@ -1,0 +1,554 @@
+/* Khung trang Công việc đồng bộ toàn phần: Thanh đầu trang gộp gọn + Mặt bàn Không gian (Bảng) / Khung đọc rộng (Danh sách) */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.headerBand {
+  flex: none;
+  width: 100%;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 12px 24px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 5;
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.titleGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+/* Dải chip chỉ số nhanh kiêm bộ lọc 1 chạm */
+.summaryStrip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.statPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+  color: var(--text-secondary);
+  font-size: 12.25px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.statPill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.statPillActive {
+  border-color: var(--space-accent, var(--primary-blue));
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 600;
+}
+
+.statPillLate.statPillActive {
+  border-color: var(--danger);
+  background: var(--danger-subtle);
+  color: var(--danger);
+}
+
+.statPillSoon.statPillActive {
+  border-color: var(--warning);
+  background: var(--warning-subtle);
+  color: var(--tag-note-text);
+}
+
+.statPillDone.statPillActive {
+  border-color: var(--success);
+  background: var(--success-subtle);
+  color: var(--success);
+}
+
+.dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dotOpen {
+  background: var(--space-accent, var(--primary-blue));
+}
+
+.dotLate {
+  background: var(--danger);
+}
+
+.dotSoon {
+  background: var(--warning);
+}
+
+.dotHigh {
+  background: #f97316;
+}
+
+.dotDone {
+  background: var(--success);
+}
+
+.statNum {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thanh tìm kiếm & lọc gọn trên cùng một dải */
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.searchWrap {
+  position: relative;
+  flex: 1 1 240px;
+  max-width: 420px;
+  min-width: 200px;
+  height: 32px;
+  padding: 0 6px 0 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.searchWrap:hover {
+  border-color: var(--border-strong);
+}
+
+.searchWrap:focus-within {
+  background: var(--surface);
+  border-color: var(--space-accent, var(--primary-blue));
+  box-shadow: 0 0 0 2px var(--space-accent-soft, var(--primary-blue-subtle));
+}
+
+.searchWrapHasQuery {
+  background: var(--surface);
+}
+
+.searchIcon {
+  position: absolute;
+  left: 10px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+/* Ẩn nút × mặc định của trình duyệt trên input[type=search] để không trùng với cụm điều khiển bên phải */
+.searchInput::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.searchInput::placeholder {
+  color: var(--text-muted);
+}
+
+.searchControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.matchBadge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.matchBadgeZero {
+  background: var(--danger-subtle);
+  color: var(--danger);
+}
+
+.matchStepper {
+  display: inline-flex;
+  align-items: center;
+  border-left: 1px solid var(--border-subtle);
+  padding-left: 2px;
+}
+
+.stepBtn {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.stepBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.clearBtn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.clearBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.filterAnchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.filterTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.75px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.filterTrigger:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.filterTriggerActive {
+  border-color: var(--space-accent, var(--primary-blue));
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 600;
+}
+
+.filterCaret {
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.filterCaretOpen {
+  transform: rotate(180deg);
+}
+
+.filterPopover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  min-width: 196px;
+  max-width: calc(100vw - 24px);
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 60%, var(--border-subtle));
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+:global([data-theme='dark']) .filterPopover {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.filterPopoverSpace {
+  width: 236px;
+  max-height: none;
+  overflow: visible;
+}
+
+.filterOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.filterOption:hover,
+.filterOption:focus-visible {
+  background: var(--surface-hover);
+  outline: none;
+}
+
+.filterOptionCurrent {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 600;
+}
+
+.filterOptionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filterOptionMuted {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.filterEmoji {
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.filterCheck {
+  color: var(--primary-blue);
+  flex-shrink: 0;
+}
+
+.prioDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.prioUrgent {
+  background: var(--danger);
+}
+
+.prioHigh {
+  background: var(--warning);
+}
+
+.prioMedium {
+  background: var(--primary-blue);
+}
+
+.prioLow {
+  background: var(--border-strong);
+}
+
+.rightTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.toolBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+  color: var(--text-secondary);
+  font-size: 12.75px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.toolBtn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.toolBtn[aria-pressed='true'] {
+  border-color: var(--space-accent, var(--primary-blue));
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 600;
+}
+
+.canvasHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+/* Vùng thân của Danh sách: nền xám đá phẳng đồng bộ 100% với Bảng (không chấm lưới), giữ nguyên khung đọc 1280px */
+.listStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.listViewport {
+  --tasks-list-bg: #eef2f6;
+  flex: 1;
+  min-height: calc(100dvh - 150px);
+  overflow-y: auto;
+  padding: 20px 24px 88px;
+  background-color: var(--tasks-list-bg);
+}
+
+:global([data-theme='dark']) .listViewport {
+  --tasks-list-bg: #0e1015;
+}
+
+.listInner {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+/* Vùng thân của Bảng: chiếm trọn 100% không gian còn lại làm mặt bàn Canvas */
+.boardViewport {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+@media (max-width: 900px) {
+  .canvasHint {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .headerBand {
+    padding: 10px 14px 9px;
+    gap: 8px;
+  }
+  .topRow {
+    gap: 8px;
+  }
+  .pageTitle {
+    font-size: 18.5px;
+  }
+  .summaryStrip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 1px;
+  }
+  .summaryStrip::-webkit-scrollbar {
+    display: none;
+  }
+  .statPill {
+    flex-shrink: 0;
+    height: 26px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .searchWrap {
+    flex: 1 1 100%;
+    max-width: none;
+    min-width: 0;
+  }
+  .rightTools {
+    margin-left: auto;
+  }
+  .listStage {
+    overflow: visible;
+  }
+  .listViewport {
+    padding: 12px 12px 92px;
+    overflow: visible;
+  }
+  .boardViewport {
+    min-height: calc(100dvh - 210px);
+  }
+}

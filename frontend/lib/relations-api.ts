@@ -1,24 +1,24 @@
 import { apiRequest } from './api';
 
-export type RelationType = 'RELATES_TO' | 'DEPENDS_ON' | 'REFERENCES' | 'PARENT_OF' | 'SPAWNED_FROM' | 'LEARNED_FROM';
+/** Các loại liên kết cũ và PARENT_OF đã bỏ; chỉ còn RELATES_TO. */
+export type RelationType = 'RELATES_TO';
 
 export const RELATION_LABELS: Record<RelationType, string> = {
   RELATES_TO: 'Liên quan đến',
-  DEPENDS_ON: 'Phụ thuộc vào',
-  REFERENCES: 'Tham chiếu tài liệu',
-  PARENT_OF: 'Mục cha của',
-  SPAWNED_FROM: 'Sinh từ',
-  LEARNED_FROM: 'Rút ra từ',
 };
 
 export interface RelatedObjectSummary {
   id: string;
-  type: 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE';
+  type: 'TASK' | 'NOTE' | 'EVENT' | 'DECK';
   title: string;
+  url?: string | null;
+  metadata?: Record<string, unknown> | null;
   status: string;
   priority: string;
-  description: string | null;
   dueDate: string | null;
+  /** Sự kiện (QD-63): giờ bắt đầu, kết thúc để hiện trên chip ở trang ghi chú. */
+  startAt?: string | null;
+  endAt?: string | null;
 }
 
 export interface ObjectRelationItem {

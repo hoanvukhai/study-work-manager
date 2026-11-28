@@ -10,10 +10,6 @@ export interface PlanTask {
   priority: PlanPriority;
   dueDate: Date | null;
   estimatedMinutes: number | null;
-  /** Các việc tiền đề CHƯA xong mà việc này đang chờ. */
-  blockedBy: { id: string; title: string }[];
-  /** Số việc khác đang chờ việc này xong. */
-  unblocksCount: number;
 }
 
 export interface ScoredTask {
@@ -29,7 +25,6 @@ export interface ScoredTask {
 
 export interface PlanOverview {
   suggestions: ScoredTask[];
-  blocked: { id: string; title: string; waitingFor: { id: string; title: string }[] }[];
   workload: {
     plannedMinutes: number;
     capacityMinutes: number;
@@ -89,12 +84,6 @@ export function scoreTask(task: PlanTask, now: Date): ScoredTask {
     reasons.push('Đang làm dở');
   }
 
-  // 4) Làm xong sẽ mở khoá việc khác
-  if (task.unblocksCount > 0) {
-    score += Math.min(15, 5 * task.unblocksCount);
-    reasons.push(`Mở khoá ${task.unblocksCount} việc khác`);
-  }
-
   return {
     id: task.id,
     title: task.title,
@@ -107,14 +96,9 @@ export function scoreTask(task: PlanTask, now: Date): ScoredTask {
   };
 }
 
-/** Tổng hợp gợi ý, danh sách việc bị chặn và mức tải 7 ngày tới. `tasks` chỉ gồm việc chưa xong. */
+/** Tổng hợp gợi ý và mức tải 7 ngày tới. `tasks` chỉ gồm việc chưa xong. («Đang chờ» đã bỏ, QD-48.) */
 export function buildOverview(tasks: PlanTask[], now: Date): PlanOverview {
-  const blocked = tasks
-    .filter((t) => t.blockedBy.length > 0)
-    .map((t) => ({ id: t.id, title: t.title, waitingFor: t.blockedBy }));
-
   const suggestions = tasks
-    .filter((t) => t.blockedBy.length === 0)
     .map((t) => scoreTask(t, now))
     .sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
@@ -131,7 +115,6 @@ export function buildOverview(tasks: PlanTask[], now: Date): PlanOverview {
 
   return {
     suggestions,
-    blocked,
     workload: {
       plannedMinutes,
       capacityMinutes,

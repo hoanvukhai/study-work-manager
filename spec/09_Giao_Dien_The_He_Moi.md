@@ -2,6 +2,8 @@
 
 > Ngày: 01/11/2026 · Trạng thái: **đã hiện thực** (giai đoạn 1–2) · Gốc: [design/Phan_Tich_UX_Va_Huong_Thiet_Ke_Lai.md](../design/Phan_Tich_UX_Va_Huong_Thiet_Ke_Lai.md) · Bản mẫu: [design/prototype](../design/prototype/tri-hanh-giao-dien-moi.html)
 
+> **Từ 02/11/2026:** §2 (điều hướng) và §3 (Hôm nay) sẽ được thay bằng [spec/10](10_Khong_Gian_Hai_Module.md) khi code xong. Các mục còn lại vẫn áp dụng.
+
 Chỉ đổi **lớp giao diện**. Backend, CSDL và 448 test backend giữ nguyên (thêm 2 hành vi nhỏ ở §8).
 
 ## 1. Nguyên tắc (dùng để quyết định mọi chi tiết)

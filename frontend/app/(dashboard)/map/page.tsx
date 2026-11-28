@@ -1,0 +1,9 @@
+'use client';
+
+import React from 'react';
+import GraphScreen from '@/components/screens/GraphScreen';
+
+/** Khu Bản đồ (QD-58): ghi chú, việc, sự kiện và bộ thẻ của Không gian, nối với nhau bằng liên kết bạn tự đặt. Luôn có, chỉ ở trong Không gian. */
+export default function MapPage() {
+  return <GraphScreen />;
+}

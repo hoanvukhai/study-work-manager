@@ -8,8 +8,8 @@
 
 .badge {
   position: absolute;
-  top: -4px;
-  right: -4px;
+  top: 2px;
+  right: 2px;
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
@@ -21,6 +21,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  line-height: 1;
+}
+
+.dropdownLeft {
+  right: auto !important;
+  left: 0;
 }
 
 .dropdown {
@@ -48,6 +54,39 @@
   font-weight: 600;
   font-size: 14px;
   color: var(--text-primary);
+}
+
+.dropTabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+}
+
+.dropTab {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.dropTab:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.dropTabActive {
+  background: var(--surface);
+  color: var(--space-accent, var(--primary-blue));
+  border-color: var(--border-subtle);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .linkBtn {
@@ -146,41 +185,159 @@
 }
 
 /* ---- Trang /notifications ---- */
+.pageShell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: #eef2f6;
+}
+
+.headerBand {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 20px 28px 18px;
+}
+
+.headerInner {
+  max-width: 880px;
+  margin: 0 auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.titleBadge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pageSub {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.stageViewport {
+  flex: 1;
+  padding: 24px 28px 40px;
+}
+
 .page {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 800px;
+  max-width: 880px;
   margin: 0 auto;
   width: 100%;
 }
 
-.pageTitle {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
 .pageBar {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
-.pageList {
-  background: var(--surface);
+.filterSeg {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--canvas-bg);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  gap: 2px;
+}
+
+.segBtn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.segBtn:hover {
+  color: var(--text-primary);
+}
+
+.segBtnActive {
+  background: var(--surface);
+  color: var(--primary-blue);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.pageList {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
   overflow: hidden;
+}
+
+.settingsFooterCard {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.settingsFooterIcon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.settingsFooterLink {
+  color: var(--primary-blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.settingsFooterLink:hover {
+  text-decoration: underline;
 }
 
 /* ---- Cài đặt ---- */
 .settingsGrid {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .row {
@@ -193,22 +350,24 @@
 
 .rowLabel {
   font-size: 14px;
+  font-weight: 500;
   color: var(--text-primary);
 }
 
 .rowHint {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--text-secondary);
 }
 
 .select,
 .time {
-  padding: 7px 10px;
-  border-radius: var(--radius-md);
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
   border: 1px solid var(--border-subtle);
   background: var(--surface);
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 13.5px;
 }
 
 .checks {
@@ -226,7 +385,62 @@
   cursor: pointer;
 }
 
+/* ---- Dark Mode 3-Layer Contrast ---- */
+:global([data-theme='dark']) .pageShell {
+  background: #0e1015;
+}
+
+:global([data-theme='dark']) .headerBand {
+  background: #161920;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+:global([data-theme='dark']) .filterSeg {
+  background: #0e1015;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+:global([data-theme='dark']) .segBtnActive {
+  background: #20242d;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+:global([data-theme='dark']) .pageList,
+:global([data-theme='dark']) .settingsFooterCard {
+  background: #20242d;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+}
+
+:global([data-theme='dark']) .dropdown {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.58);
+}
+
+:global([data-theme='dark']) .dropTabs {
+  background: #161920;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+:global([data-theme='dark']) .dropTabActive {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+:global([data-theme='dark']) .select,
+:global([data-theme='dark']) .time {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
 @media (max-width: 640px) {
+  .headerBand {
+    padding: 16px 16px 14px;
+  }
+  .stageViewport {
+    padding: 16px 16px 32px;
+  }
   .checks {
     grid-template-columns: 1fr;
   }

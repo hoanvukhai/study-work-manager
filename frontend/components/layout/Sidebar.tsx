@@ -1,334 +1,223 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Trash2,
-  Plus,
-  MoreVertical,
   Archive,
-  X,
-  Sun,
+  Bell,
+  ArrowLeft,
+  BarChart3,
+  Calendar as CalendarIcon,
   CheckCircle2,
-  FileText,
-  RefreshCw,
-  Sparkles,
-  Settings as SettingsIcon,
   ChevronLeft,
   ChevronRight,
+  Home,
+  LayoutGrid,
+  Plus,
+  Settings as SettingsIcon,
+  Timer,
+  Trash2,
+  X,
 } from 'lucide-react';
-import { useSpaces, useDeleteSpace, useUpdateSpace } from '@/hooks/useSpaces';
 import { useLayout } from '@/lib/layout-context';
 import { APP_NAME, APP_TAGLINE } from '@/lib/brand';
-import { usePendingReflections } from '@/hooks/useLoop';
-import { useNotificationSettings } from '@/hooks/useNotifications';
-import { useToast } from '@/components/ui/Toast';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import CreateSpaceModal from '../spaces/CreateSpaceModal';
-import { useCapture } from '@/components/capture/CaptureProvider';
+import OrbitMark from '@/components/brand/OrbitMark';
+import { useScope } from '@/lib/scope-context';
+import { usePinnedSpaces } from '@/lib/pinned-spaces';
+import { featureOn, OUTSIDE_NAV, spaceTools } from '@/lib/features';
+import { SPACE_TOOL_ICONS } from './spaceToolIcons';
 import { useStudyStats } from '@/hooks/useStudy';
+import { useCapture } from '@/components/capture/CaptureProvider';
+import CreateSpaceModal from '../spaces/CreateSpaceModal';
+import AccountMenu from './AccountMenu';
+import SpaceSwitcher from './SpaceSwitcher';
+import { AiTriggerIcon } from '@/components/ai/AiTriggerButton';
+import { useUnreadCount } from '@/hooks/useNotifications';
+import { formatClock, useFocus } from '@/components/study/FocusProvider';
 import styles from './Sidebar.module.css';
+import { spaceUrl } from '@/lib/space-url';
 
-const NAV = [
-  { label: 'Hôm nay', href: '/', icon: <Sun size={18} /> },
-  { label: 'Việc', href: '/tasks', icon: <CheckCircle2 size={18} /> },
-  { label: 'Ghi chú', href: '/notes', icon: <FileText size={18} /> },
-  { label: 'Ôn tập', href: '/review', icon: <RefreshCw size={18} /> },
-  { label: 'Đúc kết', href: '/reflect', icon: <Sparkles size={18} /> },
-];
+/** Biểu tượng menu ngoài; công cụ bên trong Không gian lấy từ danh mục chung (plan/12 8.6). */
+const ICONS: Record<string, React.ReactNode> = {
+  home: <Home size={18} />,
+  spaces: <LayoutGrid size={18} />,
+  reports: <BarChart3 size={18} />,
+  tasks: <CheckCircle2 size={18} />,
+  calendar: <CalendarIcon size={18} />,
+};
 
+const toolIcon = (id: string) => {
+  const Icon = SPACE_TOOL_ICONS[id];
+  return Icon ? <Icon size={18} /> : <CalendarIcon size={18} />;
+};
+
+/**
+ * Thanh trái của sảnh (ngoài) và ngăn kéo trên điện thoại (plan/12 7.1, 7.2, 7.10). Máy tính ở trong Không gian
+ * dùng khung riêng SpaceShell (8.5); thanh này chỉ còn hiện phần «trong» trên điện thoại. Trên cùng: logo Orbit, rồi hàng tài khoản
+ * (bấm tên mở Cài đặt, Quản trị, Giao diện, Đăng xuất) cạnh chuông Thông báo. Không có ô tìm kiếm, không có chân thanh.
+ * Ngoài: ＋ Không gian mới, Trang chủ, Không gian, Tất cả việc, Lịch, Báo cáo tuần, Đã ghim, Lưu trữ, Thùng rác.
+ * Trong (điện thoại): Không gian đang mở + ＋ Thêm nhanh, rồi các khu như thanh biểu tượng của máy tính (Tổng quan, Công việc,
+ * Ghi chú, Thời gian, Bản đồ, Học tập khi bật), «+ Thêm tính năng» (chủ).
+ */
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { sidebarOpen, setSidebarOpen, collapsed, toggleCollapsed, isDesktop } = useLayout();
   const slim = collapsed && isDesktop;
-  const toast = useToast();
-
-  const { data: spaces = [], isLoading } = useSpaces();
-  const deleteSpaceMutation = useDeleteSpace();
-  const updateSpaceMutation = useUpdateSpace();
-  const { data: notifSettings } = useNotificationSettings();
-  const reflectOn = notifSettings ? notifSettings.enableReflect : true;
-  const { data: pending } = usePendingReflections(1, 0, reflectOn);
-  const pendingCount = reflectOn ? (pending?.total ?? 0) : 0;
-
+  const { spaces, space, spaceId, select, href, level, leave } = useScope();
   const capture = useCapture();
-  const { data: studyStats } = useStudyStats();
-  const dueCards = studyStats?.dueNow ?? 0;
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [contextMenu, setContextMenu] = useState<{
-    spaceId: string;
-    spaceName: string;
-    x: number;
-    y: number;
-  } | null>(null);
+  const pins = usePinnedSpaces();
 
-  // Dialog xác nhận xóa Space (thay window.confirm)
-  const [deleteDialog, setDeleteDialog] = useState<{
-    isOpen: boolean;
-    spaceId: string;
-    spaceName: string;
-  }>({
-    isOpen: false,
-    spaceId: '',
-    spaceName: '',
-  });
+  const { data: scopedStats } = useStudyStats({ spaceId });
+  const dueCards = scopedStats?.dueNow ?? 0;
 
-  // Tự đóng drawer mobile khi chuyển trang
+  const [showCreate, setShowCreate] = useState(false);
+  const focus = useFocus();
+  const { data: unread } = useUnreadCount();
+  const unreadCount = unread?.unreadCount ?? 0;
+
+  // Tự đóng menu trượt trên điện thoại khi chuyển trang
   useEffect(() => {
     setSidebarOpen(false);
   }, [pathname, setSidebarOpen]);
 
-  // Đóng context menu khi click ra ngoài
-  useEffect(() => {
-    if (contextMenu) {
-      const close = () => setContextMenu(null);
-      window.addEventListener('click', close);
-      return () => window.removeEventListener('click', close);
-    }
-  }, [contextMenu]);
-
-  const handleArchive = async (spaceId: string, spaceName: string) => {
-    setContextMenu(null);
-    try {
-      await updateSpaceMutation.mutateAsync({
-        id: spaceId,
-        payload: { isArchived: true },
-      });
-      toast.success(`Đã chuyển Không gian "${spaceName}" vào Lưu trữ`, {
-        undoText: 'Hoàn tác',
-        onUndo: async () => {
-          await updateSpaceMutation.mutateAsync({
-            id: spaceId,
-            payload: { isArchived: false },
-          });
-          toast.info(`Đã khôi phục Không gian "${spaceName}"`);
-        },
-      });
-      if (pathname === `/spaces/${spaceId}`) {
-        router.push('/');
-      }
-    } catch {
-      toast.error('Không thể lưu trữ Không gian');
-    }
+  // Một danh sách khu, giống thanh biểu tượng (plan/12 Phần 9): khu bật tắt (Học tập) đứng cùng hàng, không tách nhóm
+  const tools = useMemo(() => spaceTools(space), [space]);
+  const inside = level === 'inside' && !!space;
+  // Chỉ thêm mục được ở trong một Không gian (plan/12 7.3)
+  const canAdd = inside;
+  const pinned = useMemo(() => pins.ids.map((id) => spaces.find((s) => s.id === id && !s.archivedAt)).filter((s) => !!s), [pins.ids, spaces]);
+  const isActive = (full: string) => {
+    const path = full.split('?')[0];
+    return path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`);
   };
-
-  const confirmDeleteSpace = async () => {
-    const { spaceId, spaceName } = deleteDialog;
-    setDeleteDialog({ isOpen: false, spaceId: '', spaceName: '' });
-
-    try {
-      await deleteSpaceMutation.mutateAsync(spaceId);
-      toast.success(`Đã xoá Không gian "${spaceName}". Các mục bên trong vẫn được giữ lại.`);
-      if (pathname === `/spaces/${spaceId}`) {
-        router.push('/');
-      }
-    } catch {
-      toast.error('Không thể xoá Không gian');
-    }
-  };
-
-  const isActive = (href: string) => pathname === href;
-  const isNavActive = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`));
+  const link = (path: string, label: string, icon: React.ReactNode, extra?: React.ReactNode, plain = false) => (
+    <Link key={path} href={plain ? path : href(path)} className={`${styles.navLink} ${isActive(path) ? styles.navLinkActive : ''}`} title={slim ? label : undefined}>
+      {icon}
+      <span>{label}</span>
+      {extra}
+    </Link>
+  );
 
   return (
     <>
-      {/* Backdrop cho mobile drawer */}
-      {sidebarOpen && (
-        <div
-          className={styles.backdrop}
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+      {sidebarOpen && <div className={styles.backdrop} onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
 
       <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ''} ${slim ? styles.slim : ''}`}>
-        {/* Brand */}
         <div className={styles.brand}>
           <Link href="/" className={styles.brandLink}>
-            <div className={styles.logoIcon}>TH</div>
+            <div className={styles.logoIcon}>
+              <OrbitMark size={20} />
+            </div>
             <span className={styles.brandText}>
               <span className={styles.brandName}>{APP_NAME}</span>
               <span className={styles.brandTagline}>{APP_TAGLINE}</span>
             </span>
           </Link>
-          <button
-            className={styles.closeMobileBtn}
-            onClick={() => setSidebarOpen(false)}
-            aria-label="Đóng thanh điều hướng"
-          >
+          <button type="button" className={styles.collapseBtn} onClick={toggleCollapsed} aria-label={slim ? 'Mở rộng menu' : 'Thu gọn menu'} title={slim ? 'Mở rộng menu' : 'Thu gọn menu'}>
+            {slim ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          </button>
+          <button className={styles.closeMobileBtn} onClick={() => setSidebarOpen(false)} aria-label="Đóng thanh điều hướng">
             <X size={20} />
           </button>
         </div>
 
-        {/* Navigation items */}
+        <div className={styles.accountRow}>
+          <AccountMenu compact={slim} />
+          {!slim && <AiTriggerIcon />}
+          <Link href="/notifications" className={`${styles.iconBtn} ${styles.bellLink}`} aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'} title="Thông báo">
+            <Bell size={18} />
+            {unreadCount > 0 && <span className={styles.bellBadge}>{unreadCount > 99 ? '99+' : unreadCount}</span>}
+          </Link>
+        </div>
+
+        {inside && (
+          <div className={styles.topBlock}>
+            <Link href="/" className={styles.navLink} title="Về Trang chủ" onClick={() => leave()}>
+              <ArrowLeft size={18} />
+              <span>Trang chủ</span>
+            </Link>
+            <div className={styles.picker}>
+              <SpaceSwitcher compact={slim} onCreate={() => setShowCreate(true)} />
+              {!slim && (
+                <Link href={href('/space-settings')} className={styles.gear} aria-label="Cài đặt Không gian" title="Cài đặt Không gian">
+                  <SettingsIcon size={16} />
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className={styles.navContainer}>
           <div className={styles.navSection}>
-            <button
-              type="button"
-              className={styles.addAction}
-              onClick={() => capture.open()}
-              title="Thêm mới (phím tắt: C)"
-            >
-              <Plus size={18} />
-              <span>Thêm</span>
-              <kbd>C</kbd>
-            </button>
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`${styles.navLink} ${isNavActive(item.href) ? styles.navLinkActive : ''}`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-                {item.href === '/review' && dueCards > 0 && <span className={styles.countMuted}>{dueCards}</span>}
-                {item.href === '/reflect' && pendingCount > 0 && (
-                  <span className={styles.badge} aria-label={`${pendingCount} mục chờ đúc kết`}>
-                    {pendingCount > 9 ? '9+' : pendingCount}
-                  </span>
-                )}
-              </Link>
-            ))}
-          </div>
-
-          {/* Spaces List */}
-          <div className={styles.navSection}>
-            <div className={styles.sectionHeader}>
-              <span className={styles.sectionTitle}>Không gian</span>
-              <button
-                className={styles.addBtn}
-                onClick={() => setShowCreateModal(true)}
-                title="Tạo Không gian mới"
-                aria-label="Tạo Không gian mới"
-              >
-                <Plus size={14} />
+            {inside ? (
+              canAdd && (
+                <button type="button" className={styles.addAction} onClick={() => capture.quick()} title="Thêm nhanh một việc, ghi chú, sự kiện hoặc liên kết vào Không gian này">
+                  <Plus size={18} />
+                  <span>Thêm nhanh</span>
+                </button>
+              )
+            ) : (
+              <button type="button" className={styles.addAction} onClick={() => setShowCreate(true)} title="Tạo Không gian mới">
+                <Plus size={18} />
+                <span>Không gian mới</span>
               </button>
-            </div>
-
-            {isLoading && (
-              <div style={{ padding: '8px 12px', fontSize: '13px', color: 'var(--text-muted)' }}>
-                Đang tải...
-              </div>
             )}
-
-            {!isLoading && spaces.length === 0 && (
-              <div style={{ padding: '8px 12px', fontSize: '13px', color: 'var(--text-muted)' }}>
-                Chưa có không gian nào
-              </div>
-            )}
-
-            {spaces.map((space) => {
-              const active = pathname === `/spaces/${space.id}`;
-              return (
-                <div
-                  key={space.id}
-                  className={`${styles.spaceItem} ${active ? styles.spaceItemActive : ''}`}
-                  onClick={() => router.push(`/spaces/${space.id}`)}
-                >
-                  <div className={styles.spaceInfo}>
-                    <span className={styles.spaceIcon}>{space.icon || '📁'}</span>
-                    <span className={styles.spaceName}>{space.name}</span>
-                  </div>
-
-                  {space._count?.spaceObjects !== undefined && space._count.spaceObjects > 0 && (
-                    <span className={styles.spaceCount}>{space._count.spaceObjects}</span>
-                  )}
-
-                  <button
-                    className={styles.moreBtn}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      setContextMenu({
-                        spaceId: space.id,
-                        spaceName: space.name,
-                        x: rect.right + 6,
-                        y: rect.top,
-                      });
-                    }}
-                    aria-label={`Tùy chọn ${space.name}`}
-                  >
-                    <MoreVertical size={14} />
-                  </button>
-                </div>
-              );
-            })}
+            {inside
+              ? tools.map((t) => link(t.href, t.label, toolIcon(t.id), t.id === 'review' && dueCards > 0 ? <span className={styles.countMuted}>{dueCards}</span> : undefined))
+              : OUTSIDE_NAV.map((n) => link(n.href, n.label, ICONS[n.id] ?? <CalendarIcon size={18} />, undefined, true))}
+            {inside && featureOn(space?.settings, 'enableFocus') && link('/calendar?view=focus', 'Tập trung', <Timer size={18} />)}
           </div>
 
-          <div className={styles.navSection} style={{ marginTop: 'auto' }}>
+          {!inside && pinned.length > 0 && (
+            <div className={styles.navSection} aria-label="Đã ghim">
+              <span className={styles.sectionTitle} style={{ padding: '4px 12px' }}>Đã ghim</span>
+              {pinned.map((s) => (
+                <button
+                  key={s!.id}
+                  type="button"
+                  className={`${styles.navLink} ${s!.id === spaceId ? styles.navLinkActive : ''}`}
+                  onClick={() => select(s!.id)}
+                  title={s!.name}
+                >
+                  <span className={styles.pinIcon}>{s!.icon || '📁'}</span>
+                  <span className={styles.pinName}>{s!.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!inside && (
+            <div className={`${styles.navSection} ${styles.bottomLinks}`}>
+              {link('/archive', 'Lưu trữ', <Archive size={18} />, undefined, true)}
+              {link('/trash', 'Thùng rác', <Trash2 size={18} />, undefined, true)}
+            </div>
+          )}
+        </div>
+
+        {focus.active && (
+          <div className={styles.focusBlock}>
             <Link
-              href="/settings"
-              className={`${styles.navLink} ${pathname.startsWith('/settings') || isActive('/profile') ? styles.navLinkActive : ''}`}
+              href={focus.startedInSpace ? href('/calendar?view=focus', { spaceId: focus.startedInSpace }) : '/spaces'}
+              className={`${styles.navLink} ${styles.focusLink}`}
+              aria-label={`Đồng hồ tập trung ${formatClock(focus.secondsLeft)}`}
+              title="Đồng hồ tập trung đang chạy"
             >
-              <SettingsIcon size={18} />
-              <span>Cài đặt</span>
+              <Timer size={18} />
+              <span>Tập trung {formatClock(focus.secondsLeft)}</span>
             </Link>
           </div>
-        </div>
-
-        {/* Footer */}
-        <div className={styles.footer}>
-          <span className={styles.footerText}>{APP_NAME}</span>
-          <button type="button" className={styles.collapseBtn} onClick={toggleCollapsed} aria-label={slim ? 'Mở rộng menu' : 'Thu gọn menu'} title={slim ? 'Mở rộng menu' : 'Thu gọn menu'}>
-            {slim ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-          </button>
-        </div>
+        )}
       </aside>
 
-      {/* Context Menu for Space Options */}
-      {contextMenu && (
-        <div
-          className={styles.contextMenu}
-          style={{ top: contextMenu.y, left: Math.min(contextMenu.x, window.innerWidth - 180) }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button
-            className={styles.contextMenuItem}
-            onClick={() => handleArchive(contextMenu.spaceId, contextMenu.spaceName)}
-          >
-            <Archive size={15} />
-            <span>Lưu trữ Không gian</span>
-          </button>
-          <button
-            className={`${styles.contextMenuItem} ${styles.dangerItem}`}
-            onClick={() => {
-              const current = contextMenu;
-              setContextMenu(null);
-              setDeleteDialog({
-                isOpen: true,
-                spaceId: current.spaceId,
-                spaceName: current.spaceName,
-              });
-            }}
-          >
-            <Trash2 size={15} />
-            <span>Xoá Không gian</span>
-          </button>
-        </div>
-      )}
 
-      {/* ConfirmDialog thay confirm() của trình duyệt (UI-03, UI-05, QD-04) */}
-      <ConfirmDialog
-        isOpen={deleteDialog.isOpen}
-        title={`Xoá Không gian "${deleteDialog.spaceName}"?`}
-        message="Các mục bên trong vẫn được giữ lại an toàn trong hệ thống. Những mục không thuộc Không gian khác sẽ chuyển sang «Chưa xếp»."
-        confirmText="Xoá Không gian"
-        cancelText="Giữ lại"
-        variant="danger"
-        loading={deleteSpaceMutation.isPending}
-        onConfirm={confirmDeleteSpace}
-        onCancel={() => setDeleteDialog({ isOpen: false, spaceId: '', spaceName: '' })}
-      />
-
-      {/* Modal tạo Space */}
-      {showCreateModal && (
+      {showCreate && (
         <CreateSpaceModal
-          onClose={() => setShowCreateModal(false)}
-          onCreated={(newSpace) => {
-            setShowCreateModal(false);
-            router.push(`/spaces/${newSpace.id}`);
+          onClose={() => setShowCreate(false)}
+          onCreated={(created) => {
+            setShowCreate(false);
+            router.push(spaceUrl(created.id));
           }}
         />
       )}

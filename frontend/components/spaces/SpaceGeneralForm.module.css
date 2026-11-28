@@ -1,0 +1,285 @@
+.card {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.group {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.groupHead {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 2px;
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.groupDesc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.divider {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  margin: 0;
+}
+
+/* Hàng kiểu Firebase: nhãn trái cố định 180px, ô nhập phải tự giãn */
+.row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  padding-top: 9px;
+  line-height: 1.4;
+}
+
+.control {
+  min-width: 0;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-family: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--space-accent, var(--primary-blue));
+  box-shadow: 0 0 0 1px var(--space-accent, var(--primary-blue));
+}
+
+.textarea {
+  min-height: 74px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.dateRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dateInput {
+  max-width: 220px;
+}
+
+.clearDate {
+  padding: 7px 11px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.clearDate:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.iconPickerWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.emojiGrid {
+  display: grid;
+  grid-template-columns: repeat(8, 38px);
+  gap: 6px;
+}
+
+.emojiBtn {
+  width: 38px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  font-size: 17px;
+  display: grid;
+  place-items: center;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.emojiBtn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.emojiBtnActive {
+  font-weight: 600;
+}
+
+.customMini {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.miniInput {
+  width: 58px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* 12 màu + 1 nút tuỳ chỉnh nằm gọn trên 1 hàng thẳng ở máy tính, tự xuống đều trên điện thoại */
+.swatchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  padding-top: 4px;
+}
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+  flex-shrink: 0;
+}
+
+.swatch:hover:not(:disabled) {
+  transform: scale(1.08);
+}
+
+.colorWheel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px dashed var(--border-strong);
+  overflow: hidden;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.nativeColor {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px;
+  background: var(--canvas-bg);
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0 0 16px 16px;
+}
+
+:global([data-theme='dark']) .card {
+  background: #20242d;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+}
+
+:global([data-theme='dark']) .divider {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+:global([data-theme='dark']) .input,
+:global([data-theme='dark']) .textarea,
+:global([data-theme='dark']) .emojiBtn,
+:global([data-theme='dark']) .miniInput {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+:global([data-theme='dark']) .input:focus,
+:global([data-theme='dark']) .textarea:focus,
+:global([data-theme='dark']) .miniInput:focus {
+  background: #1e222b;
+}
+
+:global([data-theme='dark']) .actions {
+  background: #161920;
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.dirtyHint {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.actionBtns {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .group {
+    padding: 16px;
+    gap: 16px;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .label {
+    padding-top: 0;
+  }
+  .dateInput {
+    max-width: none;
+  }
+  .emojiGrid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .emojiBtn {
+    width: 100%;
+  }
+  .actions {
+    padding: 12px 16px;
+  }
+}

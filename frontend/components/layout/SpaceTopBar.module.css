@@ -1,0 +1,145 @@
+/* Thanh trên của Không gian; dải màu Không gian ở mép trên */
+.bar {
+  height: var(--header-height);
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 24px 0 16px;
+  background: var(--surface);
+  border-top: 3px solid var(--space-color, var(--primary-blue));
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Ở trang Cài đặt: bỏ viền dưới để gộp liền mạch vào dải đầu trang + thanh Tab kiểu Firebase */
+.barSeamless {
+  border-bottom-color: transparent;
+}
+
+.left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.share:hover {
+  background: var(--surface-hover);
+}
+
+.sharePublic {
+  border-color: var(--space-accent-strong, var(--border-subtle));
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 600;
+}
+
+.sharePublic:hover {
+  background: var(--space-accent-strong, var(--primary-blue-subtle));
+}
+
+.searchBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 500;
+  font-family: inherit;
+  color: var(--text-primary);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.searchBtn:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.searchPill {
+  background: var(--canvas-bg);
+  color: var(--text-secondary);
+  padding: 0 8px 0 12px;
+  gap: 8px;
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  line-height: 1.4;
+}
+
+.add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--space-accent-soft, var(--primary-fill));
+  color: var(--space-accent, var(--on-primary-fill));
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.add:hover {
+  background: var(--space-accent-strong, var(--primary-fill-hover));
+}
+
+.iconBtn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+}
+
+.iconBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}

@@ -10,7 +10,7 @@ Tất cả file ảnh PNG xuất từ sơ đồ để nhúng vào tài liệu đ
 ### 1. Sơ đồ Phân tích Chức năng (Tài liệu 03)
 | File .drawio | File ảnh xuất (exports/) | Mô tả nội dung |
 | --- | --- | --- |
-| `03_UseCase_00_Overview.drawio` | `03_UseCase_00_Overview.png` | Sơ đồ Use Case tổng quan toàn hệ thống |
+| `03_UseCase_00_Overview.drawio` | `03_UseCase_00_Overview.png` | Sơ đồ Use Case tổng quan toàn hệ thống — **bản 03/10**, bản hiện tại ở mục 5 |
 | `03_UseCase_01_Auth.drawio.drawio` | `03_UseCase_01_Auth.drawio.png` | Use Case phân hệ Xác thực (Đăng ký, Đăng nhập) |
 | `03_UseCase_02_Account.drawio` | `03_UseCase_02_Account.png` | Use Case Quản lý hồ sơ cá nhân |
 | `03_UseCase_03_Space.drawio` | `03_UseCase_03_Space.png` | Use Case Quản lý Không gian làm việc |
@@ -30,17 +30,43 @@ Tất cả file ảnh PNG xuất từ sơ đồ để nhúng vào tài liệu đ
 | File .drawio | File ảnh xuất (exports/) | Mô tả nội dung |
 | --- | --- | --- |
 | `04_Context_Diagram.drawio` | `04_Context_Diagram.png` | Sơ đồ Ngữ cảnh hệ thống (System Context Diagram) |
-| `04_System_Architecture.drawio` | `04_System_Architecture.png` | Sơ đồ Kiến trúc phân tầng hệ thống (Browser ↔ Next.js ↔ NestJS ↔ PostgreSQL) |
+| `04_System_Architecture.drawio` | `04_System_Architecture.png` | Sơ đồ Kiến trúc phân tầng hệ thống (Browser ↔ Next.js ↔ NestJS ↔ PostgreSQL) — bản giai đoạn đầu; kiến trúc triển khai hiện tại ở mục 5 |
 
 ### 3. Sơ đồ Mô hình Nghiệp vụ (Tài liệu 05)
 | File .drawio | File ảnh xuất (exports/) | Mô tả nội dung |
 | --- | --- | --- |
-| `05_Domain_Model.drawio` | `05_Domain_Model.png` | Sơ đồ Thực thể nghiệp vụ độc lập (Domain Model) |
+| `05_Domain_Model.drawio` | `05_Domain_Model.png` | Sơ đồ Thực thể nghiệp vụ độc lập (Domain Model) — **bản cũ**, còn Tag; bản hiện tại ở mục 5 |
 
 ### 4. Sơ đồ Cơ sở dữ liệu (Tài liệu 06)
 | File .drawio | File ảnh xuất (exports/) | Mô tả nội dung |
 | --- | --- | --- |
-| `06_ERD (1).drawio` | `06_ERD.png` | Sơ đồ Thực thể Liên kết (ERD Logic) chuẩn hóa 8 bảng |
+| `06_ERD (1).drawio` | `06_ERD.png` | Sơ đồ Thực thể Liên kết (ERD Logic) chuẩn hóa 8 bảng — **bản cũ**, xem mục 5 |
+
+### 5. Sơ đồ sinh tự động từ mã nguồn (cập nhật 12/11/2026)
+
+Các sơ đồ draw.io ở trên vẽ từ tháng 9–10/2026, trước khi có vòng Tri–Hành, làm nhóm và QD-30, nên **đã cũ** (ERD còn 8 bảng và Tag). Bộ hình dưới đây sinh bằng Graphviz, đúng với mã nguồn hiện tại; dùng bộ này cho báo cáo.
+
+```bash
+# từ gốc repo, cần Graphviz (lệnh dot): https://graphviz.org/download/
+# hình Use Case vẽ bằng pycairo: pip install pycairo (thiếu thì bỏ qua hình đó)
+python tools/gen_diagrams.py
+```
+
+| File ảnh (exports/, có `.svg` và `.png`) | Nội dung | Nguồn |
+| --- | --- | --- |
+| `06_ERD_Tong_Quan` | ERD mức logic: 21 bảng, 36 khoá ngoại, ký hiệu chân quạ | `backend/prisma/schema.prisma` |
+| `06_ERD_1_Tai_Khoan` | ERD chi tiết: users, đặt lại mật khẩu, cài đặt thông báo, thông báo đẩy, lượt AI, nhật ký quản trị | như trên |
+| `06_ERD_2_Khong_Gian` | ERD chi tiết: Không gian, mục trong Không gian, thành viên, lời mời, liên kết chỉ xem, hoạt động | như trên |
+| `06_ERD_3_Muc` | ERD chi tiết: objects, liên kết, tệp đính kèm, bình luận, thông báo | như trên |
+| `06_ERD_4_Vong_Tri_Hanh` | ERD chi tiết: bài học đúc kết, thẻ ôn, lượt ôn, phiên tập trung | như trên |
+| `00_Vong_Tri_Hanh` | Vòng Tri–Hành: Tri → Hành → Đúc kết → Tri, thẻ ôn, Cần học | mô tả trong `tools/gen_diagrams.py` (theo spec/03) |
+| `03_UseCase_Tong_Quan` | Use Case tổng quan: 10 tác nhân, 20 nhóm use case phủ UC-01 → UC-40; bản sửa được: `diagrams/03_UseCase_Tong_Quan.drawio` | mô tả trong script (theo docs/03) |
+| `03_Activity_07_Ap_Dung` | Sơ đồ hoạt động hai làn: tạo việc từ ghi chú (UC-29) | mô tả trong script (theo spec/03 L2) |
+| `03_Activity_08_Duc_Ket` | Sơ đồ hoạt động hai làn: đúc kết sau khi xong việc (UC-28) | mô tả trong script (theo spec/03 L1) |
+| `05_Domain_Model_Hien_Tai` | Domain Model: `Object` trừu tượng và 4 lớp con, lớp trung gian, bội số quan hệ | mô tả trong script (theo docs/05 và schema) |
+| `04_Kien_Truc_Trien_Khai` | Kiến trúc triển khai: trình duyệt, frontend, backend, PostgreSQL, dịch vụ ngoài tuỳ chọn | mô tả trong `tools/gen_diagrams.py` (theo `docker-compose.prod.yml`) |
+
+Mã `.dot` của từng hình nằm ở `diagrams/generated/`. Đổi schema thì chạy lại lệnh trên: các ERD tự cập nhật; các hình còn lại vẽ theo mô tả viết trong script, đổi nghiệp vụ thì sửa mô tả rồi chạy lại.
 
 ---
 

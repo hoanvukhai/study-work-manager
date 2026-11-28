@@ -1,7 +1,7 @@
 import {
   Controller, Get, Post, Patch, Delete,
   Body, Param, Query, UseGuards, Res,
-  ParseUUIDPipe,
+  ParseUUIDPipe, HttpCode,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { ObjectsService } from './objects.service';
@@ -9,7 +9,7 @@ import { CreateObjectDto } from './dto/create-object.dto';
 import { UpdateObjectDto } from './dto/update-object.dto';
 import { QueryObjectsDto } from './dto/query-objects.dto';
 import { LifecycleActionDto } from './dto/lifecycle-action.dto';
-import { ConvertTypeDto } from './dto/convert-type.dto';
+import { CopyObjectDto } from './dto/copy-object.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
@@ -38,8 +38,8 @@ export class ObjectsController {
   }
 
   @Delete('trash/empty')
-  emptyTrash(@CurrentUser('id') userId: string) {
-    return this.objectsService.emptyTrash(userId);
+  emptyTrash(@CurrentUser('id') userId: string, @Query('spaceId') spaceId?: string, @Query('type') type?: string) {
+    return this.objectsService.emptyTrash(userId, spaceId, type);
   }
 
   @Get(':id')
@@ -56,6 +56,13 @@ export class ObjectsController {
     return this.objectsService.update(userId, id, dto);
   }
 
+  /** Việc lặp: bỏ qua lần này (thành Đã huỷ), sinh lần sau theo lịch. */
+  @Post(':id/skip')
+  @HttpCode(200)
+  skip(@CurrentUser('id') userId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.objectsService.skipOccurrence(userId, id);
+  }
+
   @Patch(':id/lifecycle')
   updateLifecycle(
     @CurrentUser('id') userId: string,
@@ -65,18 +72,15 @@ export class ObjectsController {
     return this.objectsService.updateLifecycle(userId, id, dto.action);
   }
 
-  @Patch(':id/convert-type')
-  convertType(
-    @CurrentUser('id') userId: string,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: ConvertTypeDto,
-  ) {
-    return this.objectsService.convertType(userId, id, dto.targetType);
-  }
-
   @Delete(':id')
   remove(@CurrentUser('id') userId: string, @Param('id', ParseUUIDPipe) id: string) {
     return this.objectsService.remove(userId, id);
+  }
+
+  /** Tạo bản sao (QD-47) ở Không gian `spaceId`, mặc định là Không gian hiện tại. */
+  @Post(':id/copy')
+  copy(@CurrentUser('id') userId: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CopyObjectDto) {
+    return this.objectsService.copy(userId, id, dto.spaceId);
   }
 
   @Post(':id/spaces/:spaceId')

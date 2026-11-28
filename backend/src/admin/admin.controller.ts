@@ -1,12 +1,14 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AdminService } from './admin.service';
 import { BroadcastDto, ListUsersDto } from './dto/admin.dto';
+import { AdminDeleteUserDto } from './dto/admin-delete.dto';
 import { Roles, RolesGuard } from './roles.guard';
+import { AdminTwoFactorGuard } from './admin-two-factor.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
 @Controller('admin')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, AdminTwoFactorGuard)
 @Roles('ADMIN')
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
@@ -26,6 +28,16 @@ export class AdminController {
   @Patch('users/:id/unlock')
   unlock(@CurrentUser('id') adminId: string, @Param('id', ParseUUIDPipe) id: string) {
     return this.adminService.setLocked(adminId, id, false);
+  }
+
+  /** Xoá vĩnh viễn một tài khoản thường; admin phải nhập lại mật khẩu của mình (QD-96). */
+  @Delete('users/:id')
+  deleteUser(
+    @CurrentUser() admin: { id: string; tokenIssuedAt?: number },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AdminDeleteUserDto,
+  ) {
+    return this.adminService.deleteUser(admin.id, id, { password: dto.password, tokenIssuedAt: admin.tokenIssuedAt });
   }
 
   @Get('stats')

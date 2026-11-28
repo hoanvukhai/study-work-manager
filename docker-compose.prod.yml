@@ -1,7 +1,10 @@
 # Chạy toàn bộ hệ thống (CSDL + API + giao diện) bằng Docker:
 #   cp .env.prod.example .env   # rồi sửa các giá trị bí mật
 #   docker compose -f docker-compose.prod.yml up -d --build
-# Giao diện: http://localhost:3000   API: http://localhost:3001/api/v1   Swagger: http://localhost:3001/api/docs
+# Chỉ Caddy mở cổng 80/443; backend và giao diện chỉ nghe trong mạng nội bộ của Docker.
+# Truy cập: https://<DOMAIN> (mặc định orbit.id.vn); API ở https://<DOMAIN>/api/v1
+# Chạy thử trên máy cá nhân: đặt DOMAIN=localhost (Caddy tự cấp chứng chỉ nội bộ)
+# Swagger (/api/docs) tắt ở production; đặt SWAGGER=1 trong .env để bật
 services:
   db:
     image: postgres:16-alpine
@@ -37,7 +40,6 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-}
-      UPLOAD_DIR: /app/uploads
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@localhost}
@@ -45,10 +47,12 @@ services:
       AI_API_KEY: ${AI_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-}
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-30}
-    volumes:
-      - uploads:/app/uploads
-    ports:
-      - '3001:3001'
+      SWAGGER: ${SWAGGER:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      ADMIN_REQUIRE_2FA: ${ADMIN_REQUIRE_2FA:-}
+    expose:
+      - '3001'
 
   frontend:
     build:
@@ -58,9 +62,26 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    expose:
+      - '3000'
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - frontend
     ports:
-      - '3000:3000'
+      - '80:80'
+      - '443:443'
+    environment:
+      DOMAIN: ${DOMAIN:-orbit.id.vn}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
 
 volumes:
   pgdata:
-  uploads:
+  caddy_data:
+  caddy_config:

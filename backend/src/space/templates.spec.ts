@@ -1,5 +1,4 @@
 import { SPACE_TEMPLATES, findTemplate } from './templates';
-import { wouldCreateCycle } from '../planning/graph';
 
 describe('Mẫu Không gian (dữ liệu dựng sẵn)', () => {
   it.each(SPACE_TEMPLATES.map((t) => [t.id, t] as const))('mẫu "%s": khoá mục không trùng, tiêu đề không rỗng, màu hợp lệ', (_id, t) => {
@@ -13,15 +12,8 @@ describe('Mẫu Không gian (dữ liệu dựng sẵn)', () => {
     expect(t.color).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
-  it.each(SPACE_TEMPLATES.map((t) => [t.id, t] as const))('mẫu "%s": phụ thuộc chỉ giữa các Task có thật và không tạo vòng', (_id, t) => {
-    const tasks = new Set(t.items.filter((i) => i.type === 'TASK').map((i) => i.key));
-    const edges: { from: string; to: string }[] = [];
-    for (const [a, b] of t.dependencies) {
-      expect(tasks.has(a)).toBe(true);
-      expect(tasks.has(b)).toBe(true);
-      expect(wouldCreateCycle(edges, a, b)).toBe(false);
-      edges.push({ from: a, to: b });
-    }
+  it('mẫu không còn «Đang chờ» giữa các việc (QD-48)', () => {
+    for (const t of SPACE_TEMPLATES) expect(t).not.toHaveProperty('dependencies');
   });
 
   it('id mẫu duy nhất và tra cứu được', () => {
@@ -32,23 +24,18 @@ describe('Mẫu Không gian (dữ liệu dựng sẵn)', () => {
   });
 });
 
-describe('Mẫu "Học một kỹ năng mới" (vòng Tri–Hành)', () => {
+describe('Mẫu "Học một kỹ năng mới"', () => {
   const skill = findTemplate('skill')!;
-  it('U-TP-01 tồn tại, bật nhắc đúc kết, việc sinh từ ghi chú có trong mẫu và khớp đoạn trích', () => {
+  it('U-TP-01 có ghi chú lộ trình và các việc từng bước, không còn liên kết tự động giữa chúng', () => {
     expect(skill).toBeDefined();
-    expect(skill.settings?.enableReflect).toBe(true);
-    const keys = new Set(skill.items.map((i) => i.key));
-    const spawned = skill.items.filter((i) => i.spawnedFrom);
-    expect(spawned).toHaveLength(3);
-    const roadmap = skill.items.find((i) => i.key === 'roadmap')!;
-    for (const item of spawned) {
-      expect(keys.has(item.spawnedFrom!)).toBe(true);
-      expect(item.excerpt).toBe(`- [ ] ${item.title}`);
-      // đoạn trích phải xuất hiện thật trong ghi chú lộ trình (để A1 khớp được từng dòng)
-      expect(roadmap.description).toContain(item.excerpt!);
-    }
+    expect(skill.items.find((i) => i.key === 'roadmap')?.type).toBe('NOTE');
+    expect(skill.items.filter((i) => i.type === 'TASK')).toHaveLength(3);
+    expect(skill.items.every((i) => !('spawnedFrom' in i))).toBe(true);
   });
-  it('các mẫu cũ cũng bật nhắc đúc kết', () => {
-    for (const id of ['course', 'project', 'freelance']) expect(findTemplate(id)?.settings?.enableReflect).toBe(true);
+  it('U-TP-02 các mẫu không còn khoá công cụ cũ (enableReflect, enableLearning)', () => {
+    for (const t of SPACE_TEMPLATES) {
+      expect(t.settings ?? {}).not.toHaveProperty('enableReflect');
+      expect(t.settings ?? {}).not.toHaveProperty('enableLearning');
+    }
   });
 });

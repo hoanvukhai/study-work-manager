@@ -1,0 +1,578 @@
+.wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* ---- Cột trái: Studio đồng hồ tập trung ---- */
+.timerCard {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+:global([data-theme='dark']) .timerCard,
+:global([data-theme='dark']) .kpiCard,
+:global([data-theme='dark']) .sideCard {
+  background: #20242d;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+:global([data-theme='dark']) .presets,
+:global([data-theme='dark']) .soundToggle,
+:global([data-theme='dark']) .targetFoot,
+:global([data-theme='dark']) .sessionRow,
+:global([data-theme='dark']) .emptyBox {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+:global([data-theme='dark']) .presetActive {
+  background: #252932;
+}
+
+.timerCardRunning {
+  border-color: color-mix(in srgb, var(--space-accent, var(--primary-blue)) 42%, var(--border-subtle));
+}
+
+.timerCardBreak {
+  border-color: color-mix(in srgb, var(--success, #10b981) 45%, var(--border-subtle));
+}
+
+.timerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 0;
+}
+
+.modeBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
+}
+
+.modeBadgeBreak {
+  background: color-mix(in srgb, var(--success, #10b981) 14%, transparent);
+  color: var(--success, #10b981);
+}
+
+.modeDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.modeDotPulse {
+  animation: focusPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes focusPulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.8);
+  }
+}
+
+.soundToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.soundToggle:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.soundCheck {
+  accent-color: var(--space-accent, var(--primary-blue));
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.timerBody {
+  padding: 18px 24px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+/* Chọn nhanh thời lượng dạng viên thuốc */
+.presets {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--canvas-bg);
+  border: 1px solid var(--border-subtle);
+}
+
+.presetBtn {
+  padding: 5px 12px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+}
+
+.presetBtn:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.presetBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.presetActive {
+  background: var(--surface);
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* Vòng tròn đếm ngược SVG */
+.ringWrap {
+  position: relative;
+  width: 236px;
+  height: 236px;
+  display: grid;
+  place-items: center;
+}
+
+.ringSvg {
+  width: 236px;
+  height: 236px;
+  transform: rotate(-90deg);
+}
+
+.ringTrack {
+  fill: none;
+  stroke: var(--surface-hover);
+  stroke-width: 10;
+}
+
+.ringProgress {
+  fill: none;
+  stroke: var(--space-accent, var(--primary-blue));
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s ease, stroke 0.25s ease;
+}
+
+.ringProgressBreak {
+  stroke: var(--success, #10b981);
+}
+
+.ringCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.clock {
+  font-size: 52px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.clockBreak {
+  color: var(--success, #10b981);
+}
+
+.clockState {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.clockSub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* Hàng nút điều khiển chính */
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.primaryAction {
+  min-width: 152px;
+  border-radius: 999px !important;
+  padding-left: 22px !important;
+  padding-right: 22px !important;
+}
+
+.secondaryAction {
+  border-radius: 999px !important;
+}
+
+/* Chân thẻ: chọn việc đang làm */
+.targetFoot {
+  padding: 16px 20px 18px;
+  background: var(--canvas-bg);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.targetLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.targetTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.targetSelect {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-family: inherit;
+  transition: border-color 0.15s ease;
+}
+
+.targetSelect:focus {
+  outline: none;
+  border-color: var(--space-accent, var(--primary-blue));
+}
+
+.footHint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ---- Cột phải: Thống kê + Biểu đồ 7 ngày + Phiên hôm nay ---- */
+.sideCol {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.kpiCard {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 14px 15px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.kpiHead {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.kpiValue {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.kpiSub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sideCard {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sideTitle {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sideBadge {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* Biểu đồ 7 ngày gọn gàng */
+.weekChart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  height: 92px;
+  padding-top: 6px;
+}
+
+.dayCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  min-width: 0;
+}
+
+.dayStage {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 4px;
+}
+
+.dayBar {
+  width: min(22px, 75%);
+  border-radius: 6px 6px 2px 2px;
+  background: color-mix(in srgb, var(--space-color, var(--primary-blue)) 74%, var(--surface));
+  transition: background-color 0.15s ease;
+}
+
+.dayCol:hover .dayBar,
+.dayColToday .dayBar {
+  background: var(--space-accent, var(--primary-blue));
+}
+
+.dayTick {
+  width: 10px;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--border-subtle);
+  opacity: 0.7;
+}
+
+.dayColToday .dayTick {
+  background: var(--space-accent, var(--primary-blue));
+  opacity: 0.5;
+}
+
+.dayLabel {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.dayColToday .dayLabel {
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 700;
+}
+
+/* Danh sách phiên hôm nay */
+.sessionList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sessionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--canvas-bg);
+  border: 1px solid var(--border-subtle);
+  font-size: 13px;
+}
+
+.sessionTime {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.sessionTarget {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sessionLink {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--space-accent, var(--primary-blue));
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sessionLink:hover {
+  text-decoration: underline;
+}
+
+.sessionMuted {
+  color: var(--text-muted);
+}
+
+.sessionDuration {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.emptyBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-subtle);
+  background: var(--canvas-bg);
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 960px) {
+  .wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .kpiGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kpiCard {
+    padding: 11px 10px;
+  }
+  .kpiValue {
+    font-size: 17px;
+  }
+  .ringWrap,
+  .ringSvg {
+    width: 210px;
+    height: 210px;
+  }
+  .clock {
+    font-size: 46px;
+  }
+  .presets {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

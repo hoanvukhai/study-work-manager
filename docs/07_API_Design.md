@@ -3,7 +3,7 @@
 > Tài liệu trước: [06_Database_Design.md](06_Database_Design.md)
 > Tài liệu sau: [08_UI_UX_Design.md](08_UI_UX_Design.md) và [09_Implementation.md](09_Implementation.md)
 >
-> **Danh sách endpoint được SINH TỰ ĐỘNG từ các controller** (`backend/src/**/*.controller.ts`) nên luôn khớp mã nguồn (tổng **107 endpoint**). Mô tả chi tiết từng trường dữ liệu: Swagger tại `/api/docs` khi chạy backend.
+> **Danh sách endpoint được SINH TỰ ĐỘNG từ các controller** (`backend/src/**/*.controller.ts`) nên luôn khớp mã nguồn (tổng **109 endpoint**). Mô tả chi tiết từng trường dữ liệu: Swagger tại `/api/docs` khi chạy backend.
 
 ---
 
@@ -129,6 +129,8 @@
 
 | Phương thức | Đường dẫn | Quyền | Hàm xử lý | Ghi chú |
 |---|---|---|---|---|
+| `POST` | `/api/v1/loop/need-learning` | Đăng nhập | `needLearning` |  |
+| `GET` | `/api/v1/loop/learning` | Đăng nhập | `learningList` |  |
 | `GET` | `/api/v1/loop/objects/:id` | Đăng nhập | `objectInfo` |  |
 | `POST` | `/api/v1/loop/reflections` | Đăng nhập | `create` |  |
 | `POST` | `/api/v1/loop/reflections/:id/undo` | Đăng nhập | `undo` |  |

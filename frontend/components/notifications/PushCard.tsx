@@ -1,17 +1,17 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { getPushPublicKey, subscribePush, testPush, unsubscribePush } from '@/lib/extras-api';
+import profileStyles from '@/components/settings/Profile.module.css';
 
 function keyToBytes(base64: string): Uint8Array {
   const pad = '='.repeat((4 - (base64.length % 4)) % 4);
   const raw = atob((base64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
-
-const card: React.CSSProperties = { border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', background: 'var(--surface)', padding: 16 };
 
 /** B2: bật thông báo đẩy trên thiết bị này (cần HTTPS hoặc localhost; iPhone cần "Thêm vào Màn hình chính"). */
 export default function PushCard() {
@@ -66,19 +66,32 @@ export default function PushCard() {
   };
 
   return (
-    <section style={card}>
-      <h3 style={{ margin: '0 0 6px', fontSize: 15 }}>Thông báo đẩy trên thiết bị này</h3>
+    <section className={profileStyles.card}>
+      <div className={profileStyles.cardHeader}>
+        <Smartphone size={18} style={{ color: 'var(--primary-blue)' }} />
+        <h3 className={profileStyles.cardTitle}>Thông báo đẩy trên thiết bị này</h3>
+      </div>
       {!supported ? (
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>Trình duyệt này không hỗ trợ. Trên iPhone: dùng Safari → Chia sẻ → “Thêm vào Màn hình chính” (iOS 16.4 trở lên) rồi mở ứng dụng từ biểu tượng đó.</p>
+        <p className={profileStyles.cardDesc}>
+          Trình duyệt này không hỗ trợ. Trên iPhone: dùng Safari → Chia sẻ → “Thêm vào Màn hình chính” (iOS 16.4 trở lên) rồi mở ứng dụng từ biểu tượng đó.
+        </p>
       ) : key === null ? (
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>Máy chủ chưa cấu hình khoá VAPID nên chưa gửi được thông báo đẩy (xem docs/11).</p>
+        <p className={profileStyles.cardDesc}>Máy chủ chưa cấu hình khoá VAPID nên chưa gửi được thông báo đẩy (xem docs/11).</p>
       ) : (
         <>
-          <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--text-secondary)' }}>Nhận nhắc hạn, nhắc đúc kết ngay cả khi không mở Tri Hành. Cần HTTPS (localhost vẫn được).</p>
+          <p className={profileStyles.cardDesc}>Nhận nhắc hạn và nhắc sự kiện ngay cả khi không mở ứng dụng. Cần HTTPS (localhost vẫn được).</p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {on ? (
               <>
-                <Button size="sm" variant="outline" onClick={() => testPush().then((r) => toast.info(r.sent ? 'Đã gửi thông báo thử' : 'Chưa gửi được — kiểm tra quyền thông báo')).catch(() => toast.error('Không gửi được'))}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    testPush()
+                      .then((r) => toast.info(r.sent ? 'Đã gửi thông báo thử' : 'Chưa gửi được — kiểm tra quyền thông báo'))
+                      .catch(() => toast.error('Không gửi được'))
+                  }
+                >
                   Gửi thử
                 </Button>
                 <Button size="sm" variant="ghost" onClick={disable} loading={busy}>

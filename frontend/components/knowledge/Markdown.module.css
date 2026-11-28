@@ -130,3 +130,38 @@
   color: var(--text-primary);
   font-weight: 600;
 }
+
+/* Danh sách việc `- [ ] …` (QD-46 «Các bước»): ô tick đứng trước chữ, không có chấm đầu dòng */
+.md :global(.contains-task-list) {
+  list-style: none;
+  padding-left: 2px;
+}
+.md :global(.task-list-item) {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.md :global(.task-list-item) input[type='checkbox'] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 4px 0 0;
+  accent-color: var(--primary, #2563eb);
+}
+.stepBox {
+  cursor: pointer;
+}
+.stepDone {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.compact {
+  min-height: 0;
+}
+
+/* Tô màu khối mã (G-5, KT-4) */
+.tokComment { color: var(--text-muted); font-style: italic; }
+.tokString { color: var(--code-string); }
+.tokNumber { color: var(--code-number); }
+.tokKeyword { color: var(--code-keyword); font-weight: 600; }

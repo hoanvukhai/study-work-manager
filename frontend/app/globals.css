@@ -28,10 +28,10 @@
   --success-subtle: #e6f4ea;
   --warning: #f29900;
   --warning-subtle: #fef7e0;
-  --loop-apply: #0b57d0;
-  --loop-apply-subtle: #e8f0fe;
-  --loop-learn: #137333;
-  --loop-learn-subtle: #e6f4ea;
+  --tone-work: #0b57d0;
+  --tone-work-subtle: #e8f0fe;
+  --tone-learn: #137333;
+  --tone-learn-subtle: #e6f4ea;
 
   /* Semantic Object Badges */
   --tag-task-bg: #e8f0fe;
@@ -42,8 +42,15 @@
   --tag-event-text: #137333;
   --tag-ref-bg: #f3e8fd;
   --tag-ref-text: #7b1fa2;
+  --tag-deck-bg: #f3e8fd;
+  --tag-deck-text: #8430ce;
   --tag-urgent-bg: #fce8e6;
   --tag-urgent-text: #c5221f;
+
+  /* Màu tô khối mã trên nền --surface-hover (#f1f3f4), tương phản >= 4.5:1 (KT-4) */
+  --code-string: #0a6e43;
+  --code-number: #a14907;
+  --code-keyword: #6d28d9;
 
   /* Layout Dimensions */
   --sidebar-width: 250px;
@@ -72,7 +79,7 @@
 
   --text-primary: #e8eaed;
   --text-secondary: #9aa0a6;
-  --text-muted: #5f6368;
+  --text-muted: #828a95;
   --text-inverse: #202124;
 
   --primary-blue: #8ab4f8;
@@ -88,10 +95,10 @@
   --success-subtle: #133926;
   --warning: #fdd663;
   --warning-subtle: #3c3014;
-  --loop-apply: #a78bfa;
-  --loop-apply-subtle: rgba(167, 139, 250, 0.15);
-  --loop-learn: #34d399;
-  --loop-learn-subtle: rgba(52, 211, 153, 0.15);
+  --tone-work: #a78bfa;
+  --tone-work-subtle: rgba(167, 139, 250, 0.15);
+  --tone-learn: #34d399;
+  --tone-learn-subtle: rgba(52, 211, 153, 0.15);
 
   /* Semantic Object Badges in Dark */
   --tag-task-bg: #1c355e;
@@ -102,8 +109,15 @@
   --tag-event-text: #81c995;
   --tag-ref-bg: #311b58;
   --tag-ref-text: #d7aefb;
+  --tag-deck-bg: #311b58;
+  --tag-deck-text: #d7aefb;
   --tag-urgent-bg: #441b19;
   --tag-urgent-text: #f28b82;
+
+  /* Màu tô khối mã trên nền --surface-hover (#2d2f31), tương phản >= 4.5:1 (KT-4) */
+  --code-string: #6ee7b7;
+  --code-number: #fbbf24;
+  --code-keyword: #c4b5fd;
 
   --shadow-sm: none;
   --shadow-md: 0 2px 6px 2px rgba(0, 0, 0, 0.35);
@@ -122,7 +136,7 @@ html, body {
 }
 
 body {
-  font-family: var(--font-sans), 'Noto Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Noto Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: var(--canvas-bg);
   color: var(--text-primary);
   line-height: 1.5;
@@ -144,6 +158,18 @@ button {
   border: none;
   outline: none;
   background: none;
+}
+
+/* Chỉ hiện viền focus khi điều hướng bằng bàn phím, bỏ viền đen khi bấm chuột vào liên kết/nút */
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 /* Animations */
@@ -207,10 +233,43 @@ button {
   margin: 0 auto;
 }
 
+.settings-main {
+  padding: 0;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.tasks-main {
+  padding: 0;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+@media (min-width: 769px) {
+  .in-space .tasks-main {
+    height: calc(100dvh - var(--header-height));
+    max-height: calc(100dvh - var(--header-height));
+    overflow: hidden;
+  }
+  .app-container:not(.in-space) .tasks-main {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+}
+
 /* Mobile Responsive Adjustments */
 @media (max-width: 768px) {
   .content-container {
     padding: 16px;
+    padding-bottom: calc(var(--bottom-nav-height) + 24px);
+  }
+  .settings-main,
+  .tasks-main {
+    padding: 0;
     padding-bottom: calc(var(--bottom-nav-height) + 24px);
   }
 }
@@ -253,8 +312,8 @@ button {
   color: var(--text-primary);
 }
 
-/* Khung bên phải gắn vào trang (chi tiết việc, thông báo, tập trung): nội dung co lại, không phủ tối */
-@media (min-width: 769px) {
+/* Khung chi tiết gắn bên phải (màn hình rộng >= 1180px): nội dung co lại nhường chỗ; màn Tablet/cửa sổ vừa (769–1179px) thì khung trượt nổi không bóp nghẹt danh sách */
+@media (min-width: 1180px) {
   body.dock-open .main-wrapper {
     margin-right: 420px;
   }
@@ -263,6 +322,15 @@ button {
   }
   body.dock-open.panel-open .main-wrapper {
     margin-right: 420px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .main-wrapper {
+    transition: margin-right 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  body.ai-open .main-wrapper {
+    margin-right: 400px;
   }
 }
 
@@ -292,6 +360,28 @@ button {
 }
 .filter-input {
   flex: 1 1 200px;
+}
+/* Nút bật tắt trong thanh lọc, ví dụ «Chọn nhiều» ở Danh sách việc (24/11) */
+.filter-btn {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.filter-btn:hover {
+  border-color: var(--border-strong);
+}
+.filter-btn[aria-pressed='true'] {
+  border-color: var(--primary-blue);
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 600;
 }
 .filter-input:focus,
 .filter-select:focus {

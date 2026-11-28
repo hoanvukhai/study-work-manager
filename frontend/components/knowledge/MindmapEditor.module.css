@@ -1,0 +1,516 @@
+.wrap {
+  flex: 1;
+  min-height: 0;
+  background: var(--surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Mặt phẳng vẽ sáng thoáng toàn khung chuẩn MindMeister */
+.stage {
+  --mindmap-desk: #f8fafc;
+  --mindmap-dot: rgba(148, 163, 184, 0.28);
+  position: relative;
+  flex: 1;
+  min-height: 500px;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--mindmap-desk);
+  background-image: radial-gradient(circle, var(--mindmap-dot) 1px, transparent 1px);
+  background-size: 22px 22px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  outline: none;
+}
+
+:global([data-theme='dark']) .stage {
+  --mindmap-desk: #0e1015;
+  --mindmap-dot: rgba(148, 163, 184, 0.18);
+}
+
+.stagePanning,
+.stageDragging {
+  cursor: grabbing;
+}
+
+.viewport {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
+.svgLayer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* ---- Phân cấp nhánh chuẩn MindMeister ---- */
+.nodeBox {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1.38;
+  cursor: pointer;
+  transition: box-shadow 0.12s ease, border-color 0.12s ease, background-color 0.12s ease, opacity 0.12s ease;
+  word-break: break-word;
+}
+
+/* Chủ đề gốc (Cấp 0) */
+.nodeRoot {
+  border-radius: 14px;
+  padding: 10px 18px;
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-subtle);
+  font-size: 15.5px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+}
+
+:global([data-theme='dark']) .nodeRoot {
+  background: #1f2430;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Nhánh chính (Cấp 1): viên thuốc màu đặc */
+.nodeL1 {
+  border-radius: 10px;
+  padding: 7px 14px;
+  color: #ffffff;
+  border: 1.5px solid transparent;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+}
+
+.nodeL1:hover {
+  filter: brightness(1.04);
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.16);
+}
+
+/* Nhánh con (Cấp 2+): khối thẻ sáng rõ có viền màu theo nhánh cha (không bị mất khối lơ lửng!) */
+.nodeSub {
+  border-radius: 9px;
+  padding: 6px 12px;
+  background: var(--surface);
+  border: 1.6px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 12.75px;
+  font-weight: 550;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+:global([data-theme='dark']) .nodeSub {
+  background: #1f2430;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.nodeSub:hover {
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.11);
+}
+
+.nodeSelected.nodeRoot,
+.nodeSelected.nodeL1,
+.nodeSelected.nodeSub {
+  box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 4.5px #3b82f6;
+}
+
+.nodeDragging {
+  opacity: 0.35;
+}
+
+.nodeDropInside {
+  box-shadow: 0 0 0 2.5px #3b82f6 !important;
+  background: color-mix(in srgb, #3b82f6 12%, var(--surface)) !important;
+}
+
+.dropLineTop,
+.dropLineBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: #3b82f6;
+  pointer-events: none;
+}
+
+.dropLineTop {
+  top: -6px;
+}
+
+.dropLineBottom {
+  bottom: -6px;
+}
+
+.nodeText {
+  white-space: pre-wrap;
+  max-width: 100%;
+}
+
+.nodeInput {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  outline: none;
+  padding: 0;
+  resize: none;
+  overflow: hidden;
+  line-height: 1.35;
+}
+
+.inputLeft {
+  text-align: left;
+}
+
+.inputRight {
+  text-align: right;
+}
+
+/* Khớp tròn `○` thu gọn / mở rộng có màu nhánh chuẩn MindMeister */
+.collapseDot {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid;
+  background: var(--mindmap-desk, #f8fafc);
+  font-size: 9px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s ease;
+  z-index: 2;
+}
+
+.collapseDotFilled {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+
+.collapseDot:hover {
+  transform: translateY(-50%) scale(1.2);
+}
+
+.collapseRight {
+  right: -14px;
+}
+
+.collapseLeft {
+  left: -14px;
+}
+
+/* Nút tròn `+` trực tiếp ngay viền nhánh đang chọn (tách xa `○` và không lấn sang nhánh kế bên) */
+.quickPlus {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.8px solid var(--surface);
+  background: #3b82f6;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+  transition: transform 0.12s ease, background-color 0.12s ease;
+  z-index: 4;
+}
+
+.quickPlus:hover {
+  background: #2563eb;
+}
+
+.quickPlusRight {
+  top: 50%;
+  right: -21px;
+  transform: translateY(-50%);
+}
+.quickPlusRight:hover {
+  transform: translateY(-50%) scale(1.14);
+}
+
+.quickPlusRightFar {
+  top: 50%;
+  right: -35px;
+  transform: translateY(-50%);
+}
+.quickPlusRightFar:hover {
+  transform: translateY(-50%) scale(1.14);
+}
+
+.quickPlusLeft {
+  top: 50%;
+  left: -21px;
+  transform: translateY(-50%);
+}
+.quickPlusLeft:hover {
+  transform: translateY(-50%) scale(1.14);
+}
+
+.quickPlusLeftFar {
+  top: 50%;
+  left: -35px;
+  transform: translateY(-50%);
+}
+.quickPlusLeftFar:hover {
+  transform: translateY(-50%) scale(1.14);
+}
+
+.quickPlusBottom {
+  left: 50%;
+  bottom: -11px;
+  transform: translateX(-50%);
+}
+.quickPlusBottom:hover {
+  transform: translateX(-50%) scale(1.14);
+}
+
+/* Thanh nổi ngữ cảnh ở mép trên giữa khung chuẩn MindMeister (không bao giờ che khuất nhánh trên/dưới!) */
+.floatBar {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 9px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.11);
+  z-index: 10;
+}
+
+:global([data-theme='dark']) .floatBar {
+  background: #1e2330;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+.swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 2px;
+}
+
+.swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.swatch:hover {
+  transform: scale(1.18);
+}
+
+.swatchActive {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text-primary);
+}
+
+.sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border-subtle);
+  margin: 0 3px;
+}
+
+.floatBtn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.floatBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.floatBtnDanger:hover {
+  background: var(--danger-subtle);
+  color: var(--danger);
+}
+
+/* Gợi ý mờ góc trên trái khi chưa chọn nhánh nào */
+.cornerHint {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--text-secondary);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Cụm thu phóng & bố cục nổi góc dưới phải chuẩn MindMeister */
+.bottomDock {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 7px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.1);
+  z-index: 8;
+}
+
+:global([data-theme='dark']) .bottomDock {
+  background: #1e2330;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.segment {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--canvas-bg);
+}
+
+.segBtn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  font-size: 11.75px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.segBtnActive {
+  background: var(--surface);
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.dockBtn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.dockBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.dockTextBtn {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.dockTextBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.zoomLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  min-width: 40px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bóng mờ nhánh khi đang kéo thả */
+.dragGhost {
+  position: absolute;
+  pointer-events: none;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1.5px solid;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dragGhostDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+@media (max-width: 768px) {
+  .cornerHint {
+    display: none;
+  }
+  .bottomDock {
+    right: 10px;
+    bottom: 10px;
+    max-width: calc(100% - 20px);
+    overflow-x: auto;
+  }
+}

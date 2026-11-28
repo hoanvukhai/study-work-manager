@@ -1,0 +1,45 @@
+digraph G {
+  graph [rankdir=TB, newrank=true, fontname="Arial", fontsize=11, nodesep=0.45, ranksep=0.42, pad=0.3];
+  node [fontname="Arial", fontsize=10, shape=box, style="rounded,filled", fillcolor="#e8f0fe", color="#1a73e8", margin="0.16,0.07"];
+  edge [fontname="Arial", fontsize=9, color="#3c4043", arrowsize=0.8];
+  start [shape=circle, style=filled, fillcolor="#202124", color="#202124", label="", width=0.22, fixedsize=true];
+  end [shape=doublecircle, style=filled, fillcolor="#202124", color="#202124", label="", width=0.2, fixedsize=true];
+  subgraph cluster_user {
+    label=<<B>Người dùng</B>>; style="rounded"; color="#9aa0a6";
+    start;
+    u1 [label="Mở ghi chú, bôi đen một dòng\n(hoặc đặt con trỏ vào dòng)"];
+    u2 [label="Bấm «+ Tạo việc»"];
+    u3 [label="Sửa tên, hạn, Không gian\nrồi bấm Tạo"];
+    u_bot [style=invis, shape=point, width=0.01];
+  }
+  subgraph cluster_sys {
+    label=<<B>Hệ thống</B>>; style="rounded"; color="#1a73e8";
+    s_top [style=invis, shape=point, width=0.01];
+    s1 [label="Lấy tên việc từ đoạn chọn\n(bỏ gạch đầu dòng, ô tick, [[ ]])"];
+    s2 [label="Mở hộp tạo việc, điền sẵn tên;\nKhông gian mặc định = của ghi chú"];
+    s3 [label="Kiểm tra: nguồn là Ghi chú/Tài liệu đang dùng,\ntên không rỗng, Không gian thuộc người dùng"];
+    d1 [shape=diamond, label="", width=0.32, height=0.32, fixedsize=true, fillcolor="#fef7e0", color="#b05a00"];
+    s4 [label="Báo lỗi ngay trên hộp"];
+    s5 [label="Trong một transaction: tạo Việc, gán các Không gian,\ntạo liên kết SPAWNED_FROM kèm đoạn trích"];
+    s6 [label="Ghi chú hiện «Đã áp dụng x/y»;\nViệc hiện «Sinh từ «…»»"];
+    end;
+  }
+  { rank=same; start; s_top; }
+  { rank=same; u_bot; end; }
+  start -> s_top [style=invis];
+  u_bot -> end [style=invis];
+  start -> u1;
+  u1 -> u2;
+  u2 -> s1;
+  s1 -> s2;
+  s2 -> u3;
+  u3 -> s3;
+  s3 -> d1;
+  d1 -> s4 [label="[không hợp lệ]"];
+  s4 -> u3;
+  d1 -> s5 [label="[hợp lệ]"];
+  s5 -> s6;
+  s6 -> end;
+  label=<<FONT POINT-SIZE="12"><B>Sơ đồ hoạt động — Áp dụng: tạo việc từ ghi chú (UC-29)</B></FONT><BR/><FONT POINT-SIZE="9">Theo spec/03 L2. Việc mới nhớ nó sinh từ ghi chú nào qua liên kết SPAWNED_FROM.</FONT>>;
+  labelloc=t;
+}

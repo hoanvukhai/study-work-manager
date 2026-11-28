@@ -1,27 +1,43 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import Sidebar from '@/components/layout/Sidebar';
-import Header from '@/components/layout/Header';
-import Rail from '@/components/layout/Rail';
-import MobileNav from '@/components/layout/MobileNav';
+import HomeShell from '@/components/layout/HomeShell';
+import SpaceShell from '@/components/layout/SpaceShell';
+import { FocusProvider } from '@/components/study/FocusProvider';
+import { ScopeProvider, useScope } from '@/lib/scope-context';
 import { useAuth } from '@/lib/auth-context';
 import { LayoutProvider, useLayout } from '@/lib/layout-context';
-import { ReflectionProvider } from '@/components/loop/ReflectionProvider';
+import { useTheme } from '@/lib/theme-context';
+import { spaceThemeVars } from '@/lib/space-theme';
 import { CaptureProvider } from '@/components/capture/CaptureProvider';
+import { SearchProvider } from '@/components/search/SearchDialog';
+import { ItemOpenerProvider } from '@/components/objects/ItemOpener';
+import { UndoProvider } from '@/components/undo/UndoProvider';
+import { AiProvider } from '@/components/ai/AiProvider';
 
+/**
+ * Chọn khung theo tầng (plan/12 8.5): ngoài là sảnh (HomeShell); vào một Không gian trên máy tính là phòng riêng
+ * (SpaceShell: thanh biểu tượng + thanh trên). Ở trong thì gắn bộ màu của Không gian ở gốc (8.7).
+ */
 function Shell({ children }: { children: React.ReactNode }) {
   const { isDesktop } = useLayout();
+  const { level, space } = useScope();
+  const { theme } = useTheme();
+  const inside = level === 'inside';
+  const vars = useMemo(() => (inside && space ? spaceThemeVars(space.color, theme) : undefined), [inside, space, theme]);
   return (
-    <div className="app-container">
-      <Sidebar />
-      <div className="main-wrapper">
-        {!isDesktop && <Header />}
-        <main className="content-container">{children}</main>
-        <MobileNav />
-      </div>
-      {isDesktop && <Rail />}
+    <div className={`app-container${inside ? ' in-space' : ''}`} style={vars}>
+      {/* Khung chi tiết dùng chung và hộp ＋ Thêm nằm trong khung để nhận màu và vị trí của tầng đang đứng */}
+      <UndoProvider>
+        <ItemOpenerProvider>
+          <CaptureProvider>
+            <SearchProvider>
+              <AiProvider>{inside && isDesktop ? <SpaceShell>{children}</SpaceShell> : <HomeShell>{children}</HomeShell>}</AiProvider>
+            </SearchProvider>
+          </CaptureProvider>
+        </ItemOpenerProvider>
+      </UndoProvider>
     </div>
   );
 }
@@ -77,11 +93,13 @@ export default function DashboardLayout({
 
   return (
     <LayoutProvider>
-      <ReflectionProvider>
-      <CaptureProvider>
-      <Shell>{children}</Shell>
-      </CaptureProvider>
-      </ReflectionProvider>
+      <Suspense fallback={null}>
+        <ScopeProvider>
+          <FocusProvider>
+            <Shell>{children}</Shell>
+          </FocusProvider>
+        </ScopeProvider>
+      </Suspense>
     </LayoutProvider>
   );
 }

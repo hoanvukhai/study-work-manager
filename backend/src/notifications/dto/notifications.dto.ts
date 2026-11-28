@@ -58,20 +58,12 @@ export class UpdateNotificationSettingsDto {
   @IsBoolean()
   enableStudy?: boolean;
 
-  @IsOptional()
-  @IsBoolean()
-  enableUnblocked?: boolean;
-
-  @IsOptional()
-  @IsBoolean()
-  enableReflect?: boolean;
-
   /** Gửi bản tin sáng qua email (cần cấu hình SMTP). */
   @IsOptional()
   @IsBoolean()
   emailDigest?: boolean;
 
-  /** Gửi nhắc "Đúc kết tuần" qua email. */
+  /** Cờ cũ (nhắc đúc kết đã gỡ), giữ để tương thích. */
   @IsOptional()
   @IsBoolean()
   emailWeekly?: boolean;

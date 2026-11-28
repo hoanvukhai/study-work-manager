@@ -10,14 +10,10 @@ const ICON: Record<string, string> = {
   OVERDUE: '',
   EVENT_SOON: '',
   DAILY_DIGEST: '',
+  WEEKLY_SUMMARY: '📊',
   STUDY_DUE: '',
-  UNBLOCKED: '',
   REFLECT_EVENT: '',
   REFLECT_WEEKLY: '',
-  INVITED: '',
-  ASSIGNED: '',
-  COMMENTED: '',
-  MENTIONED: '@',
   SYSTEM: '',
 };
 
@@ -47,7 +43,14 @@ export default function NotificationItem({ notification: n, onOpen, onDelete }: 
         <span className={styles.itemBody}>
           <div className={styles.itemTitle}>{n.title}</div>
           <div className={styles.itemMsg}>{n.message}</div>
-          <div className={styles.itemTime}>{timeAgo(n.createdAt)}</div>
+          <div className={styles.itemTime}>
+            {n.space && (
+              <span>
+                {n.space.icon} {n.space.name} ·{' '}
+              </span>
+            )}
+            {timeAgo(n.createdAt)}
+          </div>
         </span>
       </button>
       <button type="button" className={styles.delBtn} aria-label="Xoá thông báo" onClick={() => onDelete(n)}>

@@ -1,76 +1,130 @@
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+/* Thêm theo khu (plan/12 «Thêm theo khu»): Thêm nhanh, cách thêm riêng của Việc, Mốc, Sự kiện, Tài liệu, Ghi chú */
 
+/* ---- Chọn loại (Thêm nhanh) / Sự kiện hay Việc có hạn (Lịch) ---- */
 .types {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+  margin-bottom: 16px;
 }
 
 .types button {
   border: 1px solid var(--border-subtle);
   background: var(--surface);
   border-radius: 999px;
-  padding: 4px 12px;
+  padding: 5px 14px;
+  font: inherit;
   font-size: 13px;
   color: var(--text-secondary);
   cursor: pointer;
 }
 
+.types button:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
 .types button.typeOn {
-  border-color: var(--primary-blue);
-  background: var(--primary-blue-subtle);
-  color: var(--primary-blue);
+  border-color: var(--space-accent, var(--primary-blue));
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
   font-weight: 600;
 }
 
-.input {
+/* ---- Khung chung của các hộp ---- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bigInput {
   width: 100%;
   border: 0;
   border-bottom: 1px solid var(--border-subtle);
   outline: 0;
-  font-size: 17px;
-  padding: 8px 2px;
   background: transparent;
   color: var(--text-primary);
+  font: inherit;
+  font-size: 17px;
+  padding: 8px 2px;
 }
 
-.input:focus {
-  border-bottom-color: var(--primary-blue);
+.bigInput:focus {
+  border-bottom-color: var(--space-accent, var(--primary-blue));
 }
 
 .fields {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
+  align-items: flex-end;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  font-size: 12px;
-  color: var(--text-muted);
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
   min-width: 0;
 }
 
-.field input,
-.field select,
-.field textarea {
+.field > input,
+.field > select,
+.field > textarea {
   border: 1px solid var(--border-strong);
   border-radius: 8px;
-  padding: 6px 9px;
+  padding: 7px 10px;
   background: var(--surface);
   color: var(--text-primary);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
+}
+
+.field > textarea {
+  resize: vertical;
 }
 
 .wide {
   flex: 1 1 100%;
+}
+
+.timeInput {
+  width: 88px;
+  font-variant-numeric: tabular-nums;
+}
+
+.selectTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.selectTrigger:hover {
+  background: var(--surface-hover);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding-bottom: 8px;
 }
 
 .hint {
@@ -80,35 +134,30 @@
   line-height: 1.5;
 }
 
-.more {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
+.err {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--danger);
 }
 
-.footer {
+.actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-  width: 100%;
 }
 
-.grow {
-  flex: 1;
-}
-
-.moreBtn,
 .cancel {
   background: none;
   border: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font: inherit;
+  font-size: 13.5px;
   cursor: pointer;
-  padding: 6px 8px;
-  border-radius: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
 }
 
-.moreBtn:hover,
 .cancel:hover {
   background: var(--surface-hover);
   color: var(--text-primary);
@@ -118,9 +167,10 @@
   border: 0;
   background: var(--primary-fill);
   color: var(--on-primary-fill);
+  font: inherit;
   font-weight: 600;
   font-size: 13.5px;
-  padding: 7px 16px;
+  padding: 8px 16px;
   border-radius: 8px;
   cursor: pointer;
 }
@@ -128,4 +178,424 @@
 .submit:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* ---- Việc: một dòng gõ như nói + thẻ nhỏ ---- */
+.taskAdd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lineRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.line {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 15px;
+  padding: 4px 0;
+}
+
+.line::placeholder {
+  color: var(--text-muted);
+}
+
+/* Dòng thêm đầu danh sách việc */
+.row {
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 55%, var(--border-subtle));
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.row:hover:not(.active) {
+  border-color: var(--border-strong);
+}
+
+.row.active {
+  border-color: var(--space-accent, var(--primary-blue));
+  box-shadow: 0 0 0 3px var(--space-accent-soft, var(--primary-blue-subtle));
+}
+
+.plus {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.row.active .plus {
+  background: var(--space-accent, var(--primary-blue));
+  color: #ffffff;
+}
+
+.row .meta,
+.row .added {
+  padding-left: 30px;
+}
+
+/* Trong hộp Thêm nhanh / Việc mới */
+.dialog {
+  gap: 12px;
+}
+
+.dialog .line {
+  font-size: 17px;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dialog .line:focus {
+  border-bottom-color: var(--space-accent, var(--primary-blue));
+}
+
+/* Trong một cột của Bảng */
+.column {
+  gap: 4px;
+  background: var(--surface);
+  border: 1.5px solid var(--space-accent, var(--primary-blue));
+  border-radius: 10px;
+  padding: 8px 10px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.column .line {
+  font-size: 14px;
+}
+
+.colMeta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.help {
+  color: var(--text-muted);
+  display: inline-flex;
+  cursor: help;
+  flex-shrink: 0;
+}
+
+.addBtn {
+  border: 0;
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.addBtn:disabled {
+  opacity: 0.5;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.preview {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-right: 4px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quickDays {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.dim {
+  color: var(--text-muted);
+  margin-right: 2px;
+}
+
+.pill {
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.pill:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  overflow: hidden;
+}
+
+.chipOn {
+  border-color: var(--space-accent, var(--primary-blue));
+  color: var(--space-accent, var(--primary-blue));
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+}
+
+.chipMain {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 4px 3px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+span.chipMain {
+  cursor: default;
+}
+
+.chipX {
+  display: inline-flex;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 3px 8px 3px 4px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.chipX:hover {
+  opacity: 1;
+}
+
+.prioAnchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.prioTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 3px 9px 3px 10px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.prioTrigger:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.prioTriggerActive {
+  border-color: color-mix(in srgb, var(--primary-blue) 45%, var(--border-subtle));
+  color: var(--text-primary);
+}
+
+.prioCaret {
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.prioCaretOpen {
+  transform: rotate(180deg);
+}
+
+.prioPopover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 45;
+  min-width: 164px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 55%, var(--border-subtle));
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+:global([data-theme='dark']) .prioPopover {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.prioOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 9px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.75px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.prioOption:hover,
+.prioOption:focus-visible {
+  background: var(--surface-hover);
+  outline: none;
+}
+
+.prioOptionCurrent {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 600;
+}
+
+.prioOptionLabel {
+  flex: 1;
+}
+
+.prioCheck {
+  color: var(--primary-blue);
+  flex-shrink: 0;
+}
+
+.prioDot {
+  width: 7.5px;
+  height: 7.5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.prioDotURGENT {
+  background: var(--danger);
+}
+
+.prioDotHIGH {
+  background: #f59e0b;
+}
+
+.prioDotMEDIUM {
+  background: var(--primary-blue);
+}
+
+.prioDotLOW {
+  background: #94a3b8;
+}
+
+.dueEdit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.time {
+  width: 130px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 5px 9px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+}
+
+.mini,
+.miniGhost {
+  border: 0;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mini {
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
+}
+
+.miniGhost {
+  background: none;
+  color: var(--text-secondary);
+}
+
+.miniGhost:hover {
+  background: var(--surface-hover);
+}
+
+.added {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--success);
+}
+
+.link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--space-accent, var(--primary-blue));
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .row .meta,
+  .row .added {
+    padding-left: 0;
+  }
+  /* 16px để Safari trên điện thoại không tự phóng to khi chạm vào ô */
+  .line,
+  .bigInput {
+    font-size: 16px;
+  }
 }

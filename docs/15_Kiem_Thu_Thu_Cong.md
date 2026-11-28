@@ -13,7 +13,7 @@ docker compose up -d
 
 # 2) Backend  → http://localhost:3001   (Swagger: /api/docs)
 cd backend
-npx prisma migrate reset --force      # xoá sạch CSDL dev, áp 16 migration, nạp dữ liệu mẫu
+npx prisma migrate reset --force      # xoá sạch CSDL dev, áp toàn bộ migration, nạp dữ liệu mẫu
 npm run start:dev                     # hoặc: npx nest build && node dist/main.js  (bản build thật)
 
 # 3) Frontend → http://localhost:3000
@@ -35,11 +35,13 @@ npm run dev
 
 ```bash
 cd backend
-npm test                 # unit test: 202 — hàm thuần, không cần CSDL
-npm run test:e2e         # API trên PostgreSQL thật: 229 — cần `docker compose up -d`
+npm test                 # unit test: 224 — hàm thuần, không cần CSDL
+npm run test:e2e         # API trên PostgreSQL thật: 273 (2 ca `reports` tuần trước có thể đỏ vào đầu tuần, phụ thuộc ngày chạy) — cần `docker compose up -d`
 npm run build && npm run check:build   # build thật + dựng Swagger từ dist/ (bắt lỗi plugin mà test không thấy)
 npx tsc --noEmit         # kiểm tra kiểu (cả backend và frontend)
 cd ../frontend && npx next build    # bản production: bắt lỗi kiểu + lint
+# Giao diện (cần backend chạy với THROTTLE_AUTH_LIMIT=1000 và `next start`; chỉ chạy MỘT tiến trình next):
+npx playwright test      # 24 kịch bản P1–P24
 ```
 Kỳ vọng: tất cả đạt, 0 lỗi. Chạy sau **mỗi** thay đổi. *(Bài học 31/10: test xanh vẫn có thể có lỗi chỉ lộ khi chạy bản build — luôn chạy thật `node dist/main.js` và mở `/api/docs` ít nhất một lần sau khi sửa DTO.)*
 
@@ -52,6 +54,8 @@ Máy **chưa** kiểm được (cần mắt người, xem mục 3): bố cục, 
 ## 3. Kiểm thử thủ công — danh sách việc
 
 Ký hiệu cột **Đã xem?**: ✅ = người viết đã tự xem trên trình duyệt (cỡ 800×600, giao diện tối); ⬜ = **chưa ai xem bằng mắt**, cần bạn kiểm.
+
+> **Lưu ý (02/11/2026):** các mục M-01…M-69 bên dưới viết theo menu cũ (Tổng quan, Kanban, Hộp nhận, Kho tri thức…). Đối chiếu tên mới ở đầu [14_Huong_Dan_Su_Dung.md](14_Huong_Dan_Su_Dung.md). Phần mới của đợt Không gian và hai module nằm ở **3.4 (M-70…M-95)**. Dữ liệu mẫu có thêm Không gian **Đại học** (2 môn: Cơ sở dữ liệu, Toán rời rạc) và, ở **Đồ án tốt nghiệp**, một mốc và một mục cần học.
 
 ### 3.1 Vòng lặp lõi
 
@@ -121,6 +125,36 @@ Ký hiệu cột **Đã xem?**: ✅ = người viết đã tự xem trên trình
 | M-68 | **⋯ → Hoạt động gần đây** | Thấy ai thêm/xong/giao/bình luận/tham gia, mới nhất trên cùng | ⬜ |
 | M-69 | Trang Không gian chung mở ở hai trình duyệt | Thay đổi của bên này hiện bên kia trong ≤ 30 giây (không cần F5) | ⬜ |
 
+### 3.4 Không gian, công cụ, học tập (spec/10, đã cập nhật theo QD-30)
+
+Dùng `demo@example.com`. ⬜ = chưa ai xem bằng mắt (máy đã kiểm bằng Playwright P18–P24 (P20–P22 đã viết lại theo QD-30) và e2e `space-modules`).
+
+| Mã | Bước | Kỳ vọng | Đã xem? |
+|---|---|---|---|
+| M-70 | Mở app lần đầu sau đăng nhập | Ô chọn đầu thanh bên ghi **Tất cả**; thanh bên có tìm kiếm, chuông, Hôm nay, Không gian, danh sách phẳng (Việc, Lịch, Ghi chú…), Đúc kết, Cài đặt, tài khoản; **không** có thanh phải và dòng *Đang xem* | ⬜ |
+| M-71 | Đang ở **Việc**, chọn một Không gian trong ô | Vẫn ở trang Việc, danh sách chỉ còn việc của Không gian đó; ô chọn ghi tên Không gian | ⬜ |
+| M-72 | Tải lại trang (F5) khi đang chọn | Vẫn giữ Không gian đã chọn | ⬜ |
+| M-73 | Mở ô chọn, chọn **Tất cả** | Về Tất cả, danh sách đủ lại | ⬜ |
+| M-74 | Đóng hẳn trình duyệt, mở lại app | Luôn là **Tất cả** | ⬜ |
+| M-76 | Trong một Không gian mở **Việc**, **Ghi chú**, **Lịch** | Chỉ dữ liệu của Không gian; danh sách trống thì có chữ giải thích, không báo lỗi | ⬜ |
+| M-77 | Chọn Không gian *Việc Freelance* | Menu không có Cần học, Ôn tập (chưa bật) | ⬜ |
+| M-78 | Một Không gian → **Chức năng** → bật **Mốc** | Mục *Mốc* hiện ngay trong menu; tắt đi thì mất, bật lại thì dữ liệu mốc còn | ⬜ (máy đã kiểm: P19) |
+| M-91 | Mở việc *Viết module…* ở Đồ án → **Cần học thêm**, tick *chờ học xong*, thêm | Việc hiện khoá (*đang chờ việc khác*); mục mới ở **Cần học**, có chip *Để làm: …* | ⬜ (máy đã kiểm: P23 (dựng bằng API)) |
+| M-92 | **Cần học** → **Đã học xong** | Hỏi *ghi lại điều vừa học*; việc gốc hết khoá, có thông báo mở khoá | ⬜ |
+| M-93 | Trong Không gian chung do người khác làm chủ, bấm **Cần học thêm** | Tạo được mục học riêng; ô *chờ học xong* bị khoá | ⬜ |
+| M-94 | **Mốc** (Đồ án): gắn một việc vào mốc bằng ô *Thuộc mốc* trong khung chi tiết | Tiến độ mốc tăng khi việc đó xong | ⬜ |
+| M-95 | Mời B (Biên tập) vào một Không gian | B thấy toàn bộ việc, ghi chú, mốc của Không gian; ở Bảng/Ghi chú/Bản đồ thấy cả mục của A | ⬜ |
+| M-96 | Gõ địa chỉ cũ `/spaces/<mã>`, `/kanban`, `/library` | Tự chuyển sang trang mới tương ứng | ✅ |
+| M-97 | Điện thoại 390 px | Ô chọn Không gian ở thanh trên; thanh tab dưới: Hôm nay, Việc, ＋, Ghi chú, Học tập (hoặc Đúc kết); vào được mọi chức năng qua menu trượt, không có ô tìm kiếm trùng | ⬜ |
+| M-98 | Mở trang **Không gian** với 0, 1, 2 và 7 Không gian | Thẻ gọn, không kéo giãn khi chỉ có 1–2 thẻ; nền tối vẫn đọc rõ | ⬜ |
+| M-99 | Trang **Không gian**: gõ tên vào ô tìm, bấm lọc *Đã ghim* và *Chung nhóm* | Danh sách lọc đúng; không khớp thì có chữ giải thích | ⬜ |
+| M-100 | Bấm biểu tượng ghim ở một thẻ | Không gian xuất hiện mục *Đã ghim* ở thanh bên; tải lại vẫn còn; ghim quá 5 thì báo | ⬜ |
+| M-101 | **＋ Tạo Không gian**, bỏ tick *Lịch*, tick *Mốc*, đặt tên, tạo | Vào Không gian mới thấy Mốc, không thấy Lịch | ⬜ |
+| M-102 | Nhấn Ctrl+K trên máy tính | Mở đúng **một** hộp tìm kiếm; chuông mở danh sách không tràn khỏi màn hình | ⬜ |
+| M-103 | Tài khoản thường và tài khoản quản trị | Chỉ quản trị viên thấy mục **Quản trị** | ⬜ |
+| M-104 | Màn hình 1366×768 | Thanh bên không hiện thanh cuộn dọc, đủ chữ *Hôm nay* / *Tổng quan* | ⬜ |
+| M-105 | Gõ địa chỉ cũ `/courses`, `/timetable`, `/grades`, `/study` | Tự chuyển về Hôm nay, Lịch, Hôm nay, Ôn tập (địa chỉ có `?space=` thì giữ phạm vi Không gian đó) | ⬜ |
+
 ### 3.3 Kiểm tra chung (cả bản cũ lẫn mới)
 
 | Mã | Bước | Kỳ vọng | Đã xem? |
@@ -142,7 +176,7 @@ Ký hiệu cột **Đã xem?**: ✅ = người viết đã tự xem trên trình
 3. **Hành** — Kéo việc sang Xong → toast *"Rút kinh nghiệm luôn?"* → **Đúc kết**.
 4. **② Đúc kết** — Viết 1 bài học + 1 dòng `Hỏi :: Đáp` → lưu → toast *+1 thẻ ôn*.
 5. Mở lại ghi chú: *Bài học thực hành* lớn thêm, *Đã áp dụng 3/3*.
-6. **③ Ghi nhớ** — Trang *Học tập*: thẻ mới nằm trong lượt ôn.
+6. **③ Ghi nhớ** — Trang *Ôn tập*: thẻ mới nằm trong lượt ôn.
 7. **④ Gợi nhớ** — Mở một việc sắp hạn: thẻ *Ôn nhanh*.
 8. **Bản đồ** — bật *Chỉ vòng Tri–Hành*: thấy vòng tím → xanh lá.
 9. **Báo cáo tuần** — tỉ lệ đúc kết, ghi chú "lớn lên" nhiều nhất.

@@ -13,42 +13,9 @@ async function upload<T>(path: string, form: FormData): Promise<T> {
   return data as T;
 }
 
-// ---------- B3: tệp đính kèm ----------
-export interface AttachmentItem {
-  id: string;
-  objectId: string;
-  fileName: string;
-  mime: string;
-  sizeBytes: number;
-  createdAt: string;
-  inline: boolean;
-}
-export const listAttachments = (objectId: string) => apiRequest<AttachmentItem[]>(`/objects/${objectId}/attachments`);
-export const uploadAttachment = (objectId: string, file: File) => {
-  const f = new FormData();
-  f.append('file', file);
-  return upload<AttachmentItem>(`/objects/${objectId}/attachments`, f);
-};
-export const deleteAttachment = (id: string) => apiRequest<{ message: string }>(`/attachments/${id}`, { method: 'DELETE' });
-
-/** Mở/tải tệp qua fetch có đăng nhập rồi chuyển thành đường dẫn tạm (vì <a href> không gửi được token). */
-export async function fetchAttachmentBlob(id: string, mode: 'download' | 'view'): Promise<{ url: string; revoke: () => void }> {
-  const res = await fetch(`${API()}/attachments/${id}/${mode}`, { headers: tokenHeader() });
-  if (!res.ok) throw new Error('Không mở được tệp');
-  const url = URL.createObjectURL(await res.blob());
-  return { url, revoke: () => URL.revokeObjectURL(url) };
-}
-
-// ---------- B1: AI ----------
-export interface AiStatus {
-  enabled: boolean;
-  provider: string | null;
-  remainingToday: number;
-}
-export const getAiStatus = () => apiRequest<AiStatus>('/ai/status');
-export const aiLessonDraft = (objectId: string) => apiRequest<{ draft: string }>('/ai/lesson-draft', { method: 'POST', body: JSON.stringify({ objectId }) });
-export const aiCards = (noteId: string) => apiRequest<{ cards: { front: string; back: string }[] }>('/ai/cards', { method: 'POST', body: JSON.stringify({ noteId }) });
-export const aiWeeklySummary = (offset: number) => apiRequest<{ paragraph: string }>('/ai/weekly-summary', { method: 'POST', body: JSON.stringify({ offset }) });
+// ---------- B1: AI (đã chuyển sang frontend/lib/ai-api.ts) ----------
+export { getAiStatus } from './ai-api';
+export type { AiStatus } from './ai-api';
 
 // ---------- B2: thông báo đẩy ----------
 export const getPushPublicKey = () => apiRequest<{ publicKey: string | null }>('/push/public-key');
@@ -68,7 +35,8 @@ export interface ScheduleResult {
   blocks: ScheduleBlock[];
   unplaced: { taskId: string; title: string; minutesLeft: number; reason: string }[];
 }
-export const getScheduleSuggestions = (days = 7) => apiRequest<ScheduleResult>(`/planning/schedule-suggestions?days=${days}`);
+export const getScheduleSuggestions = (days = 7, spaceId?: string) =>
+  apiRequest<ScheduleResult>(`/planning/schedule-suggestions?days=${days}${spaceId ? `&spaceId=${spaceId}` : ''}`);
 export const acceptScheduleBlocks = (blocks: { taskId: string; start: string; end: string }[]) =>
   apiRequest<{ created: { id: string; taskId: string }[] }>('/planning/schedule-suggestions/accept', { method: 'POST', body: JSON.stringify({ blocks }) });
 
@@ -89,15 +57,17 @@ export interface SharedSpaceView {
   sharedBy: string;
   objects: {
     id: string;
-    type: 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE';
+    type: 'TASK' | 'NOTE' | 'EVENT' | 'DECK';
     title: string;
-    description: string | null;
+    body: string | null;
+    steps: { text: string; done: boolean }[];
     status: string | null;
     priority: string | null;
     dueDate: string | null;
     startAt: string | null;
     endAt: string | null;
     url: string | null;
+    sources?: string[];
   }[];
 }
 export const getSharedSpace = (token: string) => apiRequest<SharedSpaceView>(`/shared/${encodeURIComponent(token)}`);

@@ -41,7 +41,7 @@ describe('Mẫu Không gian (e2e)', () => {
     await http.get('/api/v1/spaces/templates').expect(401);
   });
 
-  it.each(SPACE_TEMPLATES.map((t) => t.id))('tạo từ mẫu "%s": Không gian + đủ mục + đúng liên kết phụ thuộc', async (templateId) => {
+  it.each(SPACE_TEMPLATES.map((t) => t.id))('tạo từ mẫu "%s": Không gian + đủ mục, không còn liên kết «Đang chờ» (QD-48)', async (templateId) => {
     const tpl = SPACE_TEMPLATES.find((t) => t.id === templateId)!;
     const space = (await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId }).expect(201)).body;
     expect(space.name).toBe(tpl.name);
@@ -51,28 +51,22 @@ describe('Mẫu Không gian (e2e)', () => {
     expect(objects).toHaveLength(tpl.items.length);
     expect(objects.filter((o: { type: string }) => o.type === 'NOTE')).toHaveLength(tpl.items.filter((i) => i.type === 'NOTE').length);
 
-    // Mỗi cạnh phụ thuộc trong mẫu phải tồn tại đúng chiều (a phụ thuộc b)
-    const titleToId = new Map(objects.map((o: { id: string; title: string }) => [o.title, o.id]));
-    for (const [a, b] of tpl.dependencies) {
-      const fromId = titleToId.get(tpl.items.find((i) => i.key === a)!.title) as string;
-      const toId = titleToId.get(tpl.items.find((i) => i.key === b)!.title) as string;
-      expect(await prisma.objectRelation.count({ where: { fromObjectId: fromId, toObjectId: toId, relationType: 'DEPENDS_ON' } })).toBe(1);
-    }
+    const ids = objects.map((o: { id: string }) => o.id);
+    expect(await prisma.objectRelation.count({ where: { fromObjectId: { in: ids } } })).toBe(0);
   });
 
-  it('việc phía sau trong chuỗi mẫu bị chặn, việc đầu chuỗi gợi ý được ngay', async () => {
+  it('việc trong mẫu đều được gợi ý ngay (không còn chuỗi «Đang chờ»)', async () => {
     const space = (await http.post('/api/v1/spaces/from-template').set(auth(tokenOther)).send({ templateId: 'project' }).expect(201)).body;
     const overview = (await http.get('/api/v1/planning/overview').set(auth(tokenOther)).expect(200)).body;
     const suggested = overview.suggestions.map((s: { title: string }) => s.title);
-    const blocked = overview.blocked.map((b: { title: string }) => b.title);
-    expect(suggested).toContain('Khảo sát và xác định yêu cầu');
-    expect(blocked).toEqual(expect.arrayContaining(['Thiết kế hệ thống', 'Cài đặt', 'Kiểm thử và sửa lỗi', 'Viết báo cáo']));
+    expect(suggested).toEqual(expect.arrayContaining(['Khảo sát và xác định yêu cầu', 'Thiết kế hệ thống']));
+    expect(overview.blocked).toBeUndefined();
     expect(space.id).toBeTruthy();
   });
 
   it('đặt tên riêng; tạo nhiều lần không trùng dữ liệu; dữ liệu thuộc đúng người tạo', async () => {
-    const a = (await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'course', name: '  Giải tích 1  ' }).expect(201)).body;
-    const b = (await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'course', name: 'Giải tích 2' }).expect(201)).body;
+    const a = (await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'skill', name: '  Giải tích 1  ' }).expect(201)).body;
+    const b = (await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'skill', name: 'Giải tích 2' }).expect(201)).body;
     expect(a.name).toBe('Giải tích 1');
     expect(a.id).not.toBe(b.id);
 
@@ -87,7 +81,7 @@ describe('Mẫu Không gian (e2e)', () => {
   it('mẫu không tồn tại → 404; thiếu mã mẫu hoặc tên quá dài → 400; mục Note không có trạng thái', async () => {
     await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'khong-co' }).expect(404);
     await http.post('/api/v1/spaces/from-template').set(auth(token)).send({}).expect(400);
-    await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'course', name: 'x'.repeat(101) }).expect(400);
+    await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'skill', name: 'x'.repeat(101) }).expect(400);
 
     const space = (await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId: 'freelance' }).expect(201)).body;
     const objs = (await http.get(`/api/v1/objects?spaceId=${space.id}`).set(auth(token)).expect(200)).body;

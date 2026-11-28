@@ -3,6 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { ObjectLifecycle, ObjectType, Prisma, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { isValidRule, nextOccurrence } from './recurrence';
+import { asJson, uncheckAll } from '../object/steps';
 
 @Injectable()
 export class RecurrenceService {
@@ -41,15 +42,16 @@ export class RecurrenceService {
           userId: o.userId,
           type: o.type,
           title: o.title,
-          description: o.description,
+          // Lần sau làm lại từ đầu: các bước bỏ tick (QD-76); Việc lặp không có nội dung ghi chú
+          steps: asJson(o.type === ObjectType.TASK ? uncheckAll(o.steps) : []),
           status: o.type === ObjectType.TASK ? TaskStatus.TODO : null,
           priority: o.priority,
           estimatedMinutes: o.estimatedMinutes,
-          reflectPref: o.reflectPref,
           metadata: (o.metadata ?? {}) as Prisma.InputJsonValue,
           recurrence: o.recurrence as Prisma.InputJsonValue,
           dueDate: o.type === ObjectType.TASK ? next : null,
-          startAt: o.type === ObjectType.EVENT ? next : null,
+          // Việc có ngày bắt đầu (Dòng thời gian): lần sau giữ đúng khoảng cách từ ngày bắt đầu tới hạn
+          startAt: o.type === ObjectType.EVENT ? next : o.type === ObjectType.TASK && o.startAt ? new Date(o.startAt.getTime() + shift) : null,
           endAt: o.type === ObjectType.EVENT && o.endAt ? new Date(o.endAt.getTime() + shift) : null,
         },
       });

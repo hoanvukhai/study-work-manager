@@ -16,7 +16,7 @@ export class PlanningService {
 
   /** A8: phân tích câu thường thành việc (xem trước, không lưu). */
   async quickAddPreview(userId: string, text: string, now: Date = new Date()) {
-    const spaces = await this.prisma.space.findMany({ where: { userId, archivedAt: null }, select: { id: true, name: true }, orderBy: { createdAt: 'asc' } });
+    const spaces = await this.prisma.space.findMany({ where: { userId, archivedAt: null, deletedAt: null }, select: { id: true, name: true }, orderBy: { createdAt: 'asc' } });
     return parseQuickAdd(text, now, spaces);
   }
 
@@ -31,13 +31,14 @@ export class PlanningService {
       ...(parsed.priority && { priority: parsed.priority }),
       ...(parsed.estimatedMinutes && { estimatedMinutes: parsed.estimatedMinutes }),
       ...(parsed.spaceId && { spaceId: parsed.spaceId }),
+      ...(parsed.recurrence && parsed.dueDate && { recurrence: parsed.recurrence }),
     } as CreateObjectDto;
     const created = await this.objects.create(userId, dto);
     return { ...created, parsed };
   }
 
-  /** Gợi ý "Hôm nay làm gì?", việc đang bị chặn và mức tải 7 ngày tới của người dùng. */
-  async getOverview(userId: string, now: Date = new Date()): Promise<PlanOverview> {
+  /** Gợi ý "Hôm nay làm gì?" và mức tải 7 ngày tới của người dùng. */
+  async getOverview(userId: string, now: Date = new Date()) {
     const tasks = await this.prisma.object.findMany({
       where: {
         userId,
@@ -53,32 +54,10 @@ export class PlanningService {
         priority: true,
         dueDate: true,
         estimatedMinutes: true,
+        recurrence: true,
       },
     });
-
-    const ids = tasks.map((t) => t.id);
-    const deps = ids.length
-      ? await this.prisma.objectRelation.findMany({
-          where: {
-            relationType: RelationType.DEPENDS_ON,
-            fromObjectId: { in: ids },
-            toObjectId: { in: ids },
-          },
-          select: { fromObjectId: true, toObjectId: true },
-        })
-      : [];
-
-    const byId = new Map(tasks.map((t) => [t.id, t]));
-    const blockedBy = new Map<string, { id: string; title: string }[]>();
-    const unblocks = new Map<string, number>();
-    for (const d of deps) {
-      // d.from phụ thuộc d.to: d.to là tiền đề chưa xong (vì nó nằm trong tập việc chưa xong)
-      const prereq = byId.get(d.toObjectId)!;
-      const list = blockedBy.get(d.fromObjectId) ?? [];
-      list.push({ id: prereq.id, title: prereq.title });
-      blockedBy.set(d.fromObjectId, list);
-      unblocks.set(d.toObjectId, (unblocks.get(d.toObjectId) ?? 0) + 1);
-    }
+    const recurring = new Set(tasks.filter((t) => t.recurrence).map((t) => t.id));
 
     const planTasks: PlanTask[] = tasks.map((t) => ({
       id: t.id,
@@ -87,18 +66,25 @@ export class PlanningService {
       priority: t.priority,
       dueDate: t.dueDate,
       estimatedMinutes: t.estimatedMinutes,
-      blockedBy: blockedBy.get(t.id) ?? [],
-      unblocksCount: unblocks.get(t.id) ?? 0,
     }));
 
-    return buildOverview(planTasks, now);
+    const overview = buildOverview(planTasks, now);
+    // Mỗi gợi ý kèm Không gian của việc (Trang chủ hiện chip tên Không gian)
+    const placed = overview.suggestions.length
+      ? await this.prisma.spaceObject.findMany({
+          where: { objectId: { in: overview.suggestions.map((x) => x.id) } },
+          select: { objectId: true, space: { select: { id: true, name: true, icon: true } } },
+        })
+      : [];
+    const spaceOf = new Map(placed.map((p) => [p.objectId, p.space]));
+    return { ...overview, suggestions: overview.suggestions.map((x) => ({ ...x, space: spaceOf.get(x.id) ?? null, recurring: recurring.has(x.id) })) };
   }
 
   /**
-   * B4: gợi ý khung giờ làm cho các việc có ước lượng (chưa xong, không bị chặn, chưa có khối giờ).
+   * B4: gợi ý khung giờ làm cho các việc có ước lượng (chưa xong, chưa có khối giờ).
    * Thứ tự: hạn chót gần trước, rồi ưu tiên cao trước.
    */
-  async scheduleSuggestions(userId: string, opts: { days?: number; dayStart?: string; dayEnd?: string } = {}, now: Date = new Date()) {
+  async scheduleSuggestions(userId: string, opts: { days?: number; dayStart?: string; dayEnd?: string; spaceId?: string } = {}, now: Date = new Date()) {
     const days = opts.days ?? 7;
     const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
     const dayStartMin = toMin(opts.dayStart ?? '08:00');
@@ -106,26 +92,21 @@ export class PlanningService {
     if (dayEndMin - dayStartMin < 25) throw new BadRequestException('Khoảng giờ làm việc quá ngắn');
     const horizon = new Date(now.getTime() + (days + 1) * 24 * 3600 * 1000);
 
-    const [tasks, events, blockedRows] = await Promise.all([
+    const [tasks, events] = await Promise.all([
       this.prisma.object.findMany({
-        where: { userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] }, estimatedMinutes: { not: null } },
+        where: { userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] }, estimatedMinutes: { not: null }, ...(opts.spaceId && { spaceObjects: { some: { spaceId: opts.spaceId } } }) },
         select: { id: true, title: true, estimatedMinutes: true, dueDate: true, priority: true },
       }),
       this.prisma.object.findMany({
         where: { userId, type: ObjectType.EVENT, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, startAt: { lte: horizon }, OR: [{ endAt: { gte: now } }, { endAt: null, startAt: { gte: new Date(now.getTime() - 3600000) } }] },
         select: { startAt: true, endAt: true, metadata: true },
       }),
-      this.prisma.objectRelation.findMany({
-        where: { relationType: RelationType.DEPENDS_ON, fromObject: { userId }, toObject: { status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] }, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null } },
-        select: { fromObjectId: true },
-      }),
     ]);
 
-    const blocked = new Set(blockedRows.map((r) => r.fromObjectId));
     const scheduled = new Set(events.map((e) => (e.metadata as { blockFor?: string } | null)?.blockFor).filter((x): x is string => !!x));
     const rank = { URGENT: 4, HIGH: 3, MEDIUM: 2, LOW: 1 } as Record<Priority, number>;
     const candidates = tasks
-      .filter((t) => !blocked.has(t.id) && !scheduled.has(t.id) && (t.estimatedMinutes ?? 0) > 0)
+      .filter((t) => !scheduled.has(t.id) && (t.estimatedMinutes ?? 0) > 0)
       .sort((a, b) => (a.dueDate?.getTime() ?? Infinity) - (b.dueDate?.getTime() ?? Infinity) || (rank[b.priority ?? 'MEDIUM'] - rank[a.priority ?? 'MEDIUM']))
       .map((t) => ({ id: t.id, title: t.title, estimatedMinutes: t.estimatedMinutes as number, dueDate: t.dueDate }));
 

@@ -5,6 +5,7 @@ import { Download } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
+import { APP_SLUG } from '@/lib/brand';
 import profileStyles from '@/components/settings/Profile.module.css';
 import styles from './Notifications.module.css';
 
@@ -24,7 +25,7 @@ export default function DataExportCard() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `study-work-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `${APP_SLUG}-export-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -45,8 +46,8 @@ export default function DataExportCard() {
       </div>
       <div className={styles.settingsGrid}>
         <div className={styles.rowHint}>
-          Tải toàn bộ dữ liệu của bạn (Không gian, công việc, ghi chú, sự kiện, tài liệu, liên kết, thẻ ôn tập, lịch sử học, thông báo,
-          kể cả mục trong Thùng rác) dưới dạng tệp JSON để lưu trữ hoặc chuyển sang nơi khác. Tệp không chứa mật khẩu hay mã bí mật.
+          Tải toàn bộ dữ liệu của bạn (Không gian, công việc, ghi chú kể cả liên kết và video, sự kiện, bộ thẻ và thẻ ôn, lịch sử học,
+          phiên tập trung, thông báo, kể cả mục trong Thùng rác) dưới dạng tệp JSON để lưu trữ hoặc chuyển sang nơi khác. Tệp không chứa mật khẩu hay mã bí mật.
         </div>
         <div>
           <Button variant="outline" onClick={download} disabled={busy}>

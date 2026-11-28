@@ -1,0 +1,287 @@
+/* Khung trang Cài đặt kiểu Firebase: dải đầu trang + thanh Tab trải toàn bề ngang, thẻ nội dung căn giữa */
+.page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.headerBand {
+  width: 100%;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.headerInner {
+  width: 100%;
+  padding: 6px 32px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.headerInnerAccount {
+  padding-top: 22px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.pageSub {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.heroBadges {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.statusPill,
+.countPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+  color: var(--text-secondary);
+}
+
+.statusPillPublic {
+  border-color: var(--space-accent-strong, var(--border-subtle));
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 600;
+}
+
+/* Thanh Tab nằm sát mép dưới của .headerBand để đường gạch chân ăn khớp toàn bề ngang */
+.tabsWrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabsWrap::-webkit-scrollbar {
+  display: none;
+}
+
+.tabsWrap :global([role='tablist']) {
+  margin-bottom: 0;
+  border-bottom: 0;
+  gap: 8px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.tabsWrap :global([role='tab']) {
+  padding: 10px 4px 11px;
+  margin-right: 16px;
+  font-size: 13.5px;
+  flex-shrink: 0;
+}
+
+.bodyBand {
+  flex: 1;
+  width: 100%;
+  padding: 28px 32px 48px;
+  background: #eef2f6;
+}
+
+.bodyInner {
+  width: 100%;
+  max-width: 840px;
+  margin: 0 auto;
+}
+
+.tabPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sectionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sectionLabel {
+  margin: 0;
+  padding-left: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.sectionHint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.panelCard {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 16px;
+  padding: 22px 24px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.alwaysGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.alwaysItem {
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+}
+
+.alwaysHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.alwaysBadge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+.alwaysDesc {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.dangerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.dangerInfo {
+  min-width: 0;
+  flex: 1;
+}
+
+.dangerInfo h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dangerInfo p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.dangerCard {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border-subtle));
+  background: color-mix(in srgb, var(--danger-subtle) 35%, var(--surface));
+}
+
+.dangerTitle {
+  color: var(--danger) !important;
+}
+
+/* ---- Dark Mode 3-Layer Contrast ---- */
+:global([data-theme='dark']) .headerBand {
+  background: #161920;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+:global([data-theme='dark']) .bodyBand {
+  background: #0e1015;
+}
+
+:global([data-theme='dark']) .panelCard {
+  background: #20242d;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+}
+
+:global([data-theme='dark']) .alwaysItem,
+:global([data-theme='dark']) .statusPill,
+:global([data-theme='dark']) .countPill {
+  background: #161920;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+:global([data-theme='dark']) .alwaysBadge {
+  background: #20242d;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+:global([data-theme='dark']) .dangerCard {
+  background: #231b20;
+  border-color: rgba(248, 113, 113, 0.32);
+}
+
+@media (max-width: 768px) {
+  .headerInner {
+    padding: 14px 16px 0;
+    gap: 10px;
+  }
+  .pageTitle {
+    font-size: 21px;
+  }
+  .bodyBand {
+    padding: 18px 16px 32px;
+  }
+  .panelCard {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .alwaysGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dangerRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -1,0 +1,142 @@
+/* Khung trang Thời gian & Tập trung đồng bộ với Công việc và Ghi chú: Thanh đầu trang + Mặt bàn xám đá dịu */
+
+.stageRoot {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.headerBand {
+  flex: none;
+  width: 100%;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 12px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 5;
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.titleGroup {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.pageSub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.actionsCluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.toolBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12.75px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.toolBtn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: none;
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.primaryBtn:hover {
+  background: var(--primary-fill-hover);
+}
+
+.focusViewport {
+  --focus-stage-bg: #eef2f6;
+  flex: 1;
+  min-height: calc(100dvh - 140px);
+  overflow-y: auto;
+  padding: 22px 24px 72px;
+  background-color: var(--focus-stage-bg);
+}
+
+:global([data-theme='dark']) .focusViewport {
+  --focus-stage-bg: #0e1015;
+}
+
+@media (max-width: 768px) {
+  .headerBand {
+    padding: 10px 14px;
+  }
+
+  .pageTitle {
+    font-size: 18.5px;
+  }
+
+  .pageSub {
+    width: 100%;
+    font-size: 12.5px;
+  }
+
+  .focusViewport {
+    padding: 14px 12px 32px;
+    min-height: 0;
+  }
+}

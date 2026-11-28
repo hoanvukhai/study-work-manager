@@ -8,6 +8,11 @@ export class MoveCardDto {
   @IsEnum(TaskStatus, { message: 'Trạng thái không hợp lệ' })
   status: TaskStatus;
 
+  /** Cột tự đặt nơi thả (QD-49); có thì trạng thái theo nhóm của cột. */
+  @IsOptional()
+  @IsUUID('4', { message: 'Mã cột không hợp lệ' })
+  columnId?: string;
+
   /** Thẻ nằm ngay TRÊN chỗ thả (không có nếu thả lên đầu cột). */
   @IsOptional()
   @IsUUID('4', { message: 'Mã thẻ phía trên không hợp lệ' })

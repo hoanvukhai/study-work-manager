@@ -4,11 +4,12 @@ import { Prisma, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { localDateKeyDaysAgo, startOfLocalDay } from '../common/timezone';
+import { assertReauth } from '../auth/reauth';
 
 /**
  * QUY TẮC QUYỀN RIÊNG TƯ: Admin quản lý HỆ THỐNG, không đọc NỘI DUNG của người dùng.
  * Mọi hàm ở đây chỉ được trả thông tin tài khoản và các con số tổng hợp — tuyệt đối không trả
- * tiêu đề / mô tả / URL / metadata của Object, tên hay mô tả Space, nội dung thông báo.
+ * tiêu đề / nội dung / các bước / URL / metadata của Object, tên Không gian, nội dung thông báo.
  * (Có test kiểm tra điều này trong test/admin.e2e-spec.ts.)
  */
 @Injectable()
@@ -45,6 +46,8 @@ export class AdminService {
           createdAt: true,
           lastLoginAt: true,
           lockedAt: true,
+          emailVerifiedAt: true,
+          totpEnabledAt: true,
           _count: { select: { spaces: true, objects: true } },
         },
       }),
@@ -62,6 +65,8 @@ export class AdminService {
         createdAt: u.createdAt,
         lastLoginAt: u.lastLoginAt,
         lockedAt: u.lockedAt,
+        emailVerified: u.emailVerifiedAt !== null,
+        twoFactorEnabled: u.totpEnabledAt !== null,
         spacesCount: u._count.spaces,
         objectsCount: u._count.objects,
       })),
@@ -78,9 +83,32 @@ export class AdminService {
       throw new BadRequestException('Không thể khoá tài khoản quản trị viên khác');
     }
 
-    await this.prisma.user.update({ where: { id: targetId }, data: { lockedAt: locked ? new Date() : null } });
+    // Khoá thì thu hồi luôn mọi phiên: mở khoá sau đó, token cũ (có thể đã lộ) không dùng lại được (QD-93, S-8)
+    await this.prisma.user.update({
+      where: { id: targetId },
+      data: { lockedAt: locked ? new Date() : null, ...(locked && { tokenVersion: { increment: 1 } }) },
+    });
     await this.audit(adminId, locked ? 'LOCK_USER' : 'UNLOCK_USER', targetId, target.email);
     return { id: targetId, locked };
+  }
+
+  /** Xoá tài khoản thường (ghi nhật ký kèm email trước khi xoá để sau cascade vẫn còn email trong detail, CD-5). */
+  async deleteUser(adminId: string, targetId: string, reauth: { password?: string; tokenIssuedAt?: number } = {}) {
+    if (adminId === targetId) {
+      throw new BadRequestException('Bạn không thể tự xoá tài khoản của chính mình');
+    }
+    const target = await this.prisma.user.findUnique({ where: { id: targetId }, select: { id: true, email: true, role: true } });
+    if (!target) throw new NotFoundException('Không tìm thấy tài khoản');
+    if (target.role === Role.ADMIN) {
+      throw new BadRequestException('Không thể xoá tài khoản quản trị viên khác');
+    }
+    // Xác nhận lại danh tính admin: token admin bị lộ không đủ để xoá tài khoản người khác (QD-96)
+    const me = await this.prisma.user.findUnique({ where: { id: adminId }, select: { passwordHash: true } });
+    await assertReauth({ passwordHash: me?.passwordHash ?? null }, reauth, 'xoá tài khoản người dùng');
+
+    await this.audit(adminId, 'DELETE_USER', targetId, target.email);
+    await this.prisma.user.delete({ where: { id: targetId } });
+    return { deleted: true, id: targetId };
   }
 
   async getStats(now: Date = new Date()) {
@@ -102,11 +130,6 @@ export class AdminService {
     ]);
 
     const days = Array.from({ length: 14 }, (_, i) => localDateKeyDaysAgo(now, 13 - i));
-    const [reflectionsByDay, spawned14d, usersReflecting] = await Promise.all([
-      this.dailyReflectionCounts(since),
-      this.prisma.objectRelation.count({ where: { relationType: 'SPAWNED_FROM', createdAt: { gte: since } } }),
-      this.prisma.reflection.findMany({ where: { createdAt: { gte: since }, kind: { not: 'SKIPPED' } }, distinct: ['userId'], select: { userId: true } }),
-    ]);
     return {
       totalUsers,
       activeUsers7d,
@@ -119,12 +142,6 @@ export class AdminService {
         newUsers: newUsersByDay.get(date) ?? 0,
         newObjects: newObjectsByDay.get(date) ?? 0,
       })),
-      // Vòng Tri–Hành: chỉ số đếm, không bao giờ có nội dung hay tiêu đề
-      loop: {
-        reflections14d: days.map((date) => ({ date, written: reflectionsByDay.get(date)?.written ?? 0, skipped: reflectionsByDay.get(date)?.skipped ?? 0 })),
-        spawned14d,
-        usersReflecting14d: usersReflecting.length,
-      },
     };
   }
 
@@ -160,17 +177,6 @@ export class AdminService {
       since,
     );
     return new Map(rows.map((r) => [r.d, Number(r.c)]));
-  }
-
-  private async dailyReflectionCounts(since: Date): Promise<Map<string, { written: number; skipped: number }>> {
-    const rows = await this.prisma.$queryRawUnsafe<{ d: string; w: bigint; s: bigint }[]>(
-      `SELECT to_char(created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') AS d,
-              COUNT(*) FILTER (WHERE kind <> 'SKIPPED')::bigint AS w,
-              COUNT(*) FILTER (WHERE kind = 'SKIPPED')::bigint AS s
-       FROM reflections WHERE created_at >= $1 GROUP BY 1`,
-      since,
-    );
-    return new Map(rows.map((r) => [r.d, { written: Number(r.w), skipped: Number(r.s) }]));
   }
 
   private async audit(adminId: string, action: string, targetId: string | null, detail: string) {

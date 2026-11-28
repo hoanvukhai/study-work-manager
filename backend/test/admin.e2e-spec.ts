@@ -48,16 +48,16 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
     victimId = (await register('victim1@test.local')).id;
 
     // Dữ liệu cá nhân có chuỗi dễ nhận diện để kiểm tra không bị lộ
-    const space = (await http.post('/api/v1/spaces').set(auth(userToken)).send({ name: SECRET_SPACE, description: SECRET_DESC }).expect(201)).body.id;
+    const space = (await http.post('/api/v1/spaces').set(auth(userToken)).send({ name: SECRET_SPACE }).expect(201)).body.id;
     await http
       .post('/api/v1/objects')
       .set(auth(userToken))
-      .send({ type: 'NOTE', title: SECRET_TITLE, description: SECRET_DESC, spaceId: space })
+      .send({ type: 'NOTE', title: SECRET_TITLE, body: SECRET_DESC, spaceId: space })
       .expect(201);
     await http
       .post('/api/v1/objects')
       .set(auth(userToken))
-      .send({ type: 'REFERENCE', title: 'Tài liệu', url: 'https://bi-mat.example.com/12345' })
+      .send({ type: 'NOTE', title: 'Ghi chú có nguồn', url: 'https://bi-mat.example.com/12345' })
       .expect(201);
   });
 
@@ -73,6 +73,7 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
       ['post', '/api/v1/admin/broadcast'],
       ['patch', '/api/v1/admin/users/00000000-0000-4000-8000-000000000000/lock'],
       ['patch', '/api/v1/admin/users/00000000-0000-4000-8000-000000000000/unlock'],
+      ['delete', '/api/v1/admin/users/00000000-0000-4000-8000-000000000000'],
     ];
 
     it.each(routes)('người dùng thường gọi %s %s → 403', async (method, url) => {
@@ -99,7 +100,7 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
         ['createdAt', 'email', 'fullName', 'id', 'lastLoginAt', 'lockedAt', 'objectsCount', 'role', 'spacesCount'].sort(),
       );
       expect(item.objectsCount).toBe(2);
-      expect(item.spacesCount).toBe(1);
+      expect(item.spacesCount).toBe(2); // «Không gian của tôi» + Không gian đã tạo
       expect(item).not.toHaveProperty('passwordHash');
 
       const page = (await http.get('/api/v1/admin/users?page=1&pageSize=2').set(auth(adminToken)).expect(200)).body;
@@ -143,7 +144,7 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
       await http.patch('/api/v1/admin/users/abc/lock').set(auth(adminToken)).expect(400);
     });
 
-    it('khoá thì không đăng nhập được và token cũ bị từ chối; mở khoá thì dùng lại được', async () => {
+    it('khoá thì không đăng nhập được và token cũ bị từ chối; mở khoá thì đăng nhập lại được, token cũ vẫn hết hiệu lực (QD-93)', async () => {
       const victim = await register('victim2@test.local');
       await http.patch(`/api/v1/admin/users/${victim.id}/lock`).set(auth(adminToken)).expect(200);
 
@@ -151,7 +152,10 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
       await http.post('/api/v1/auth/login').send({ email: 'victim2@test.local', password: 'Password123!' }).expect(401);
 
       await http.patch(`/api/v1/admin/users/${victim.id}/unlock`).set(auth(adminToken)).expect(200);
-      await http.get('/api/v1/objects').set(auth(victim.token)).expect(200);
+      // Khoá đã thu hồi mọi phiên: token cũ (có thể đã lộ) không sống lại sau khi mở khoá
+      await http.get('/api/v1/objects').set(auth(victim.token)).expect(401);
+      const relogin = await http.post('/api/v1/auth/login').send({ email: 'victim2@test.local', password: 'Password123!' }).expect(200);
+      await http.get('/api/v1/objects').set(auth(relogin.body.accessToken)).expect(200);
     });
 
     it('hạ vai trò: người từng là Admin mà bị đổi về USER thì mất quyền ngay (vai trò đọc lại từ CSDL)', async () => {
@@ -169,7 +173,6 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
       expect(s.totalUsers).toBeGreaterThanOrEqual(4);
       expect(typeof s.activeUsers7d).toBe('number');
       expect(s.objectsByType.NOTE).toBeGreaterThanOrEqual(1);
-      expect(s.objectsByType.REFERENCE).toBeGreaterThanOrEqual(1);
       expect(s.last14Days).toHaveLength(14);
       const today = s.last14Days[13];
       expect(today.newUsers).toBeGreaterThanOrEqual(4);
@@ -206,6 +209,44 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
       await http.get('/api/v1/admin/audit-logs').set(auth(userToken)).expect(403);
       expect(userId).toBeTruthy();
       expect(victimId).toBeTruthy();
+    });
+  });
+
+  describe('Xoá tài khoản (CD-5)', () => {
+    it('không tự xoá chính mình, không xoá Admin khác, id lạ → 404, id sai định dạng → 400', async () => {
+      await http.delete(`/api/v1/admin/users/${adminId}`).set(auth(adminToken)).expect(400);
+
+      const other = await register('admin-del-check@test.local');
+      await prisma.user.update({ where: { id: other.id }, data: { role: 'ADMIN' } });
+      await http.delete(`/api/v1/admin/users/${other.id}`).set(auth(adminToken)).expect(400);
+
+      await http.delete('/api/v1/admin/users/00000000-0000-4000-8000-000000000000').set(auth(adminToken)).expect(404);
+      await http.delete('/api/v1/admin/users/abc').set(auth(adminToken)).expect(400);
+    });
+
+    it('QD-96: admin phải nhập lại đúng mật khẩu của mình mới xoá được', async () => {
+      const target = await register('to-delete-reauth@test.local');
+      await http.delete(`/api/v1/admin/users/${target.id}`).set(auth(adminToken)).expect(400);
+      await http.delete(`/api/v1/admin/users/${target.id}`).set(auth(adminToken)).send({ password: 'SaiMatKhau1!' }).expect(400);
+      expect(await prisma.user.findUnique({ where: { id: target.id } })).not.toBeNull();
+      await http.delete(`/api/v1/admin/users/${target.id}`).set(auth(adminToken)).send({ password: 'Password123!' }).expect(200);
+    });
+
+    it('xoá tài khoản thường → 200, dữ liệu và phiên bị xoá, nhật ký DELETE_USER vẫn giữ email', async () => {
+      const target = await register('to-delete@test.local');
+      await http.delete(`/api/v1/admin/users/${target.id}`).set(auth(adminToken)).send({ password: 'Password123!' }).expect(200);
+
+      await http.get('/api/v1/objects').set(auth(target.token)).expect(401);
+      expect(await prisma.user.findUnique({ where: { id: target.id } })).toBeNull();
+
+      const logs = (await http.get('/api/v1/admin/audit-logs').set(auth(adminToken)).expect(200)).body as {
+        action: string;
+        detail: string;
+        targetEmail: string | null;
+      }[];
+      const delLog = logs.find((l) => l.action === 'DELETE_USER' && l.detail === 'to-delete@test.local');
+      expect(delLog).toBeDefined();
+      expect(delLog?.targetEmail).toBeNull();
     });
   });
 });

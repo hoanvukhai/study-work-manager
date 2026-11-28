@@ -1,5 +1,7 @@
 # 06 — Mở rộng
 
+> **Cập nhật 24/11 (QD-76):** danh sách việc con («- [ ]») không còn lấy từ mô tả mà lưu ở cột `steps`; `parseChecklist(description)` dưới đây chỉ còn dùng khi nhập dữ liệu cũ.
+
 > Làm **sau khi lõi L1–L8 xong và test xanh**, theo thứ tự **A → B → C**. Mỗi mục là một đơn vị độc lập: làm xong mục nào thì commit mục đó, không làm dở dang nhiều mục cùng lúc.
 > Ước lượng tính theo **buổi** (khoảng nửa ngày làm việc của Claude, đã gồm test và tài liệu).
 > Migration của mở rộng đánh số tiếp từ 14 **theo thứ tự thực tế làm**. Tên gợi ý ghi ở từng mục.
@@ -242,12 +244,12 @@ Các nút: `Tạo Không gian mẫu «Học một kỹ năng mới»` (gọi `PO
 
 ### B7 — Nhập Markdown / Obsidian
 
-- `POST /import/markdown` (multipart): nhiều tệp `.md` (≤ 200 tệp) **hoặc** một `.zip` (≤ 5 MB; giải nén tổng ≤ 20 MB; ≤ 500 mục), kèm `spaceId` tuỳ chọn.
+- `POST /import/markdown` (multipart): nhiều tệp `.md`, `.txt` **hoặc** một `.zip` (≤ 5 MB; giải nén thật tổng ≤ 20 MB; ≤ 2000 mục), kèm `spaceId` tuỳ chọn; tổng một lần tải lên ≤ 25 MB, tối đa 500 ghi chú, 10 lần / phút (QD-98, QD-100). Chữ đọc theo UTF-8, hoặc UTF-16 khi tệp có BOM.
 - Mỗi tệp thành một Ghi chú: tiêu đề lấy `# H1` đầu tiên hoặc tên tệp; nội dung bỏ phần YAML front-matter; tệp rỗng thì bỏ qua.
 - Tạo xong **tất cả** thì chạy `syncMentions` cho từng ghi chú (hai lượt, để `[[ ]]` giữa các tệp nhập trỏ được tới nhau), sau đó `syncCards`.
-- **An toàn zip:** bỏ qua đường dẫn chứa `..` hoặc đường dẫn tuyệt đối (chống zip slip); chỉ lấy `.md`.
+- **An toàn zip:** chỉ đọc trong bộ nhớ, không ghi ra đĩa; bỏ qua đường dẫn chứa `..`, đường dẫn tuyệt đối (chống zip slip) và tệp ẩn; chỉ lấy `.md`, `.txt`; đếm theo số byte giải nén thật (`common/zip-safe`), không tin kích thước khai báo. Không nhận `.docx` (đổi Word sang Markdown mất định dạng; Trợ lý AI đọc được Word).
 - **Kết quả:** `{ created, skipped: [{ file, reason }] }`.
-- **Test:** E-IM-01…04.
+- **Test:** E-IM-01…04 (E-IM-03 «bom zip», E-IM-04 `.txt`).
 - **Ước lượng:** 1 buổi.
 
 ---

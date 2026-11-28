@@ -8,10 +8,6 @@ export class CreateSpaceDto {
 
   @IsOptional()
   @IsString()
-  description?: string;
-
-  @IsOptional()
-  @IsString()
   @MaxLength(50)
   icon?: string;
 
@@ -53,7 +49,7 @@ export class CreateFromTemplateDto {
   @MaxLength(20)
   color?: string;
 
+  /** Công cụ bật/tắt chọn lúc tạo; khoá không nêu thì theo mẫu. */
   @IsOptional()
-  @IsString()
-  description?: string;
+  settings?: any;
 }

@@ -6,12 +6,15 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { PasswordStrengthBar } from '@/components/ui/PasswordStrengthBar';
 import styles from '../Auth.module.css';
-import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from '@/lib/brand';
+import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
+import OrbitMark from '@/components/brand/OrbitMark';
+import { APP_NAME, APP_TAGLINE } from '@/lib/brand';
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { user, register } = useAuth();
+  const { user, register, pendingTwoFactor } = useAuth();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -24,6 +27,11 @@ export default function RegisterPage() {
       router.replace('/');
     }
   }, [user, router]);
+
+  // Đăng ký bằng Google mà tài khoản đã có và đã bật xác thực hai lớp: sang trang đăng nhập để nhập mã (QD-97)
+  useEffect(() => {
+    if (pendingTwoFactor) router.replace('/login');
+  }, [pendingTwoFactor, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,13 +63,9 @@ export default function RegisterPage() {
       <div className={styles.authCard}>
         {/* Brand Header */}
         <div className={styles.brandHeader}>
-          <div className={styles.brandIcon}>TH</div>
+          <div className={styles.brandIcon}><OrbitMark size={28} /></div>
           <h1 className={styles.brandTitle}>Tạo tài khoản {APP_NAME}</h1>
-          <p className={styles.brandSubtitle}>
-            <strong>{APP_TAGLINE}</strong>
-            <br />
-            Bắt đầu tổ chức học tập và công việc theo vòng Làm – Đúc kết – Ôn
-          </p>
+          <p className={styles.brandSubtitle}>{APP_TAGLINE}</p>
         </div>
 
         {error && <div className={styles.errorBox}>{error}</div>}
@@ -93,6 +97,7 @@ export default function RegisterPage() {
             onChange={e => setPassword(e.target.value)}
             placeholder="Tối thiểu 8 ký tự..."
           />
+          <PasswordStrengthBar password={password} email={email} />
 
           <Input
             label="Xác nhận mật khẩu"
@@ -107,11 +112,13 @@ export default function RegisterPage() {
             type="submit"
             variant="primary"
             disabled={loading}
-            style={{ width: '100%', marginTop: '6px' }}
+            className={styles.submitBtn}
           >
             {loading ? 'Đang tạo tài khoản...' : 'Đăng ký tài khoản'}
           </Button>
         </form>
+
+        <GoogleSignInButton mode="signup" />
 
         <div className={styles.footerText}>
           Đã có tài khoản?{' '}

@@ -1,0 +1,54 @@
+digraph G {
+  graph [rankdir=TB, newrank=true, fontname="Arial", fontsize=11, nodesep=0.45, ranksep=0.42, pad=0.3];
+  node [fontname="Arial", fontsize=10, shape=box, style="rounded,filled", fillcolor="#e8f0fe", color="#1a73e8", margin="0.16,0.07"];
+  edge [fontname="Arial", fontsize=9, color="#3c4043", arrowsize=0.8];
+  start [shape=circle, style=filled, fillcolor="#202124", color="#202124", label="", width=0.22, fixedsize=true];
+  end [shape=doublecircle, style=filled, fillcolor="#202124", color="#202124", label="", width=0.2, fixedsize=true];
+  subgraph cluster_user {
+    label=<<B>Người dùng</B>>; style="rounded"; color="#9aa0a6";
+    start;
+    u1 [label="Đánh dấu Việc là Xong\n(hoặc Sự kiện vừa kết thúc)"];
+    d2 [shape=diamond, label="", width=0.32, height=0.32, fixedsize=true, fillcolor="#fef7e0", color="#b05a00"];
+    u2 [label="Viết bài học, chọn nơi ghi\n(Ctrl+Enter để lưu)"];
+    u_bot [style=invis, shape=point, width=0.01];
+  }
+  subgraph cluster_sys {
+    label=<<B>Hệ thống</B>>; style="rounded"; color="#1a73e8";
+    s_top [style=invis, shape=point, width=0.01];
+    s1 [label="Nạp ngữ cảnh, chạy luật «đáng đúc kết»:\nnguồn, liên kết, Không gian, cỡ việc, việc con, giờ tập trung"];
+    d1 [shape=diamond, label="", width=0.32, height=0.32, fixedsize=true, fillcolor="#fef7e0", color="#b05a00"];
+    s2 [label="Hiện hộp «Bạn rút ra gì?» kèm lý do và gợi ý nơi ghi:\nghi chú gốc / ghi chú liên quan / ghi chú mới"];
+    s3 [label="Lưu lựa chọn Bỏ qua;\nkhông hỏi lại mục này"];
+    s4 [label="Giữ «Chờ đúc kết» trong hàng chờ;\nnhắc lại tối Chủ nhật"];
+    s5 [label="Kiểm tra: độ dài bài học, ghi chú đích\nđang dùng, đúng ghi chú gốc"];
+    d3 [shape=diamond, label="", width=0.32, height=0.32, fixedsize=true, fillcolor="#fef7e0", color="#b05a00"];
+    s6 [label="Báo lỗi ngay trên hộp"];
+    s7 [label="Trong một transaction: chèn bài học vào mục\n«Bài học thực hành» của ghi chú, tạo liên kết\nLEARNED_FROM, lưu bản ghi đúc kết"];
+    s8 [label="Nối [[ ]] trong bài học; dòng «Hỏi :: Đáp»\nthành thẻ ôn; báo «Đã ghi…» kèm Hoàn tác 10 phút"];
+    end;
+  }
+  { rank=same; start; s_top; }
+  { rank=same; u_bot; end; }
+  start -> s_top [style=invis];
+  u_bot -> end [style=invis];
+  start -> u1;
+  u1 -> s1;
+  s1 -> d1;
+  d1 -> end [label="[không đáng]"];
+  d1 -> s2 [label="[đáng đúc kết]"];
+  s2 -> d2;
+  d2 -> s3 [label="[Bỏ qua]"];
+  d2 -> s4 [label="[Để sau]"];
+  d2 -> u2 [label="[Ghi bài học]"];
+  u2 -> s5;
+  s5 -> d3;
+  d3 -> s6 [label="[không hợp lệ]"];
+  s6 -> u2;
+  d3 -> s7 [label="[hợp lệ]"];
+  s7 -> s8;
+  s8 -> end;
+  s3 -> end;
+  s4 -> end;
+  label=<<FONT POINT-SIZE="12"><B>Sơ đồ hoạt động — Đúc kết sau khi xong việc (UC-28)</B></FONT><BR/><FONT POINT-SIZE="9">Theo spec/03 L1. Mục đã đúc kết hoặc bỏ qua một lần thì không bị hỏi tự động nữa.</FONT>>;
+  labelloc=t;
+}

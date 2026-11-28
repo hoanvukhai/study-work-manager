@@ -2,12 +2,15 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ObjectLifecycle } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { stripLessonSection } from '../loop/lesson';
+import { readNoteSources } from '../common/note-sources';
+import { stripLessonSection } from '../common/text';
+import { readSteps } from '../object/steps';
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 
 /**
- * C1-lite: chia sẻ CHỈ XEM một Không gian bằng liên kết bí mật. Chỉ lưu băm token (như đặt lại mật khẩu).
+ * Chế độ «Công khai» của Không gian: chia sẻ CHỈ XEM bằng liên kết bí mật. Chỉ lưu băm token (như đặt lại mật khẩu).
+ * Không gian bị lưu trữ hoặc đang ở Thùng rác thì liên kết thôi hoạt động.
  * Trang công khai KHÔNG trả bài học đúc kết, thẻ ôn hay thông tin tài khoản — chỉ tên người chia sẻ và các mục đang hoạt động.
  */
 @Injectable()
@@ -48,14 +51,19 @@ export class ShareService {
       where: { tokenHash: hash(token), revokedAt: null },
       include: { space: { include: { user: { select: { fullName: true, lockedAt: true } } } } },
     });
-    if (!link || link.space.user.lockedAt || link.space.archivedAt) throw new NotFoundException('Liên kết không tồn tại hoặc đã bị thu hồi');
+    if (!link || link.space.user.lockedAt || link.space.archivedAt || link.space.deletedAt) throw new NotFoundException('Liên kết không tồn tại hoặc đã bị thu hồi');
     const objects = await this.prisma.object.findMany({
       where: { userId: link.space.userId, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, spaceObjects: { some: { spaceId: link.spaceId } } },
       orderBy: { createdAt: 'asc' },
-      select: { id: true, type: true, title: true, description: true, status: true, priority: true, dueDate: true, startAt: true, endAt: true, url: true },
+      select: { id: true, type: true, title: true, body: true, steps: true, status: true, priority: true, dueDate: true, startAt: true, endAt: true, url: true, metadata: true },
     });
-    // Bài học đúc kết là riêng tư: bỏ mục "Bài học thực hành" khỏi nội dung ghi chú
-    const safe = objects.map((o) => ({ ...o, description: stripLessonSection(o.description) }));
+    // Bài học đúc kết là riêng tư: bỏ mục "Bài học thực hành" khỏi nội dung ghi chú; trích danh sách nguồn an toàn mà không lộ metadata nội bộ
+    const safe = objects.map(({ metadata, ...o }) => ({
+      ...o,
+      sources: o.type === 'NOTE' ? readNoteSources(o.url, metadata) : (o.url ? [o.url] : []),
+      body: stripLessonSection(o.body),
+      steps: readSteps(o.steps),
+    }));
     return {
       space: { name: link.space.name, icon: link.space.icon, color: link.space.color, goal: link.space.goal, dueDate: link.space.dueDate },
       sharedBy: link.space.user.fullName,

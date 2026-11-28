@@ -1,17 +1,17 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AccessService } from '../access/access.service';
 import { CreateRelationDto } from './dto/create-relation.dto';
-import { ObjectLifecycle, ObjectType, RelationType } from '@prisma/client';
-import { wouldCreateCycle } from '../planning/graph';
-import { isLoopLinkAllowed } from '../object/objects.service';
+import { ObjectLifecycle } from '@prisma/client';
 
 const objectSelect = {
   id: true,
   type: true,
   title: true,
+  url: true,
+  metadata: true,
   status: true,
   priority: true,
-  description: true,
   dueDate: true,
   startAt: true,
   endAt: true,
@@ -20,7 +20,10 @@ const objectSelect = {
 
 @Injectable()
 export class RelationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly accessSvc: AccessService,
+  ) {}
 
   async create(userId: string, dto: CreateRelationDto) {
     if (dto.fromObjectId === dto.toObjectId) {
@@ -38,40 +41,6 @@ export class RelationsService {
     // QD-09: Không cho phép liên kết với mục trong Thùng rác
     if (fromObject.lifecycle === ObjectLifecycle.TRASH || toObject.lifecycle === ObjectLifecycle.TRASH) {
       throw new BadRequestException('Không thể liên kết với đối tượng đang nằm trong Thùng rác');
-    }
-
-    // Hai liên kết của vòng Tri–Hành có ma trận loại mục riêng (spec/02 §4)
-    if (!isLoopLinkAllowed(dto.relationType, fromObject.type, toObject.type)) {
-      throw new BadRequestException(
-        dto.relationType === RelationType.SPAWNED_FROM
-          ? 'Liên kết «Sinh từ» chỉ nối từ Việc/Sự kiện tới Ghi chú/Tài liệu'
-          : 'Liên kết «Rút ra từ» chỉ nối từ Ghi chú tới Việc/Sự kiện/Tài liệu',
-      );
-    }
-
-    // Quan hệ có ý nghĩa lập kế hoạch: chỉ giữa các Task, cấm tạo vòng (QD-09)
-    if (dto.relationType === RelationType.DEPENDS_ON || dto.relationType === RelationType.PARENT_OF) {
-      if (fromObject.type !== ObjectType.TASK || toObject.type !== ObjectType.TASK) {
-        throw new BadRequestException('Quan hệ "Phụ thuộc" và "Việc con" chỉ áp dụng giữa các công việc (Task)');
-      }
-
-      const edges = await this.prisma.objectRelation.findMany({
-        where: { relationType: dto.relationType, fromObject: { userId } },
-        select: { fromObjectId: true, toObjectId: true },
-      });
-      const graph = edges.map((e) => ({ from: e.fromObjectId, to: e.toObjectId }));
-
-      if (wouldCreateCycle(graph, dto.fromObjectId, dto.toObjectId)) {
-        throw new BadRequestException(
-          dto.relationType === RelationType.DEPENDS_ON
-            ? 'Liên kết này tạo vòng phụ thuộc (A cần B xong trước, mà B lại cần A)'
-            : 'Liên kết này tạo vòng cha–con',
-        );
-      }
-
-      if (dto.relationType === RelationType.PARENT_OF && graph.some((e) => e.to === dto.toObjectId)) {
-        throw new BadRequestException('Công việc này đã có một việc cha khác');
-      }
     }
 
     const existing = await this.prisma.objectRelation.findUnique({
@@ -103,10 +72,9 @@ export class RelationsService {
   }
 
   async findByObjectId(userId: string, objectId: string) {
-    const object = await this.prisma.object.findFirst({
-      where: { id: objectId, userId },
-    });
-    if (!object) throw new NotFoundException('Không tìm thấy đối tượng');
+    // Thành viên Không gian chung xem được liên kết của mục (plan/11 C2, VR1); không có quyền thì 404
+    const acc = await this.accessSvc.objectAccess(userId, objectId);
+    if (!acc) throw new NotFoundException('Không tìm thấy đối tượng');
 
     // BUG-11: Ẩn các đối tượng đang nằm trong Thùng rác khỏi danh sách liên kết
     const [outgoing, incoming] = await Promise.all([
@@ -128,10 +96,27 @@ export class RelationsService {
       }),
     ]);
 
+    // VR6: bỏ liên kết tới mục người xem không được thấy (ví dụ ghi chú riêng của chủ ở Không gian khác)
+    const otherIds = [...new Set([...outgoing.map((r) => r.toObjectId), ...incoming.map((r) => r.fromObjectId)])];
+    const visible = new Set(
+      otherIds.length === 0
+        ? []
+        : (
+            await this.prisma.object.findMany({
+              where: {
+                id: { in: otherIds },
+                deletedAt: null,
+                userId,
+              },
+              select: { id: true },
+            })
+          ).map((o) => o.id),
+    );
+
     return {
       objectId,
-      outgoing,
-      incoming,
+      outgoing: outgoing.filter((r) => visible.has(r.toObjectId)),
+      incoming: incoming.filter((r) => visible.has(r.fromObjectId)),
     };
   }
 

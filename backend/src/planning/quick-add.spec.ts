@@ -157,4 +157,39 @@ describe('parseQuickAdd — thêm nhanh bằng câu tiếng Việt', () => {
       expect(p('   ').dueDate).toBeNull();
     });
   });
+
+  describe('lặp lại (24/11)', () => {
+    it('U-QA-30 hằng ngày / hàng tuần / mỗi tháng: luật lặp, bỏ khỏi tiêu đề, không ghi ngày thì hạn hôm nay 23:59', () => {
+      const r = p('Ôn từ vựng hằng ngày');
+      expect(r.recurrence).toEqual({ freq: 'DAILY', interval: 1 });
+      expect(r.title).toBe('Ôn từ vựng');
+      expect(r.dueDate).toBe('2026-10-28T16:59:00.000Z');
+      expect(r.recognized.repeat).toBe('Hằng ngày');
+      expect(p('Họp nhóm hàng tuần').recurrence).toEqual({ freq: 'WEEKLY', interval: 1 });
+      expect(p('Đóng tiền nhà mỗi tháng').recurrence).toEqual({ freq: 'MONTHLY', interval: 1 });
+    });
+    it('U-QA-31 mỗi thứ 2 9h: hằng tuần, hạn thứ Hai gần nhất 9:00; thứ 6 hằng tuần cũng được', () => {
+      const r = p('Họp nhóm mỗi thứ 2 9h');
+      expect(r.recurrence).toEqual({ freq: 'WEEKLY', interval: 1 });
+      expect(r.title).toBe('Họp nhóm');
+      expect(r.dueDate).toBe('2026-11-02T02:00:00.000Z');
+      expect(p('Nộp báo cáo thứ 6 hằng tuần').recurrence).toEqual({ freq: 'WEEKLY', interval: 1 });
+      expect(p('Nộp báo cáo thứ 6 hằng tuần').title).toBe('Nộp báo cáo');
+    });
+    it('U-QA-32 mỗi 2 tuần, 3 ngày một lần, cách tuần: khoảng lặp', () => {
+      expect(p('Gặp thầy mỗi 2 tuần').recurrence).toEqual({ freq: 'WEEKLY', interval: 2 });
+      expect(p('Tưới cây 3 ngày một lần').recurrence).toEqual({ freq: 'DAILY', interval: 3 });
+      expect(p('Tưới cây 3 ngày một lần').title).toBe('Tưới cây');
+      expect(p('Đi bơi cách tuần').recurrence).toEqual({ freq: 'WEEKLY', interval: 2 });
+    });
+    it('U-QA-33 có giờ mà không có ngày: hôm nay (giờ đã qua thì mai), vẫn lặp', () => {
+      const r = p('Chạy bộ hằng ngày 6h');
+      expect(r.recurrence).toEqual({ freq: 'DAILY', interval: 1 });
+      expect(r.dueDate).toBe('2026-10-28T23:00:00.000Z');
+    });
+    it('U-QA-34 không có cụm lặp thì không lặp («ngày mai», «mỗi» đứng một mình)', () => {
+      expect(p('Nộp bài ngày mai').recurrence).toBeNull();
+      expect(p('Mỗi người một việc').recurrence).toBeNull();
+    });
+  });
 });

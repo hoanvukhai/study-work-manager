@@ -8,6 +8,9 @@ export class QueryObjectsDto {
   spaceId?: string;
 
   @IsOptional()
+  plain?: any;
+
+  @IsOptional()
   @IsEnum(ObjectType, { message: 'Loại đối tượng không hợp lệ' })
   type?: ObjectType;
 
@@ -29,10 +32,6 @@ export class QueryObjectsDto {
 
   @IsOptional()
   unassigned?: any;
-
-  /** C1: chỉ các Việc được giao cho tôi (kể cả ở Không gian chung của người khác). */
-  @IsOptional()
-  assignedToMe?: any;
 
   /** Số mục tối đa trả về (mặc định và tối đa 500). */
   @IsOptional()

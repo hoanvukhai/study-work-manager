@@ -1,0 +1,11 @@
+.group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: transparent;
+}

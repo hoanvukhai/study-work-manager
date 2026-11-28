@@ -28,10 +28,18 @@ Một phần của `plan/` sẽ được dùng lại cho báo cáo:
 | [01_Hien_Trang.md](01_Hien_Trang.md) | Đánh giá hiện trạng: tính năng nào đã có/thiếu, danh sách lỗi và vấn đề (có mã) |
 | [02_Quyet_Dinh.md](02_Quyet_Dinh.md) | Sổ quyết định thiết kế: đã chốt / đang chờ chốt, kèm lý do |
 | [03_Lo_Trinh.md](03_Lo_Trinh.md) | Lộ trình theo giai đoạn, checklist việc cần làm, cách kiểm thử, điều kiện "xong" |
-| [04_Kho_Y_Tuong.md](04_Kho_Y_Tuong.md) | Kho ý tưởng mở rộng (giải thích đơn giản, độ khó, ô để tự đánh giá) |
+| [04_Kho_Y_Tuong.md](04_Kho_Y_Tuong.md) | Kho ý tưởng mở rộng (giải thích đơn giản, độ khó, ô để tự đánh giá); mục H (20/11) gom ý tưởng chờ phân tích theo luật ở plan/12 Phần 9, nguyên văn tài liệu gốc ở [`y-tuong/`](y-tuong/) |
 | [05_Nhat_Ky.md](05_Nhat_Ky.md) | Nhật ký làm việc: hôm nay làm gì, gặp vấn đề gì, xử lý thế nào |
+| [08_Checklist_Kiem_Thu.md](08_Checklist_Kiem_Thu.md) | Checklist kiểm thử để tick, gộp từ docs 14, 15, 16 |
+| [09_So_Tay_Ghi_Chu_Va_Thay_Doi.md](09_So_Tay_Ghi_Chu_Va_Thay_Doi.md) | Sổ ghi phản hồi khi kiểm thử (mã BUG, MOD, DEL, ADD, TODO) |
+| [11_Ke_Hoach_Sua_Dot_2.md](11_Ke_Hoach_Sua_Dot_2.md) | Bản thi công đợt sửa 2 (C0 → C10, 13/11): bảo mật tài khoản, xoá tài khoản, quyền trong Không gian chung, tìm không dấu; kèm danh sách kiểm thử M-201 → M-229 |
+| [12_Ra_Soat_Thiet_Ke.md](12_Ra_Soat_Thiet_Ke.md) | Rà soát thiết kế từng phần cùng nhau (từ 14/11): ý kiến, kết luận giữ/sửa/bỏ/thêm, việc cần làm; đầu vào cho đợt thiết kế lại |
+| [13_Phan_Hoi_Kiem_Thu_Tach_Hoc_Lam.md](13_Phan_Hoi_Kiem_Thu_Tach_Hoc_Lam.md) | Sổ ghi nhận xét khi bạn xem thử giao diện (đợt tách học–làm, đợt hai tầng) |
+| [15_Phan_Tich_Kho_Y_Tuong.md](15_Phan_Tich_Kho_Y_Tuong.md) | Phân tích lại toàn bộ kho ý tưởng và các phần «làm sau» (23/11): đợt tính năng cuối, làm nếu kịp, hướng phát triển (cho Chương 5), bỏ, đã có |
+| [14_Thi_Cong_Hai_Tang.md](14_Thi_Cong_Hai_Tang.md) | Bản thi công thiết kế lại hai tầng Ngoài/Trong (H0 → H13, 19/11): quyết định HT-01 → HT-16, migration, API, test cần sửa |
+| [16_Ban_Giao_Dot_Cuoi.md](16_Ban_Giao_Dot_Cuoi.md) | Bàn giao đợt cuối trước đóng băng (24/11): luật, quy ước, 36 mục theo đợt A → C kèm đặc tả, cách Claude kiểm lại; người làm điền kết quả ở mục 10 |
 
-> **Từ 31/10/2026:** hướng đi mới (vòng Tri–Hành) được đặc tả đầy đủ ở [`../spec/`](../spec/README.md). Khi code thì làm theo `spec/` (ưu tiên hơn `docs/`); `plan/` vẫn dùng để ghi nhật ký, quyết định, lỗi.
+> **Từ 19/11/2026:** học và làm đã tách riêng (không còn liên kết tự động giữa hai bên, không còn «vòng»). Các spec/docs nhắc tới vòng Tri–Hành là bản cũ, sẽ viết lại ở đợt thiết kế lại. Đã xoá plan 06, 07, 10 vì xong hẳn (xem lại bằng tag `truoc-tach-hoc-lam`). Đã thiết kế lại hai tầng Ngoài/Trong theo plan/14 (xong 19/11, chờ test); docs/spec/báo cáo còn mô tả bản cũ, sẽ viết lại ở đợt tới.
 
 ---
 
@@ -43,7 +51,7 @@ Một phần của `plan/` sẽ được dùng lại cho báo cáo:
   - `BUG-xx` lỗi chức năng · `SEC-xx` bảo mật · `UI-xx` giao diện/trải nghiệm
   - `TECH-xx` kỹ thuật/hạ tầng · `DOC-xx` tài liệu mâu thuẫn/sai
 - Mã quyết định: `QD-xx` (trong `02_Quyet_Dinh.md`).
-- Mã ý tưởng: `KH-` Kế hoạch · `HT-` Học tập · `TT-` Tri thức · `AI-` · `NH-` Nhóm · `TB-` Thông báo · `KC-` Khác.
+- Mã ý tưởng: `KH-` Kế hoạch · `HT-` Học tập · `TT-` Tri thức · `AI-` · `NH-` Nhóm · `TB-` Thông báo · `KC-` Khác · `Y-` gom 20/11, chờ phân tích theo plan/12 Phần 9.
 - Cỡ việc: **S** ≈ 1–2 ngày · **M** ≈ 3–5 ngày · **L** ≈ 1–2 tuần (làm một mình).
 
 ---

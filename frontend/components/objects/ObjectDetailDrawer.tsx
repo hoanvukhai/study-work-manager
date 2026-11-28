@@ -1,27 +1,23 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { isoToLocalInput, localInputToIso } from '@/lib/datetime';
+import { formatMinutes, isoToLocalInput, localDateKey, localInputToIso } from '@/lib/datetime';
 import {
   X,
+  Check,
+  ChevronDown,
   CheckSquare,
   FileText,
   Calendar,
-  Link2,
+  Layers,
   Trash2,
-  Archive,
-  RotateCcw,
   Plus,
-  ExternalLink,
-  ChevronDown,
-  ArrowRight,
-  ArrowLeft,
-  Search,
-  ListPlus,
+  Copy,
+  FolderInput,
+  Timer,
 } from 'lucide-react';
 import styles from './ObjectDetailDrawer.module.css';
 import {
-  AppObject,
   ObjectType,
   TaskStatus,
   Priority,
@@ -31,12 +27,14 @@ import {
   useObject,
   useUpdateObject,
   useUpdateObjectLifecycle,
-  useConvertObjectType,
+  useTrashWithUndo,
   useDeleteObject,
-  useAttachObjectToSpace,
-  useRemoveObjectFromSpace,
+  useMoveToSpaceWithUndo,
+  useCopyWithUndo,
   useObjects,
+  useRecordEdit,
 } from '@/hooks/useObjects';
+import { useFocusOf } from '@/hooks/useStudy';
 import { useSpaces } from '@/hooks/useSpaces';
 import {
   useObjectRelations,
@@ -44,28 +42,30 @@ import {
   useDeleteRelation,
   useUpdateRelationLabel,
 } from '@/hooks/useRelations';
-import { RelationType, RELATION_LABELS, ObjectRelationItem } from '@/lib/relations-api';
-import NoteCards from '@/components/study/NoteCards';
-import LinkTextarea from '@/components/knowledge/LinkTextarea';
-import MarkdownView from '@/components/knowledge/MarkdownView';
+import type { ObjectRelationItem } from '@/lib/relations-api';
+import TaskNotes from './TaskNotes';
 import RecurrenceField, { RecurrenceValue } from '@/components/objects/RecurrenceField';
-import LoopSection from '@/components/loop/LoopSection';
-import SpawnDialog from '@/components/loop/SpawnDialog';
-import AttachmentsSection from '@/components/objects/AttachmentsSection';
-import { AssigneePicker, CommentsSection } from '@/components/objects/CollabSection';
-import { useAuth } from '@/lib/auth-context';
 import { useLayout } from '@/lib/layout-context';
-import mdStyles from '@/components/knowledge/Markdown.module.css';
 import { useRouter } from 'next/navigation';
+import { spaceUrl } from '@/lib/space-url';
+import type { StepItem } from '@/lib/steps';
+import StepsCard from './StepsCard';
+import { useAiOptional } from '@/components/ai/AiProvider';
+import { useColumns } from '@/hooks/useColumns';
+import { columnOf, GROUP_LABEL, GROUP_ORDER } from '@/lib/columns-api';
 import { useToast } from '@/components/ui/Toast';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Button } from '@/components/ui/Button';
+import PopMenu from '@/components/ui/PopMenu';
+import SpacePickerList from '@/components/spaces/SpacePickerList';
 import DateTimeInput from '@/components/ui/DateTimeInput';
 
 interface Props {
   objectId: string | null;
   onClose: () => void;
   onSelectObject?: (id: string) => void;
+  /** Mở một ghi chú (mục «Ghi chú» của việc, QD-56). Không truyền thì sang trang ghi chú. */
+  onOpenNote?: (id: string) => void;
 }
 
 const TYPE_CONFIG: Record<
@@ -73,7 +73,7 @@ const TYPE_CONFIG: Record<
   { label: string; icon: React.ReactNode; color: string; bg: string }
 > = {
   TASK: {
-    label: 'Công việc',
+    label: 'Việc',
     icon: <CheckSquare size={16} />,
     color: 'var(--tag-task-text)',
     bg: 'var(--tag-task-bg)',
@@ -90,37 +90,115 @@ const TYPE_CONFIG: Record<
     color: 'var(--tag-event-text)',
     bg: 'var(--tag-event-bg)',
   },
-  REFERENCE: {
-    label: 'Tham khảo',
-    icon: <Link2 size={16} />,
-    color: 'var(--tag-ref-text)',
-    bg: 'var(--tag-ref-bg)',
+  DECK: {
+    label: 'Bộ thẻ',
+    icon: <Layers size={16} />,
+    color: 'var(--tag-deck-text)',
+    bg: 'var(--tag-deck-bg)',
   },
 };
 
 const PRIORITIES: { value: Priority; label: string }[] = [
-  { value: 'LOW', label: 'Thấp' },
-  { value: 'MEDIUM', label: 'Trung bình' },
-  { value: 'HIGH', label: 'Cao' },
   { value: 'URGENT', label: 'Khẩn cấp' },
+  { value: 'HIGH', label: 'Cao' },
+  { value: 'MEDIUM', label: 'Trung bình' },
+  { value: 'LOW', label: 'Thấp' },
 ];
 
+/** Khi chưa tải được cột của Không gian: chọn theo nhóm (ẩn Đã huỷ khỏi thao tác tay, chỉ giữ khi mục cũ đã mang trạng thái đó). */
 const STATUSES: { value: TaskStatus; label: string }[] = [
   { value: 'TODO', label: 'Cần làm' },
   { value: 'IN_PROGRESS', label: 'Đang làm' },
-  { value: 'DONE', label: 'Hoàn thành' },
-  { value: 'CANCELLED', label: 'Đã hủy' },
+  { value: 'DONE', label: 'Xong' },
 ];
 
+interface PickCandidate {
+  id: string;
+  title: string;
+  type: ObjectType;
+}
+
+/** Ô tìm rồi chọn một mục (dùng cho «Mục liên quan»). Enter chọn mục đầu, Esc đóng. */
+function ObjectPicker({ candidates, label, onPick, onCancel }: { candidates: PickCandidate[]; label: string; onPick: (id: string) => void; onCancel: () => void }) {
+  const [q, setQ] = useState('');
+  const needle = q.trim().toLowerCase();
+  const list = candidates.filter((c) => !needle || c.title.toLowerCase().includes(needle)).slice(0, 8);
+  return (
+    <div className={styles.picker}>
+      <input
+        autoFocus
+        className={styles.propInput}
+        placeholder="Gõ để tìm…"
+        aria-label={label}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.stopPropagation();
+            onCancel();
+          } else if (e.key === 'Enter' && !e.nativeEvent.isComposing && list[0]) {
+            e.preventDefault();
+            onPick(list[0].id);
+          }
+        }}
+      />
+      <div className={styles.pickerList} role="listbox" aria-label={label}>
+        {list.length === 0 ? (
+          <span className={styles.emptySpaceNote}>Không có mục nào khớp</span>
+        ) : (
+          list.map((c) => (
+            <button key={c.id} type="button" role="option" aria-selected={false} className={styles.pickerItem} onClick={() => onPick(c.id)}>
+              {TYPE_CONFIG[c.type].icon}
+              <span>{c.title}</span>
+            </button>
+          ))
+        )}
+      </div>
+      <button type="button" className={styles.linkBtn} onClick={onCancel}>
+        Huỷ
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Khung chi tiết dùng chung cho mọi loại mục (QD-46): việc thì tập trung vào xử lý việc
+ * (trạng thái, hạn, các bước); thứ của khu khác chỉ là lối đi sang (Mục liên quan).
+ */
 export default function ObjectDetailDrawer({
   objectId,
   onClose,
   onSelectObject,
+  onOpenNote,
 }: Props) {
   const { data: object, isLoading } = useObject(objectId || '');
+  const recordEdit = useRecordEdit();
+  // Thời gian tập trung gắn với việc (Y-05): ghi dưới ô Ước lượng khi đã có phiên
+  const { data: focus } = useFocusOf(object?.type === 'TASK' ? object.id : null);
   const { data: spaces = [] } = useSpaces();
-  const { user: authUser } = useAuth();
   const { isDesktop } = useLayout();
+  const ai = useAiOptional();
+  const aiRef = useRef(ai);
+  aiRef.current = ai;
+  const keepAiContextOnCloseRef = useRef(false);
+
+  // Tương tác loại trừ lẫn nhau ở mép phải: mở Khung chi tiết thì tự đóng Ngăn Trợ lý AI
+  useEffect(() => {
+    if (!objectId) return;
+    aiRef.current?.closeAi();
+  }, [objectId]);
+
+  // Báo cho Trợ lý AI biết mục đang mở trong khung chi tiết; nếu đóng khung để chuyển sang mở AI thì giữ lại chip ngữ cảnh
+  useEffect(() => {
+    if (!aiRef.current || !object || (object.type !== 'TASK' && object.type !== 'EVENT')) return;
+    keepAiContextOnCloseRef.current = false;
+    aiRef.current.setActiveObject({ id: object.id, type: object.type, title: object.title });
+    return () => {
+      if (!keepAiContextOnCloseRef.current) {
+        aiRef.current?.setActiveObject(null);
+      }
+    };
+  }, [object?.id, object?.type, object?.title]);
   // Máy tính: khung gắn bên cạnh trang (không tối nền, nội dung co lại) nên vẫn bấm được việc khác
   useEffect(() => {
     if (!isDesktop || !objectId) return;
@@ -128,98 +206,257 @@ export default function ObjectDetailDrawer({
     return () => document.body.classList.remove('dock-open');
   }, [isDesktop, objectId]);
   const { data: relations } = useObjectRelations(objectId || '');
+  // Cột trạng thái tự đặt của Không gian chứa việc (QD-49)
+  const { data: columns = [] } = useColumns(object?.type === 'TASK' ? object?.spaceObjects?.[0]?.spaceId : null);
   const { data: allObjects = [] } = useObjects({ lifecycle: 'ACTIVE' });
 
   const updateObjectMutation = useUpdateObject();
   const updateLifecycleMutation = useUpdateObjectLifecycle();
-  const convertTypeMutation = useConvertObjectType();
+  const trashWithUndo = useTrashWithUndo();
+  const moveWithUndo = useMoveToSpaceWithUndo();
+  const copyWithUndo = useCopyWithUndo();
   const deleteObjectMutation = useDeleteObject();
-  const attachSpaceMutation = useAttachObjectToSpace();
-  const removeSpaceMutation = useRemoveObjectFromSpace();
   const createRelationMutation = useCreateRelation();
   const deleteRelationMutation = useDeleteRelation(objectId || undefined);
   const updateLabelMutation = useUpdateRelationLabel();
   const [editingLabelId, setEditingLabelId] = useState<string | null>(null);
   const [labelDraft, setLabelDraft] = useState('');
-  const [newRelationLabel, setNewRelationLabel] = useState('');
 
   const toast = useToast();
   const router = useRouter();
 
+  // Bộ thẻ có trang riêng ở khu Học tập (QD-66), ghi chú có trang viết riêng (QD-53, QD-76: không còn nội dung trong khung này):
+  // mở một trong hai từ nơi khác (`?open=`, mục liên quan) là sang đúng trang của nó
+  useEffect(() => {
+    if (object?.type !== 'DECK' && object?.type !== 'NOTE') return;
+    onClose();
+    router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, object.type === 'DECK' ? `/review/decks/${object.id}` : `/notes/${object.id}`));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [object?.id, object?.type]);
+
   // Local form state
   const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  /** Các bước của việc (QD-76); chỉ Việc thường (không phải Mốc) dùng. */
+  const [stepItems, setStepItems] = useState<StepItem[]>([]);
   const [status, setStatus] = useState<TaskStatus>('TODO');
+  /** Cột đã chọn ở ô Trạng thái; chỉ gửi lên khi người dùng chọn (columnTouched). */
+  const [columnId, setColumnId] = useState<string | null>(null);
+  const [columnTouched, setColumnTouched] = useState(false);
   const [priority, setPriority] = useState<Priority>('MEDIUM');
   const [dueDate, setDueDate] = useState('');
   const [startAt, setStartAt] = useState('');
   const [endAt, setEndAt] = useState('');
-  const [url, setUrl] = useState('');
-  const [estimated, setEstimated] = useState('');
   const [recurrence, setRecurrence] = useState<RecurrenceValue | null>(null);
-  const [confirmDoneBlocked, setConfirmDoneBlocked] = useState(false);
 
   // UI state
-  const [showTypeMenu, setShowTypeMenu] = useState(false);
-  const [showSpaceMenu, setShowSpaceMenu] = useState(false);
   const [showAddRelation, setShowAddRelation] = useState(false);
-  const [relationTargetId, setRelationTargetId] = useState('');
-  const [relationType, setRelationType] = useState<RelationType>('RELATES_TO');
-  const [relationSearch, setRelationSearch] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [openPropMenu, setOpenPropMenu] = useState<'status' | 'priority' | null>(null);
   const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [descMode, setDescMode] = useState<'edit' | 'preview'>('edit');
 
   const drawerRef = useRef<HTMLDivElement>(null);
-  const descRef = useRef<HTMLTextAreaElement>(null);
-  const [spawnDraft, setSpawnDraft] = useState<{ excerpt: string } | null>(null);
+  const statusAnchorRef = useRef<HTMLDivElement>(null);
+  const priorityAnchorRef = useRef<HTMLDivElement>(null);
+  const relationPickerRef = useRef<HTMLDivElement>(null);
+  const hadInnerLayerOnDownRef = useRef(false);
 
   // Sync state when object loads or changes
   useEffect(() => {
+    setShowAddRelation(false);
+    setOpenPropMenu(null);
+  }, [objectId]);
+
+  useEffect(() => {
+    if (!openPropMenu) return;
+    const onDown = (e: MouseEvent) => {
+      const activeRef = openPropMenu === 'status' ? statusAnchorRef : priorityAnchorRef;
+      if (activeRef.current?.contains(e.target as Node | null)) return;
+      setOpenPropMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpenPropMenu(null);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [openPropMenu]);
+
+  useEffect(() => {
+    if (!showAddRelation) return;
+    const onDown = (e: MouseEvent) => {
+      if (relationPickerRef.current?.contains(e.target as Node | null)) return;
+      setShowAddRelation(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [showAddRelation]);
+
+  useEffect(() => {
     if (object) {
       setTitle(object.title || '');
-      setDescription(object.description || '');
+      setStepItems(object.steps ?? []);
       setStatus(object.status || 'TODO');
+      setColumnId(object.columnId ?? null);
+      setColumnTouched(false);
       setPriority(object.priority || 'MEDIUM');
       setDueDate(isoToLocalInput(object.dueDate));
       setStartAt(isoToLocalInput(object.startAt));
       setEndAt(isoToLocalInput(object.endAt));
-      setUrl(object.url || '');
-      setDescMode(object.type === 'NOTE' && object.description ? 'preview' : 'edit');
-      setEstimated(object.estimatedMinutes ? String(object.estimatedMinutes) : '');
       setRecurrence(object.recurrence ?? null);
       setIsDirty(false);
     }
   }, [object]);
 
   const closeRef = useRef<() => Promise<void>>(async () => undefined);
+  const currentObjectIdRef = useRef(objectId);
+  currentObjectIdRef.current = objectId;
 
-  // Handle ESC key to close
+  const openPropMenuRef = useRef(openPropMenu);
+  openPropMenuRef.current = openPropMenu;
+  const showAddRelationRef = useRef(showAddRelation);
+  showAddRelationRef.current = showAddRelation;
+  const editingLabelIdRef = useRef(editingLabelId);
+  editingLabelIdRef.current = editingLabelId;
+
+  /** Trả về ô nhập chữ/số/ngày đang giữ con trỏ nhấp nháy bên trong Khung chi tiết (Tiêu đề, Các bước, Hạn chót, Khoảng lặp…). */
+  const getFocusedInputInsideDrawer = (): HTMLElement | null => {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || !drawerRef.current?.contains(active)) return null;
+    if (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable) {
+      if (active instanceof HTMLInputElement && (active.type === 'checkbox' || active.type === 'radio')) {
+        return null;
+      }
+      return active;
+    }
+    return null;
+  };
+
+  /** Kiểm tra xem bên trong Khung chi tiết có đang mở bất kỳ Popover / Bảng lịch nào hoặc đang đặt con trỏ sửa ô chữ nào không. */
+  const hasOpenInnerLayer = () =>
+    Boolean(
+      openPropMenuRef.current ||
+        showAddRelationRef.current ||
+        editingLabelIdRef.current ||
+        document.querySelector(
+          '[data-modal-dialog], [role="dialog"], [role="alertdialog"], [role="menu"], [data-calendar-popover], [data-inner-popover]',
+        ) ||
+        drawerRef.current?.querySelector('input[aria-label="Bước mới"]') ||
+        getFocusedInputInsideDrawer(),
+    );
+
+  // Máy tính: bấm nhả chuột tại chỗ vào vùng trống bên ngoài khung thì tắt lớp con / thoát ô đang sửa trước; lần bấm sau mới tự lưu & đóng khung
+  useEffect(() => {
+    if (!isDesktop || !objectId) return;
+    let downInfo: { x: number; y: number; inside: boolean; hadInnerLayer: boolean } | null = null;
+
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.button !== 0) {
+        downInfo = null;
+        return;
+      }
+      const t = e.target as Node | null;
+      downInfo = {
+        x: e.clientX,
+        y: e.clientY,
+        inside: !!(t && drawerRef.current?.contains(t)),
+        hadInnerLayer: hasOpenInnerLayer(),
+      };
+    };
+
+    const onMouseUp = (e: MouseEvent) => {
+      const start = downInfo;
+      downInfo = null;
+      if (!start || start.inside || e.button !== 0) return;
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 5) return;
+      if (document.querySelector('[data-modal-dialog], [role="alertdialog"]')) return;
+
+      // Nếu lúc bắt đầu bấm đang mở Popover / Lịch hoặc đang đặt con trỏ sửa Tiêu đề / Các bước / Ngày giờ, cú click 1 chỉ đóng Popover hoặc chốt thoát ô sửa đó
+      if (start.hadInnerLayer) {
+        const stillFocused = getFocusedInputInsideDrawer();
+        if (stillFocused) stillFocused.blur();
+        return;
+      }
+
+      const el = e.target instanceof Element ? e.target : null;
+      if (!el || drawerRef.current?.contains(el)) return;
+      if (
+        el.closest(
+          'button, a, input, select, textarea, label, [role="button"], [role="tab"], [role="menu"], [role="menuitem"], [role="option"], [role="checkbox"], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="status"], [data-card-id], [data-modal-dialog], [data-calendar-popover]',
+        )
+      ) {
+        return;
+      }
+
+      if (document.activeElement instanceof HTMLElement && drawerRef.current?.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+      void closeRef.current();
+    };
+
+    document.addEventListener('mousedown', onMouseDown, true);
+    document.addEventListener('mouseup', onMouseUp, true);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown, true);
+      document.removeEventListener('mouseup', onMouseUp, true);
+    };
+  }, [isDesktop, objectId]);
+
+  // Tự đóng khung chi tiết khi người dùng mở Trợ lý AI hoặc chuyển tab chế độ xem
+  useEffect(() => {
+    if (!objectId) return;
+    const onExternalClose = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ keepAiContext?: boolean }>).detail;
+      if (detail?.keepAiContext) keepAiContextOnCloseRef.current = true;
+      if (document.activeElement instanceof HTMLElement && drawerRef.current?.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+      void closeRef.current();
+    };
+    window.addEventListener('orbit:close-detail-drawer', onExternalClose);
+    return () => window.removeEventListener('orbit:close-detail-drawer', onExternalClose);
+  }, [objectId]);
+
+  // Handle ESC key to close layer by layer
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        // Đang có hộp thoại (Đúc kết, Tạo việc...) mở trên khung này: để hộp thoại tự đóng, đừng đóng luôn khung
-        if (document.querySelector('[data-modal-dialog]')) return;
-        if (showTypeMenu) setShowTypeMenu(false);
-        else if (showSpaceMenu) setShowSpaceMenu(false);
-        else if (showAddRelation) setShowAddRelation(false);
-        else void closeRef.current();
+        if (document.querySelector('[data-modal-dialog], [role="menu"], [data-calendar-popover]')) return;
+        const focusedInput = getFocusedInputInsideDrawer();
+        if (focusedInput) {
+          e.stopPropagation();
+          focusedInput.blur();
+          return;
+        }
+        if (showAddRelation) setShowAddRelation(false);
+        else {
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+          void closeRef.current();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showTypeMenu, showSpaceMenu, showAddRelation, onClose]);
+  }, [showAddRelation, onClose]);
 
   // Tự lưu 800ms sau khi ngừng sửa (spec/09: một kiểu lưu duy nhất). Dùng ref để luôn gọi bản handleSave mới nhất.
   const saveRef = useRef<(silent?: boolean) => Promise<void>>(async () => undefined);
   useEffect(() => {
-    if (!isDirty || !title.trim() || object?.canEdit === false) return;
+    if (!isDirty || !title.trim()) return;
     const t = setTimeout(() => void saveRef.current(true), 800);
     return () => clearTimeout(t);
-  }, [isDirty, title, description, status, priority, dueDate, startAt, endAt, url, estimated, recurrence, object?.canEdit]);
+  }, [isDirty, title, stepItems, status, columnId, priority, dueDate, startAt, endAt, recurrence]);
 
   if (!objectId) return null;
+
+  /** Việc có «Các bước» (QD-76). */
+  const splitSteps = object?.type === 'TASK';
 
   const handleSave = async (silent = false) => {
     if (!object || !title.trim() || saving) return;
@@ -227,12 +464,12 @@ export default function ObjectDetailDrawer({
     try {
       const payload: UpdateObjectPayload = {
         title: title.trim(),
-        description: description.trim() || null,
+        ...(splitSteps && { steps: stepItems }),
         ...(object.type === 'TASK' && {
           status,
+          ...(columnTouched && { columnId }),
           priority,
           dueDate: localInputToIso(dueDate),
-          estimatedMinutes: estimated ? Math.max(1, Math.round(Number(estimated))) : null,
         }),
         ...((object.type === 'TASK' || object.type === 'EVENT') && { recurrence }),
         ...(object.type === 'EVENT' && {
@@ -240,19 +477,14 @@ export default function ObjectDetailDrawer({
           startAt: localInputToIso(startAt),
           endAt: localInputToIso(endAt),
         }),
-        ...(object.type === 'REFERENCE' && {
-          url: url.trim() || null,
-        }),
       };
 
       const saved = await updateObjectMutation.mutateAsync({ id: object.id, payload });
       setIsDirty(false);
+      // Hoàn tác khi sửa (Y-46): ghi đúng các trường vừa đổi vào ↶ ↷
+      recordEdit(object, payload, saved);
       if (!silent) toast.success('Đã lưu thay đổi');
       if (saved.nextOccurrenceId) toast.info('Đã tạo lần lặp kế tiếp của công việc này');
-      if (saved.planningWarnings?.length) {
-        const names = saved.planningWarnings.map((w) => `"${w.title}"`).join(', ');
-        toast.info(`Cảnh báo: dời hạn này có thể làm trễ ${saved.planningWarnings.length} việc đang chờ: ${names}`, 9000);
-      }
     } catch {
       toast.error('Có lỗi xảy ra khi lưu thay đổi');
     } finally {
@@ -262,89 +494,21 @@ export default function ObjectDetailDrawer({
 
   saveRef.current = handleSave;
   closeRef.current = async () => {
-    if (isDirty && title.trim() && object?.canEdit !== false) await handleSave(true);
-    onClose();
+    const closingId = objectId;
+    if (isDirty && title.trim()) await handleSave(true);
+    if (currentObjectIdRef.current === closingId) onClose();
   };
 
   /** Đóng khung: lưu nốt thay đổi chưa lưu trước khi đóng. */
   const closeSafely = async () => {
-    if (isDirty && title.trim() && object?.canEdit !== false) await handleSave(true);
+    if (isDirty && title.trim()) await handleSave(true);
     onClose();
   };
 
-  /** Đoạn đang chọn (hoặc dòng chứa con trỏ khi đang soạn) để tạo việc. */
-  const openSpawnFromSelection = () => {
-    let excerpt = '';
-    if (descMode === 'preview') {
-      excerpt = window.getSelection()?.toString().trim() ?? '';
-    } else {
-      const ta = descRef.current;
-      if (ta) {
-        const { selectionStart: a, selectionEnd: b } = ta;
-        if (a !== b) excerpt = description.slice(a, b);
-        else {
-          const from = description.lastIndexOf('\n', a - 1) + 1;
-          const to = description.indexOf('\n', a);
-          excerpt = description.slice(from, to === -1 ? description.length : to);
-        }
-      }
-    }
-    setSpawnDraft({ excerpt: excerpt.trim() });
-  };
-
-  const handleConvertType = async (targetType: ObjectType) => {
-    if (!object || object.type === targetType) {
-      setShowTypeMenu(false);
-      return;
-    }
-
-    try {
-      await convertTypeMutation.mutateAsync({ id: object.id, targetType });
-      setShowTypeMenu(false);
-      toast.success(`Đã chuyển thành ${TYPE_CONFIG[targetType].label}`);
-    } catch {
-      toast.error('Không thể chuyển đổi loại đối tượng');
-    }
-  };
-
-  const handleArchive = async () => {
-    if (!object) return;
-    try {
-      await updateLifecycleMutation.mutateAsync({
-        id: object.id,
-        action: 'ARCHIVE',
-      });
-      toast.success('Đã lưu trữ mục', {
-        action: {
-          label: 'Hoàn tác',
-          onClick: () =>
-            updateLifecycleMutation.mutate({ id: object.id, action: 'RESTORE' }),
-        },
-      });
-      onClose();
-    } catch {
-      toast.error('Không thể lưu trữ mục');
-    }
-  };
-
+  /** Xoá ngay, không hỏi lại; thông báo có «Hoàn tác» (plan/12 «Xoá, hoàn tác và chia sẻ»). */
   const handleTrash = async () => {
     if (!object) return;
-    try {
-      await updateLifecycleMutation.mutateAsync({
-        id: object.id,
-        action: 'TRASH',
-      });
-      toast.success('Đã chuyển vào Thùng rác', {
-        action: {
-          label: 'Hoàn tác',
-          onClick: () =>
-            updateLifecycleMutation.mutate({ id: object.id, action: 'RESTORE' }),
-        },
-      });
-      onClose();
-    } catch {
-      toast.error('Không thể chuyển vào thùng rác');
-    }
+    if (await trashWithUndo({ id: object.id, title: title.trim() || object.title })) onClose();
   };
 
   const handleRestore = async () => {
@@ -372,25 +536,20 @@ export default function ObjectDetailDrawer({
     }
   };
 
-  const handleAttachSpace = async (spaceId: string) => {
+  /** Chuyển sang Không gian khác: không hỏi, có Hoàn tác (QD-46). */
+  const handleMove = async (target: { id: string; name: string }) => {
     if (!object) return;
-    try {
-      await attachSpaceMutation.mutateAsync({ objectId: object.id, spaceId });
-      setShowSpaceMenu(false);
-      toast.success('Đã gán vào Không gian');
-    } catch {
-      toast.error('Không thể gán vào Không gian');
-    }
+    const fromSpaceId = object.spaceObjects?.[0]?.spaceId;
+    if (!fromSpaceId) return;
+    if (isDirty && title.trim()) await handleSave(true);
+    await moveWithUndo({ id: object.id, title: title.trim() || object.title, fromSpaceId }, target);
   };
 
-  const handleRemoveSpace = async (spaceId: string) => {
+  /** Tạo bản sao (QD-47) ở Không gian đã chọn; bản gốc giữ nguyên. Lưu nốt chỗ đang sửa để bản sao có đủ. */
+  const handleCopy = async (target: { id: string; name: string }) => {
     if (!object) return;
-    try {
-      await removeSpaceMutation.mutateAsync({ objectId: object.id, spaceId });
-      toast.success('Đã gỡ khỏi Không gian');
-    } catch {
-      toast.error('Không thể gỡ khỏi Không gian');
-    }
+    if (isDirty && title.trim()) await handleSave(true);
+    await copyWithUndo({ id: object.id, title: title.trim() || object.title }, target, onSelectObject);
   };
 
   /** A4: lưu nhãn "vì sao nối" của một liên kết. */
@@ -440,84 +599,130 @@ export default function ObjectDetailDrawer({
       </button>
     );
 
-  const handleCreateRelation = async () => {
-    if (!object || !relationTargetId) return;
+  /** Mở ghi chú từ mục «Ghi chú» của việc: lưu nốt chỗ đang sửa, rồi theo nơi gọi hoặc sang trang ghi chú. */
+  const openNote = async (noteId: string) => {
+    if (isDirty && title.trim()) await handleSave(true);
+    if (onOpenNote) onOpenNote(noteId);
+    else router.push(spaceUrl(object?.spaceObjects?.[0]?.spaceId, `/notes/${noteId}`));
+  };
+
+  /** «Nối trên bản đồ» (QD-58, QD-65, QD-78): lưu nốt chỗ đang sửa, rồi mở khu Bản đồ ở chế độ nối với mục này. */
+  const openMap = async () => {
+    if (!object) return;
+    if (isDirty && title.trim()) await handleSave(true);
+    onClose();
+    router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/map?from=${object.id}`));
+  };
+
+  /** «＋ Ghi chú mới» (QD-78): lưu nốt chỗ đang sửa, rồi sang trang viết ghi chú trống, nối sẵn với mục này. */
+  const newNote = async () => {
+    if (!object) return;
+    if (isDirty && title.trim()) await handleSave(true);
+    onClose();
+    router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/notes/new?for=${object.id}`));
+  };
+
+  /** Tạo Sơ đồ tư duy / Bảng vẽ mới nối sẵn với mục này. */
+  const newDiagram = async (mode: 'mindmap' | 'whiteboard') => {
+    if (!object) return;
+    if (isDirty && title.trim()) await handleSave(true);
+    onClose();
+    router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/notes/new?for=${object.id}&kind=diagram&mode=${mode}`));
+  };
+
+  /** «Xem tất cả» (G-1): sang khu Ghi chú, lọc theo mục này. */
+  const viewNotes = async () => {
+    if (!object) return;
+    if (isDirty && title.trim()) await handleSave(true);
+    onClose();
+    router.push(spaceUrl(object.spaceObjects?.[0]?.spaceId, `/notes?task=${object.id}`));
+  };
+
+  /** Mục liên quan: chỉ còn liên kết thường `RELATES_TO` (QD-84). */
+  const handleCreateRelation = async (targetId: string) => {
+    if (!object) return;
     try {
       await createRelationMutation.mutateAsync({
         fromObjectId: object.id,
-        toObjectId: relationTargetId,
-        relationType,
-        ...(newRelationLabel.trim() && { label: newRelationLabel.trim() }),
+        toObjectId: targetId,
+        relationType: 'RELATES_TO',
       });
       setShowAddRelation(false);
-      setRelationTargetId('');
-      setNewRelationLabel('');
-      toast.success('Đã tạo liên kết thành công');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể tạo liên kết');
+      toast.error(err instanceof Error ? err.message : 'Không thêm được mục liên quan');
     }
+  };
+
+  /**
+   * Các bước (QD-46, QD-76): cột `steps` riêng của việc (không còn mô tả). Chỉ Việc thường có, Mốc không.
+   * Tự lưu như mọi chỗ sửa khác.
+   */
+  const handleSteps = (next: StepItem[]) => {
+    setStepItems(next);
+    setIsDirty(true);
+  };
+  const finishTask = () => {
+    setStatus('DONE');
+    setColumnId(null);
+    setColumnTouched(false);
+    setIsDirty(true);
   };
 
   const handleDeleteRelation = async (relationId: string) => {
     try {
       await deleteRelationMutation.mutateAsync(relationId);
-      toast.success('Đã xoá liên kết');
     } catch {
-      toast.error('Không thể xoá liên kết');
+      toast.error('Không gỡ được');
     }
   };
 
-  // Trụ Kế hoạch: việc tiền đề chưa xong, việc con, việc cha
-  const isOpen = (st?: string | null) => st !== 'DONE' && st !== 'CANCELLED';
-  const blockers = (relations?.outgoing ?? []).filter(
-    (r) => r.relationType === 'DEPENDS_ON' && r.toObject && isOpen(r.toObject.status),
-  );
-  const waitingOnMe = (relations?.incoming ?? []).filter(
-    (r) => r.relationType === 'DEPENDS_ON' && r.fromObject && isOpen(r.fromObject.status),
-  );
-  const children = (relations?.outgoing ?? []).filter((r) => r.relationType === 'PARENT_OF' && r.toObject);
-  const parent = (relations?.incoming ?? []).find((r) => r.relationType === 'PARENT_OF' && r.fromObject);
-  const childrenDone = children.filter((r) => r.toObject!.status === 'DONE').length;
-  const childrenTotal = children.filter((r) => r.toObject!.status !== 'CANCELLED').length;
+  const related = [
+    ...(relations?.outgoing ?? [])
+      .map((r) => ({ rel: r, otherId: r.toObjectId, title: r.toObject?.title, type: r.toObject?.type, kind: 'Liên quan' })),
+    ...(relations?.incoming ?? [])
+      .map((r) => ({ rel: r, otherId: r.fromObjectId, title: r.fromObject?.title, type: r.fromObject?.type, kind: 'Liên quan' })),
+  ];
+  const relatedIds = new Set(related.map((r) => r.otherId));
+  // Việc (QD-56) và sự kiện (QD-63): ghi chú nối ở mục «Ghi chú»; liên kết khác (vd khối giờ ↔ việc) hiện ở «Liên kết khác»
+  const isTask = object?.type === 'TASK';
+  const isEvent = object?.type === 'EVENT';
+  const withNotes = isTask || isEvent;
+  const relatedShown = withNotes ? related.filter((r) => r.type !== 'NOTE') : related;
 
-  // Spaces assigned
-  const assignedSpaceIds = new Set(
-    object?.spaceObjects?.map((so) => so.spaceId) || [],
-  );
-  const availableSpaces = spaces.filter((s) => !assignedSpaceIds.has(s.id));
-  // C1: Không gian chung chứa mục (nếu có) — bật phần giao việc và bình luận
-  const sharedSpaceId = object?.spaceObjects?.find((so) => spaces.find((s) => s.id === so.spaceId)?.isShared)?.spaceId ?? null;
-  const viewOnly = object?.canEdit === false;
-
-  // Eligible targets for relations (active, not self)
-  const candidateObjects = allObjects.filter(
-    (o) =>
-      o.id !== objectId &&
-      (!relationSearch ||
-        o.title.toLowerCase().includes(relationSearch.toLowerCase())),
-  );
+  const currentSpaceId = object?.spaceObjects?.[0]?.spaceId;
+  const availableSpaces = spaces.filter((s) => s.id !== currentSpaceId && !s.archivedAt);
+  const copyTargets = [...spaces.filter((s) => s.id === currentSpaceId), ...availableSpaces];
+  const currentSpace = object?.spaceObjects?.[0]?.space;
+  const steps = { done: stepItems.filter((x) => x.done).length, total: stepItems.length };
+  const readOnly = object?.lifecycle === 'TRASH';
+  const inSpaceFirst = (a: PickCandidate & { spaceObjects?: { spaceId: string }[] }, b: PickCandidate & { spaceObjects?: { spaceId: string }[] }) =>
+    Number(b.spaceObjects?.[0]?.spaceId === currentSpaceId) - Number(a.spaceObjects?.[0]?.spaceId === currentSpaceId);
+  const relCandidates = allObjects.filter((o) => o.id !== objectId && !relatedIds.has(o.id)).sort(inSpaceFirst);
 
   return (
     <>
-      {!isDesktop && <div className={styles.overlay} onClick={() => void closeSafely()} />}
+      {!isDesktop && (
+        <div
+          className={styles.overlay}
+          onMouseDownCapture={() => {
+            hadInnerLayerOnDownRef.current = hasOpenInnerLayer();
+          }}
+          onClick={() => {
+            if (hadInnerLayerOnDownRef.current) {
+              hadInnerLayerOnDownRef.current = false;
+              const stillFocused = getFocusedInputInsideDrawer();
+              if (stillFocused) stillFocused.blur();
+              return;
+            }
+            void closeSafely();
+          }}
+        />
+      )}
       <div className={`${styles.drawer} ${isDesktop ? styles.docked : ''}`} ref={drawerRef}>
-        {/* Banner if TRASH or ARCHIVE */}
+        {/* Mục đang ở Thùng rác (mở từ trang Thùng rác) */}
         {object?.lifecycle === 'TRASH' && (
           <div className={`${styles.lifecycleBanner} ${styles.bannerTrash}`}>
             <span>Mục này đang ở trong Thùng rác</span>
-            <Button size="sm" variant="outline" onClick={handleRestore}>
-              Khôi phục
-            </Button>
-          </div>
-        )}
-        {viewOnly && (
-          <div className={`${styles.lifecycleBanner} ${styles.bannerArchive}`}>
-            <span>Bạn chỉ có quyền xem mục này. Thay đổi sẽ không được lưu, nhưng bạn vẫn bình luận được.</span>
-          </div>
-        )}
-        {object?.lifecycle === 'ARCHIVED' && (
-          <div className={`${styles.lifecycleBanner} ${styles.bannerArchive}`}>
-            <span>Mục này đã được Lưu trữ</span>
             <Button size="sm" variant="outline" onClick={handleRestore}>
               Khôi phục
             </Button>
@@ -528,69 +733,79 @@ export default function ObjectDetailDrawer({
         <div className={styles.header}>
           <div className={styles.headerLeft}>
             {object && (
-              <button
-                className={styles.typeBadgeBtn}
+              <span
+                className={styles.typeBadge}
                 style={{
                   color: TYPE_CONFIG[object.type].color,
                   backgroundColor: TYPE_CONFIG[object.type].bg,
                 }}
-                onClick={() => setShowTypeMenu(!showTypeMenu)}
-                title="Bấm để chuyển đổi loại đối tượng"
               >
                 {TYPE_CONFIG[object.type].icon}
                 <span>{TYPE_CONFIG[object.type].label}</span>
-                <ChevronDown size={14} />
-              </button>
-            )}
-
-            {/* Type Conversion Dropdown (QD-06) */}
-            {showTypeMenu && (
-              <div className={styles.typeMenu}>
-                <div
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: 'var(--text-muted)',
-                    padding: '4px 8px',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  Đổi loại mục này
-                </div>
-                {(['TASK', 'NOTE', 'EVENT', 'REFERENCE'] as ObjectType[]).map(
-                  (t) => (
-                    <button
-                      key={t}
-                      className={styles.typeMenuItem}
-                      onClick={() => handleConvertType(t)}
-                    >
-                      {TYPE_CONFIG[t].icon}
-                      <span>{TYPE_CONFIG[t].label}</span>
-                    </button>
-                  ),
-                )}
-              </div>
+              </span>
             )}
           </div>
 
           <div className={styles.headerRight}>
             {object?.lifecycle === 'ACTIVE' && (
-              <>
-                <button
-                  className={styles.iconBtn}
-                  onClick={handleArchive}
-                  title="Lưu trữ mục này"
-                >
-                  <Archive size={18} />
-                </button>
-                <button
-                  className={styles.iconBtn}
-                  onClick={handleTrash}
-                  title="Chuyển vào thùng rác"
-                >
-                  <Trash2 size={18} />
-                </button>
-              </>
+              <PopMenu
+                label="Thao tác khác"
+                className={styles.iconBtn}
+                width={248}
+                items={[
+                  {
+                    label: 'Chuyển sang Không gian',
+                    icon: <FolderInput size={14} />,
+                    disabled: availableSpaces.length === 0,
+                    hint: availableSpaces.length === 0 ? 'chưa có' : undefined,
+                    submenuTitle: 'Chuyển sang Không gian',
+                    submenuRender:
+                      availableSpaces.length > 0
+                        ? (close) => (
+                            <SpacePickerList
+                              spaces={availableSpaces}
+                              ariaLabelPrefix="Chuyển sang"
+                              onSelect={(s) => {
+                                close();
+                                void handleMove(s);
+                              }}
+                            />
+                          )
+                        : undefined,
+                  },
+                  {
+                    label: 'Tạo bản sao ở…',
+                    icon: <Copy size={14} />,
+                    submenuTitle: 'Tạo bản sao ở',
+                    submenuRender: (close) => (
+                      <SpacePickerList
+                        spaces={copyTargets}
+                        pinFirstId={currentSpaceId}
+                        ariaLabelPrefix="Tạo bản sao ở"
+                        hintFor={(s) => (s.id === currentSpaceId ? 'đang ở đây' : undefined)}
+                        onSelect={(s) => {
+                          close();
+                          void handleCopy(s);
+                        }}
+                      />
+                    ),
+                  },
+                ]}
+              />
+            )}
+            {object?.lifecycle === 'ACTIVE' && (
+              <button
+                className={styles.iconBtn}
+                onClick={handleTrash}
+                aria-label="Xoá mục này"
+                title={
+                  object.type === 'TASK' || object.type === 'EVENT'
+                    ? 'Xoá (hoàn tác được ngay bằng ↶ hoặc Ctrl+Z)'
+                    : 'Xoá (hoàn tác được ngay; khôi phục ở Thùng rác Không gian trong 30 ngày)'
+                }
+              >
+                <Trash2 size={18} />
+              </button>
             )}
             {object?.lifecycle === 'TRASH' && (
               <button
@@ -621,144 +836,240 @@ export default function ObjectDetailDrawer({
                 className={styles.titleInput}
                 value={title}
                 placeholder="Tiêu đề..."
+                aria-label="Tiêu đề"
                 onChange={(e) => {
                   setTitle(e.target.value);
                   setIsDirty(true);
                 }}
               />
-            </div>
-
-            {/* Spaces section (Chips - Cốt lõi) */}
-            <div className={styles.section}>
-              <div className={styles.sectionHeader}>
-                <span className={styles.sectionTitle}>Không gian gắn kết</span>
-              </div>
-              <div className={styles.chipsContainer}>
-                {object.spaceObjects && object.spaceObjects.length > 0 ? (
-                  object.spaceObjects.map((so) => (
-                    <span key={so.id} className={styles.spaceChip}>
-                      <span>{so.space.icon || '📁'}</span>
-                      <span>{so.space.name}</span>
-                      <button
-                        className={styles.spaceChipRemove}
-                        onClick={() => handleRemoveSpace(so.spaceId)}
-                        title="Gỡ khỏi Không gian"
-                      >
-                        <X size={12} />
-                      </button>
-                    </span>
-                  ))
-                ) : (
-                  <span className={styles.emptySpaceNote}>
-                    Chưa phân loại (Hộp nhận)
-                  </span>
-                )}
-
-                {/* Add to space dropdown */}
-                {availableSpaces.length > 0 && (
-                  <div className={styles.addSpaceWrapper}>
-                    <button
-                      className={styles.addSpaceBtn}
-                      onClick={() => setShowSpaceMenu(!showSpaceMenu)}
-                    >
-                      <Plus size={14} /> Thêm Không gian
-                    </button>
-                    {showSpaceMenu && (
-                      <div className={styles.spaceDropdown}>
-                        {availableSpaces.map((s) => (
-                          <button
-                            key={s.id}
-                            className={styles.spaceDropdownItem}
-                            onClick={() => handleAttachSpace(s.id)}
-                          >
-                            <span>{s.icon || '📁'}</span>
-                            <span>{s.name}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+              {/* Mỗi mục thuộc đúng một Không gian; chuyển ở nút ⋯ (QD-46) */}
+              {currentSpace && (
+                <div className={styles.spaceLine} aria-label="Không gian của mục">
+                  <span>{currentSpace.icon || '📁'}</span>
+                  <span>{currentSpace.name}</span>
+                </div>
+              )}
             </div>
 
             {/* Properties Grid based on Object Type */}
             <div className={styles.propsGrid}>
-              {object.type === 'TASK' && (
-                <>
-                  <div className={styles.propItem}>
-                    <label className={styles.propLabel}>Trạng thái</label>
-                    <select
-                      className={styles.propInput}
-                      value={status}
-                      onChange={(e) => {
-                        const next = e.target.value as TaskStatus;
-                        if (next === 'DONE' && blockers.length > 0) {
-                          setConfirmDoneBlocked(true);
-                          return;
-                        }
-                        setStatus(next);
-                        setIsDirty(true);
-                      }}
-                    >
-                      {STATUSES.map((s) => (
-                        <option key={s.value} value={s.value}>
-                          {s.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className={styles.propItem}>
-                    <label className={styles.propLabel}>Độ ưu tiên</label>
-                    <select
-                      className={styles.propInput}
-                      value={priority}
-                      onChange={(e) => {
-                        setPriority(e.target.value as Priority);
-                        setIsDirty(true);
-                      }}
-                    >
-                      {PRIORITIES.map((p) => (
-                        <option key={p.value} value={p.value}>
-                          {p.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
-                    <label className={styles.propLabel}>Hạn chót</label>
-                    <DateTimeInput
-                      value={dueDate}
-                      onChange={(v) => {
-                        setDueDate(v);
-                        setIsDirty(true);
-                      }}
-                    />
-                  </div>
-                  <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
-                    <label className={styles.propLabel}>Ước lượng thời gian (phút)</label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={10080}
-                      step={5}
-                      className={styles.propInput}
-                      placeholder="VD: 90"
-                      value={estimated}
-                      onChange={(e) => {
-                        setEstimated(e.target.value);
-                        setIsDirty(true);
-                      }}
-                    />
-                  </div>
-                </>
-              )}
+              {object.type === 'TASK' &&
+                (() => {
+                  const activeCol = columns.length > 0 ? columnOf({ status, columnId }, columns) : undefined;
+                  const activeGroup: TaskStatus = activeCol?.group ?? status;
+                  const activeStatusLabel =
+                    columns.length > 0
+                      ? activeCol?.name ?? GROUP_LABEL[status]
+                      : STATUSES.find((s) => s.value === status)?.label ?? 'Đã huỷ';
+                  const visibleGroups = GROUP_ORDER.filter((g) => g !== 'CANCELLED' || status === 'CANCELLED');
+                  const hasMultiSubCols = columns.some(
+                    (c) => columns.filter((x) => x.group === c.group && (x.group !== 'CANCELLED' || status === 'CANCELLED')).length > 1,
+                  );
+
+                  const now = new Date();
+                  const toMon = (8 - now.getDay()) % 7 || 7;
+                  const quickDues = [
+                    { label: 'Hôm nay', day: localDateKey(now) },
+                    { label: 'Ngày mai', day: localDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)) },
+                    { label: 'Đầu tuần sau', day: localDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + toMon)) },
+                  ];
+                  const activeDueDay = dueDate.slice(0, 10);
+
+                  return (
+                    <>
+                      <div className={styles.propItem}>
+                        <label className={styles.propLabel}>Trạng thái</label>
+                        <div ref={statusAnchorRef} className={styles.selectAnchor}>
+                          <button
+                            type="button"
+                            aria-label="Trạng thái"
+                            aria-haspopup="menu"
+                            aria-expanded={openPropMenu === 'status'}
+                            disabled={readOnly}
+                            className={`${styles.selectTrigger} ${
+                              activeGroup === 'DONE'
+                                ? styles.selectTriggerDone
+                                : activeGroup === 'IN_PROGRESS'
+                                  ? styles.selectTriggerProgress
+                                  : ''
+                            }`}
+                            onClick={() => setOpenPropMenu((cur) => (cur === 'status' ? null : 'status'))}
+                          >
+                            <span className={`${styles.dot} ${styles[`statusDot${activeGroup}`]}`} aria-hidden="true" />
+                            <span className={styles.selectTriggerLabel}>{activeStatusLabel}</span>
+                            <ChevronDown
+                              size={14}
+                              className={`${styles.selectCaret} ${openPropMenu === 'status' ? styles.selectCaretOpen : ''}`}
+                              aria-hidden="true"
+                            />
+                          </button>
+
+                          {openPropMenu === 'status' && (
+                            <div className={styles.selectPopover} role="menu" aria-label="Chọn trạng thái">
+                              {columns.length > 0
+                                ? visibleGroups.map((g, gIdx) => {
+                                    const list = columns.filter((c) => c.group === g);
+                                    if (list.length === 0) return null;
+                                    return (
+                                      <React.Fragment key={g}>
+                                        {hasMultiSubCols && (
+                                          <div className={`${styles.selectGroupLabel} ${gIdx > 0 ? styles.selectGroupSep : ''}`}>
+                                            {GROUP_LABEL[g]}
+                                          </div>
+                                        )}
+                                        {list.map((c) => {
+                                          const current = activeCol?.id === c.id;
+                                          return (
+                                            <button
+                                              key={c.id}
+                                              type="button"
+                                              role="menuitem"
+                                              className={`${styles.selectOption} ${current ? styles.selectOptionCurrent : ''}`}
+                                              onClick={() => {
+                                                setStatus(c.group);
+                                                setColumnId(c.id);
+                                                setColumnTouched(true);
+                                                setIsDirty(true);
+                                                setOpenPropMenu(null);
+                                              }}
+                                            >
+                                              <span className={`${styles.dot} ${styles[`statusDot${c.group}`]}`} aria-hidden="true" />
+                                              <span className={styles.selectOptionLabel}>{c.name}</span>
+                                              {current && <Check size={14} className={styles.selectCheck} aria-hidden="true" />}
+                                            </button>
+                                          );
+                                        })}
+                                      </React.Fragment>
+                                    );
+                                  })
+                                : [...STATUSES, ...(status === 'CANCELLED' ? [{ value: 'CANCELLED' as TaskStatus, label: 'Đã huỷ' }] : [])].map((s) => {
+                                    const current = status === s.value;
+                                    return (
+                                      <button
+                                        key={s.value}
+                                        type="button"
+                                        role="menuitem"
+                                        className={`${styles.selectOption} ${current ? styles.selectOptionCurrent : ''}`}
+                                        onClick={() => {
+                                          setStatus(s.value);
+                                          setIsDirty(true);
+                                          setOpenPropMenu(null);
+                                        }}
+                                      >
+                                        <span className={`${styles.dot} ${styles[`statusDot${s.value}`]}`} aria-hidden="true" />
+                                        <span className={styles.selectOptionLabel}>{s.label}</span>
+                                        {current && <Check size={14} className={styles.selectCheck} aria-hidden="true" />}
+                                      </button>
+                                    );
+                                  })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className={styles.propItem}>
+                        <label className={styles.propLabel}>Độ ưu tiên</label>
+                        <div ref={priorityAnchorRef} className={styles.selectAnchor}>
+                          <button
+                            type="button"
+                            aria-label="Độ ưu tiên"
+                            aria-haspopup="menu"
+                            aria-expanded={openPropMenu === 'priority'}
+                            disabled={readOnly}
+                            className={`${styles.selectTrigger} ${
+                              priority === 'URGENT' ? styles.selectTriggerUrgent : priority === 'HIGH' ? styles.selectTriggerHigh : ''
+                            }`}
+                            onClick={() => setOpenPropMenu((cur) => (cur === 'priority' ? null : 'priority'))}
+                          >
+                            <span className={`${styles.dot} ${styles[`prioDot${priority}`]}`} aria-hidden="true" />
+                            <span className={styles.selectTriggerLabel}>
+                              {PRIORITIES.find((p) => p.value === priority)?.label ?? 'Trung bình'}
+                            </span>
+                            <ChevronDown
+                              size={14}
+                              className={`${styles.selectCaret} ${openPropMenu === 'priority' ? styles.selectCaretOpen : ''}`}
+                              aria-hidden="true"
+                            />
+                          </button>
+
+                          {openPropMenu === 'priority' && (
+                            <div className={styles.selectPopover} role="menu" aria-label="Chọn độ ưu tiên">
+                              {PRIORITIES.map((p) => {
+                                const current = priority === p.value;
+                                return (
+                                  <button
+                                    key={p.value}
+                                    type="button"
+                                    role="menuitem"
+                                    className={`${styles.selectOption} ${current ? styles.selectOptionCurrent : ''}`}
+                                    onClick={() => {
+                                      setPriority(p.value);
+                                      setIsDirty(true);
+                                      setOpenPropMenu(null);
+                                    }}
+                                  >
+                                    <span className={`${styles.dot} ${styles[`prioDot${p.value}`]}`} aria-hidden="true" />
+                                    <span className={styles.selectOptionLabel}>{p.label}</span>
+                                    {current && <Check size={14} className={styles.selectCheck} aria-hidden="true" />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className={styles.propItem} style={{ gridColumn: '1 / -1' }}>
+                        <label className={styles.propLabel}>Hạn chót</label>
+                        <DateTimeInput
+                          clearable
+                          disabled={readOnly}
+                          aria-label="Hạn chót"
+                          value={dueDate}
+                          onChange={(v) => {
+                            setDueDate(v);
+                            setIsDirty(true);
+                          }}
+                        />
+                        {!readOnly && (
+                          <div className={styles.dueQuickRow} role="group" aria-label="Chọn nhanh hạn chót">
+                            {quickDues.map((qItem) => {
+                              const activeDay = activeDueDay === qItem.day;
+                              return (
+                                <button
+                                  key={qItem.label}
+                                  type="button"
+                                  className={`${styles.dueQuickPill} ${activeDay ? styles.dueQuickPillActive : ''}`}
+                                  onClick={() => {
+                                    const timePart = dueDate.length >= 16 ? dueDate.slice(11, 16) : '23:59';
+                                    setDueDate(`${qItem.day}T${timePart}`);
+                                    setIsDirty(true);
+                                  }}
+                                >
+                                  {qItem.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {focus && focus.minutes > 0 && (
+                          <span className={styles.focusLine} title="Cộng các phiên Tập trung đã chọn việc này">
+                            <Timer size={13} aria-hidden="true" /> Đã tập trung {formatMinutes(focus.minutes)} ({focus.sessions} phiên)
+                          </span>
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
 
               {object.type === 'EVENT' && (
                 <>
                   <div className={styles.propItem}>
                     <label className={styles.propLabel}>Bắt đầu</label>
                     <DateTimeInput
+                      clearable
+                      disabled={readOnly}
+                      aria-label="Bắt đầu"
                       value={startAt}
                       onChange={(v) => {
                         setStartAt(v);
@@ -769,6 +1080,9 @@ export default function ObjectDetailDrawer({
                   <div className={styles.propItem}>
                     <label className={styles.propLabel}>Kết thúc</label>
                     <DateTimeInput
+                      clearable
+                      disabled={readOnly}
+                      aria-label="Kết thúc"
                       value={endAt}
                       onChange={(v) => {
                         setEndAt(v);
@@ -778,66 +1092,65 @@ export default function ObjectDetailDrawer({
                   </div>
                   <div className={styles.propItem}>
                     <label className={styles.propLabel}>Độ ưu tiên</label>
-                    <select
-                      className={styles.propInput}
-                      value={priority}
-                      onChange={(e) => {
-                        setPriority(e.target.value as Priority);
-                        setIsDirty(true);
-                      }}
-                    >
-                      {PRIORITIES.map((p) => (
-                        <option key={p.value} value={p.value}>
-                          {p.label}
-                        </option>
-                      ))}
-                    </select>
+                    <div ref={priorityAnchorRef} className={styles.selectAnchor}>
+                      <button
+                        type="button"
+                        aria-label="Độ ưu tiên"
+                        aria-haspopup="menu"
+                        aria-expanded={openPropMenu === 'priority'}
+                        disabled={readOnly}
+                        className={`${styles.selectTrigger} ${
+                          priority === 'URGENT' ? styles.selectTriggerUrgent : priority === 'HIGH' ? styles.selectTriggerHigh : ''
+                        }`}
+                        onClick={() => setOpenPropMenu((cur) => (cur === 'priority' ? null : 'priority'))}
+                      >
+                        <span className={`${styles.dot} ${styles[`prioDot${priority}`]}`} aria-hidden="true" />
+                        <span className={styles.selectTriggerLabel}>
+                          {PRIORITIES.find((p) => p.value === priority)?.label ?? 'Trung bình'}
+                        </span>
+                        <ChevronDown
+                          size={14}
+                          className={`${styles.selectCaret} ${openPropMenu === 'priority' ? styles.selectCaretOpen : ''}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+
+                      {openPropMenu === 'priority' && (
+                        <div className={styles.selectPopover} role="menu" aria-label="Chọn độ ưu tiên">
+                          {PRIORITIES.map((p) => {
+                            const current = priority === p.value;
+                            return (
+                              <button
+                                key={p.value}
+                                type="button"
+                                role="menuitem"
+                                className={`${styles.selectOption} ${current ? styles.selectOptionCurrent : ''}`}
+                                onClick={() => {
+                                  setPriority(p.value);
+                                  setIsDirty(true);
+                                  setOpenPropMenu(null);
+                                }}
+                              >
+                                <span className={`${styles.dot} ${styles[`prioDot${p.value}`]}`} aria-hidden="true" />
+                                <span className={styles.selectOptionLabel}>{p.label}</span>
+                                {current && <Check size={14} className={styles.selectCheck} aria-hidden="true" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </>
               )}
-
-              {object.type === 'REFERENCE' && (
-                <div className={styles.propItem} style={{ gridColumn: 'span 2' }}>
-                  <label className={styles.propLabel}>Đường dẫn URL</label>
-                  <input
-                    type="url"
-                    className={styles.propInput}
-                    placeholder="https://example.com"
-                    value={url}
-                    onChange={(e) => {
-                      setUrl(e.target.value);
-                      setIsDirty(true);
-                    }}
-                  />
-                  {url && (
-                    <div className={styles.urlPreview}>
-                      <a
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={styles.urlLink}
-                      >
-                        <ExternalLink size={12} />
-                        Mở liên kết ({(() => {
-                          try {
-                            return new URL(url).hostname;
-                          } catch {
-                            return url;
-                          }
-                        })()})
-                      </a>
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
 
-            {/* Description / Content */}
             {(object.type === 'TASK' || object.type === 'EVENT') && (
               <div className={styles.section}>
                 <span className={styles.sectionTitle}>Lặp lại</span>
                 <RecurrenceField
                   value={recurrence}
+                  disabled={readOnly}
                   onChange={(v) => {
                     setRecurrence(v);
                     setIsDirty(true);
@@ -848,317 +1161,88 @@ export default function ObjectDetailDrawer({
               </div>
             )}
 
-            {object.type === 'TASK' && (blockers.length > 0 || waitingOnMe.length > 0 || children.length > 0 || parent) && (
+            {/* Các bước: khối riêng, hai chế độ tick / sửa (QD-46, QD-50) */}
+            {splitSteps && (
               <div className={styles.section}>
-                <span className={styles.sectionTitle}>Kế hoạch</span>
-                {blockers.length > 0 && (
-                  <div className={styles.blockedBanner}>
-                    Đang chờ {blockers.length} việc hoàn thành trước:{' '}
-                    {blockers.map((r, i) => (
-                      <React.Fragment key={r.id}>
-                        {i > 0 && ', '}
-                        <button type="button" className={styles.linkBtn} onClick={() => onSelectObject && onSelectObject(r.toObjectId)}>
-                          {r.toObject!.title}
-                        </button>
-                      </React.Fragment>
-                    ))}
-                  </div>
-                )}
-                {waitingOnMe.length > 0 && (
-                  <div className={styles.planNote}>
-                    Hoàn thành việc này sẽ mở khoá {waitingOnMe.length} việc khác:{' '}
-                    {waitingOnMe.map((r) => r.fromObject!.title).join(', ')}
-                  </div>
-                )}
-                {parent && (
-                  <div className={styles.planNote}>
-                    Là việc con của{' '}
-                    <button type="button" className={styles.linkBtn} onClick={() => onSelectObject && onSelectObject(parent.fromObjectId)}>
-                      {parent.fromObject!.title}
-                    </button>
-                  </div>
-                )}
-                {children.length > 0 && (
-                  <div className={styles.childBox}>
-                    <div className={styles.childHeader}>
-                      <span>Việc con</span>
-                      <span>
-                        {childrenDone}/{childrenTotal} xong
-                      </span>
-                    </div>
-                    <div className={styles.progressTrack}>
-                      <div
-                        className={styles.progressFill}
-                        style={{ width: childrenTotal ? `${Math.round((childrenDone / childrenTotal) * 100)}%` : '0%' }}
-                      />
-                    </div>
-                    {children.map((r) => (
-                      <button
-                        key={r.id}
-                        type="button"
-                        className={styles.childItem}
-                        onClick={() => onSelectObject && onSelectObject(r.toObjectId)}
-                      >
-                        <span>{r.toObject!.status === 'DONE' ? '' : r.toObject!.status === 'CANCELLED' ? '' : '⬜'}</span>
-                        <span>{r.toObject!.title}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {object.lifecycle !== 'TRASH' && <LoopSection object={object} part="experience" onSelectObject={onSelectObject} />}
-
-            <div className={styles.section}>
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <span className={styles.sectionTitle}>Nội dung / Ghi chú</span>
-                <div className={mdStyles.modeBar} role="tablist" aria-label="Chế độ nội dung">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={descMode === 'edit'}
-                    className={`${mdStyles.modeBtn} ${descMode === 'edit' ? mdStyles.modeBtnActive : ''}`}
-                    onClick={() => setDescMode('edit')}
-                  >
-                    Soạn
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={descMode === 'preview'}
-                    className={`${mdStyles.modeBtn} ${descMode === 'preview' ? mdStyles.modeBtnActive : ''}`}
-                    onClick={() => setDescMode('preview')}
-                  >
-                    Xem
-                  </button>
-                </div>
-                {object.type === 'NOTE' && object.lifecycle === 'ACTIVE' && (
-                  <button
-                    type="button"
-                    className={styles.addSpaceBtn}
-                    style={{ marginLeft: 'auto' }}
-                    onClick={openSpawnFromSelection}
-                    title="Tạo việc từ đoạn đang chọn (hoặc dòng hiện tại)"
-                  >
-                    <ListPlus size={14} /> Tạo việc
-                  </button>
-                )}
-              </div>
-              {descMode === 'preview' ? (
-                <MarkdownView
-                  text={description}
-                  resolve={(t) => allObjects.find((o) => o.id !== object.id && o.title.toLowerCase() === t.toLowerCase())?.id}
-                  onOpen={(id) => onSelectObject && onSelectObject(id)}
+                <StepsCard
+                  key={object.id}
+                  steps={stepItems}
+                  onChange={handleSteps}
+                  readOnly={readOnly}
+                  onFinish={status !== 'DONE' && !readOnly ? finishTask : undefined}
+                  header={
+                    <>
+                      <span className={styles.sectionTitle}>Các bước</span>
+                      {steps.total > 0 && (
+                        <span className={`${styles.stepCount} ${steps.done === steps.total ? styles.stepCountDone : ''}`} aria-label={`Đã xong ${steps.done} trên ${steps.total} bước`}>
+                          {steps.done}/{steps.total} bước
+                        </span>
+                      )}
+                    </>
+                  }
                 />
-              ) : (
-              <LinkTextarea
-                textareaRef={descRef}
-                className={styles.textarea}
-                placeholder="Nhập ghi chú hoặc mô tả chi tiết... Gõ [[ để liên kết tới mục khác."
-                value={description}
-                onChange={(v) => {
-                  setDescription(v);
-                  setIsDirty(true);
-                }}
-                candidates={allObjects.map((o) => ({ id: o.id, title: o.title, type: o.type }))}
-                selfId={object.id}
-                onOpen={(id) => onSelectObject && onSelectObject(id)}
-              />
-              )}
-            </div>
-
-            {object.type === 'NOTE' && (
-              <div className={styles.section}>
-                <span className={styles.sectionTitle}>Thẻ ôn tập</span>
-                <NoteCards noteId={object.id} dirty={isDirty} />
               </div>
             )}
 
-            {object.lifecycle !== 'TRASH' && (object.type === 'NOTE' || object.type === 'REFERENCE') && (
-              <LoopSection
-                object={object}
-                part="knowledge"
-                onSelectObject={onSelectObject}
-                onSpawn={object.lifecycle === 'ACTIVE' ? () => setSpawnDraft({ excerpt: '' }) : undefined}
-              />
+            {/* Việc, sự kiện: mục «Ghi chú & Tài liệu» (ghi chú, liên kết, sơ đồ + gắn nhanh mục có sẵn) */}
+            {withNotes && (
+              <div className={styles.section}>
+                <div className={styles.sectionHeader}>
+                  <span className={styles.sectionTitle}>Ghi chú & Tài liệu</span>
+                </div>
+                <TaskNotes
+                  taskId={object.id}
+                  spaceId={currentSpaceId}
+                  itemType={isEvent ? 'EVENT' : 'TASK'}
+                  readOnly={readOnly}
+                  onOpenNote={openNote}
+                  onNewNote={currentSpaceId ? newNote : undefined}
+                  onNewDiagram={currentSpaceId ? newDiagram : undefined}
+                  onViewAll={currentSpaceId ? viewNotes : undefined}
+                  onOpenMap={currentSpaceId ? openMap : undefined}
+                />
+              </div>
             )}
 
-            <AttachmentsSection objectId={object.id} readOnly={object.lifecycle === 'TRASH' || viewOnly} />
-
-            {sharedSpaceId && object.lifecycle === 'ACTIVE' && (
-              <>
-                <AssigneePicker object={object} spaceId={sharedSpaceId} readOnly={viewOnly} />
-                <CommentsSection objectId={object.id} myId={authUser?.id} />
-              </>
-            )}
-
-            {/* 2-Way Cross-Linking Section (BUG-11, BUG-15) */}
+            {/* Mục liên quan: lối đi sang mục khác (tài liệu, sự kiện…). Việc chỉ còn xem / gỡ liên kết cũ («Liên kết khác»); chọn thêm làm ở khu đó. */}
+            {(!withNotes || relatedShown.length > 0) && (
             <div className={styles.section}>
               <div className={styles.sectionHeader}>
-                <span className={styles.sectionTitle}>Liên kết liên quan</span>
-                <button
-                  className={styles.addSpaceBtn}
-                  onClick={() => setShowAddRelation(!showAddRelation)}
-                >
-                  <Plus size={14} /> Thêm liên kết
-                </button>
-                <button
-                  className={styles.addSpaceBtn}
-                  onClick={() => router.push(`/graph?focus=${object.id}`)}
-                  title="Xem các mục quanh mục này trên bản đồ tri thức"
-                >
-                  Xem trên bản đồ
-                </button>
+                <span className={styles.sectionTitle}>{withNotes ? 'Liên kết khác' : 'Mục liên quan'}</span>
+                {!withNotes && !showAddRelation && !readOnly && (
+                  <button className={styles.addSpaceBtn} onClick={() => setShowAddRelation(true)} aria-label="Thêm mục liên quan">
+                    <Plus size={14} /> Thêm
+                  </button>
+                )}
               </div>
 
-              {/* Add Relation Box */}
-              {showAddRelation && (
-                <div className={styles.addRelationBox}>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <select
-                      className={styles.propInput}
-                      value={relationType}
-                      onChange={(e) =>
-                        setRelationType(e.target.value as RelationType)
-                      }
-                      style={{ flex: 1 }}
-                    >
-                      <option value="RELATES_TO">Liên quan đến</option>
-                      <option value="DEPENDS_ON">Phụ thuộc vào</option>
-                      <option value="REFERENCES">Tham chiếu tài liệu</option>
-                      <option value="PARENT_OF">Mục cha của</option>
-                      <option value="SPAWNED_FROM">Sinh từ (Việc/Sự kiện → Ghi chú/Tài liệu)</option>
-                      <option value="LEARNED_FROM">Rút ra từ (Ghi chú → Việc/Sự kiện/Tài liệu)</option>
-                    </select>
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <input
-                      type="text"
-                      className={styles.propInput}
-                      placeholder="Tìm đối tượng cần liên kết..."
-                      value={relationSearch}
-                      onChange={(e) => setRelationSearch(e.target.value)}
-                    />
-                    <select
-                      className={styles.propInput}
-                      value={relationTargetId}
-                      onChange={(e) => setRelationTargetId(e.target.value)}
-                    >
-                      <option value="">-- Chọn đối tượng liên kết --</option>
-                      {candidateObjects.map((co) => (
-                        <option key={co.id} value={co.id}>
-                          [{TYPE_CONFIG[co.type].label}] {co.title}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="text"
-                      className={styles.propInput}
-                      placeholder="Nhãn: vì sao nối? (tuỳ chọn)"
-                      maxLength={300}
-                      value={newRelationLabel}
-                      onChange={(e) => setNewRelationLabel(e.target.value)}
-                    />
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setShowAddRelation(false)}
-                    >
-                      Hủy
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      disabled={!relationTargetId}
-                      onClick={handleCreateRelation}
-                    >
-                      Tạo liên kết
-                    </Button>
-                  </div>
+              {showAddRelation && !withNotes && (
+                <div ref={relationPickerRef}>
+                  <ObjectPicker candidates={relCandidates} label="Chọn mục liên quan" onPick={(id) => void handleCreateRelation(id)} onCancel={() => setShowAddRelation(false)} />
                 </div>
               )}
 
-              {/* Relations List */}
               <div className={styles.relationsList}>
-                {/* Outgoing */}
-                {relations?.outgoing?.map((rel) => (
+                {relatedShown.map(({ rel, otherId, title: otherTitle, kind }) => (
                   <div key={rel.id} className={styles.relationItem}>
                     <div className={styles.relationMeta}>
-                      <ArrowRight size={14} style={{ color: 'var(--text-muted)' }} />
-                      <span className={styles.relationTypeBadge}>
-                        {RELATION_LABELS[rel.relationType] || rel.relationType}
-                      </span>
-                      <span
-                        className={styles.relationTitle}
-                        onClick={() => {
-                          if (onSelectObject && rel.toObjectId) {
-                            onSelectObject(rel.toObjectId);
-                          }
-                        }}
-                        title="Bấm để mở chi tiết đối tượng này"
-                      >
-                        {rel.toObject?.title || 'Đối tượng liên kết'}
-                      </span>
-                      {renderRelationLabel(rel)}
+                      <span className={styles.relationTypeBadge}>{kind}</span>
+                      <button type="button" className={styles.relationTitle} onClick={() => onSelectObject && onSelectObject(otherId)} title="Bấm để mở">
+                        {otherTitle || 'Mục liên quan'}
+                      </button>
+                      {object.type !== 'TASK' && renderRelationLabel(rel)}
                     </div>
-                    <button
-                      className={styles.spaceChipRemove}
-                      onClick={() => handleDeleteRelation(rel.id)}
-                      title="Xoá liên kết"
-                    >
-                      <X size={14} />
-                    </button>
+                    {!readOnly && (
+                      <button className={styles.spaceChipRemove} onClick={() => handleDeleteRelation(rel.id)} title="Gỡ liên kết" aria-label={`Gỡ «${otherTitle ?? ''}» khỏi Mục liên quan`}>
+                        <X size={14} />
+                      </button>
+                    )}
                   </div>
                 ))}
-
-                {/* Incoming */}
-                {relations?.incoming?.map((rel) => (
-                  <div key={rel.id} className={styles.relationItem}>
-                    <div className={styles.relationMeta}>
-                      <ArrowLeft size={14} style={{ color: 'var(--text-muted)' }} />
-                      <span className={styles.relationTypeBadge}>
-                        {rel.relationType === 'SPAWNED_FROM'
-                          ? 'Được tạo từ mục này'
-                          : rel.relationType === 'LEARNED_FROM'
-                          ? 'Bài học ghi ở'
-                          : `Backlink${rel.auto ? ' · [[ ]]' : ''}`}
-                      </span>
-                      <span
-                        className={styles.relationTitle}
-                        onClick={() => {
-                          if (onSelectObject && rel.fromObjectId) {
-                            onSelectObject(rel.fromObjectId);
-                          }
-                        }}
-                        title="Bấm để mở chi tiết đối tượng này"
-                      >
-                        {rel.fromObject?.title || 'Đối tượng nguồn'}
-                      </span>
-                      {renderRelationLabel(rel)}
-                    </div>
-                    <button
-                      className={styles.spaceChipRemove}
-                      onClick={() => handleDeleteRelation(rel.id)}
-                      title="Xoá liên kết"
-                    >
-                      <X size={14} />
-                    </button>
-                  </div>
-                ))}
-
-                {(!relations?.outgoing || relations.outgoing.length === 0) &&
-                  (!relations?.incoming || relations.incoming.length === 0) && (
-                    <span className={styles.emptySpaceNote}>
-                      Chưa có liên kết nào
-                    </span>
-                  )}
+                {relatedShown.length === 0 && !showAddRelation && <span className={styles.emptySpaceNote}>Chưa có mục liên quan</span>}
               </div>
             </div>
+            )}
           </div>
         )}
 
@@ -1173,25 +1257,13 @@ export default function ObjectDetailDrawer({
           </div>
           <div className={styles.footerRight}>
             <Button variant="primary" size="sm" onClick={() => void closeSafely()}>
-              Xong
+              Đóng
             </Button>
           </div>
         </div>
       </div>
 
       {/* Delete Permanent Confirmation */}
-      <ConfirmDialog
-        open={confirmDoneBlocked}
-        title="Việc này đang bị chặn"
-        description={`Việc này còn chờ: ${blockers.map((r) => r.toObject!.title).join(', ')}. Vẫn đánh dấu là đã xong?`}
-        confirmLabel="Vẫn đánh dấu xong"
-        onConfirm={() => {
-          setStatus('DONE');
-          setIsDirty(true);
-          setConfirmDoneBlocked(false);
-        }}
-        onCancel={() => setConfirmDoneBlocked(false)}
-      />
       <ConfirmDialog
         isOpen={showDeleteConfirm}
         title="Xoá vĩnh viễn"
@@ -1202,17 +1274,6 @@ export default function ObjectDetailDrawer({
         onConfirm={handleDeletePermanent}
         onCancel={() => setShowDeleteConfirm(false)}
       />
-      {spawnDraft && object && (object.type === 'NOTE' || object.type === 'REFERENCE') && (
-        <SpawnDialog
-          sourceId={object.id}
-          sourceTitle={object.title}
-          sourceType={object.type}
-          defaultSpaceIds={(object.spaceObjects ?? []).map((so) => so.spaceId)}
-          excerpt={spawnDraft.excerpt}
-          onClose={() => setSpawnDraft(null)}
-          onCreated={(id) => onSelectObject?.(id)}
-        />
-      )}
     </>
   );
 }

@@ -38,12 +38,38 @@ describe('Việc / sự kiện lặp lại (e2e)', () => {
     await app.close();
   });
 
+  describe('Bỏ qua lần này (24/11)', () => {
+    it('việc lặp quá hạn: lần này thành Đã huỷ, lần sau theo lịch cũ và ở sau bây giờ; bỏ qua lần nữa, việc thường: 400; người khác: 404', async () => {
+      const space = (await http.post('/api/v1/spaces').set(auth()).send({ name: 'Bỏ qua' }).expect(201)).body.id;
+      const due = new Date(Date.now() - 2 * D - 3 * H);
+      const t = await create({ type: 'TASK', title: 'Ôn từ hằng ngày', dueDate: due.toISOString(), spaceId: space, recurrence: { freq: 'DAILY', interval: 1 } });
+
+      const res = (await http.post(`/api/v1/objects/${t.id}/skip`).set(auth()).expect(200)).body;
+      expect(res.nextOccurrenceId).toBeTruthy();
+      const all = await titles('Ôn từ hằng ngày');
+      expect(all).toHaveLength(2);
+      expect(all.find((o) => o.id === t.id)!.status).toBe('CANCELLED');
+      const next = all.find((o) => o.id === res.nextOccurrenceId)!;
+      expect(next.status).toBe('TODO');
+      // Giữ lịch cũ: cùng giờ (cách hạn cũ một số ngày tròn), rơi sau bây giờ
+      expect((next.dueDate!.getTime() - due.getTime()) % D).toBe(0);
+      expect(next.dueDate!.getTime()).toBeGreaterThan(Date.now());
+      expect(new Date(res.nextDueDate).getTime()).toBe(next.dueDate!.getTime());
+
+      await http.post(`/api/v1/objects/${t.id}/skip`).set(auth()).expect(400);
+      const plain = await create({ type: 'TASK', title: 'Việc thường quá hạn', dueDate: due.toISOString(), spaceId: space });
+      await http.post(`/api/v1/objects/${plain.id}/skip`).set(auth()).expect(400);
+      const other = (await http.post('/api/v1/auth/register').send({ email: 'rec-skip@test.local', password: 'Password123!', fullName: 'Người Khác' }).expect(201)).body.accessToken;
+      await http.post(`/api/v1/objects/${res.nextOccurrenceId}/skip`).set({ Authorization: `Bearer ${other}` }).expect(404);
+    });
+  });
+
   describe('Task lặp lại', () => {
     it('xong Task hằng tuần thì sinh Task mới: hạn +7 ngày, trạng thái TODO, giữ Không gian và thông tin', async () => {
       const space = (await http.post('/api/v1/spaces').set(auth()).send({ name: 'Lớp học' }).expect(201)).body.id;
       const due = new Date(Date.now() + 2 * D);
       const t = await create({
-        type: 'TASK', title: 'Nộp bài tuần', description: 'Mô tả', priority: 'HIGH', estimatedMinutes: 60,
+        type: 'TASK', title: 'Nộp bài tuần', steps: [{ text: 'Làm bài', done: true }], priority: 'HIGH', estimatedMinutes: 60,
         dueDate: due.toISOString(), spaceId: space, recurrence: { freq: 'WEEKLY', interval: 1 },
       });
 
@@ -57,9 +83,19 @@ describe('Việc / sự kiện lặp lại (e2e)', () => {
       expect(next.dueDate!.getTime()).toBe(due.getTime() + 7 * D);
       expect(next.priority).toBe('HIGH');
       expect(next.estimatedMinutes).toBe(60);
-      expect(next.description).toBe('Mô tả');
+      expect(next.steps).toEqual([{ text: 'Làm bài', done: false }]); // lần sau làm lại từ đầu: bỏ tick (QD-76)
       expect(next.recurrence).toEqual({ freq: 'WEEKLY', interval: 1 });
       expect(await prisma.spaceObject.count({ where: { objectId: next.id, spaceId: space } })).toBe(1);
+    });
+
+    it('việc có ngày bắt đầu (24/11): lần sau giữ đúng khoảng cách từ ngày bắt đầu tới hạn', async () => {
+      const due = new Date(Date.now() + 3 * D);
+      const start = new Date(due.getTime() - 2 * D);
+      const t = await create({ type: 'TASK', title: 'Viết báo cáo tuần', startAt: start.toISOString(), dueDate: due.toISOString(), recurrence: { freq: 'WEEKLY', interval: 1 } });
+      const res = await done(t.id);
+      const next = (await titles('Viết báo cáo tuần')).find((o) => o.id === res.nextOccurrenceId)!;
+      expect(next.dueDate!.getTime()).toBe(due.getTime() + 7 * D);
+      expect(next.startAt!.getTime()).toBe(start.getTime() + 7 * D);
     });
 
     it('không sinh trùng khi mở lại rồi đánh dấu xong lần nữa', async () => {
@@ -137,10 +173,10 @@ describe('Việc / sự kiện lặp lại (e2e)', () => {
   });
 
   describe('Kiểm tra dữ liệu', () => {
-    it('Note / Reference không lặp được; Task cần hạn chót; Event cần giờ bắt đầu', async () => {
+    it('Ghi chú (kể cả ghi chú có nguồn) không lặp được; Task cần hạn chót; Event cần giờ bắt đầu', async () => {
       const rule = { freq: 'DAILY', interval: 1 };
       await http.post('/api/v1/objects').set(auth()).send({ type: 'NOTE', title: 'N', recurrence: rule }).expect(400);
-      await http.post('/api/v1/objects').set(auth()).send({ type: 'REFERENCE', title: 'R', url: 'https://a.com', recurrence: rule }).expect(400);
+      await http.post('/api/v1/objects').set(auth()).send({ type: 'NOTE', title: 'R', url: 'https://a.com', recurrence: rule }).expect(400);
       await http.post('/api/v1/objects').set(auth()).send({ type: 'TASK', title: 'T', recurrence: rule }).expect(400);
     });
 
@@ -168,10 +204,9 @@ describe('Việc / sự kiện lặp lại (e2e)', () => {
       expect(cleared.recurrence).toBeNull();
     });
 
-    it('chuyển loại sang Note thì luật lặp bị bỏ; CSDL chặn luật lặp trên Note khi đi đường tắt', async () => {
-      const t = await create({ type: 'TASK', title: 'Sẽ thành Note', dueDate: new Date(Date.now() + D).toISOString(), recurrence: { freq: 'DAILY', interval: 1 } });
-      const converted = (await http.patch(`/api/v1/objects/${t.id}/convert-type`).set(auth()).send({ targetType: 'NOTE' }).expect(200)).body;
-      expect(converted.recurrence).toBeNull();
+    it('không còn đổi loại mục (QD-46); CSDL chặn luật lặp trên Note khi đi đường tắt', async () => {
+      const t = await create({ type: 'TASK', title: 'Không đổi loại được', dueDate: new Date(Date.now() + D).toISOString(), recurrence: { freq: 'DAILY', interval: 1 } });
+      await http.patch(`/api/v1/objects/${t.id}/convert-type`).set(auth()).send({ targetType: 'NOTE' }).expect(404);
 
       const user = await prisma.user.findFirst({ where: { email: 'rec1@test.local' } });
       await expect(

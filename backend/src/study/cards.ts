@@ -1,4 +1,4 @@
-// Tách thẻ hỏi–đáp từ nội dung Note và tính chuỗi ngày học — các hàm thuần.
+// Tách thẻ hỏi–đáp từ nội dung ghi chú (chỉ còn dùng khi nhập tệp .md, QD-66) và tính chuỗi ngày học — các hàm thuần.
 
 export interface ParsedCard {
   front: string;

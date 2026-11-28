@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { NotificationsService } from '../src/notifications/notifications.service';
+import { MailService } from '../src/mail/mail.service';
 import { localMinuteOfDay } from '../src/notifications/rules';
 
 const H = 3600 * 1000;
@@ -34,7 +35,7 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
 
   const list = async (t: string, unreadOnly = false) =>
     (await http.get(`/api/v1/notifications${unreadOnly ? '?unreadOnly=true' : ''}`).set(auth(t)).expect(200)).body as {
-      items: { id: string; type: string; objectId: string | null; isRead: boolean; message: string }[];
+      items: { id: string; type: string; objectId: string | null; isRead: boolean; message: string; space: { id: string; name: string; icon: string } | null }[];
       unreadCount: number;
     };
 
@@ -99,21 +100,19 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
       expect(items.some((i) => i.objectId === far.id)).toBe(false);
     });
 
-    it('sự kiện sắp diễn ra được nhắc; việc đã xong / Thùng rác / Lưu trữ thì không', async () => {
+    it('sự kiện sắp diễn ra được nhắc; việc đã xong / huỷ / Thùng rác thì không', async () => {
       const u = await newUser();
       const soon = new Date(Date.now() + 2 * H).toISOString();
       const ev = await createObj(u.token, { type: 'EVENT', title: 'Họp thầy', startAt: soon });
       const done = await createObj(u.token, { type: 'TASK', title: 'Đã xong', dueDate: soon, status: 'DONE' });
       const cancelled = await createObj(u.token, { type: 'TASK', title: 'Đã huỷ', dueDate: soon, status: 'CANCELLED' });
       const trashed = await createObj(u.token, { type: 'TASK', title: 'Trong rác', dueDate: soon });
-      const archived = await createObj(u.token, { type: 'TASK', title: 'Lưu trữ', dueDate: soon });
       await http.patch(`/api/v1/objects/${trashed.id}/lifecycle`).set(auth(u.token)).send({ action: 'TRASH' }).expect(200);
-      await http.patch(`/api/v1/objects/${archived.id}/lifecycle`).set(auth(u.token)).send({ action: 'ARCHIVE' }).expect(200);
 
       await service.scanAndCreate(new Date());
       const items = (await list(u.token)).items;
       expect(items.filter((i) => i.objectId === ev.id).map((i) => i.type)).toEqual(['EVENT_SOON']);
-      for (const o of [done, cancelled, trashed, archived]) {
+      for (const o of [done, cancelled, trashed]) {
         expect(items.some((i) => i.objectId === o.id)).toBe(false);
       }
     });
@@ -197,27 +196,11 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
       expect((await list(u.token)).items.filter((i) => i.objectId === t.id)).toHaveLength(0);
     });
 
-    it('báo "được mở khoá" chỉ khi mọi việc tiền đề đã xong', async () => {
+    it('không còn thông báo «được mở khoá» khi xong việc (QD-48)', async () => {
       const u = await newUser();
-      const pre1 = await createObj(u.token, { type: 'TASK', title: 'Tiền đề 1' });
-      const pre2 = await createObj(u.token, { type: 'TASK', title: 'Tiền đề 2' });
-      const next = await createObj(u.token, { type: 'TASK', title: 'Việc chờ' });
-      for (const p of [pre1, pre2]) {
-        await http
-          .post('/api/v1/relations')
-          .set(auth(u.token))
-          .send({ fromObjectId: next.id, toObjectId: p.id, relationType: 'DEPENDS_ON' })
-          .expect(201);
-      }
-
-      await http.patch(`/api/v1/objects/${pre1.id}`).set(auth(u.token)).send({ status: 'DONE' }).expect(200);
-      expect(await typesOf(u.token)).not.toContain('UNBLOCKED'); // còn Tiền đề 2
-
-      await http.patch(`/api/v1/objects/${pre2.id}`).set(auth(u.token)).send({ status: 'DONE' }).expect(200);
-      const unblocked = (await list(u.token)).items.filter((i) => i.type === 'UNBLOCKED');
-      expect(unblocked).toHaveLength(1);
-      expect(unblocked[0].objectId).toBe(next.id);
-      expect(unblocked[0].message).toContain('Việc chờ');
+      const t = await createObj(u.token, { type: 'TASK', title: 'Xong là xong' });
+      await http.patch(`/api/v1/objects/${t.id}`).set(auth(u.token)).send({ status: 'DONE' }).expect(200);
+      expect(await typesOf(u.token)).not.toContain('UNBLOCKED');
     });
   });
 
@@ -238,20 +221,42 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
       expect((await list(empty.token)).items.filter((i) => i.type === 'DAILY_DIGEST')).toHaveLength(0);
     });
 
-    it('nhắc ôn tập khi có từ 5 thẻ đến hạn, một lần mỗi ngày', async () => {
+    it('nhắc ôn tập khi có từ 5 thẻ đến hạn trong Không gian bật Ôn tập, một lần mỗi ngày', async () => {
       const u = await newUser();
-      const note = await createObj(u.token, {
-        type: 'NOTE',
-        title: 'Nhiều thẻ',
-        description: Array.from({ length: 6 }, (_, i) => `Hỏi ${i} :: Đáp ${i}`).join('\n'),
-      });
-      await http.post(`/api/v1/study/notes/${note.id}/sync-cards`).set(auth(u.token)).expect(200);
+      const sp = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Học', settings: { enableReview: true } }).expect(201)).body;
+      const deck = await createObj(u.token, { type: 'DECK', title: 'Nhiều thẻ', spaceId: sp.id });
+      await http
+        .post(`/api/v1/study/decks/${deck.id}/cards`)
+        .set(auth(u.token))
+        .send({ cards: Array.from({ length: 6 }, (_, i) => ({ front: `Hỏi ${i}`, back: `Đáp ${i}` })) })
+        .expect(201);
 
       await service.scanAndCreate(new Date());
       await service.scanAndCreate(new Date());
       const study = (await list(u.token)).items.filter((i) => i.type === 'STUDY_DUE');
       expect(study).toHaveLength(1);
       expect(study[0].message).toContain('6 thẻ');
+    });
+
+    it('E-NT-S1 thẻ ở Không gian chưa bật Ôn tập thì không nhắc ôn tập', async () => {
+      const u = await newUser();
+      const deck = await createObj(u.token, { type: 'DECK', title: 'Thẻ ở Không gian mặc định' });
+      await http
+        .post(`/api/v1/study/decks/${deck.id}/cards`)
+        .set(auth(u.token))
+        .send({ cards: Array.from({ length: 6 }, (_, i) => ({ front: `Hỏi ${i}`, back: `Đáp ${i}` })) })
+        .expect(201);
+      await service.scanAndCreate(new Date());
+      expect((await list(u.token)).items.filter((i) => i.type === 'STUDY_DUE')).toHaveLength(0);
+    });
+
+    it('E-NT-S2 thông báo gắn với một mục kèm tên Không gian của mục', async () => {
+      const u = await newUser();
+      const sp = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Đồ án', icon: '🎓' }).expect(201)).body;
+      await createObj(u.token, { type: 'TASK', title: 'Nộp báo cáo', spaceId: sp.id, dueDate: new Date(Date.now() + H).toISOString() });
+      await service.scanAndCreate(new Date());
+      const item = (await list(u.token)).items.find((i) => i.type === 'DEADLINE_SOON');
+      expect(item?.space).toMatchObject({ id: sp.id, name: 'Đồ án', icon: '🎓' });
     });
   });
 
@@ -308,6 +313,44 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
       expect(n2).toBe(0);
       expect((await list(ok.token)).items.filter((i) => i.type === 'SYSTEM')).toHaveLength(1);
       expect(await prisma.notification.count({ where: { userId: locked.id } })).toBe(0);
+    });
+
+    it('TN-1: tổng kết tuần chỉ gửi vào sáng thứ Hai cho người bật emailWeekly và không gửi lặp; email chưa xác thực chỉ nhận trong app (QD-94)', async () => {
+      const uOn = await newUser();
+      const uOff = await newUser();
+      const uUnverified = await newUser();
+      await prisma.user.update({ where: { id: uOn.id }, data: { emailVerifiedAt: new Date() } });
+      await http.patch('/api/v1/notifications/settings').set(auth(uOn.token)).send({ emailWeekly: true }).expect(200);
+      await http.patch('/api/v1/notifications/settings').set(auth(uOff.token)).send({ emailWeekly: false }).expect(200);
+      await http.patch('/api/v1/notifications/settings').set(auth(uUnverified.token)).send({ emailWeekly: true }).expect(200);
+
+      const mondayVn = new Date('2026-11-23T00:00:00.000Z'); // 07:00 thứ Hai giờ VN
+      const tuesdayVn = new Date('2026-11-24T00:00:00.000Z'); // 07:00 thứ Ba giờ VN
+      const mailSpy = jest.spyOn(app.get(MailService), 'send').mockResolvedValue(undefined);
+      try {
+        expect(await service.sendWeeklySummaries(tuesdayVn)).toBe(0);
+        expect(mailSpy).not.toHaveBeenCalled();
+
+        const created = await service.sendWeeklySummaries(mondayVn);
+        expect(created).toBeGreaterThanOrEqual(1);
+        const onItems = (await list(uOn.token)).items.filter((i) => i.type === 'WEEKLY_SUMMARY');
+        const offItems = (await list(uOff.token)).items.filter((i) => i.type === 'WEEKLY_SUMMARY');
+        expect(onItems).toHaveLength(1);
+        expect(onItems[0].message).toContain('Tuần');
+        expect(offItems).toHaveLength(0);
+        expect(mailSpy.mock.calls.filter(([m]) => m.to === uOn.email)).toHaveLength(1);
+        expect(mailSpy.mock.calls.filter(([m]) => m.to === uOff.email)).toHaveLength(0);
+        // Chưa xác thực email: có thông báo trong app nhưng không nhận thư
+        expect((await list(uUnverified.token)).items.filter((i) => i.type === 'WEEKLY_SUMMARY')).toHaveLength(1);
+        expect(mailSpy.mock.calls.filter(([m]) => m.to === uUnverified.email)).toHaveLength(0);
+
+        // Chạy lại cùng thứ Hai → không gửi trùng
+        const mailCountBefore = mailSpy.mock.calls.length;
+        expect(await service.sendWeeklySummaries(mondayVn)).toBe(0);
+        expect(mailSpy.mock.calls).toHaveLength(mailCountBefore);
+      } finally {
+        mailSpy.mockRestore();
+      }
     });
   });
 });

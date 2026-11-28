@@ -1,0 +1,536 @@
+.wrap {
+  flex: 1;
+  min-height: 0;
+  background: var(--surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.stage {
+  --wb-desk: #f8fafc;
+  --wb-dot: rgba(148, 163, 184, 0.3);
+  position: relative;
+  flex: 1;
+  min-height: 500px;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--wb-desk);
+  background-image: radial-gradient(circle, var(--wb-dot) 1.1px, transparent 1.1px);
+  background-size: 22px 22px;
+  user-select: none;
+  touch-action: none;
+  outline: none;
+}
+
+:global([data-theme='dark']) .stage {
+  --wb-desk: #0e1015;
+  --wb-dot: rgba(148, 163, 184, 0.18);
+}
+
+.stageSelect {
+  cursor: default;
+}
+
+.stageDraw {
+  cursor: crosshair;
+}
+
+.stageErase {
+  cursor: cell;
+}
+
+.stageGrab {
+  cursor: grab;
+}
+
+.stageGrabbing {
+  cursor: grabbing;
+}
+
+/* Thanh công cụ nổi gọn ở giữa mép trên chuẩn FigJam / Excalidraw */
+.topDock {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 7px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.09);
+  z-index: 9;
+}
+
+:global([data-theme='dark']) .topDock {
+  background: #1e2330;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+.toolBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.25px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.toolBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.toolBtnActive {
+  background: var(--space-accent-soft, var(--primary-blue-subtle));
+  color: var(--space-accent, var(--primary-blue));
+  font-weight: 600;
+}
+
+.colorTriggerWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.colorDotBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.colorDotBtn:hover {
+  background: var(--surface-hover);
+}
+
+.colorDotFill {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.12);
+}
+
+.colorPopover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  z-index: 12;
+}
+
+:global([data-theme='dark']) .colorPopover {
+  background: #1e2330;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border-subtle);
+  margin: 0 3px;
+  flex: none;
+}
+
+.swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 2px;
+}
+
+.swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.swatch:hover {
+  transform: scale(1.18);
+}
+
+.swatchActive {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text-primary);
+}
+
+.svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.shapeSurface {
+  fill: #ffffff;
+}
+
+:global([data-theme='dark']) .shapeSurface {
+  fill: #20242d;
+}
+
+.stickyShadow {
+  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.1));
+}
+
+/* Văn bản đa dòng căn giữa gọn trong lòng khối */
+.shapeTextView {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.32;
+  color: var(--text-primary);
+  word-break: break-word;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+
+.shapeTextInput {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+  resize: none;
+  padding: 4px;
+  line-height: 1.32;
+}
+
+/* Nhãn giữa mũi tên (vd: Đúng / Sai) */
+.arrowLabelPill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 130px;
+  margin: 2px auto 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.arrowLabelInput {
+  width: 100%;
+  height: 26px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid #3b82f6;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+  resize: none;
+}
+
+/* 4 tay nắm góc Resize & 2 đầu mũi tên */
+.resizeHandle {
+  fill: #ffffff;
+  stroke: #3b82f6;
+  stroke-width: 1.8;
+}
+
+.arrowHandle {
+  fill: #ffffff;
+  stroke: #3b82f6;
+  stroke-width: 2;
+  cursor: move;
+}
+
+/* 4 chấm neo nối mũi tên thông minh giữa các cạnh khối */
+.anchorPort {
+  fill: #3b82f6;
+  stroke: #ffffff;
+  stroke-width: 1.8;
+  opacity: 0.88;
+  transition: opacity 0.12s ease, r 0.12s ease;
+}
+
+.anchorPort:hover {
+  opacity: 1;
+}
+
+.snapRing {
+  fill: rgba(59, 130, 246, 0.22);
+  stroke: #3b82f6;
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.marqueeBox {
+  fill: rgba(59, 130, 246, 0.1);
+  stroke: #3b82f6;
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+/* Thanh nổi ngữ cảnh ở mép dưới giữa khung vẽ (không che khuất khối lân cận!) */
+.floatBar {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 9px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  z-index: 10;
+}
+
+:global([data-theme='dark']) .floatBar {
+  background: #1e2330;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+.floatChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.75px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.floatChip:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.floatChipOn {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+}
+
+.barHintLabel {
+  font-size: 11.75px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.headSegment {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--canvas-bg);
+  border: 1px solid var(--border-subtle);
+}
+
+.headSegBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.headSegBtn:hover {
+  color: var(--text-primary);
+}
+
+.headSegBtnActive {
+  background: var(--surface);
+  color: var(--space-accent, var(--primary-blue));
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+.floatBtn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.floatBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.floatBtnDanger:hover {
+  background: var(--danger-subtle);
+  color: var(--danger);
+}
+
+/* Gợi ý mờ góc dưới trái */
+.cornerHint {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--text-secondary);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Cụm thu phóng & xuất SVG nổi góc dưới phải đồng bộ với Sơ đồ tư duy */
+.bottomDock {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 7px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+  z-index: 8;
+}
+
+:global([data-theme='dark']) .bottomDock {
+  background: #1e2330;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.dockBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.dockBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.dockTextBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.dockTextBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.zoomLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  min-width: 40px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .topDock {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .topDock::-webkit-scrollbar {
+    display: none;
+  }
+  .toolBtn span {
+    display: none;
+  }
+  .toolBtn {
+    width: 30px;
+    padding: 0;
+    justify-content: center;
+  }
+  .cornerHint {
+    display: none;
+  }
+}

@@ -17,7 +17,8 @@ enum ObjectType {
   TASK
   NOTE
   EVENT
-  REFERENCE
+  // Bộ thẻ ôn của khu Học tập (QD-66): chứa thẻ (bảng flashcards), nối với ghi chú như việc, sự kiện
+  DECK
 }
 
 enum TaskStatus {
@@ -34,9 +35,9 @@ enum Priority {
   URGENT
 }
 
+// Không còn ARCHIVED từ 22/11: bỏ Lưu trữ cho từng mục, chỉ còn Lưu trữ cả Không gian (spaces.archived_at)
 enum ObjectLifecycle {
   ACTIVE
-  ARCHIVED
   TRASH
 }
 
@@ -49,38 +50,15 @@ enum ReviewGrade {
 
 enum RelationType {
   RELATES_TO
-  DEPENDS_ON
-  REFERENCES
-  PARENT_OF
-  SPAWNED_FROM // from = Việc/Sự kiện mới; to = Ghi chú/Tài liệu nguồn ("được tạo từ")
-  LEARNED_FROM // from = Ghi chú chứa bài học; to = Việc/Sự kiện/Tài liệu ("rút ra từ")
-}
-
-/// Nhắc đúc kết khi xong (chỉ Việc / Sự kiện; loại khác luôn AUTO)
-enum ReflectPref {
-  AUTO
-  ALWAYS
-  NEVER
-}
-
-enum ReflectionKind {
-  APPEND_SOURCE
-  APPEND_OTHER
-  NEW_NOTE
-  SKIPPED
-}
-
-enum ReflectionSource {
-  PROMPT
-  QUEUE
-  MANUAL
-  REMINDER
 }
 
 model User {
   id               String    @id @default(uuid()) @db.Uuid
   email            String    @unique @db.VarChar(255)
-  passwordHash     String    @map("password_hash") @db.VarChar(255)
+  /// null = tài khoản chỉ đăng nhập bằng Google, chưa đặt mật khẩu (QD-95)
+  passwordHash     String?   @map("password_hash") @db.VarChar(255)
+  /// Mã tài khoản Google (`sub` trong ID token), có khi đã liên kết (QD-95)
+  googleId         String?   @unique @map("google_id") @db.VarChar(255)
   fullName         String    @map("full_name") @db.VarChar(100)
   avatarUrl        String?   @map("avatar_url")
   role             Role      @default(USER)
@@ -88,6 +66,16 @@ model User {
   failedLoginCount Int       @default(0) @map("failed_login_count")
   lockoutUntil     DateTime? @map("lockout_until") @db.Timestamptz
   lastLoginAt      DateTime? @map("last_login_at") @db.Timestamptz
+  tokenVersion     Int       @default(0) @map("token_version")
+  /// Xác thực email «mềm» (QD-31, QD-94): null = chưa xác thực, vẫn dùng app nhưng không nhận thư nhắc, tổng kết
+  emailVerifiedAt  DateTime? @map("email_verified_at") @db.Timestamptz
+  /// Xác thực hai lớp (QD-97): khoá TOTP đã mã hoá AES-GCM; có khoá mà totpEnabledAt null = đang cài, chưa bật
+  totpSecretEnc      String?   @map("totp_secret_enc") @db.Text
+  totpEnabledAt      DateTime? @map("totp_enabled_at") @db.Timestamptz
+  /// Bước thời gian của mã đã dùng gần nhất: mã đã dùng (hoặc cũ hơn) không dùng lại được
+  totpLastStep       Int?      @map("totp_last_step")
+  /// Băm SHA-256 của các mã khôi phục chưa dùng
+  totpRecoveryHashes String[]  @default([]) @map("totp_recovery_hashes")
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -97,18 +85,11 @@ model User {
   flashcards           Flashcard[]
   flashcardReviews     FlashcardReview[]
   studySessions        StudySession[]
-  reflections          Reflection[]
-  attachments          Attachment[]
-  assignedObjects      Object[]              @relation("ObjectAssignee")
-  spaceMemberships     SpaceMember[]
-  invitesSent          SpaceInvite[]
-  comments             Comment[]
-  activities           Activity[]
   pushSubscriptions    PushSubscription[]
   aiUsage              AiUsage[]
   notificationSettings NotificationSettings?
   passwordResets       PasswordReset[]
-  calendarToken        String?               @unique @map("calendar_token") @db.VarChar(64)
+  emailVerifications   EmailVerification[]
   adminLogs            AdminAuditLog[]       @relation("AuditAdmin")
   auditedAsTarget      AdminAuditLog[]       @relation("AuditTarget")
 
@@ -119,27 +100,45 @@ model Space {
   id          String    @id @default(uuid()) @db.Uuid
   userId      String    @map("user_id") @db.Uuid
   name        String    @db.VarChar(100)
-  description String?
   icon        String    @default("📁") @db.VarChar(50)
   color       String    @default("#6366f1") @db.VarChar(20)
   settings    Json      @default("{}")
   goal        String?
   dueDate     DateTime? @map("due_date") @db.Timestamptz
   archivedAt  DateTime? @map("archived_at") @db.Timestamptz
+  // Xoá mềm: Không gian vào Thùng rác cùng các mục của nó (plan/14 §3.11)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   spaceObjects SpaceObject[]
-  shareLinks   SpaceShareLink[]
-  members      SpaceMember[]
-  invites      SpaceInvite[]
-  activities   Activity[]
-  // C1: true khi đã có người được mời vào (hiện huy hiệu 'chung' trên danh sách)
-  isShared     Boolean          @default(false) @map("is_shared")
+  // Liên kết chỉ xem công khai (Riêng tư / Công khai)
+  shareLinks    SpaceShareLink[]
+  // Cột trạng thái tự đặt của Công việc (QD-49)
+  taskColumns   TaskColumn[]
+  studySessions StudySession[]
 
   @@index([userId, archivedAt])
   @@map("spaces")
+}
+
+/// Cột trạng thái tự đặt của Không gian (QD-49): Bảng hiện mỗi cột một hàng dọc, gom theo nhóm cố định.
+/// `group` là nhóm (Cần làm · Đang làm · Xong · Đã huỷ); `objects.status` luôn bằng nhóm của cột việc đang ở.
+model TaskColumn {
+  id        String     @id @default(uuid()) @db.Uuid
+  spaceId   String     @map("space_id") @db.Uuid
+  name      String     @db.VarChar(40)
+  group     TaskStatus @map("status_group")
+  position  Int        @default(0)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  space   Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  objects Object[]
+
+  @@unique([spaceId, name])
+  @@index([spaceId, group, position])
+  @@map("task_columns")
 }
 
 model Object {
@@ -147,7 +146,10 @@ model Object {
   userId            String          @map("user_id") @db.Uuid
   type              ObjectType
   title             String          @db.VarChar(255)
-  description       String?
+  // Nội dung của Ghi chú (chỉ loại NOTE dùng, QD-76); các loại khác luôn null
+  body              String?
+  // «Các bước» của Việc: [{ text, done }] theo thứ tự (QD-76); loại khác luôn []
+  steps             Json            @default("[]")
   status            TaskStatus?
   priority          Priority?
   lifecycle         ObjectLifecycle @default(ACTIVE)
@@ -159,37 +161,33 @@ model Object {
   recurrenceSpawned Boolean         @default(false) @map("recurrence_spawned")
   completedAt       DateTime?       @map("completed_at") @db.Timestamptz
   estimatedMinutes  Int?            @map("estimated_minutes")
-  reflectPref       ReflectPref     @default(AUTO) @map("reflect_pref")
   // Thứ tự trong cột Kanban (số thực để chèn giữa hai thẻ); null = chưa sắp
   boardRank         Float?          @map("board_rank")
-  // C1: người được giao (chỉ Việc; phải là thành viên Không gian chung chứa việc)
-  assigneeId        String?         @map("assignee_id") @db.Uuid
+  // Cột tự đặt (QD-49); null = cột đầu tiên của nhóm `status` trong Không gian của việc
+  columnId          String?         @map("column_id") @db.Uuid
   metadata          Json            @default("{}")
-  archivedAt        DateTime?       @map("archived_at") @db.Timestamptz
   deletedAt         DateTime?       @map("deleted_at") @db.Timestamptz
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz
 
   user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  assignee      User?            @relation("ObjectAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  comments      Comment[]
-  activities    Activity[]
+  column        TaskColumn?      @relation(fields: [columnId], references: [id], onDelete: SetNull)
   spaceObjects  SpaceObject[]
   outgoingRel   ObjectRelation[] @relation("OutgoingRelations")
   incomingRel   ObjectRelation[] @relation("IncomingRelations")
   notifications Notification[]
-  flashcards    Flashcard[]
+  // Bộ thẻ: các thẻ của bộ; ghi chú: các thẻ tạo từ ghi chú này (QD-66)
+  deckCards     Flashcard[]      @relation("DeckCards")
+  noteCards     Flashcard[]      @relation("NoteCards")
   studySessions StudySession[]
-  reflections   Reflection[]     @relation("ReflectionOfObject")
-  lessonEntries Reflection[]     @relation("ReflectionIntoNote")
-  attachments   Attachment[]
+  mapPosition   MapPosition?
 
   @@index([userId, lifecycle])
   @@index([userId, type])
   @@index([userId, dueDate])
   @@index([userId, startAt])
   @@index([userId, status, boardRank])
-  @@index([assigneeId])
+  @@index([columnId])
   @@map("objects")
 }
 
@@ -205,6 +203,8 @@ model SpaceObject {
   object Object @relation(fields: [objectId], references: [id], onDelete: Cascade)
 
   @@unique([spaceId, objectId])
+  // Mỗi mục thuộc đúng một Không gian (plan/14 §3.9)
+  @@unique([objectId])
   @@index([spaceId, position])
   @@map("space_objects")
 }
@@ -214,9 +214,9 @@ model ObjectRelation {
   fromObjectId String       @map("from_object_id") @db.Uuid
   toObjectId   String       @map("to_object_id") @db.Uuid
   relationType RelationType @default(RELATES_TO) @map("relation_type")
-  // true = tự sinh từ [[Tiêu đề]] trong nội dung; tự xoá khi không còn được nhắc
+  // Cũ: true = tự sinh từ [[Tiêu đề]]. Từ QD-53 (22/11) liên kết chỉ do người dùng tự đặt, luôn false
   auto         Boolean      @default(false)
-  // Đoạn trích nguồn (SPAWNED_FROM) hoặc nhãn tay; tối đa 300 ký tự
+  // Nhãn tay của liên kết; tối đa 300 ký tự
   label        String?      @db.VarChar(300)
   createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz
 
@@ -226,6 +226,19 @@ model ObjectRelation {
   @@unique([fromObjectId, toObjectId, relationType])
   @@index([toObjectId])
   @@map("object_relations")
+}
+
+/// Vị trí một mục trên Bản đồ của Không gian (QD-59): chấm người dùng kéo, hoặc mục mới máy tự đặt, rồi lưu lại.
+/// Mỗi mục thuộc đúng một Không gian nên khoá là mục; chuyển sang Không gian khác thì xoá (mục sang bản đồ khác).
+model MapPosition {
+  objectId  String   @id @map("object_id") @db.Uuid
+  x         Float
+  y         Float
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  object Object @relation(fields: [objectId], references: [id], onDelete: Cascade)
+
+  @@map("map_positions")
 }
 
 model Notification {
@@ -255,7 +268,10 @@ model Notification {
 model Flashcard {
   id             String    @id @default(uuid()) @db.Uuid
   userId         String    @map("user_id") @db.Uuid
-  objectId       String    @map("object_id") @db.Uuid
+  // Bộ thẻ chứa thẻ (mục loại DECK, QD-66). Trước QD-66 cột này là ghi chú có dòng «Hỏi :: Đáp»
+  deckId         String    @map("deck_id") @db.Uuid
+  // Ghi chú nguồn (không bắt buộc): thẻ tạo từ ghi chú này; xoá ghi chú thì thẻ vẫn còn
+  noteId         String?   @map("note_id") @db.Uuid
   front          String    @db.VarChar(500)
   back           String    @db.VarChar(2000)
   easeFactor     Float     @default(2.5) @map("ease_factor")
@@ -263,15 +279,19 @@ model Flashcard {
   repetitions    Int       @default(0)
   dueAt          DateTime  @default(now()) @map("due_at") @db.Timestamptz
   lastReviewedAt DateTime? @map("last_reviewed_at") @db.Timestamptz
+  // Xoá thẻ là đánh dấu (có Hoàn tác); xoá hẳn khi xoá hẳn bộ thẻ
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  object  Object            @relation(fields: [objectId], references: [id], onDelete: Cascade)
+  deck    Object            @relation("DeckCards", fields: [deckId], references: [id], onDelete: Cascade)
+  note    Object?           @relation("NoteCards", fields: [noteId], references: [id], onDelete: SetNull)
   reviews FlashcardReview[]
 
-  @@unique([objectId, front])
   @@index([userId, dueAt])
+  @@index([deckId])
+  @@index([noteId])
   @@map("flashcards")
 }
 
@@ -292,18 +312,21 @@ model FlashcardReview {
   @@map("flashcard_reviews")
 }
 
-// Phiên học tập trung (Pomodoro) — thời gian học thật.
+// Phiên học tập trung (Pomodoro) — thời gian học thật (QD-86: ghi Không gian kể cả khi không gắn mục).
 model StudySession {
   id        String   @id @default(uuid()) @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   objectId  String?  @map("object_id") @db.Uuid
+  spaceId   String?  @map("space_id") @db.Uuid
   minutes   Int
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   object Object? @relation(fields: [objectId], references: [id], onDelete: SetNull)
+  space  Space?  @relation(fields: [spaceId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
+  @@index([userId, spaceId, createdAt])
   @@map("study_sessions")
 }
 
@@ -321,8 +344,6 @@ model NotificationSettings {
   enableEvent         Boolean @default(true) @map("enable_event")
   enableDigest        Boolean @default(true) @map("enable_digest")
   enableStudy         Boolean @default(true) @map("enable_study")
-  enableUnblocked     Boolean @default(true) @map("enable_unblocked")
-  enableReflect       Boolean @default(true) @map("enable_reflect")
   emailDigest         Boolean @default(false) @map("email_digest")
   emailWeekly         Boolean @default(false) @map("email_weekly")
 
@@ -352,6 +373,21 @@ model AdminAuditLog {
 // ---- Đặt lại mật khẩu ----
 
 // Chỉ lưu BĂM của token (không lưu token gốc) → lộ CSDL cũng không dùng được để đặt lại mật khẩu.
+/// Liên kết xác thực email (QD-94): như đặt lại mật khẩu, chỉ lưu băm SHA-256 của token, dùng một lần, hạn 24 giờ
+model EmailVerification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_verifications")
+}
+
 model PasswordReset {
   id        String    @id @default(uuid()) @db.Uuid
   userId    String    @map("user_id") @db.Uuid
@@ -364,47 +400,6 @@ model PasswordReset {
 
   @@index([userId])
   @@map("password_resets")
-}
-
-/// Nhật ký đúc kết. Một mục có thể được đúc kết nhiều lần (giữa chừng, khi xong, cuối tuần).
-model Reflection {
-  id        String           @id @default(uuid()) @db.Uuid
-  userId    String           @map("user_id") @db.Uuid
-  objectId  String           @map("object_id") @db.Uuid
-  noteId    String?          @map("note_id") @db.Uuid
-  kind      ReflectionKind
-  source    ReflectionSource @default(PROMPT)
-  content   String?
-  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz
-
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  object Object  @relation("ReflectionOfObject", fields: [objectId], references: [id], onDelete: Cascade)
-  note   Object? @relation("ReflectionIntoNote", fields: [noteId], references: [id], onDelete: SetNull)
-
-  @@index([userId, createdAt])
-  @@index([objectId])
-  @@index([noteId])
-  @@map("reflections")
-}
-
-/// B3: tệp đính kèm (lưu trên đĩa, đường dẫn là khoá ngẫu nhiên — không dùng tên gốc)
-model Attachment {
-  id         String   @id @default(uuid()) @db.Uuid
-  userId     String   @map("user_id") @db.Uuid
-  objectId   String   @map("object_id") @db.Uuid
-  fileName   String   @map("file_name") @db.VarChar(255)
-  mime       String   @db.VarChar(100)
-  sizeBytes  Int      @map("size_bytes")
-  storageKey String   @unique @map("storage_key") @db.VarChar(100)
-  sha256     String   @db.Char(64)
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
-
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  object Object @relation(fields: [objectId], references: [id], onDelete: Cascade)
-
-  @@index([objectId])
-  @@index([userId])
-  @@map("attachments")
 }
 
 /// B2: đăng ký nhận thông báo đẩy (Web Push)
@@ -449,77 +444,4 @@ model SpaceShareLink {
 
   @@index([spaceId])
   @@map("space_share_links")
-}
-
-// ---- C1: Cộng tác nhóm ----
-
-enum SpaceRole {
-  OWNER
-  EDITOR
-  VIEWER
-}
-
-model SpaceMember {
-  spaceId  String    @map("space_id") @db.Uuid
-  userId   String    @map("user_id") @db.Uuid
-  role     SpaceRole @default(EDITOR)
-  joinedAt DateTime  @default(now()) @map("joined_at") @db.Timestamptz
-
-  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([spaceId, userId])
-  @@index([userId])
-  @@map("space_members")
-}
-
-model SpaceInvite {
-  id         String    @id @default(uuid()) @db.Uuid
-  spaceId    String    @map("space_id") @db.Uuid
-  email      String    @db.VarChar(255)
-  role       SpaceRole @default(EDITOR)
-  tokenHash  String    @unique @map("token_hash") @db.Char(64)
-  invitedBy  String    @map("invited_by") @db.Uuid
-  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
-  acceptedAt DateTime? @map("accepted_at") @db.Timestamptz
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
-
-  space   Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  inviter User  @relation(fields: [invitedBy], references: [id], onDelete: Cascade)
-
-  @@index([spaceId, email])
-  @@map("space_invites")
-}
-
-model Comment {
-  id        String    @id @default(uuid()) @db.Uuid
-  objectId  String    @map("object_id") @db.Uuid
-  userId    String    @map("user_id") @db.Uuid
-  content   String
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  editedAt  DateTime? @map("edited_at") @db.Timestamptz
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
-
-  object Object @relation(fields: [objectId], references: [id], onDelete: Cascade)
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([objectId, createdAt])
-  @@map("comments")
-}
-
-model Activity {
-  id        String   @id @default(uuid()) @db.Uuid
-  spaceId   String   @map("space_id") @db.Uuid
-  actorId   String   @map("actor_id") @db.Uuid
-  objectId  String?  @map("object_id") @db.Uuid
-  action    String   @db.VarChar(40)
-  data      Json     @default("{}")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
-
-  space  Space   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  actor  User    @relation(fields: [actorId], references: [id], onDelete: Cascade)
-  object Object? @relation(fields: [objectId], references: [id], onDelete: SetNull)
-
-  @@index([spaceId, createdAt(sort: Desc)])
-  @@map("activities")
 }

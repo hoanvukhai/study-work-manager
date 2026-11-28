@@ -1,10 +1,21 @@
 import { apiRequest } from './api';
-import type { ReflectionPrompt, ReflectPref } from './loop-api';
+import type { StepItem } from './steps';
 
-export type ObjectType = 'TASK' | 'NOTE' | 'EVENT' | 'REFERENCE';
+/** DECK: bộ thẻ ôn của khu Học tập (QD-66). */
+export type ObjectType = 'TASK' | 'NOTE' | 'EVENT' | 'DECK';
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
-export type ObjectLifecycle = 'ACTIVE' | 'ARCHIVED' | 'TRASH';
+/** Lưu trữ từng mục đã bỏ 22/11 (chỉ còn Lưu trữ cả Không gian). */
+export type ObjectLifecycle = 'ACTIVE' | 'TRASH';
+/** Mục và Không gian nằm trong Thùng rác ngần này ngày thì tự xoá hẳn (QD-36, khớp backend). */
+export const TRASH_KEEP_DAYS = 30;
+
+/** Số ngày còn lại trước khi Thùng rác tự xoá hẳn (ít nhất 0). */
+export function trashDaysLeft(deletedAt: string | null | undefined, now = Date.now()): number {
+  if (!deletedAt) return TRASH_KEEP_DAYS;
+  const passed = (now - new Date(deletedAt).getTime()) / (24 * 3600 * 1000);
+  return Math.max(0, Math.ceil(TRASH_KEEP_DAYS - passed));
+}
 
 export interface SpaceBadge {
   id: string;
@@ -27,7 +38,10 @@ export interface AppObject {
   userId: string;
   type: ObjectType;
   title: string;
-  description: string | null;
+  /** Nội dung ghi chú (chỉ loại NOTE; loại khác luôn null, QD-76). */
+  body: string | null;
+  /** Các bước của việc (chỉ loại TASK; loại khác luôn rỗng, QD-76). */
+  steps: StepItem[];
   status: TaskStatus | null;
   priority: Priority | null;
   lifecycle: ObjectLifecycle;
@@ -39,36 +53,30 @@ export interface AppObject {
   recurrence?: { freq: 'DAILY' | 'WEEKLY' | 'MONTHLY'; interval: number; until?: string | null } | null;
   /** Chỉ có trong phản hồi khi sửa: Task lặp lại vừa xong → id lần kế tiếp. */
   nextOccurrenceId?: string;
-  /** Nhắc đúc kết khi xong (chỉ Việc / Sự kiện). */
-  reflectPref?: ReflectPref;
+  /** Lần dự kiến sinh từ sự kiện lặp (TG-1, không lưu CSDL); `seriesId` là id lần thật đầu chuỗi. */
+  virtual?: boolean;
+  seriesId?: string;
   /** Thứ tự trong cột Kanban (null = chưa được kéo thả). */
   boardRank?: number | null;
-  /** Chỉ có trong phản hồi khi sửa: Việc vừa xong và đáng đúc kết → khung hỏi "Bạn rút ra gì?". */
-  reflection?: ReflectionPrompt;
-  /** Chỉ có trong phản hồi khi đổi loại: số liên kết vòng Tri–Hành bị gỡ vì không còn hợp lệ. */
-  removedLoopLinks?: number;
-  /** Chỉ có trong phản hồi khi sửa: các việc phía sau có thể bị trễ do dời hạn. */
-  planningWarnings?: { id: string; title: string; dueDate: string | null }[];
+  /** Lúc đánh dấu xong (việc). */
+  completedAt?: string | null;
+  /** Cột tự đặt (QD-49); null = cột đầu tiên của nhóm `status` trong Không gian của việc. */
+  columnId?: string | null;
   metadata: any;
-  archivedAt: string | null;
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
   spaceObjects?: SpaceObjectRelation[];
-  /** C1: người được giao và chủ mục; chỉ có khi lấy chi tiết / danh sách. */
-  assigneeId?: string | null;
-  assignee?: { id: string; fullName: string } | null;
-  user?: { id: string; fullName: string };
-  /** C1: chỉ có ở GET /objects/:id — quyền của người đang xem. */
-  isOwner?: boolean;
-  canEdit?: boolean;
 }
 
 export interface CreateObjectPayload {
   type: ObjectType;
   title: string;
-  description?: string;
+  body?: string;
+  steps?: StepItem[];
   status?: TaskStatus;
+  /** Cột tự đặt (QD-49), phải thuộc Không gian của việc; trạng thái theo nhóm của cột. */
+  columnId?: string;
   priority?: Priority;
   dueDate?: string;
   startAt?: string;
@@ -76,25 +84,25 @@ export interface CreateObjectPayload {
   url?: string;
   spaceId?: string;
   estimatedMinutes?: number;
-  reflectPref?: ReflectPref;
+  recurrence?: { freq: 'DAILY' | 'WEEKLY' | 'MONTHLY'; interval: number; until?: string | null } | null;
   metadata?: any;
 }
 
 export interface UpdateObjectPayload {
   title?: string;
-  description?: string | null;
+  body?: string | null;
+  steps?: StepItem[];
   status?: TaskStatus | null;
+  /** Cột tự đặt (QD-49); null = về cột đầu của nhóm. */
+  columnId?: string | null;
   priority?: Priority | null;
   dueDate?: string | null;
   startAt?: string | null;
   endAt?: string | null;
   url?: string | null;
   estimatedMinutes?: number | null;
-  reflectPref?: ReflectPref;
   recurrence?: { freq: 'DAILY' | 'WEEKLY' | 'MONTHLY'; interval: number; until?: string | null } | null;
   metadata?: any;
-  /** C1: người được giao (null = bỏ giao). */
-  assigneeId?: string | null;
 }
 
 export interface QueryObjectsParams {
@@ -105,8 +113,7 @@ export interface QueryObjectsParams {
   lifecycle?: ObjectLifecycle;
   search?: string;
   unassigned?: boolean;
-  /** C1: chỉ các việc được giao cho tôi. */
-  assignedToMe?: boolean;
+  plain?: boolean;
 }
 
 export async function getObjects(params?: QueryObjectsParams): Promise<AppObject[]> {
@@ -118,7 +125,7 @@ export async function getObjects(params?: QueryObjectsParams): Promise<AppObject
   if (params?.lifecycle) query.set('lifecycle', params.lifecycle);
   if (params?.search) query.set('search', params.search);
   if (params?.unassigned) query.set('unassigned', 'true');
-  if (params?.assignedToMe) query.set('assignedToMe', 'true');
+  if (params?.plain) query.set('plain', 'true');
 
   const qs = query.toString();
   return apiRequest<AppObject[]>(`/objects${qs ? `?${qs}` : ''}`);
@@ -142,20 +149,18 @@ export async function updateObject(id: string, payload: UpdateObjectPayload): Pr
   });
 }
 
+/** Việc lặp: bỏ qua lần này (thành Đã huỷ), máy chủ sinh lần sau theo lịch cũ. */
+export function skipOccurrence(id: string) {
+  return apiRequest<{ id: string; nextOccurrenceId: string | null; nextDueDate: string | null }>(`/objects/${id}/skip`, { method: 'POST' });
+}
+
 export async function updateObjectLifecycle(
   id: string,
-  action: 'ARCHIVE' | 'TRASH' | 'RESTORE',
+  action: 'TRASH' | 'RESTORE',
 ): Promise<AppObject> {
   return apiRequest<AppObject>(`/objects/${id}/lifecycle`, {
     method: 'PATCH',
     body: JSON.stringify({ action }),
-  });
-}
-
-export async function convertObjectType(id: string, targetType: ObjectType): Promise<AppObject> {
-  return apiRequest<AppObject>(`/objects/${id}/convert-type`, {
-    method: 'PATCH',
-    body: JSON.stringify({ targetType }),
   });
 }
 
@@ -165,12 +170,28 @@ export async function deleteObject(id: string): Promise<{ message: string }> {
   });
 }
 
-export async function emptyTrash(): Promise<{ message: string; count: number }> {
-  return apiRequest<{ message: string; count: number }>('/objects/trash/empty', {
+export async function emptyTrash(
+  spaceId?: string,
+  type?: 'NOTE' | 'DECK',
+): Promise<{ message: string; count: number; spaces?: number }> {
+  const query = new URLSearchParams();
+  if (spaceId) query.set('spaceId', spaceId);
+  if (type) query.set('type', type);
+  const qs = query.toString();
+  return apiRequest<{ message: string; count: number; spaces?: number }>(`/objects/trash/empty${qs ? `?${qs}` : ''}`, {
     method: 'DELETE',
   });
 }
 
+/** Tạo bản sao (QD-47) ở Không gian `spaceId`, bỏ trống là Không gian hiện tại. Bản sao là mục riêng. */
+export async function copyObject(id: string, spaceId?: string): Promise<AppObject> {
+  return apiRequest<AppObject>(`/objects/${id}/copy`, {
+    method: 'POST',
+    body: JSON.stringify(spaceId ? { spaceId } : {}),
+  });
+}
+
+/** Chuyển mục sang Không gian khác. */
 export async function attachObjectToSpace(objectId: string, spaceId: string): Promise<AppObject> {
   return apiRequest<AppObject>(`/objects/${objectId}/spaces/${spaceId}`, {
     method: 'POST',

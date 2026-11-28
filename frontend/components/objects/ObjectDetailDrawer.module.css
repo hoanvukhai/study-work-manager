@@ -84,59 +84,6 @@
   color: var(--text-primary);
 }
 
-.typeBadgeBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: all 0.15s ease;
-  background-color: var(--surface-hover);
-}
-
-.typeBadgeBtn:hover {
-  filter: brightness(0.95);
-}
-
-.typeMenu {
-  position: absolute;
-  top: 56px;
-  left: 20px;
-  background-color: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  padding: 6px;
-  z-index: 1010;
-  display: flex;
-  flex-direction: column;
-  min-width: 180px;
-  animation: fadeIn 0.15s ease-out;
-}
-
-.typeMenuItem {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 13px;
-  cursor: pointer;
-  text-align: left;
-  transition: background-color 0.15s;
-}
-
-.typeMenuItem:hover {
-  background-color: var(--surface-hover);
-}
-
 .body {
   flex: 1;
   overflow-y: auto;
@@ -184,26 +131,6 @@
   color: var(--text-muted);
 }
 
-.chipsContainer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-
-.spaceChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
-  font-size: 13px;
-  font-weight: 500;
-  background-color: var(--surface-hover);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-}
-
 .spaceChipRemove {
   display: inline-flex;
   align-items: center;
@@ -230,11 +157,6 @@
   font-style: italic;
 }
 
-.addSpaceWrapper {
-  position: relative;
-  display: inline-block;
-}
-
 .addSpaceBtn {
   display: inline-flex;
   align-items: center;
@@ -253,43 +175,6 @@
 .addSpaceBtn:hover {
   background-color: var(--primary-blue-subtle);
   border-color: var(--primary-blue);
-}
-
-.spaceDropdown {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  margin-top: 6px;
-  background-color: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  padding: 6px;
-  min-width: 200px;
-  max-height: 220px;
-  overflow-y: auto;
-  z-index: 1010;
-  display: flex;
-  flex-direction: column;
-}
-
-.spaceDropdownItem {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 13px;
-  cursor: pointer;
-  text-align: left;
-  transition: background-color 0.15s;
-}
-
-.spaceDropdownItem:hover {
-  background-color: var(--surface-hover);
 }
 
 .propsGrid {
@@ -403,6 +288,7 @@
 }
 
 .relationTitle {
+  font: inherit;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-primary);
@@ -410,22 +296,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  min-width: 0;
 }
 
 .relationTitle:hover {
   color: var(--primary-blue);
   text-decoration: underline;
-}
-
-.addRelationBox {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  border-radius: var(--radius-md);
-  border: 1px dashed var(--border-strong);
-  background-color: var(--surface-hover);
-  margin-top: 8px;
 }
 
 .footer {
@@ -474,36 +354,21 @@
   border-bottom: 1px solid var(--danger);
 }
 
-.bannerArchive {
-  background-color: var(--warning-subtle);
-  color: var(--warning);
-  border-bottom: 1px solid var(--warning);
-}
-
-@media (max-width: 640px) {
-  .drawer {
-    width: 100vw;
-  }
+@media (max-width: 768px) {
   .propsGrid {
     grid-template-columns: 1fr;
+    gap: 12px;
   }
-}
-
-/* ---- Trụ Kế hoạch: phụ thuộc và việc con ---- */
-.blockedBanner {
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  color: var(--text-primary);
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.planNote {
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.6;
+  .header {
+    padding: 13px 16px;
+  }
+  .body {
+    padding: 16px;
+    gap: 18px;
+  }
+  .footer {
+    padding: 12px 16px;
+  }
 }
 
 .linkBtn {
@@ -556,13 +421,21 @@
   cursor: pointer;
 }
 
-/* Gắn bên phải thanh công cụ (máy tính): không phủ tối, không bóng, thay chỗ cho nội dung */
+/* Gắn sát mép phải (máy tính, đã bỏ thanh phải ở plan/12 7.1): không phủ tối, không bóng; nội dung và thanh trên
+   co lại nhường chỗ (body.dock-open trong globals.css) */
 .docked {
-  right: 56px;
+  right: 0;
   width: 420px;
   z-index: 45;
   box-shadow: none;
   animation: none;
+}
+
+@media (min-width: 769px) and (max-width: 1179px) {
+  .docked {
+    width: 400px;
+    box-shadow: var(--shadow-lg);
+  }
 }
 
 @media (max-width: 768px) {
@@ -584,4 +457,412 @@
   to {
     transform: translateY(0);
   }
+}
+
+/* ---- QD-46: khung chi tiết việc ---- */
+
+/* Nhãn loại mục (không còn đổi loại) */
+.typeBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 13px;
+  font-weight: 500;
+  background-color: var(--surface-hover);
+}
+
+/* Nút ⋯ và menu chuyển Không gian */
+.moreWrap {
+  position: relative;
+}
+.moreMenu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 6px;
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 6px;
+  min-width: 220px;
+  max-height: 320px;
+  overflow-y: auto;
+  z-index: 1010;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.menuLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  padding: 6px 8px 4px;
+}
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border: none;
+  background: none;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.menuItem:hover,
+.menuItem:focus-visible {
+  background-color: var(--surface-hover);
+}
+.menuEmpty {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 4px 8px 8px;
+}
+
+/* Không gian của mục: một dòng nhỏ dưới tiêu đề */
+.spaceLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Các bước */
+.stepCount {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background-color: var(--surface-hover);
+}
+.stepCountDone {
+  color: var(--success);
+}
+/* Ô tìm rồi chọn mục (Đang chờ, Mục liên quan) */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  margin-top: 6px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-strong);
+  background-color: var(--surface-hover);
+  align-items: stretch;
+}
+.picker > button:last-child {
+  align-self: flex-end;
+}
+.pickerList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+.pickerItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: none;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.pickerItem:hover,
+.pickerItem:focus-visible {
+  background-color: var(--surface-active, var(--surface-hover));
+  color: var(--primary-blue);
+}
+.menuHint {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.menuLabel + .menuLabel,
+.menuItem + .menuLabel,
+.menuEmpty + .menuLabel {
+  margin-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 8px;
+}
+
+/* Dòng nhỏ dưới ô ước lượng: «= 1 giờ 30 phút» hoặc báo chưa hiểu */
+.propHint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Thời gian tập trung của việc (24/11) */
+.focusLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+/* ---- Popover chọn Trạng thái, Độ ưu tiên & dải chọn nhanh Hạn chót ---- */
+.selectAnchor {
+  position: relative;
+  width: 100%;
+}
+
+.selectTrigger {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.selectTrigger:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.selectTrigger:focus-visible {
+  outline: none;
+  border-color: var(--primary-blue);
+  box-shadow: 0 0 0 3px var(--primary-blue-subtle);
+}
+
+.selectTrigger:disabled {
+  opacity: 0.6;
+  background: var(--surface-hover);
+  cursor: not-allowed;
+}
+
+.selectTriggerDone {
+  border-color: color-mix(in srgb, var(--success) 45%, var(--border-subtle));
+  background: color-mix(in srgb, var(--success-subtle) 60%, var(--surface));
+  color: var(--success);
+  font-weight: 600;
+}
+
+.selectTriggerProgress {
+  border-color: color-mix(in srgb, var(--primary-blue) 40%, var(--border-subtle));
+}
+
+.selectTriggerUrgent {
+  border-color: color-mix(in srgb, var(--danger) 42%, var(--border-subtle));
+  background: color-mix(in srgb, var(--danger-subtle) 45%, var(--surface));
+}
+
+.selectTriggerHigh {
+  border-color: color-mix(in srgb, var(--warning) 45%, var(--border-subtle));
+}
+
+.selectTriggerLabel {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selectCaret {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.selectCaretOpen {
+  transform: rotate(180deg);
+}
+
+:global([data-theme='dark']) .selectTriggerDone {
+  border-color: rgba(129, 201, 149, 0.38);
+  background: rgba(19, 57, 38, 0.65);
+}
+
+:global([data-theme='dark']) .selectTriggerUrgent {
+  border-color: rgba(242, 139, 130, 0.38);
+  background: rgba(68, 27, 25, 0.6);
+}
+
+:global([data-theme='dark']) .selectPopover {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.selectPopover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  min-width: 184px;
+  max-height: 280px;
+  overflow-y: auto;
+  z-index: 65;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 55%, var(--border-subtle));
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.selectGroupLabel {
+  padding: 6px 9px 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.selectGroupSep {
+  margin-top: 3px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.selectOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.selectOption:hover,
+.selectOption:focus-visible {
+  background: var(--surface-hover);
+  outline: none;
+}
+
+.selectOptionCurrent {
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 600;
+}
+
+.selectOptionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selectCheck {
+  color: var(--primary-blue);
+  flex-shrink: 0;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.statusDotTODO {
+  background: #94a3b8;
+}
+
+.statusDotIN_PROGRESS {
+  background: var(--primary-blue);
+}
+
+.statusDotDONE {
+  background: var(--success);
+}
+
+.statusDotCANCELLED {
+  background: var(--text-muted);
+}
+
+.prioDotURGENT {
+  background: var(--danger);
+}
+
+.prioDotHIGH {
+  background: #f59e0b;
+}
+
+.prioDotMEDIUM {
+  background: var(--primary-blue);
+}
+
+.prioDotLOW {
+  background: #94a3b8;
+}
+
+.dueQuickRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.dueQuickPill {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--canvas-bg);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.dueQuickPill:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.dueQuickPillActive {
+  border-color: color-mix(in srgb, var(--primary-blue) 55%, var(--border-subtle));
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font-weight: 600;
 }

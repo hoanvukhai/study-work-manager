@@ -1,0 +1,529 @@
+/*
+ * Lịch của khu Thời gian (QD-64). Giao diện FullCalendar «monarch» (gần Google Lịch); bảng màu ở calendar-theme.css.
+ * Đồng bộ Thanh đầu trang 2 tầng + Mặt bàn xám đá dịu + Popover chọn ngày tiếng Việt.
+ */
+.root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  font-size: 13px;
+}
+
+.headerBand {
+  flex: none;
+  width: 100%;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 12px 24px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 5;
+}
+
+/* ---------------- Thanh điều khiển lịch ---------------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.nav,
+.right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.todayBtn {
+  height: 31px;
+  padding: 0 13px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--canvas-bg);
+  font: inherit;
+  font-size: 12.75px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.todayBtn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.arrowCluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.iconBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.titleWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.titleBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 17.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.titleBtn:hover,
+.titleBtnOpen {
+  background: var(--surface-hover);
+  border-color: var(--border-subtle);
+}
+
+.caretOpen {
+  transform: rotate(180deg);
+}
+
+.filters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filterBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--canvas-bg);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.filterBtn:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.filterOn {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+.swatch {
+  display: inline-block;
+  width: 9.5px;
+  height: 9.5px;
+  border-radius: 3px;
+  opacity: 0.32;
+}
+
+.filterOn .swatch {
+  opacity: 1;
+}
+
+.swatch_event {
+  background: var(--cal-event);
+}
+
+.swatch_task {
+  background: var(--cal-task);
+  border: 1.5px solid var(--cal-task-text);
+}
+
+.swatch_block {
+  background: var(--cal-block);
+  border: 1.5px dashed var(--cal-block-text);
+}
+
+.views {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  background: var(--canvas-bg);
+}
+
+.viewBtn {
+  height: 26px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.viewBtn:hover {
+  color: var(--text-primary);
+}
+
+.viewOn,
+.viewOn:hover {
+  background: var(--surface);
+  color: var(--primary-blue);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+/* ---------------- Mặt bàn & Khung lịch ---------------- */
+.calViewport {
+  --cal-stage-bg: #eef2f6;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 20px 16px;
+  background-color: var(--cal-stage-bg);
+}
+
+:global([data-theme='dark']) .calViewport {
+  --cal-stage-bg: #0e1015;
+}
+
+.cal {
+  flex: 1;
+  min-height: 500px;
+  height: clamp(500px, calc(100dvh - 185px), 1200px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 14px rgba(15, 23, 42, 0.03);
+}
+
+:global([data-theme='dark']) .cal {
+  background: #20242d;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+
+/* ---------------- Popover Lịch tiếng Việt ---------------- */
+.datePopover {
+  position: fixed;
+  z-index: 220;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 55%, var(--border-subtle));
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16), 0 4px 10px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+:global([data-theme='dark']) .datePopover {
+  background: #252932;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
+.popHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.popMonthTitle {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.popNav {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.popNavBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.popNavBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.popWeekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+}
+
+.popWeekday {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 2px 0;
+}
+
+.popDaysGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.popDayBtn {
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.popDayBtn:hover {
+  background: var(--surface-hover);
+}
+
+.popDayOutside {
+  color: var(--text-muted);
+  opacity: 0.55;
+}
+
+.popDayToday {
+  color: var(--primary-blue);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--primary-blue) 55%, transparent);
+}
+
+.popDaySelected,
+.popDaySelected:hover {
+  background: var(--primary-blue);
+  color: var(--text-inverse);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.popFooter {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.popTodayBtn {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: none;
+  background: var(--primary-blue-subtle);
+  color: var(--primary-blue);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.popTodayBtn:hover {
+  filter: brightness(0.96);
+}
+
+/* ---------------- Một mục trên lịch ---------------- */
+.row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 1px 4px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.stack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.stack .title {
+  font-weight: 500;
+  white-space: normal;
+}
+
+.time {
+  flex: none;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.space {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-left: auto;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.stack .space {
+  margin-left: 0;
+  max-width: 100%;
+}
+
+.tick {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.tickOn {
+  border-color: var(--success);
+  background: var(--success);
+  color: #ffffff;
+}
+
+.evEvent {
+  border-radius: 6px;
+}
+
+.evVirtual {
+  opacity: 0.78;
+}
+
+.repeatMark {
+  opacity: 0.85;
+  flex: none;
+}
+
+.evBlock {
+  border: 1.5px dashed var(--cal-block-text) !important;
+  border-radius: 6px;
+}
+
+.evTask {
+  border: 1px solid color-mix(in srgb, var(--cal-task-text) 35%, transparent) !important;
+  border-radius: 6px;
+}
+
+.evTask:has(.inList) {
+  border: none !important;
+}
+
+.evTask > :not(:has([data-tick])) {
+  display: none;
+}
+
+.evDone .title {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+@media (max-width: 768px) {
+  .headerBand {
+    padding: 10px 14px 8px;
+    gap: 8px;
+  }
+
+  .titleBtn {
+    font-size: 15.5px;
+    padding: 4px 6px;
+  }
+
+  .right {
+    width: 100%;
+    justify-content: space-between;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .right::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filters,
+  .views {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .calViewport {
+    padding: 10px 12px 16px;
+  }
+
+  .cal {
+    height: calc(100dvh - 250px);
+    min-height: 440px;
+  }
+}

@@ -4,6 +4,8 @@
 > Tài liệu sau: [11_Deployment.md](11_Deployment.md)
 >
 > Số liệu và danh sách bên dưới được sinh từ **kết quả chạy thật** của bộ test (không viết tay).
+>
+> ⚠ **Số liệu hiện tại là của lần chạy 31/10/2026**, trước QD-30. Chạy lại test rồi chạy `python tools/gen_docs.py` để cập nhật (cách chạy ở mục 2).
 
 ---
 
@@ -287,7 +289,7 @@ cd ../frontend && npx tsc --noEmit && npm run build
 
 **`templates.spec.ts`** — Dữ liệu mẫu Không gian hợp lệ, không có vòng phụ thuộc (11/11 đạt)
 
-- ✅ mẫu "course": khoá mục không trùng, tiêu đề không rỗng, màu hợp lệ
+- ✅ mẫu "project": khoá mục không trùng, tiêu đề không rỗng, màu hợp lệ
 - ✅ mẫu "project": khoá mục không trùng, tiêu đề không rỗng, màu hợp lệ
 - ✅ mẫu "freelance": khoá mục không trùng, tiêu đề không rỗng, màu hợp lệ
 - ✅ mẫu "skill": khoá mục không trùng, tiêu đề không rỗng, màu hợp lệ
@@ -582,7 +584,7 @@ cd ../frontend && npx tsc --noEmit && npm run build
 **`space-templates.e2e-spec.ts`** — Tạo Không gian từ mẫu (8/8 đạt)
 
 - ✅ liệt kê các mẫu với số việc và số ghi chú
-- ✅ tạo từ mẫu "course": Không gian + đủ mục + đúng liên kết phụ thuộc
+- ✅ tạo từ mẫu "project": Không gian + đủ mục + đúng liên kết phụ thuộc
 - ✅ tạo từ mẫu "project": Không gian + đủ mục + đúng liên kết phụ thuộc
 - ✅ tạo từ mẫu "freelance": Không gian + đủ mục + đúng liên kết phụ thuộc
 - ✅ tạo từ mẫu "skill": Không gian + đủ mục + đúng liên kết phụ thuộc

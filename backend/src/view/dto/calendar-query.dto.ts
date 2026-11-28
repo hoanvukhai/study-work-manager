@@ -1,4 +1,4 @@
-import { IsOptional, IsUUID, IsDateString } from 'class-validator';
+import { IsOptional, IsUUID, IsDateString, IsIn } from 'class-validator';
 
 export class CalendarQueryDto {
   @IsOptional()
@@ -12,4 +12,8 @@ export class CalendarQueryDto {
   @IsOptional()
   @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
   spaceId?: string;
+
+  @IsOptional()
+  @IsIn(['1', 'true'], { message: 'Tham số expand không hợp lệ' })
+  expand?: string;
 }
