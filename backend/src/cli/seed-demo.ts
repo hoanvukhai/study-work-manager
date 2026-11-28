@@ -81,7 +81,8 @@ export async function writeAccountData(prisma: PrismaClient, userId: string, acc
           estimatedMinutes: o.estimatedMinutes ?? null,
           url: o.url ?? null,
           metadata: json(o.metadata ?? {}),
-          recurrence: o.recurrence ? json(o.recurrence) : Prisma.JsonNull,
+          // Không có luật lặp thì bỏ trống (NULL của CSDL); Prisma.JsonNull sẽ ghi JSON null và vi phạm ràng buộc objects_recurrence_task_event
+          recurrence: o.recurrence ? json(o.recurrence) : undefined,
           columnId: o.column ? columnIds.get(o.column) ?? null : null,
         },
       });
