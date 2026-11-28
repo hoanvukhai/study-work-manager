@@ -11,28 +11,11 @@
  * --reset-2fa: tắt xác thực hai lớp của tài khoản đó (mất điện thoại và hết mã khôi phục, QD-97).
  */
 import { PrismaClient, Role } from '@prisma/client';
-import * as readline from 'readline';
 import { passwordProblem } from '../auth/password-policy';
 import { hashPassword } from '../auth/password-hash';
 import { ensureDefaultSpace } from '../space/default-space';
 import { parseCreateAdminArgs } from './create-admin-args';
-
-/** Hỏi mật khẩu, không hiện ký tự gõ ra màn hình. */
-function askHidden(question: string): Promise<string> {
-  return new Promise((resolve) => {
-    const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-    const out = rl as unknown as { _writeToOutput: (s: string) => void };
-    const write = out._writeToOutput.bind(rl);
-    out._writeToOutput = (s: string) => {
-      if (s.includes(question)) write(s);
-    };
-    rl.question(question, (answer) => {
-      rl.close();
-      process.stdout.write('\n');
-      resolve(answer);
-    });
-  });
-}
+import { askHidden } from './prompt';
 
 async function readPassword(): Promise<string | null> {
   if (process.env.ADMIN_PASSWORD) return process.env.ADMIN_PASSWORD;
