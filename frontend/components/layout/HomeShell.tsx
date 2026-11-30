@@ -7,7 +7,6 @@ import { useScope } from '@/lib/scope-context';
 import Header from './Header';
 import MobileNav from './MobileNav';
 import Sidebar from './Sidebar';
-import { AiFloatingOutsideTrigger } from '@/components/ai/AiTriggerButton';
 import overviewStyles from './SpaceShell.module.css';
 
 /**
@@ -33,15 +32,13 @@ export default function HomeShell({ children }: { children: React.ReactNode }) {
     pathname === '/reports' ||
     pathname === '/notifications' ||
     pathname === '/archive' ||
-    pathname === '/trash' ||
-    pathname === '/admin';
+    pathname === '/trash';
 
   return (
     <>
       <Sidebar />
       <div className="main-wrapper">
         {!isDesktop && <Header />}
-        {isDesktop && <AiFloatingOutsideTrigger />}
         <main
           className={`content-container${isOverviewInside ? ` ${overviewStyles.overviewMain}` : ''}${isSettings ? ' settings-main' : ''}${isFullStage ? ' tasks-main' : ''}`}
         >

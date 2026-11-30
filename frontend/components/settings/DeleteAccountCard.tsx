@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
 import styles from './Profile.module.css';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 /** Khu vực tự xoá vĩnh viễn tài khoản ở tab Bảo mật (QD-33, CD-3). */
 export default function DeleteAccountCard() {
@@ -85,8 +86,7 @@ export default function DeleteAccountCard() {
         ) : (
           <div className={styles.formGroup}>
             <label className={styles.label}>Mật khẩu hiện tại</label>
-            <input
-              type="password"
+            <PasswordInput
               className={styles.input}
               aria-label="Mật khẩu xác nhận xoá tài khoản"
               value={password}

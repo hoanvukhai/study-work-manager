@@ -30,7 +30,14 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
     process.env.AI_DAILY_LIMIT = '3';
     const mod = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AI_PROVIDER)
-      .useValue({ name: 'mock', complete: async (_s: string, u: string) => (aiCalls.push(u), aiReply) })
+      .useValue({
+        name: 'mock',
+        model: 'mock-model',
+        async *stream(system: string, messages: { role: string; content: string }[]) {
+          aiCalls.push(`${system}\n---\n${messages.map((m) => m.content).join('\n')}`);
+          yield aiReply;
+        },
+      })
       .overrideProvider(MailService)
       .useValue(mail)
       .compile();
@@ -200,62 +207,147 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
     });
   });
 
-  describe('B1 — trợ lý AI có duyệt', () => {
-    it('E-AI-01 trạng thái và thẻ ôn hợp lệ; bản nháp bài học đã gỡ', async () => {
+  describe('B1 — trợ lý AI có duyệt (luồng chat SSE thống nhất)', () => {
+    const parseSse = (raw: string) => {
+      const events: { event: string; data: any }[] = [];
+      for (const block of raw.split('\n\n')) {
+        const lines = block.trim().split('\n');
+        let ev = '';
+        let data = '';
+        for (const l of lines) {
+          if (l.startsWith('event:')) ev = l.slice(6).trim();
+          else if (l.startsWith('data:')) data += l.slice(5).trim();
+        }
+        if (ev && data) events.push({ event: ev, data: JSON.parse(data) });
+      }
+      return events;
+    };
+
+    it('E-AI-01 trạng thái, luồng chat SSE sinh bản nháp thẻ ôn hợp lệ; các endpoint cũ đã gỡ', async () => {
       const u = await api.newUser();
-      aiReply = 'Alpine nhẹ hơn.\nVì sao dùng alpine? :: Image nhỏ.';
+      const sp = await api.space(u.token, 'Docker Lab');
       const t = await api.doneTask(u.token, 'Viết Dockerfile');
       const st = (await api.get(u.token, '/ai/status').expect(200)).body;
       expect(st).toMatchObject({ enabled: true, provider: 'mock', remainingToday: 3 });
-      await api.post(u.token, '/ai/lesson-draft', { objectId: t.id }).expect(404); // tính năng bản nháp bài học đã gỡ
+      // Các đường dẫn đơn lẻ cũ đã hợp nhất vào /ai/chat/stream
+      await api.post(u.token, '/ai/lesson-draft', { objectId: t.id }).expect(404);
+      await api.post(u.token, '/ai/cards', { noteId: t.id }).expect(404);
+      await api.post(u.token, '/ai/weekly-summary', {}).expect(404);
+      await api.post(u.token, '/ai/steps', { objectId: t.id }).expect(404);
 
-      const n = await api.note(u.token, 'Docker', 'Image là khuôn.');
-      aiReply = '```json\n[{"front":"Image là gì?","back":"Khuôn chỉ đọc"},{"front":"hỏng :: dấu","back":"x"}]\n```';
-      const c = (await api.post(u.token, '/ai/cards', { noteId: n.id }).expect(200)).body;
-      expect(c.cards).toEqual([{ front: 'Image là gì?', back: 'Khuôn chỉ đọc' }]);
+      const n = await api.note(u.token, 'Docker', 'Image là khuôn.', sp.id);
+      aiReply =
+        'Mình gợi ý thẻ ôn tập:\n```orbit-draft\n{"kind":"cards","items":[{"front":"Image là gì?","back":"Khuôn chỉ đọc"},{"front":"hỏng :: dấu","back":"x"}]}\n```';
+      const res = await api
+        .post(u.token, '/ai/chat/stream', {
+          scope: 'space',
+          spaceId: sp.id,
+          activeObjectId: n.id,
+          messages: [{ role: 'user', content: 'Tạo thẻ ôn từ ghi chú Docker' }],
+        })
+        .expect(200);
+      const done = parseSse(res.text).find((e) => e.event === 'done');
+      expect(done?.data.draft).toEqual({
+        kind: 'cards',
+        items: [{ front: 'Image là gì?', back: 'Khuôn chỉ đọc' }],
+      });
+      expect(done?.data.remainingToday).toBe(2);
       expect((await api.get(u.token, '/ai/status').expect(200)).body.remainingToday).toBe(2);
     });
 
-    it('E-AI-02 trả lời sai định dạng → 502; vượt lượt mỗi ngày → 429; cách ly → 404', async () => {
+    it('E-AI-02 bản nháp sai JSON vẫn an toàn (draft=null); vượt lượt mỗi ngày → 429; cách ly Không gian người khác', async () => {
       const u = await api.newUser();
-      const n = await api.note(u.token, 'Ghi chú', 'x');
-      aiReply = 'không phải JSON';
-      const r = await api.post(u.token, '/ai/cards', { noteId: n.id }).expect(502);
-      expect(r.body.message).toBe('AI trả lời không hợp lệ, hãy thử lại');
-      await api.post(u.token, '/ai/weekly-summary', {}).expect(200);
-      await api.post(u.token, '/ai/weekly-summary', {}).expect(200);
-      const lim = await api.post(u.token, '/ai/weekly-summary', {}).expect(429);
-      expect(lim.body.message).toBe('Hết lượt AI hôm nay (3 lượt)');
+      const sp = await api.space(u.token, 'Riêng tư');
+      aiReply = 'Trả lời kèm khối hỏng.\n```orbit-draft\n{không phải JSON\n```';
+      const r1 = await api
+        .post(u.token, '/ai/chat/stream', {
+          scope: 'space',
+          spaceId: sp.id,
+          messages: [{ role: 'user', content: 'Tạo bản nháp' }],
+        })
+        .expect(200);
+      const done1 = parseSse(r1.text).find((e) => e.event === 'done');
+      expect(done1?.data.draft).toBeNull();
+      expect(done1?.data.text).toContain('Trả lời kèm khối hỏng.');
+
+      aiReply = 'Nhận xét tiến độ ổn định.';
+      await api.post(u.token, '/ai/chat/stream', { scope: 'global', messages: [{ role: 'user', content: 'Lượt 2' }] }).expect(200);
+      await api.post(u.token, '/ai/chat/stream', { scope: 'global', messages: [{ role: 'user', content: 'Lượt 3' }] }).expect(200);
+      const lim = await api.post(u.token, '/ai/chat/stream', { scope: 'global', messages: [{ role: 'user', content: 'Lượt 4' }] }).expect(429);
+      expect(lim.body.message).toContain('đã dùng hết 3 lượt AI hôm nay');
+
+      // Người dùng khác không thể đọc Không gian của u (hoàn lượt và phát lỗi Không tìm thấy Không gian)
       const o = await api.newUser();
-      await api.post(o.token, '/ai/cards', { noteId: n.id }).expect(404);
+      const iso = await api
+        .post(o.token, '/ai/chat/stream', {
+          scope: 'space',
+          spaceId: sp.id,
+          messages: [{ role: 'user', content: 'Đọc giúp không gian này' }],
+        })
+        .expect(200);
+      const errEv = parseSse(iso.text).find((e) => e.event === 'error');
+      expect(errEv?.data.message).toBe('Không tìm thấy Không gian');
+      expect((await api.get(o.token, '/ai/status').expect(200)).body.remainingToday).toBe(3);
     });
 
-    it('E-AI-03 bản tóm tắt tuần chỉ gửi số liệu, không gửi tiêu đề/nội dung', async () => {
+    it('E-AI-03 phạm vi Toàn hệ thống không gửi nội dung ghi chú riêng tư xuyên Không gian', async () => {
       const u = await api.newUser();
-      await api.doneTask(u.token, 'Tiêu đề rất riêng tư QWE-777');
+      const sp = await api.space(u.token, 'Nhật ký cá nhân');
+      await api.note(u.token, 'Tiêu đề ghi chú riêng tư QWE-777', 'Nội dung bí mật XYZ-999', sp.id);
       aiReply = 'Tuần tốt.';
-      await api.post(u.token, '/ai/weekly-summary', {}).expect(200);
-      expect(aiCalls[aiCalls.length - 1]).not.toContain('QWE-777');
-      expect(aiCalls[aiCalls.length - 1]).toContain('viecXong');
+      await api
+        .post(u.token, '/ai/chat/stream', {
+          scope: 'global',
+          messages: [{ role: 'user', content: 'Nhận xét tiến độ tuần này' }],
+        })
+        .expect(200);
+      const sent = aiCalls[aiCalls.length - 1];
+      expect(sent).not.toContain('QWE-777');
+      expect(sent).not.toContain('XYZ-999');
+      expect(sent).toContain('Thống kê tuần này');
     });
 
-    it('E-AI-05 gợi ý các bước (24/11, QD-76): chỉ trả bản nháp, không lưu; bỏ bước đã có; gửi tên việc và các bước đã có; mục không phải việc, người khác → 404', async () => {
+    it('E-AI-05 gợi ý các bước qua luồng chat: gửi tên việc & các bước đã có, chỉ trả bản nháp không tự lưu, cách ly activeObjectId người khác', async () => {
       const u = await api.newUser();
+      const sp = await api.space(u.token, 'Báo cáo');
       const steps = [{ text: 'Gom số liệu', done: true }];
-      const t = await api.create(u.token, { type: 'TASK', title: 'Viết báo cáo tuần', steps });
-      aiReply = '["Gom số liệu", "1. Viết phần kết quả", "Rà lỗi chính tả"]';
-      const r = (await api.post(u.token, '/ai/steps', { objectId: t.id }).expect(200)).body;
-      expect(r.steps).toEqual(['Viết phần kết quả', 'Rà lỗi chính tả']);
+      const t = await api.create(u.token, { type: 'TASK', title: 'Viết báo cáo tuần', spaceId: sp.id, steps });
+      aiReply =
+        'Các bước tiếp theo:\n```orbit-draft\n{"kind":"steps","items":["1. Viết phần kết quả","Rà lỗi chính tả"]}\n```';
+      const r = await api
+        .post(u.token, '/ai/chat/stream', {
+          scope: 'space',
+          spaceId: sp.id,
+          activeObjectId: t.id,
+          messages: [{ role: 'user', content: 'Gợi ý các bước cho việc đang mở' }],
+        })
+        .expect(200);
+      const done = parseSse(r.text).find((e) => e.event === 'done');
+      expect(done?.data.draft).toEqual({
+        kind: 'steps',
+        items: ['Viết phần kết quả', 'Rà lỗi chính tả'],
+        targetTaskId: t.id,
+      });
       const sent = aiCalls[aiCalls.length - 1];
       expect(sent).toContain('Viết báo cáo tuần');
-      expect(sent).toContain('- Gom số liệu');
+      expect(sent).toContain('Gom số liệu');
+      // Chỉ trả bản nháp, không tự ý ghi đè CSDL
       expect((await api.get(u.token, `/objects/${t.id}`).expect(200)).body.steps).toEqual(steps);
-      aiReply = 'không phải JSON';
-      await api.post(u.token, '/ai/steps', { objectId: t.id }).expect(502);
-      const n = await api.note(u.token, 'Ghi chú');
-      await api.post(u.token, '/ai/steps', { objectId: n.id }).expect(404);
+
+      // Người khác truyền activeObjectId của u vào Không gian của họ: không rò rỉ dữ liệu & không gắn targetTaskId
       const o = await api.newUser();
-      await api.post(o.token, '/ai/steps', { objectId: t.id }).expect(404);
+      const oSp = await api.space(o.token, 'Của người khác');
+      const rOther = await api
+        .post(o.token, '/ai/chat/stream', {
+          scope: 'space',
+          spaceId: oSp.id,
+          activeObjectId: t.id,
+          messages: [{ role: 'user', content: 'Gợi ý các bước' }],
+        })
+        .expect(200);
+      expect(aiCalls[aiCalls.length - 1]).not.toContain('Viết báo cáo tuần');
+      const otherDone = parseSse(rOther.text).find((e) => e.event === 'done');
+      expect(otherDone?.data.draft?.targetTaskId).toBeUndefined();
     });
 
     it('E-AI-04 chưa cấu hình AI → 503 và status.enabled=false', async () => {
@@ -268,8 +360,13 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       const a = makeApi(off);
       const u = await a.newUser();
       expect((await a.get(u.token, '/ai/status').expect(200)).body).toMatchObject({ enabled: false, remainingToday: 0 });
-      const r = await a.post(u.token, '/ai/weekly-summary', {}).expect(503);
-      expect(r.body.message).toBe('Chưa cấu hình AI');
+      const r = await a
+        .post(u.token, '/ai/chat/stream', {
+          scope: 'global',
+          messages: [{ role: 'user', content: 'Xin chào' }],
+        })
+        .expect(503);
+      expect(r.body.message).toBe('Trợ lý AI chưa được bật trên máy chủ');
       await off.close();
     });
   });

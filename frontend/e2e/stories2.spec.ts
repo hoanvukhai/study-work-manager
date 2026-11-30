@@ -299,12 +299,15 @@ test('Câu chuyện 6 · Quản trị viên: khoá/mở khoá tài khoản, thô
   const vApi = client(request, victim);
   await vApi.post('/objects', { type: 'NOTE', title: 'Bí mật của nạn nhân ABC' });
 
-  await step(page, S, 'Quản trị viên đăng nhập, mở bảng tài khoản và bấm «Quản trị»', async () => {
+  await step(page, S, 'Quản trị viên đăng nhập, xác nhận menu tài khoản không lộ mục «Quản trị» và vào thẳng /admin (khung riêng)', async () => {
     await login(page, 'admin@example.com', 'Admin12345!');
     await expect(nav(page)).toBeVisible();
     await nav(page).getByRole('button', { name: 'Menu tài khoản' }).click();
-    await nav(page).getByRole('link', { name: 'Quản trị', exact: true }).click();
+    await expect(nav(page).getByRole('link', { name: 'Quản trị', exact: true })).toHaveCount(0);
+    await page.goto('/admin');
     await expect(page).toHaveURL(/\/admin/);
+    await expect(page.getByText('Quản trị').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Mở Trợ lý AI/i })).toHaveCount(0);
   });
 
   await step(page, S, 'Admin tìm người dùng theo email: thấy số Không gian và số Mục, nhưng KHÔNG thấy nội dung ghi chú', async () => {

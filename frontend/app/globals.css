@@ -252,12 +252,16 @@ button:focus-visible {
   .in-space .tasks-main {
     height: calc(100dvh - var(--header-height));
     max-height: calc(100dvh - var(--header-height));
-    overflow: hidden;
+    /* Vừa màn hình thì không hiện thanh cuộn; dài hơn thì cuộn thay vì bị cắt (30/11) */
+    overflow-x: hidden;
+    overflow-y: auto;
   }
   .app-container:not(.in-space) .tasks-main {
     height: 100dvh;
     max-height: 100dvh;
-    overflow: hidden;
+    /* Vừa màn hình thì không hiện thanh cuộn; dài hơn thì cuộn thay vì bị cắt (30/11) */
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 }
 

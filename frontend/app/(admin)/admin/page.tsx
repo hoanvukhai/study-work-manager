@@ -13,6 +13,7 @@ import { Dialog } from '@/components/ui/Dialog';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import styles from './Admin.module.css';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 type Tab = 'users' | 'stats' | 'broadcast' | 'audit';
 
@@ -246,9 +247,8 @@ function UsersTab() {
         ) : (
           <label className={styles.field} style={{ marginTop: 10 }}>
             Mật khẩu của bạn (quản trị viên)
-            <input
+            <PasswordInput
               className={styles.input}
-              type="password"
               autoComplete="current-password"
               value={adminPassword}
               aria-label="Mật khẩu quản trị viên"

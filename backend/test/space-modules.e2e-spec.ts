@@ -157,13 +157,19 @@ describe('Không gian, công cụ bật/tắt, tách học – làm (e2e)', () =
 
       const ids = (r: { body: { items: { id: string }[] } }) => r.body.items.map((x) => x.id).sort();
       expect(ids(await api.get(u.token, `/library?spaceId=${s.id}&kind=link`).expect(200))).toEqual([ytLink.id, webLink.id].sort());
+      expect(ids(await api.get(u.token, `/library?spaceId=${s.id}&has=source`).expect(200))).toEqual([ytLink.id, webLink.id].sort());
       expect(ids(await api.get(u.token, `/library?spaceId=${s.id}&kind=diagram`).expect(200))).toEqual([diagram.id]);
-      expect(ids(await api.get(u.token, `/library?spaceId=${s.id}&kind=note`).expect(200))).toEqual([plain.id]);
+      expect(ids(await api.get(u.token, `/library?spaceId=${s.id}&kind=note`).expect(200))).toEqual([plain.id, webLink.id, ytLink.id].sort());
       const all = (await api.get(u.token, `/library?spaceId=${s.id}`).expect(200)).body.items;
       expect(all).toHaveLength(4);
-      expect(all.find((x: { id: string }) => x.id === ytLink.id)).toMatchObject({ type: 'NOTE', kind: 'link', url: 'https://www.youtube.com/watch?v=abc' });
+      expect(all.find((x: { id: string }) => x.id === ytLink.id)).toMatchObject({
+        type: 'NOTE',
+        kind: null,
+        url: 'https://www.youtube.com/watch?v=abc',
+        sources: ['https://www.youtube.com/watch?v=abc'],
+      });
       expect(all.find((x: { id: string }) => x.id === diagram.id)).toMatchObject({ type: 'NOTE', kind: 'diagram', excerpt: 'Hệ thống · Backend (1 nhánh)' });
-      expect(all.find((x: { id: string }) => x.id === plain.id)).toMatchObject({ kind: null, url: null });
+      expect(all.find((x: { id: string }) => x.id === plain.id)).toMatchObject({ kind: null, url: null, sources: [] });
       expect(all[0].attachments).toBeUndefined();
       await api.get(u.token, '/library?kind=video').expect(400);
       await api.get(u.token, '/library?kind=file').expect(400);

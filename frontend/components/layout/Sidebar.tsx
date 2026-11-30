@@ -125,7 +125,7 @@ export default function Sidebar() {
 
         <div className={styles.accountRow}>
           <AccountMenu compact={slim} />
-          {!slim && <AiTriggerIcon />}
+          <AiTriggerIcon />
           <Link href="/notifications" className={`${styles.iconBtn} ${styles.bellLink}`} aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'} title="Thông báo">
             <Bell size={18} />
             {unreadCount > 0 && <span className={styles.bellBadge}>{unreadCount > 99 ? '99+' : unreadCount}</span>}

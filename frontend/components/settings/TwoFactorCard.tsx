@@ -9,6 +9,7 @@ import QrCode from '@/components/ui/QrCode';
 import { useToast } from '@/components/ui/Toast';
 import styles from './Profile.module.css';
 import own from './TwoFactorCard.module.css';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 type Step = { kind: 'idle' } | { kind: 'setup'; secret: string; otpauthUri: string } | { kind: 'codes'; codes: string[] };
 
@@ -93,7 +94,7 @@ export default function TwoFactorCard() {
           {user?.hasPassword !== false && (
             <div className={styles.formGroup}>
               <label className={styles.label}>Mật khẩu hiện tại</label>
-              <input type="password" className={styles.input} aria-label="Mật khẩu để tắt xác thực hai lớp" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <PasswordInput className={styles.input} aria-label="Mật khẩu để tắt xác thực hai lớp" value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
           )}
           <div className={styles.formGroup}>

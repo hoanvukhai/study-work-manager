@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, LogOut, Monitor, Moon, Settings as SettingsIcon, Shield, Sun } from 'lucide-react';
+import { ChevronDown, LogOut, Monitor, Moon, Settings as SettingsIcon, Sun } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useTheme, type ThemePreference } from '@/lib/theme-context';
 import styles from './AccountMenu.module.css';
@@ -68,11 +68,6 @@ export default function AccountMenu({ compact = false, placement }: { compact?: 
           <Link href="/settings" className={styles.item} onClick={close}>
             <SettingsIcon size={16} /> Cài đặt
           </Link>
-          {user?.role === 'ADMIN' && (
-            <Link href="/admin" className={styles.item} onClick={close}>
-              <Shield size={16} /> Quản trị
-            </Link>
-          )}
           <div className={styles.group}>
             <span className={styles.groupTitle} id="account-theme-label">Giao diện</span>
             <div className={styles.segmented} role="radiogroup" aria-labelledby="account-theme-label">

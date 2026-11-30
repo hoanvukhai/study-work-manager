@@ -188,7 +188,9 @@
 .pageShell {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  /* Trang ngoài trên máy tính có khung cao đúng màn hình (overflow: hidden): tự cuộn phần thân (30/11) */
+  flex: 1;
+  min-height: 0;
   background: #eef2f6;
 }
 
@@ -245,6 +247,8 @@
 
 .stageViewport {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   padding: 24px 28px 40px;
 }
 

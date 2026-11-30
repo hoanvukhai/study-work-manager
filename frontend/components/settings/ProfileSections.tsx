@@ -16,6 +16,7 @@ import DeleteAccountCard from './DeleteAccountCard';
 import TwoFactorCard from './TwoFactorCard';
 import VerifyEmailNotice from '@/components/auth/VerifyEmailNotice';
 import { apiRequest } from '@/lib/api';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 export type SettingsTab = 'account' | 'notifications' | 'data' | 'security';
 
@@ -263,8 +264,7 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
 
           <div className={styles.formGroup}>
             <label className={styles.label}>Mật khẩu hiện tại</label>
-            <input
-              type="password"
+            <PasswordInput
               className={styles.input}
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
@@ -275,8 +275,7 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
 
           <div className={styles.formGroup}>
             <label className={styles.label}>Mật khẩu mới (tối thiểu 8 ký tự)</label>
-            <input
-              type="password"
+            <PasswordInput
               className={styles.input}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
@@ -289,8 +288,7 @@ export default function ProfileSections({ tab, embedded = false }: { tab?: Setti
 
           <div className={styles.formGroup}>
             <label className={styles.label}>Xác nhận mật khẩu mới</label>
-            <input
-              type="password"
+            <PasswordInput
               className={styles.input}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}

@@ -97,7 +97,19 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
       expect(res.total).toBe(1);
       const item = res.items[0];
       expect(Object.keys(item).sort()).toEqual(
-        ['createdAt', 'email', 'fullName', 'id', 'lastLoginAt', 'lockedAt', 'objectsCount', 'role', 'spacesCount'].sort(),
+        [
+          'createdAt',
+          'email',
+          'emailVerified',
+          'fullName',
+          'id',
+          'lastLoginAt',
+          'lockedAt',
+          'objectsCount',
+          'role',
+          'spacesCount',
+          'twoFactorEnabled',
+        ].sort(),
       );
       expect(item.objectsCount).toBe(2);
       expect(item.spacesCount).toBe(2); // «Không gian của tôi» + Không gian đã tạo
