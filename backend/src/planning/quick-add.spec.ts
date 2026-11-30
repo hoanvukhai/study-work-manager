@@ -11,16 +11,16 @@ const due = (text: string, now = NOW) => p(text, now).dueDate;
 
 describe('parseQuickAdd — thêm nhanh bằng câu tiếng Việt', () => {
   it('U-QA-01 ví dụ đầy đủ: tiêu đề, thứ 6 17h, ưu tiên cao, Không gian, ước lượng 2h', () => {
-    const r = p('Nộp chương 2 thứ 6 17h !cao @Đồ_án ~2h');
+    const r = p('Nộp chương 2 thứ 6 17h !cao @Đồ_án');
     expect(r).toMatchObject({
       title: 'Nộp chương 2',
       dueDate: '2026-10-30T10:00:00.000Z', // 17:00 thứ Sáu 30/10 (VN)
       priority: 'HIGH',
       spaceId: 's1',
       spaceName: 'Đồ án tốt nghiệp',
-      estimatedMinutes: 120,
+      estimatedMinutes: null,
     });
-    expect(r.recognized).toMatchObject({ date: 'T6 30/10', time: '17:00', priority: 'Cao', estimate: '2h' });
+    expect(r.recognized).toMatchObject({ date: 'T6 30/10', time: '17:00', priority: 'Cao' });
   });
 
   describe('ngày', () => {
@@ -112,13 +112,11 @@ describe('parseQuickAdd — thêm nhanh bằng câu tiếng Việt', () => {
       expect(p('a !xyz').priority).toBeNull();
       expect(p('a !xyz').title).toBe('a !xyz');
     });
-    it('U-QA-18 ước lượng ~30p ~45ph ~2h ~1h30 ~45', () => {
-      expect(p('a ~30p').estimatedMinutes).toBe(30);
-      expect(p('a ~45ph').estimatedMinutes).toBe(45);
-      expect(p('a ~2h').estimatedMinutes).toBe(120);
-      expect(p('a ~1h30').estimatedMinutes).toBe(90);
-      expect(p('a ~45').estimatedMinutes).toBe(45);
-      expect(p('a ~0p').estimatedMinutes).toBeNull();
+    it('U-QA-18 không còn đọc ước lượng: «~2h» giữ nguyên trong tiêu đề (bỏ ước lượng 27/11)', () => {
+      const r = p('a ~2h');
+      expect(r.estimatedMinutes).toBeNull();
+      expect(r.recognized.estimate).toBeUndefined();
+      expect(r.title).toContain('~2h');
     });
     it('U-QA-19 Không gian: khớp tiền tố không dấu, dấu gạch dưới, dấu ngoặc kép', () => {
       expect(p('a @do_an').spaceId).toBe('s1');

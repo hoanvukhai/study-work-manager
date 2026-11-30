@@ -7,6 +7,9 @@ import { CreateObjectDto } from '../object/dto/create-object.dto';
 import { parseQuickAdd } from './quick-add';
 import { planBlocks } from './schedule';
 
+/** Gợi ý xếp lịch: độ dài mỗi khối làm việc đặt cho một việc (phút). */
+const SCHEDULE_BLOCK_MINUTES = 60;
+
 @Injectable()
 export class PlanningService {
   constructor(
@@ -94,8 +97,8 @@ export class PlanningService {
 
     const [tasks, events] = await Promise.all([
       this.prisma.object.findMany({
-        where: { userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] }, estimatedMinutes: { not: null }, ...(opts.spaceId && { spaceObjects: { some: { spaceId: opts.spaceId } } }) },
-        select: { id: true, title: true, estimatedMinutes: true, dueDate: true, priority: true },
+        where: { userId, type: ObjectType.TASK, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] }, dueDate: { gte: now, lte: horizon }, ...(opts.spaceId && { spaceObjects: { some: { spaceId: opts.spaceId } } }) },
+        select: { id: true, title: true, dueDate: true, priority: true },
       }),
       this.prisma.object.findMany({
         where: { userId, type: ObjectType.EVENT, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, startAt: { lte: horizon }, OR: [{ endAt: { gte: now } }, { endAt: null, startAt: { gte: new Date(now.getTime() - 3600000) } }] },
@@ -106,9 +109,10 @@ export class PlanningService {
     const scheduled = new Set(events.map((e) => (e.metadata as { blockFor?: string } | null)?.blockFor).filter((x): x is string => !!x));
     const rank = { URGENT: 4, HIGH: 3, MEDIUM: 2, LOW: 1 } as Record<Priority, number>;
     const candidates = tasks
-      .filter((t) => !scheduled.has(t.id) && (t.estimatedMinutes ?? 0) > 0)
+      .filter((t) => !scheduled.has(t.id))
       .sort((a, b) => (a.dueDate?.getTime() ?? Infinity) - (b.dueDate?.getTime() ?? Infinity) || (rank[b.priority ?? 'MEDIUM'] - rank[a.priority ?? 'MEDIUM']))
-      .map((t) => ({ id: t.id, title: t.title, estimatedMinutes: t.estimatedMinutes as number, dueDate: t.dueDate }));
+      // Không còn ước lượng thời gian (27/11): mỗi việc được xếp một khối cố định (30/11)
+      .map((t) => ({ id: t.id, title: t.title, estimatedMinutes: SCHEDULE_BLOCK_MINUTES, dueDate: t.dueDate }));
 
     const busy = events
       .filter((e) => e.startAt)

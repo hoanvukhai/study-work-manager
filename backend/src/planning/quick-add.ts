@@ -155,7 +155,7 @@ export function parseQuickAdd(input: string, now: Date, spaces: { id: string; na
   const recognized: QuickAddResult['recognized'] = {};
   let spaceId: string | null = null;
   let spaceName: string | null = null;
-  let estimatedMinutes: number | null = null;
+  const estimatedMinutes: number | null = null;
   let priority: QuickPriority | null = null;
 
   // Không gian: @Tên hoặc @"Tên có dấu cách" — không khớp thì giữ nguyên trong tiêu đề (không mất chữ âm thầm)
@@ -171,16 +171,7 @@ export function parseQuickAdd(input: string, now: Date, spaces: { id: string; na
     }
   }
 
-  // Ước lượng: ~30p ~45ph ~2h ~1h30 ~45
-  const em = /~\s*(?:(\d+)\s*(?:h|giờ)(?:\s*(\d{1,2}))?|(\d+)\s*(?:phút|ph|p)?)(?![\p{L}\d])/iu.exec(rest);
-  if (em) {
-    const minutes = em[1] !== undefined ? Number(em[1]) * 60 + (em[2] ? Number(em[2]) : 0) : Number(em[3]);
-    if (minutes >= 1 && minutes <= 10080) {
-      estimatedMinutes = minutes;
-      recognized.estimate = minutes >= 60 ? `${Math.floor(minutes / 60)}h${minutes % 60 ? String(minutes % 60).padStart(2, '0') : ''}` : `${minutes}p`;
-      rest = rest.replace(em[0], ' ');
-    }
-  }
+  // Ước lượng thời gian đã bỏ khỏi ứng dụng (27/11): «~2h» không còn được đọc, giữ nguyên trong tiêu đề (30/11)
 
   // Ưu tiên: !thấp !tb !cao !gấp !1…!4
   const pm = /(^|\s)!(thấp|thap|tb|cao|gấp|gap|[1-4])(?=\s|$)/iu.exec(rest);

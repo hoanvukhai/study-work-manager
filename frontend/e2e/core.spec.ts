@@ -1400,7 +1400,7 @@ test('P11 Công việc: dòng thêm việc ở đầu danh sách, gõ như nói 
   // Không còn nút «＋ Thêm việc» ở đầu trang: dòng thêm nằm ngay trong danh sách (plan/12 «Thêm theo khu»)
   await expect(page.getByRole('button', { name: '＋ Thêm việc' })).toHaveCount(0);
   const line = page.getByLabel('Việc mới', { exact: true });
-  await line.fill('Nộp chương 2 thứ 6 17h !cao ~90p');
+  await line.fill('Nộp chương 2 thứ 6 17h !cao');
   await expect(page.getByText('→ Nộp chương 2')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Hạn: .*17:00$/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ưu tiên', exact: true })).toContainText('Cao');
@@ -1409,14 +1409,14 @@ test('P11 Công việc: dòng thêm việc ở đầu danh sách, gõ như nói 
   await expect(line).toHaveValue('');
   await expect(line).toBeFocused();
   await expect(page.locator('ul li', { hasText: 'Nộp chương 2' })).toBeVisible();
-  // Kiểm tra dữ liệu đã lưu thật ở máy chủ (ưu tiên Cao và ước lượng 90 phút từ ~90p)
+  // Kiểm tra dữ liệu đã lưu thật ở máy chủ (ưu tiên Cao; ước lượng thời gian đã bỏ khỏi ứng dụng)
   await expect
     .poll(async () => {
       const list = (await api.get(`/objects?type=TASK&spaceId=${sp.id}`)) as Array<{ title: string; priority?: string; estimatedMinutes?: number | null }>;
       const saved = list.find((item) => item.title === 'Nộp chương 2');
       return saved ? { priority: saved.priority, estimatedMinutes: saved.estimatedMinutes } : null;
     })
-    .toEqual({ priority: 'HIGH', estimatedMinutes: 90 });
+    .toEqual({ priority: 'HIGH', estimatedMinutes: null });
   // Gõ tiếp việc thứ hai ngay, không mở hộp nào; nút nhanh «Mai» đặt hạn
   await line.fill('Đọc tài liệu');
   await page.getByRole('button', { name: 'Mai', exact: true }).click();

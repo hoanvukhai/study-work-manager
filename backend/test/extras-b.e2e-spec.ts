@@ -54,20 +54,24 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
   });
 
   describe('B4 — gợi ý xếp lịch', () => {
-    it('E-PB-01 gợi ý khung giờ cho việc có ước lượng, nhận thì tạo sự kiện; gợi ý lại không trùng', async () => {
+    it('E-PB-01 gợi ý một khối 60 phút cho mỗi việc sắp đến hạn (không còn ước lượng), nhận thì tạo sự kiện; gợi ý lại không trùng', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'Đồ án');
-      const a = await api.create(u.token, { type: 'TASK', title: 'Viết chương 2', estimatedMinutes: 90, dueDate: new Date(Date.now() + 2 * D).toISOString(), spaceId: s.id });
-      await api.create(u.token, { type: 'TASK', title: 'Không ước lượng' });
-      await api.create(u.token, { type: 'TASK', title: 'Việc nhỏ', estimatedMinutes: 30 });
+      const a = await api.create(u.token, { type: 'TASK', title: 'Viết chương 2', dueDate: new Date(Date.now() + 2 * D).toISOString(), spaceId: s.id });
+      await api.create(u.token, { type: 'TASK', title: 'Không có hạn' });
+      await api.create(u.token, { type: 'TASK', title: 'Hạn còn xa', dueDate: new Date(Date.now() + 30 * D).toISOString() });
+      await api.create(u.token, { type: 'TASK', title: 'Việc nhỏ', dueDate: new Date(Date.now() + 3 * D).toISOString() });
 
       const sug = (await api.get(u.token, '/planning/schedule-suggestions?days=7').expect(200)).body;
       const titles = sug.blocks.map((b: { title: string }) => b.title);
       expect(titles).toContain('Viết chương 2');
-      expect(titles).toContain('Việc nhỏ'); // «Đang chờ» đã bỏ (QD-48): không còn việc bị chặn
-      expect(titles).not.toContain('Không ước lượng');
+      expect(titles).toContain('Việc nhỏ');
+      expect(titles).not.toContain('Không có hạn');
+      expect(titles).not.toContain('Hạn còn xa');
       const mine = sug.blocks.filter((b: { taskId: string }) => b.taskId === a.id);
-      expect(new Date(mine[0].end).getTime()).toBeLessThanOrEqual(new Date(a.dueDate).getTime());
+      const total = mine.reduce((m: number, b: { start: string; end: string }) => m + (new Date(b.end).getTime() - new Date(b.start).getTime()) / 60000, 0);
+      expect(total).toBe(60);
+      expect(new Date(mine[mine.length - 1].end).getTime()).toBeLessThanOrEqual(new Date(a.dueDate).getTime());
 
       const res = (await api.post(u.token, '/planning/schedule-suggestions/accept', { blocks: mine.map((b: any) => ({ taskId: b.taskId, start: b.start, end: b.end })) }).expect(201)).body;
       expect(res.created).toHaveLength(mine.length);

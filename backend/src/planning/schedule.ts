@@ -1,4 +1,4 @@
-// Gợi ý xếp lịch: đặt các việc có ước lượng vào khoảng trống trong lịch — HÀM THUẦN (spec/06 B4).
+// Gợi ý xếp lịch: đặt các việc sắp đến hạn (mỗi việc 60 phút, 30/11) vào khoảng trống trong lịch — HÀM THUẦN (spec/06 B4).
 // Mỗi khối dài 25–120 phút, nghỉ 10 phút giữa các khối, phải kết thúc trước hạn chót của việc.
 
 import { APP_TIMEZONE_OFFSET_MIN } from '../common/timezone';

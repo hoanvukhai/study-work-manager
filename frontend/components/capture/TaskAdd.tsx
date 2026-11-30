@@ -246,8 +246,6 @@ export default function TaskAdd({ spaceId, variant, status, columnId, defaultDue
         spaceId,
         ...(dueIso && { dueDate: dueIso }),
         ...(pr && { priority: pr }),
-        // «~2h», «~30p» đọc được từ câu gõ (trước đây bị bỏ sót khi tạo, 30/11)
-        ...(p?.estimatedMinutes && { estimatedMinutes: p.estimatedMinutes }),
         ...(status && { status }),
         ...(columnId && { columnId }),
         ...(rec && { recurrence: rec }),

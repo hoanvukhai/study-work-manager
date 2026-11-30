@@ -12,7 +12,7 @@ const when = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 const mins = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000);
 
-/** B4: gợi ý khung giờ làm cho các việc có ước lượng của Không gian này; người dùng nhận từng khối hoặc tất cả. */
+/** B4: gợi ý khung giờ làm cho các việc sắp đến hạn của Không gian này; người dùng nhận từng khối hoặc tất cả. */
 /**
  * `inDialog` (QD-64): đặt trong hộp «Gợi ý xếp lịch» mở từ nút trên thanh của lịch: tự gợi ý ngay khi mở, không lặp tên
  * (hộp đã có), nhận xong thì gọi `onDone` để đóng hộp.
@@ -63,10 +63,10 @@ export default function ScheduleSuggestions({ spaceId, inDialog, onDone }: { spa
           {inDialog && result ? 'Gợi ý lại' : 'Gợi ý cho 7 ngày tới'}
         </Button>
       </div>
-      {!result && <p className={styles.emptyHint}>Hệ thống tìm chỗ trống trong lịch (08:00–22:00) để đặt các việc có ước lượng thời gian, trước hạn chót của chúng.</p>}
+      {!result && <p className={styles.emptyHint}>Hệ thống tìm chỗ trống trong lịch (08:00–22:00) để đặt mỗi việc sắp đến hạn một khối 60 phút, trước hạn chót của nó.</p>}
       {result && (
         <>
-          {result.blocks.length === 0 && <p className={styles.emptyHint}>Không có việc nào cần xếp (cần việc chưa xong, có ước lượng thời gian, không bị chặn).</p>}
+          {result.blocks.length === 0 && <p className={styles.emptyHint}>Không có việc nào cần xếp (cần việc chưa xong, có hạn trong 7 ngày tới).</p>}
           <ul className={styles.spawnList}>
             {result.blocks.map((b, i) => (
               <li key={`${b.taskId}-${b.start}`} className={styles.spawnItem}>
