@@ -1,4 +1,4 @@
-// Mẫu Không gian dựng sẵn: tạo Không gian kèm vài mục khởi đầu để người dùng bắt đầu nhanh.
+// Mẫu chủ đề dựng sẵn: tạo chủ đề kèm vài mục khởi đầu để người dùng bắt đầu nhanh.
 // Chỉ là điểm khởi đầu — sau khi tạo, mọi thứ sửa / xoá tự do như mục bình thường.
 
 export interface TemplateItem {
@@ -14,7 +14,7 @@ export interface TemplateItem {
 export interface SpaceTemplate {
   id: string;
   name: string;
-  /** Một dòng giới thiệu mẫu ở danh sách chọn mẫu (không lưu vào Không gian). */
+  /** Một dòng giới thiệu mẫu ở danh sách chọn mẫu (không lưu vào chủ đề). */
   summary: string;
   icon: string;
   color: string;
@@ -62,7 +62,7 @@ export const SPACE_TEMPLATES: SpaceTemplate[] = [
   {
     id: 'skill',
     name: 'Học một kỹ năng mới',
-    summary: 'Một ghi chú lộ trình và các việc từng bước. Mẹo: tạo bộ thẻ ở khu Học tập để ôn những gì đã học.',
+    summary: 'Một ghi chú lộ trình và các việc từng bước. Mẹo: tạo bộ thẻ ở trang Học tập để ôn những gì đã học.',
     icon: '🎯',
     color: '#8b5cf6',
     goal: 'Làm được một dự án nhỏ bằng kỹ năng mới',

@@ -9,8 +9,8 @@ import { readSteps } from '../object/steps';
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 
 /**
- * Chế độ «Công khai» của Không gian: chia sẻ CHỈ XEM bằng liên kết bí mật. Chỉ lưu băm token (như đặt lại mật khẩu).
- * Không gian bị lưu trữ hoặc đang ở Thùng rác thì liên kết thôi hoạt động.
+ * Chế độ «Công khai» của chủ đề: chia sẻ CHỈ XEM bằng liên kết bí mật. Chỉ lưu băm token (như đặt lại mật khẩu).
+ * Chủ đề bị lưu trữ hoặc đang ở Thùng rác thì liên kết thôi hoạt động.
  * Trang công khai KHÔNG trả bài học đúc kết, thẻ ôn hay thông tin tài khoản — chỉ tên người chia sẻ và các mục đang hoạt động.
  */
 @Injectable()
@@ -19,7 +19,7 @@ export class ShareService {
 
   private async ownedSpace(userId: string, spaceId: string) {
     const s = await this.prisma.space.findFirst({ where: { id: spaceId, userId }, select: { id: true } });
-    if (!s) throw new NotFoundException('Không tìm thấy Không gian');
+    if (!s) throw new NotFoundException('Không tìm thấy chủ đề');
   }
 
   /** Tạo (hoặc thay) liên kết: liên kết cũ bị thu hồi. Token chỉ trả MỘT lần. */

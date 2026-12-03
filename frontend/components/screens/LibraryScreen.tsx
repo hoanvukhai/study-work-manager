@@ -151,11 +151,11 @@ export default function LibraryScreen({
         onSelect: () => router.push(spaceUrl(ownSpaceId, `/map?from=${it.id}`)),
       },
       {
-        label: 'Chuyển sang Không gian',
+        label: 'Chuyển sang chủ đề',
         dividerBefore: true,
         disabled: otherSpaces.length === 0 || !ownSpaceId,
         hint: otherSpaces.length === 0 ? 'chưa có' : undefined,
-        submenuTitle: 'Chuyển sang Không gian',
+        submenuTitle: 'Chuyển sang chủ đề',
         submenuRender:
           otherSpaces.length > 0 && ownSpaceId
             ? (close) => (

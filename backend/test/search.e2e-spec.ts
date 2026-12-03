@@ -4,7 +4,7 @@ import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
 
-describe('Search (e2e) — tìm toàn Không gian không dấu (DC-1, QD-91)', () => {
+describe('Search (e2e) — tìm toàn chủ đề không dấu (DC-1, QD-91)', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
   let tokenA: string;
@@ -27,7 +27,7 @@ describe('Search (e2e) — tìm toàn Không gian không dấu (DC-1, QD-91)', (
     const regB = await http.post('/api/v1/auth/register').send({ email: 'sr-b@test.local', password: 'Password123!', fullName: 'B' }).expect(201);
     tokenB = regB.body.accessToken;
 
-    spaceA = (await http.post('/api/v1/spaces').set(auth(tokenA)).send({ name: 'Không gian tìm kiếm' }).expect(201)).body.id;
+    spaceA = (await http.post('/api/v1/spaces').set(auth(tokenA)).send({ name: 'Chủ đề tìm kiếm' }).expect(201)).body.id;
 
     await http.post('/api/v1/objects').set(auth(tokenA)).send({
       type: 'NOTE',
@@ -98,7 +98,7 @@ describe('Search (e2e) — tìm toàn Không gian không dấu (DC-1, QD-91)', (
     expect(cardGroup.items[0].snippet).toContain('định tuyến');
   });
 
-  it('E-SR-03 Không gian của người khác → 404; từ khoá 1 ký tự hoặc thiếu spaceId → 400', async () => {
+  it('E-SR-03 chủ đề của người khác → 404; từ khoá 1 ký tự hoặc thiếu spaceId → 400', async () => {
     await http.get(`/api/v1/search?spaceId=${spaceA}&q=giao`).set(auth(tokenB)).expect(404);
     await http.get(`/api/v1/search?spaceId=${spaceA}&q=a`).set(auth(tokenA)).expect(400);
     await http.get('/api/v1/search?q=giao').set(auth(tokenA)).expect(400);

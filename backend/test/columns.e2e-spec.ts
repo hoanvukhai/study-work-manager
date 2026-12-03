@@ -19,7 +19,7 @@ describe('Cột trạng thái tự đặt (e2e, QD-49)', () => {
   const names = (list: Col[]) => list.map((c) => c.name);
   const byName = (list: Col[], name: string) => list.find((c) => c.name === name)!;
 
-  it('E-CL-01 Không gian mới (kể cả «Không gian của tôi» khi đăng ký, tạo từ mẫu) có sẵn 4 cột theo nhóm', async () => {
+  it('E-CL-01 chủ đề mới (kể cả «Chủ đề của tôi» khi đăng ký, tạo từ mẫu) có sẵn 4 cột theo nhóm', async () => {
     const u = await api.newUser();
     const mine = (await api.get(u.token, '/spaces').expect(200)).body[0];
     expect(names(await cols(u.token, mine.id))).toEqual(['Cần làm', 'Đang làm', 'Xong', 'Đã huỷ']);
@@ -103,7 +103,7 @@ describe('Cột trạng thái tự đặt (e2e, QD-49)', () => {
     await api.http.delete(`/api/v1/spaces/${s.id}/columns/${byName(after, 'Đang làm').id}`).set(api.auth(u.token)).expect(400); // cột Đang làm cuối cùng
   });
 
-  it('E-CL-06 cột của Không gian khác → 400; Không gian của người khác → 404', async () => {
+  it('E-CL-06 cột của chủ đề khác → 400; chủ đề của người khác → 404', async () => {
     const u = await api.newUser();
     const v = await api.newUser();
     const a = await api.space(u.token, 'A');
@@ -117,7 +117,7 @@ describe('Cột trạng thái tự đặt (e2e, QD-49)', () => {
     await api.post(v.token, `/spaces/${a.id}/columns`, { name: 'Lạ', group: 'TODO' }).expect(404);
   });
 
-  it('E-CL-07 chuyển việc sang Không gian khác hoặc tạo bản sao: về cột đầu của nhóm (cột thuộc Không gian)', async () => {
+  it('E-CL-07 chuyển việc sang chủ đề khác hoặc tạo bản sao: về cột đầu của nhóm (cột thuộc chủ đề)', async () => {
     const u = await api.newUser();
     const a = await api.space(u.token, 'A');
     const b = await api.space(u.token, 'B');

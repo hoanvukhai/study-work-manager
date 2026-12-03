@@ -32,7 +32,7 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
   resetCounter();
   const email = `phong-${Date.now()}@test.local`;
 
-  await step(page, S, 'Phong đăng ký và tạo Không gian «Khách hàng A» từ mẫu «Khách hàng / Freelance»', async () => {
+  await step(page, S, 'Phong đăng ký và tạo chủ đề «Khách hàng A» từ mẫu «Khách hàng / Freelance»', async () => {
     await register(page, 'Phong Lê', email);
     await createSpace(page, 'Khách hàng A', /Freelance/);
   });
@@ -88,8 +88,8 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  await step(page, S, 'Phong bật rồi tắt «Tập trung» (Cài đặt Không gian → Tính năng): nút Tập trung hiện/ẩn trên thanh trái; Công việc, Ghi chú, Thời gian, Bản đồ luôn có', async () => {
-    await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
+  await step(page, S, 'Phong bật rồi tắt «Tập trung» (Cài đặt chủ đề → Tính năng): nút Tập trung hiện/ẩn trên thanh trái; Công việc, Ghi chú, Thời gian, Bản đồ luôn có', async () => {
+    await nav(page).getByRole('link', { name: 'Cài đặt chủ đề' }).click();
     await page.getByRole('tab', { name: 'Tính năng' }).click();
     const sw = page.getByRole('switch', { name: 'Tập trung', exact: true });
     if (!(await sw.isChecked())) await sw.click();
@@ -113,14 +113,14 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
     await expect(page.getByText('Việc thêm nhầm').first()).toBeVisible();
   });
 
-  await step(page, S, 'Phong xoá nhầm Không gian rồi vào «Thùng rác» ở thanh trái (giữ 30 ngày) → Khôi phục cả Không gian và việc bên trong', async () => {
-    await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
+  await step(page, S, 'Phong xoá nhầm chủ đề rồi vào «Thùng rác» ở thanh trái (giữ 30 ngày) → Khôi phục cả chủ đề và việc bên trong', async () => {
+    await nav(page).getByRole('link', { name: 'Cài đặt chủ đề' }).click();
     await page.getByRole('tab', { name: 'Lưu trữ & xoá' }).click();
-    await page.getByRole('button', { name: 'Xoá Không gian' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Xoá Không gian' }).click();
+    await page.getByRole('button', { name: 'Xoá chủ đề' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Xoá chủ đề' }).click();
     await expect(page).toHaveURL(/\/spaces/);
     await nav(page).getByRole('link', { name: 'Thùng rác', exact: true }).click();
-    const group = page.getByRole('region', { name: 'Không gian đã xoá' });
+    const group = page.getByRole('region', { name: 'Chủ đề đã xoá' });
     await expect(group).toContainText('Khách hàng A');
     await expect(group).toContainText('còn 30 ngày');
     await group.getByRole('button', { name: /Khôi phục/ }).first().click();
@@ -128,58 +128,58 @@ test('Câu chuyện 3 · Phong, làm freelance: chỉ dùng phần Công việc,
     await expect(page.getByText('Việc thêm nhầm').first()).toBeVisible();
   });
 
-  await step(page, S, 'Dự án xong: Phong lưu trữ Không gian (⚙ → Lưu trữ & xoá); danh sách Không gian không còn liệt kê nó', async () => {
+  await step(page, S, 'Dự án xong: Phong lưu trữ chủ đề (⚙ → Lưu trữ & xoá); danh sách chủ đề không còn liệt kê nó', async () => {
     await page.goto('/spaces', { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: 'Mở Không gian Khách hàng A' }).click();
-    await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
+    await page.getByRole('button', { name: 'Mở chủ đề Khách hàng A' }).click();
+    await nav(page).getByRole('link', { name: 'Cài đặt chủ đề' }).click();
     await page.getByRole('tab', { name: 'Lưu trữ & xoá' }).click();
-    await page.getByRole('button', { name: 'Lưu trữ Không gian' }).click();
+    await page.getByRole('button', { name: 'Lưu trữ chủ đề' }).click();
     await expect(page).toHaveURL(/\/spaces/);
     await expect(page.getByRole('heading', { name: 'Khách hàng A' })).toHaveCount(0);
   });
 
-  await step(page, S, 'Phong đăng xuất rồi đăng nhập lại: khôi phục Không gian từ Lưu trữ, mọi thứ vẫn còn', async () => {
+  await step(page, S, 'Phong đăng xuất rồi đăng nhập lại: khôi phục chủ đề từ Lưu trữ, mọi thứ vẫn còn', async () => {
     await logout(page);
     await login(page, email);
     await expect(nav(page)).toBeVisible();
     await page.goto('/archive');
-    await expect(page.getByRole('list', { name: 'Không gian đã lưu trữ' })).toContainText('Khách hàng A');
-    await page.getByRole('button', { name: 'Khôi phục Không gian' }).first().click();
+    await expect(page.getByRole('list', { name: 'Chủ đề đã lưu trữ' })).toContainText('Khách hàng A');
+    await page.getByRole('button', { name: 'Khôi phục chủ đề' }).first().click();
     await page.goto('/tasks');
     await expect(page.getByText('Việc thêm nhầm').first()).toBeVisible();
   });
 });
 
-test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi qua lại, tìm kiếm, nền tối, báo cáo', async ({ page }) => {
+test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều chủ đề, đổi qua lại, tìm kiếm, nền tối, báo cáo', async ({ page }) => {
   const S = 'binh';
   resetCounter();
   const email = `binh-${Date.now()}@test.local`;
 
-  await step(page, S, 'Bình đăng ký, tạo hai Không gian: «Học Docker» (mẫu Học một kỹ năng mới) và «Đồ án tốt nghiệp» (mẫu Đồ án)', async () => {
+  await step(page, S, 'Bình đăng ký, tạo hai chủ đề: «Học Docker» (mẫu Học một kỹ năng mới) và «Đồ án tốt nghiệp» (mẫu Đồ án)', async () => {
     await register(page, 'Bình Võ', email);
     await createSpace(page, 'Học Docker', /Học một kỹ năng mới/);
     await createSpace(page, 'Đồ án tốt nghiệp', /Đồ án \/ Dự án/);
   });
 
-  await step(page, S, 'Bình bấm «Trang chủ» để ra ngoài: menu ngoài gọn, thẻ Học tập chỉ nêu Không gian có bật Học tập', async () => {
+  await step(page, S, 'Bình bấm «Trang chủ» để ra ngoài: menu ngoài gọn, thẻ Học tập chỉ nêu chủ đề có bật Học tập', async () => {
     await viewAll(page);
-    for (const t of ['Trang chủ', 'Không gian', 'Lịch', 'Báo cáo tuần']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
+    for (const t of ['Trang chủ', 'Chủ đề', 'Lịch', 'Báo cáo tuần']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
     for (const t of ['Công việc', 'Thư viện', 'Thời gian', 'Mốc', 'Học tập']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toHaveCount(0);
   });
 
-  await step(page, S, 'Trang «Không gian» liệt kê cả hai thẻ, mỗi thẻ ghi các công cụ đang bật', async () => {
-    await nav(page).getByRole('link', { name: 'Không gian', exact: true }).click();
+  await step(page, S, 'Trang «Chủ đề» liệt kê cả hai thẻ, mỗi thẻ ghi các công cụ đang bật', async () => {
+    await nav(page).getByRole('link', { name: 'Chủ đề', exact: true }).click();
     await expect(page.getByRole('article').filter({ hasText: 'Học Docker' })).toContainText('Học tập');
     await expect(page.getByRole('article').filter({ hasText: 'Học Docker' })).toContainText('Tập trung');
     await expect(page.getByRole('article').filter({ hasText: 'Đồ án tốt nghiệp' })).not.toContainText('Học tập');
   });
 
-  await step(page, S, 'Bình xem việc của mọi Không gian ở /tasks, rồi vào Học Docker và đổi qua lại bằng ▾: trang giữ nguyên, danh sách đổi theo', async () => {
+  await step(page, S, 'Bình xem việc của mọi chủ đề ở /tasks, rồi vào Học Docker và đổi qua lại bằng ▾: trang giữ nguyên, danh sách đổi theo', async () => {
     await page.goto('/tasks', { waitUntil: 'networkidle' });
     await expect(page.getByText('Bước 1: Tìm hiểu tổng quan').first()).toBeVisible();
     await expect(page.getByText('Khảo sát và xác định yêu cầu').first()).toBeVisible();
     await page.goto('/spaces', { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: 'Mở Không gian Học Docker' }).click();
+    await page.getByRole('button', { name: 'Mở chủ đề Học Docker' }).click();
     await expect(page).toHaveURL(/\?.*space=/);
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
     await expect(page).toHaveURL(/\/tasks\?.*space=/);
@@ -194,7 +194,7 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await expect(page).toHaveURL(/\/tasks/);
   });
 
-  await step(page, S, 'Bình thấy khu «Học tập» không hiện ở Đồ án nhưng hiện ở Học Docker (mỗi Không gian bật tính năng riêng)', async () => {
+  await step(page, S, 'Bình thấy khu «Học tập» không hiện ở Đồ án nhưng hiện ở Học Docker (mỗi chủ đề bật tính năng riêng)', async () => {
     await expect(nav(page).getByRole('link', { name: 'Học tập', exact: true })).toHaveCount(0);
     await scopePicker(page).click();
     await page.getByRole('option', { name: /Học Docker/ }).click();
@@ -229,7 +229,7 @@ test('Câu chuyện 4 · Bình, dùng đủ thứ: nhiều Không gian, đổi q
     await page.goto('/reports');
     await expect(page.getByRole('heading', { name: 'Báo cáo tuần' }).first()).toBeVisible();
     await page.goto('/spaces', { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: 'Mở Không gian Học Docker' }).click();
+    await page.getByRole('button', { name: 'Mở chủ đề Học Docker' }).click();
     await expect(page).toHaveURL(/\?.*space=/);
     await nav(page).getByRole('link', { name: 'Bản đồ', exact: true }).click();
     await expect(page.getByRole('combobox', { name: 'Tìm trên bản đồ' })).toBeVisible();
@@ -267,12 +267,12 @@ test('Câu chuyện 5 · Khách xem qua liên kết công khai: không cần tà
     await expect(page).toHaveURL(/\/login/);
   });
 
-  await step(page, S, 'Khách đăng ký tài khoản riêng rồi mở đường dẫn Không gian của chủ: «Không tìm thấy Không gian»', async () => {
+  await step(page, S, 'Khách đăng ký tài khoản riêng rồi mở đường dẫn chủ đề của chủ: «Không tìm thấy chủ đề»', async () => {
     const guest = await newUser(request);
     await login(page, guest.email);
     await expect(nav(page)).toBeVisible();
     await page.goto(`/tasks?space=${sp.id}`);
-    await expect(page.getByText('Không tìm thấy Không gian').first()).toBeVisible();
+    await expect(page.getByText('Không tìm thấy chủ đề').first()).toBeVisible();
     await page.goto('/spaces', { waitUntil: 'networkidle' });
     await expect(page.getByRole('article').filter({ hasText: 'Lớp nhóm' })).toHaveCount(0);
   });
@@ -284,7 +284,7 @@ test('Câu chuyện 5 · Khách xem qua liên kết công khai: không cần tà
     await page.goto(path(second.url));
     await expect(page.getByText('Bài tập mạng').first()).toBeVisible();
 
-    // Chủ lưu trữ Không gian: liên kết cũng thôi mở được
+    // Chủ lưu trữ chủ đề: liên kết cũng thôi mở được
     const r = await request.patch(`${API}/spaces/${sp.id}`, { headers: { Authorization: `Bearer ${owner.token}` }, data: { isArchived: true } });
     expect(r.ok()).toBeTruthy();
     await page.reload();
@@ -310,7 +310,7 @@ test('Câu chuyện 6 · Quản trị viên: khoá/mở khoá tài khoản, thô
     await expect(page.getByRole('button', { name: /Mở Trợ lý AI/i })).toHaveCount(0);
   });
 
-  await step(page, S, 'Admin tìm người dùng theo email: thấy số Không gian và số Mục, nhưng KHÔNG thấy nội dung ghi chú', async () => {
+  await step(page, S, 'Admin tìm người dùng theo email: thấy số chủ đề và số Mục, nhưng KHÔNG thấy nội dung ghi chú', async () => {
     await page.getByPlaceholder('Tìm theo tên hoặc email...').fill(victim.email);
     const row = page.locator('tr', { hasText: victim.email });
     await expect(row).toBeVisible();
@@ -406,9 +406,9 @@ test('Câu chuyện 7 · Người mới mắc lỗi và dùng điện thoại: �
   });
 
   const email = `moi-${Date.now()}@test.local`;
-  await step(page, S, 'Đăng ký đúng: vào Trang chủ, khối «Không gian gần đây» có sẵn «Không gian của tôi»', async () => {
+  await step(page, S, 'Đăng ký đúng: vào Trang chủ, khối «Chủ đề gần đây» có sẵn «Chủ đề của tôi»', async () => {
     await register(page, 'Người Mới', email);
-    await expect(page.getByRole('region', { name: 'Không gian gần đây' })).toContainText('Không gian của tôi');
+    await expect(page.getByRole('region', { name: 'Chủ đề gần đây' })).toContainText('Chủ đề của tôi');
   });
 
   await step(page, S, 'Người mới đi qua MỌI trang khi chưa có gì: không trang nào lỗi hay trắng trơn', async () => {
@@ -420,7 +420,7 @@ test('Câu chuyện 7 · Người mới mắc lỗi và dùng điện thoại: �
     expect(errors, `lỗi JavaScript: ${errors.join(' | ')}`).toEqual([]);
   });
 
-  await step(page, S, 'Người mới tạo Không gian đầu tiên từ mẫu «Học một kỹ năng mới»: có sẵn ghi chú Lộ trình và 3 việc theo thứ tự', async () => {
+  await step(page, S, 'Người mới tạo chủ đề đầu tiên từ mẫu «Học một kỹ năng mới»: có sẵn ghi chú Lộ trình và 3 việc theo thứ tự', async () => {
     await page.goto('/');
     await createSpace(page, 'Học Docker', /Học một kỹ năng mới/);
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
@@ -429,13 +429,13 @@ test('Câu chuyện 7 · Người mới mắc lỗi và dùng điện thoại: �
     await expect(page.getByText('đang chờ việc khác')).toHaveCount(0); // «Đang chờ» đã bỏ (QD-48)
   });
 
-  await step(page, S, 'Chuyển sang màn hình điện thoại 390×844: ngoài có Trang chủ, Không gian, Lịch; vào Không gian thì thanh tab dưới có Việc, Ghi chú', async () => {
+  await step(page, S, 'Chuyển sang màn hình điện thoại 390×844: ngoài có Trang chủ, Chủ đề, Lịch; vào chủ đề thì thanh tab dưới có Việc, Ghi chú', async () => {
     const inside = page.url();
     await page.setViewportSize({ width: 390, height: 844 });
     const bottom = page.getByRole('navigation', { name: 'Thanh điều hướng di động' });
     await page.goto('/');
     await expect(bottom).toBeVisible();
-    for (const t of ['Trang chủ', 'Không gian', 'Lịch']) await expect(bottom.getByRole('link', { name: t })).toBeVisible();
+    for (const t of ['Trang chủ', 'Chủ đề', 'Lịch']) await expect(bottom.getByRole('link', { name: t })).toBeVisible();
     await page.goto(inside);
     for (const t of ['Công việc', 'Ghi chú']) await expect(bottom.getByRole('link', { name: t })).toBeVisible();
   });

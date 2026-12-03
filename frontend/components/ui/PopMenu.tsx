@@ -25,7 +25,7 @@ const isHeading = (it: PopMenuItem): it is { heading: string } => 'heading' in i
 
 /**
  * Nút ⋯ và menu nổi (portal ra body, hỗ trợ cả danh sách hành động phẳng lẫn tầng con `▸` mượt mà).
- * Cuộn bên trong menu (ví dụ cuộn danh sách nhiều Không gian) không làm đóng menu.
+ * Cuộn bên trong menu (ví dụ cuộn danh sách nhiều chủ đề) không làm đóng menu.
  */
 export default function PopMenu({
   label,

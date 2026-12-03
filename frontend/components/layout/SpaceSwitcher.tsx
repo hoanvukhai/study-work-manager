@@ -7,7 +7,7 @@ import { usePinnedSpaces } from '@/lib/pinned-spaces';
 import { fold } from '@/lib/text';
 import styles from './SpaceSwitcher.module.css';
 
-/** ▾ đổi Không gian ở đầu menu trong (plan/14 §3.3): đã ghim trước, rồi của mình, rồi chung; ＋ Tạo Không gian. */
+/** ▾ đổi chủ đề ở đầu menu trong (plan/14 §3.3): đã ghim trước, rồi của mình, rồi chung; ＋ Tạo chủ đề. */
 export default function SpaceSwitcher({ onCreate, compact = false, variant = 'field' }: { onCreate: () => void; compact?: boolean; variant?: 'field' | 'title' }) {
   const { spaces, space, select } = useScope();
   const [open, setOpen] = useState(false);
@@ -46,13 +46,13 @@ export default function SpaceSwitcher({ onCreate, compact = false, variant = 'fi
 
   return (
     <div className={`${styles.wrap} ${compact ? styles.compact : ''} ${variant === 'title' ? styles.title : ''}`} ref={box}>
-      <button type="button" className={styles.trigger} onClick={() => setOpen((v) => !v)} aria-haspopup="listbox" aria-expanded={open} aria-label="Chọn Không gian" title={space?.name}>
+      <button type="button" className={styles.trigger} onClick={() => setOpen((v) => !v)} aria-haspopup="listbox" aria-expanded={open} aria-label="Chọn chủ đề" title={space?.name}>
         <span className={styles.icon}>{space?.icon || '📁'}</span>
-        <span className={styles.name}>{space?.name ?? 'Không gian'}</span>
+        <span className={styles.name}>{space?.name ?? 'Chủ đề'}</span>
         <ChevronDown size={14} className={styles.chev} />
       </button>
       {open && (
-        <div className={styles.menu} role="listbox" aria-label="Không gian">
+        <div className={styles.menu} role="listbox" aria-label="Chủ đề">
           {activeSpaces.length >= 6 && (
             <label className={styles.search}>
               <Search size={14} />
@@ -60,8 +60,8 @@ export default function SpaceSwitcher({ onCreate, compact = false, variant = 'fi
                 autoFocus
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Tìm Không gian…"
-                aria-label="Tìm Không gian"
+                placeholder="Tìm chủ đề…"
+                aria-label="Tìm chủ đề"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.nativeEvent.isComposing && list[0]) {
                     e.preventDefault();
@@ -74,9 +74,9 @@ export default function SpaceSwitcher({ onCreate, compact = false, variant = 'fi
               />
             </label>
           )}
-          <div className={styles.sep}>Không gian</div>
+          <div className={styles.sep}>Chủ đề</div>
           <div className={styles.list}>
-            {list.length === 0 && <div className={styles.empty}>{spaces.length === 0 ? 'Chưa có Không gian nào' : 'Không có kết quả'}</div>}
+            {list.length === 0 && <div className={styles.empty}>{spaces.length === 0 ? 'Chưa có chủ đề nào' : 'Không có kết quả'}</div>}
             {list.map((s) => {
               const isCurrent = space?.id === s.id;
               const isPinned = pins.ids.includes(s.id);
@@ -99,7 +99,7 @@ export default function SpaceSwitcher({ onCreate, compact = false, variant = 'fi
             }}
           >
             <Plus size={15} />
-            <span className={styles.optName}>Tạo Không gian</span>
+            <span className={styles.optName}>Tạo chủ đề</span>
           </button>
         </div>
       )}

@@ -2,8 +2,8 @@ import { IsString, IsOptional, MaxLength, IsBoolean, IsDateString } from 'class-
 
 export class UpdateSpaceDto {
   @IsOptional()
-  @IsString({ message: 'Tên Không gian phải là chuỗi ký tự' })
-  @MaxLength(100, { message: 'Tên Không gian tối đa 100 ký tự' })
+  @IsString({ message: 'Tên chủ đề phải là chuỗi ký tự' })
+  @MaxLength(100, { message: 'Tên chủ đề tối đa 100 ký tự' })
   name?: string;
 
   @IsOptional()

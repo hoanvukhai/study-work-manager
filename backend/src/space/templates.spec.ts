@@ -1,6 +1,6 @@
 import { SPACE_TEMPLATES, findTemplate } from './templates';
 
-describe('Mẫu Không gian (dữ liệu dựng sẵn)', () => {
+describe('Mẫu chủ đề (dữ liệu dựng sẵn)', () => {
   it.each(SPACE_TEMPLATES.map((t) => [t.id, t] as const))('mẫu "%s": khoá mục không trùng, tiêu đề không rỗng, màu hợp lệ', (_id, t) => {
     const keys = t.items.map((i) => i.key);
     expect(new Set(keys).size).toBe(keys.length);

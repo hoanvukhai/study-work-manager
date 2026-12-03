@@ -123,7 +123,7 @@ export function useBulkTasks() {
     [each, record, qc],
   );
 
-  /** Chuyển lần lượt từng việc sang Không gian đích; hoàn tác trả về Không gian cũ. */
+  /** Chuyển lần lượt từng việc sang chủ đề đích; hoàn tác trả về chủ đề cũ. */
   const move = useCallback(
     async (tasks: AppObject[], to: { id: string; name: string }) => {
       const ok: { t: AppObject; from: string }[] = [];

@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { createApp, makeApi, D } from './helpers';
 
 
-describe('Không gian, công cụ bật/tắt, tách học – làm (e2e)', () => {
+describe('Chủ đề, công cụ bật/tắt, tách học – làm (e2e)', () => {
   let app: INestApplication;
   let api: ReturnType<typeof makeApi>;
 
@@ -186,7 +186,7 @@ describe('Không gian, công cụ bật/tắt, tách học – làm (e2e)', () =
     });
   });
 
-  describe('Không gian chỉ của chủ: người khác không thấy ở trang nào (22/11, bỏ mời thành viên)', () => {
+  describe('Chủ đề chỉ của chủ: người khác không thấy ở trang nào (22/11, bỏ mời thành viên)', () => {
     it('E-VR-01 Bảng, Lịch, Ghi chú, Bản đồ: chỉ chủ thấy mục; người khác không thấy gì', async () => {
       const a = await api.newUser('own');
       const d = await api.newUser('out');
@@ -230,7 +230,7 @@ describe('Không gian, công cụ bật/tắt, tách học – làm (e2e)', () =
   });
 
   describe('lọc và các phần liên quan', () => {
-    it('E-SC-01 study/due, stats, kanban và library theo Không gian; tham số plain tương thích ngược', async () => {
+    it('E-SC-01 study/due, stats, kanban và library theo chủ đề; tham số plain tương thích ngược', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'S');
       const s2 = await api.space(u.token, 'S2');
@@ -251,7 +251,7 @@ describe('Không gian, công cụ bật/tắt, tách học – làm (e2e)', () =
 
       const kan = (await api.get(u.token, `/views/kanban?spaceId=${s.id}`).expect(200)).body;
       expect(kan.todo.map((x: { title: string }) => x.title)).toEqual(['Thường']);
-      // Ghi chú theo Không gian
+      // Ghi chú theo chủ đề
       const lib = (await api.get(u.token, `/library?spaceId=${s.id}`).expect(200)).body;
       expect(lib.items.map((x: { id: string }) => x.id)).toEqual([note.id]);
     });
@@ -316,7 +316,7 @@ describe('Không gian, công cụ bật/tắt, tách học – làm (e2e)', () =
       const s = await api.space(u.token, 'S');
       await api.create(u.token, { type: 'NOTE', title: 'Ghi chú công khai', spaceId: s.id });
       const exp = (await api.get(u.token, '/account/export').expect(200)).body;
-      // 2 Không gian: «Không gian của tôi» tạo sẵn khi đăng ký và «S»
+      // 2 chủ đề: «Chủ đề của tôi» tạo sẵn khi đăng ký và «S»
       expect(exp.counts).toMatchObject({ spaces: 2, objects: 1 });
       expect(exp.counts.courses).toBeUndefined();
       expect(exp.courses).toBeUndefined();

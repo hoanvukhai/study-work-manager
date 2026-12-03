@@ -8,7 +8,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
 class GraphQueryDto {
   @IsOptional()
-  @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
+  @IsUUID('4', { message: 'Mã chủ đề không hợp lệ' })
   spaceId?: string;
 
   /** Các loại mục trên bản đồ, cách nhau bởi dấu phẩy (khu Bản đồ: `NOTE,TASK`, QD-58). Bỏ trống: mọi loại. */

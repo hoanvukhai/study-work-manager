@@ -330,23 +330,23 @@ function TasksInner() {
               <button
                 type="button"
                 className={`${styles.filterTrigger} ${filterSpace ? styles.filterTriggerActive : ''}`}
-                aria-label="Lọc theo Không gian"
+                aria-label="Lọc theo chủ đề"
                 aria-haspopup="menu"
                 aria-expanded={openFilterMenu === 'space'}
                 onClick={() => setOpenFilterMenu((cur) => (cur === 'space' ? null : 'space'))}
               >
                 <span aria-hidden="true">{selectedSpaceObj ? selectedSpaceObj.icon || '📁' : <Folder size={13} />}</span>
-                <span>{selectedSpaceObj ? selectedSpaceObj.name : 'Mọi Không gian'}</span>
+                <span>{selectedSpaceObj ? selectedSpaceObj.name : 'Mọi chủ đề'}</span>
                 <ChevronDown size={13} className={`${styles.filterCaret} ${openFilterMenu === 'space' ? styles.filterCaretOpen : ''}`} aria-hidden="true" />
               </button>
 
               {openFilterMenu === 'space' && (
-                <div className={`${styles.filterPopover} ${styles.filterPopoverSpace}`} role="menu" aria-label="Lọc theo Không gian">
+                <div className={`${styles.filterPopover} ${styles.filterPopoverSpace}`} role="menu" aria-label="Lọc theo chủ đề">
                   <SpacePickerList
                     spaces={activeSpaces}
                     selectedId={filterSpace}
                     allOption={{
-                      label: 'Mọi Không gian',
+                      label: 'Mọi chủ đề',
                       active: !filterSpace,
                       onSelect: () => {
                         setFilterSpace('');

@@ -220,13 +220,13 @@ export default function AiChatPanel() {
           icon: <BarChart3 size={15} />,
           tone: 'blue',
           title: 'Nhận xét tiến độ tuần này',
-          prompt: 'Nhận xét tiến độ tuần này của tôi: Không gian nào làm tốt, Không gian nào đang trễ và gợi ý 2 việc cần ưu tiên tuần tới?',
+          prompt: 'Nhận xét tiến độ tuần này của tôi: chủ đề nào làm tốt, chủ đề nào đang trễ và gợi ý 2 việc cần ưu tiên tuần tới?',
         },
         {
           icon: <CheckSquare size={15} />,
           tone: 'amber',
           title: 'Hôm nay nên làm việc gì trước?',
-          prompt: 'Dựa trên các việc quá hạn và sắp đến hạn ở tất cả các Không gian, hôm nay tôi nên làm 3 việc nào trước?',
+          prompt: 'Dựa trên các việc quá hạn và sắp đến hạn ở tất cả các chủ đề, hôm nay tôi nên làm 3 việc nào trước?',
         },
         {
           icon: <Compass size={15} />,
@@ -283,13 +283,13 @@ export default function AiChatPanel() {
           icon: <FileText size={15} />,
           tone: 'blue',
           title: 'Tổng hợp chủ đề ghi chú hiện có',
-          prompt: 'Tổng hợp nhanh các ghi chú và sơ đồ hiện có trong Không gian này, chỉ ra phần nào tôi nên ôn lại trước.',
+          prompt: 'Tổng hợp nhanh các ghi chú và sơ đồ hiện có trong chủ đề này, chỉ ra phần nào tôi nên ôn lại trước.',
         },
         {
           icon: <Layers size={15} />,
           tone: 'violet',
           title: 'Soạn thẻ ôn từ kiến thức chính',
-          prompt: 'Dựa trên các ghi chú trong Không gian này, tạo giúp tôi 5 thẻ ôn tập về các khái niệm quan trọng nhất.',
+          prompt: 'Dựa trên các ghi chú trong chủ đề này, tạo giúp tôi 5 thẻ ôn tập về các khái niệm quan trọng nhất.',
         },
       ];
     }
@@ -299,19 +299,19 @@ export default function AiChatPanel() {
         icon: <CheckSquare size={15} />,
         tone: 'blue',
         title: 'Sắp xếp thứ tự ưu tiên tuần này',
-        prompt: 'Phân tích các việc đang mở trong Không gian này và gợi ý thứ tự làm hợp lý nhất trong tuần.',
+        prompt: 'Phân tích các việc đang mở trong chủ đề này và gợi ý thứ tự làm hợp lý nhất trong tuần.',
       },
       {
         icon: <ListChecks size={15} />,
         tone: 'amber',
         title: 'Đề xuất danh sách việc cần làm',
-        prompt: 'Dựa trên mục tiêu và tiến độ hiện tại của Không gian này, hãy đề xuất 3 việc cụ thể tôi nên tạo thêm.',
+        prompt: 'Dựa trên mục tiêu và tiến độ hiện tại của chủ đề này, hãy đề xuất 3 việc cụ thể tôi nên tạo thêm.',
       },
       {
         icon: <BarChart3 size={15} />,
         tone: 'green',
-        title: 'Tổng quan nhanh Không gian này',
-        prompt: 'Tóm tắt nhanh tình hình Không gian này: việc nào cần chú ý, lịch sắp tới và điểm nghẽn nếu có.',
+        title: 'Tổng quan nhanh chủ đề này',
+        prompt: 'Tóm tắt nhanh tình hình chủ đề này: việc nào cần chú ý, lịch sắp tới và điểm nghẽn nếu có.',
       },
     ];
   }, [scopeMode, activeObject, includeActiveObject, pathname]);
@@ -598,7 +598,7 @@ export default function AiChatPanel() {
               ) : (
                 <>
                   <span className={styles.scopeEmoji}>{activeSpace?.icon || '📁'}</span>
-                  <span className={styles.scopeName}>{activeSpace?.name || 'Không gian'}</span>
+                  <span className={styles.scopeName}>{activeSpace?.name || 'Chủ đề'}</span>
                 </>
               )}
               <ChevronDown size={13} className={styles.scopeChevron} />
@@ -618,12 +618,12 @@ export default function AiChatPanel() {
                   <Globe size={14} />
                   <div className={styles.scopeOptionText}>
                     <strong>Toàn hệ thống</strong>
-                    <span>Số liệu, việc & lịch mọi Không gian · hỏi đáp Orbit</span>
+                    <span>Số liệu, việc & lịch mọi chủ đề · hỏi đáp Orbit</span>
                   </div>
                   {scopeMode === 'global' && <Check size={14} />}
                 </button>
 
-                {liveSpaces.length > 0 && <div className={styles.scopeDivider}>Trong Không gian</div>}
+                {liveSpaces.length > 0 && <div className={styles.scopeDivider}>Trong chủ đề</div>}
                 {liveSpaces.map((sp) => {
                   const selected = scopeMode === 'space' && selectedSpaceId === sp.id;
                   return (
@@ -640,7 +640,7 @@ export default function AiChatPanel() {
                       <span className={styles.scopeEmoji}>{sp.icon || '📁'}</span>
                       <div className={styles.scopeOptionText}>
                         <strong>{sp.name}</strong>
-                        <span>Đọc ghi chú, sơ đồ, việc & thẻ của Không gian này</span>
+                        <span>Đọc ghi chú, sơ đồ, việc & thẻ của chủ đề này</span>
                       </div>
                       {selected && <Check size={14} />}
                     </button>
@@ -651,7 +651,7 @@ export default function AiChatPanel() {
           </div>
 
           <span className={styles.scopeHint}>
-            {scopeMode === 'global' ? 'Chỉ số liệu & hạn việc' : 'Đọc dữ liệu Không gian này'}
+            {scopeMode === 'global' ? 'Chỉ số liệu & hạn việc' : 'Đọc dữ liệu chủ đề này'}
           </span>
         </div>
 
@@ -664,7 +664,7 @@ export default function AiChatPanel() {
                   <Sparkles size={22} />
                 </div>
                 <h3 className={styles.welcomeTitle}>
-                  {scopeMode === 'global' ? 'Trợ lý Toàn hệ thống' : `Trợ lý cho «${activeSpace?.name || 'Không gian'}»`}
+                  {scopeMode === 'global' ? 'Trợ lý Toàn hệ thống' : `Trợ lý cho «${activeSpace?.name || 'Chủ đề'}»`}
                 </h3>
                 <p className={styles.welcomeDesc}>
                   {scopeMode === 'global'
@@ -994,7 +994,7 @@ export default function AiChatPanel() {
                         ? 'Nhập yêu cầu cho tệp đính kèm (hoặc bấm Enter để tóm tắt)…'
                         : scopeMode === 'global'
                           ? 'Hỏi về việc, dán ảnh TKB hoặc gửi tài liệu…'
-                          : `Hỏi hoặc gửi Ảnh/PDF vào «${activeSpace?.name || 'Không gian này'}»…`
+                          : `Hỏi hoặc gửi Ảnh/PDF vào «${activeSpace?.name || 'Chủ đề này'}»…`
                 }
                 aria-label="Nhập câu hỏi cho Trợ lý AI"
               />

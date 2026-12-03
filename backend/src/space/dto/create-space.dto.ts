@@ -1,9 +1,9 @@
 import { IsString, IsNotEmpty, IsOptional, MaxLength, IsDateString } from 'class-validator';
 
 export class CreateSpaceDto {
-  @IsString({ message: 'Tên Không gian phải là chuỗi ký tự' })
-  @IsNotEmpty({ message: 'Tên Không gian không được để trống' })
-  @MaxLength(100, { message: 'Tên Không gian tối đa 100 ký tự' })
+  @IsString({ message: 'Tên chủ đề phải là chuỗi ký tự' })
+  @IsNotEmpty({ message: 'Tên chủ đề không được để trống' })
+  @MaxLength(100, { message: 'Tên chủ đề tối đa 100 ký tự' })
   name: string;
 
   @IsOptional()
@@ -36,7 +36,7 @@ export class CreateFromTemplateDto {
   /** Tên tuỳ chọn; bỏ trống thì dùng tên của mẫu. */
   @IsOptional()
   @IsString()
-  @MaxLength(100, { message: 'Tên Không gian tối đa 100 ký tự' })
+  @MaxLength(100, { message: 'Tên chủ đề tối đa 100 ký tự' })
   name?: string;
 
   @IsOptional()

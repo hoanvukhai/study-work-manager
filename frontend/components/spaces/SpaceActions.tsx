@@ -10,7 +10,7 @@ import { DropdownMenu } from '@/components/ui/DropdownMenu';
 import styles from './SpaceActions.module.css';
 import { spaceUrl } from '@/lib/space-url';
 
-/** Nút ⋯ trên thẻ Không gian: ghim lên menu, mở cài đặt. Phần còn lại nằm ở Cài đặt Không gian (plan/14 §3.7). */
+/** Nút ⋯ trên thẻ chủ đề: ghim lên menu, mở cài đặt. Phần còn lại nằm ở Cài đặt chủ đề (plan/14 §3.7). */
 export default function SpaceActions({ space, align = 'right' }: { space: Space; align?: 'left' | 'right' }) {
   const router = useRouter();
   const toast = useToast();
@@ -21,16 +21,16 @@ export default function SpaceActions({ space, align = 'right' }: { space: Space;
       label: pinned ? 'Bỏ ghim khỏi menu' : 'Ghim lên menu',
       icon: pinned ? <PinOff size={14} /> : <Pin size={14} />,
       onClick: () => {
-        if (!pins.toggle(space.id)) toast.info('Chỉ ghim được tối đa 5 Không gian. Hãy bỏ ghim một cái trước.');
+        if (!pins.toggle(space.id)) toast.info('Chỉ ghim được tối đa 5 chủ đề. Hãy bỏ ghim một cái trước.');
       },
     },
-    { label: 'Cài đặt Không gian', icon: <Settings size={14} />, onClick: () => router.push(spaceUrl(space.id, '/space-settings')) },
+    { label: 'Cài đặt chủ đề', icon: <Settings size={14} />, onClick: () => router.push(spaceUrl(space.id, '/space-settings')) },
   ];
   return (
     <DropdownMenu
       align={align}
       trigger={
-        <button type="button" className={styles.btn} aria-label="Tuỳ chọn Không gian">
+        <button type="button" className={styles.btn} aria-label="Tuỳ chọn chủ đề">
           <MoreHorizontal size={18} />
         </button>
       }

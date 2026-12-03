@@ -34,15 +34,15 @@ export default function SpaceDangerPanel({ space }: { space: Space }) {
   return (
     <div className={styles.tabPanel}>
       <div className={styles.sectionGroup}>
-        <p className={styles.sectionLabel}>Vòng đời Không gian</p>
+        <p className={styles.sectionLabel}>Vòng đời chủ đề</p>
         <section className={styles.panelCard}>
           <div className={styles.dangerRow}>
             <div className={styles.dangerInfo}>
-              <h2>Lưu trữ Không gian</h2>
-              <p>Ẩn Không gian khỏi menu và danh sách chính nhưng giữ nguyên toàn bộ dữ liệu. Bạn có thể mở lại bất cứ lúc nào từ Kho lưu trữ.</p>
+              <h2>Lưu trữ chủ đề</h2>
+              <p>Ẩn chủ đề khỏi menu và danh sách chính nhưng giữ nguyên toàn bộ dữ liệu. Bạn có thể mở lại bất cứ lúc nào từ Kho lưu trữ.</p>
             </div>
             <Button variant="outline" onClick={archive} disabled={update.isPending}>
-              Lưu trữ Không gian
+              Lưu trữ chủ đề
             </Button>
           </div>
         </section>
@@ -50,13 +50,13 @@ export default function SpaceDangerPanel({ space }: { space: Space }) {
         <section className={`${styles.panelCard} ${styles.dangerCard}`}>
           <div className={styles.dangerRow}>
             <div className={styles.dangerInfo}>
-              <h2 className={styles.dangerTitle}>Xoá Không gian</h2>
+              <h2 className={styles.dangerTitle}>Xoá chủ đề</h2>
               <p>
-                Chuyển Không gian và toàn bộ {count} mục bên trong vào Thùng rác. Có thể khôi phục trong vòng 30 ngày trước khi tự động xoá vĩnh viễn.
+                Chuyển chủ đề và toàn bộ {count} mục bên trong vào Thùng rác. Có thể khôi phục trong vòng 30 ngày trước khi tự động xoá vĩnh viễn.
               </p>
             </div>
             <Button variant="danger" onClick={() => setConfirm(true)}>
-              Xoá Không gian
+              Xoá chủ đề
             </Button>
           </div>
         </section>
@@ -64,9 +64,9 @@ export default function SpaceDangerPanel({ space }: { space: Space }) {
 
       <ConfirmDialog
         open={confirm}
-        title="Xoá Không gian?"
+        title="Xoá chủ đề?"
         description={`Xoá «${space.name}» cùng ${count} mục bên trong vào Thùng rác?${space.isPublic ? ' Liên kết công khai sẽ thôi mở được (khôi phục thì mở lại).' : ''} Bạn có thể khôi phục từ Thùng rác.`}
-        confirmLabel="Xoá Không gian"
+        confirmLabel="Xoá chủ đề"
         variant="danger"
         onConfirm={() => {
           setConfirm(false);

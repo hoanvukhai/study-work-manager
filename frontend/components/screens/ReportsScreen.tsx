@@ -81,7 +81,7 @@ export default function ReportsScreen({ embedded = false }: { embedded?: boolean
   const [spaceQuery, setSpaceQuery] = useState('');
   const spaceWrapRef = useRef<HTMLDivElement>(null);
 
-  // Lọc theo Không gian bằng ?only= (không dùng ?space= vì đó là chuyển vào trong Không gian)
+  // Lọc theo chủ đề bằng ?only= (không dùng ?space= vì đó là chuyển vào trong chủ đề)
   const router = useRouter();
   const params = useSearchParams();
   const { spaces } = useScope();
@@ -138,7 +138,7 @@ export default function ReportsScreen({ embedded = false }: { embedded?: boolean
         <button
           type="button"
           className={styles.pickerTrigger}
-          aria-label="Lọc theo Không gian"
+          aria-label="Lọc theo chủ đề"
           aria-haspopup="menu"
           aria-expanded={spaceMenuOpen}
           onClick={() => setSpaceMenuOpen((v) => !v)}
@@ -146,12 +146,12 @@ export default function ReportsScreen({ embedded = false }: { embedded?: boolean
           <span className={styles.pickerIcon} aria-hidden>
             {selectedSpace ? selectedSpace.icon || '📁' : '🌐'}
           </span>
-          <span className={styles.pickerLabel}>{selectedSpace ? selectedSpace.name : 'Mọi Không gian'}</span>
+          <span className={styles.pickerLabel}>{selectedSpace ? selectedSpace.name : 'Mọi chủ đề'}</span>
           <ChevronDown size={14} className={styles.pickerCaret} />
         </button>
 
         {spaceMenuOpen && (
-          <div className={styles.pickerPopover} role="menu" aria-label="Chọn Không gian lọc báo cáo">
+          <div className={styles.pickerPopover} role="menu" aria-label="Chọn chủ đề lọc báo cáo">
             {activeSpaces.length >= 6 && (
               <div className={styles.pickerSearchRow}>
                 <Search size={14} className={styles.pickerSearchIcon} />
@@ -159,7 +159,7 @@ export default function ReportsScreen({ embedded = false }: { embedded?: boolean
                   type="text"
                   value={spaceQuery}
                   onChange={(e) => setSpaceQuery(e.target.value)}
-                  placeholder="Tìm Không gian..."
+                  placeholder="Tìm chủ đề..."
                   className={styles.pickerSearchInput}
                   autoFocus
                 />
@@ -174,7 +174,7 @@ export default function ReportsScreen({ embedded = false }: { embedded?: boolean
                 onClick={() => setOnly('')}
               >
                 <span aria-hidden>🌐</span>
-                <span className={styles.pickerOptionName}>Mọi Không gian</span>
+                <span className={styles.pickerOptionName}>Mọi chủ đề</span>
                 {!only && <Check size={14} className={styles.pickerCheck} />}
               </button>
               {filteredSpaces.map((s) => {
@@ -195,7 +195,7 @@ export default function ReportsScreen({ embedded = false }: { embedded?: boolean
                 );
               })}
               {filteredSpaces.length === 0 && (
-                <div className={styles.pickerEmpty}>Không tìm thấy Không gian phù hợp.</div>
+                <div className={styles.pickerEmpty}>Không tìm thấy chủ đề phù hợp.</div>
               )}
             </div>
           </div>
@@ -338,11 +338,11 @@ export default function ReportsScreen({ embedded = false }: { embedded?: boolean
 
           <div className={styles.panel}>
             <div className={styles.panelHeader}>
-              <h2 className={styles.panelTitle}>Không gian làm được nhiều nhất</h2>
+              <h2 className={styles.panelTitle}>Chủ đề làm được nhiều nhất</h2>
               <span className={styles.panelSub}>Xếp theo số công việc hoàn thành trong tuần</span>
             </div>
             {data.topSpaces.length === 0 ? (
-              <div className={styles.empty}>Chưa có việc hoàn thành thuộc Không gian nào trong tuần này.</div>
+              <div className={styles.empty}>Chưa có việc hoàn thành thuộc chủ đề nào trong tuần này.</div>
             ) : (
               <div className={styles.list}>
                 {data.topSpaces.map((s) => (

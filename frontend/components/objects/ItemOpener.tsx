@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import ObjectDetailDrawer from './ObjectDetailDrawer';
 
 interface OpenerApi {
-  /** Mở khung chi tiết của một mục ngay tại trang đang đứng (không đổi trang, không rời Không gian). */
+  /** Mở khung chi tiết của một mục ngay tại trang đang đứng (không đổi trang, không rời chủ đề). */
   openItem: (id: string) => void;
 }
 const Ctx = createContext<OpenerApi>({ openItem: () => {} });
@@ -14,7 +14,7 @@ export function useItemOpener(): OpenerApi {
   return useContext(Ctx);
 }
 
-/** `?open=<id>` ở bất kỳ trang nào: mở khung chi tiết rồi bỏ riêng tham số đó, giữ nguyên trang và Không gian. */
+/** `?open=<id>` ở bất kỳ trang nào: mở khung chi tiết rồi bỏ riêng tham số đó, giữ nguyên trang và chủ đề. */
 function OpenParam({ onOpen }: { onOpen: (id: string) => void }) {
   const params = useSearchParams();
   const pathname = usePathname();

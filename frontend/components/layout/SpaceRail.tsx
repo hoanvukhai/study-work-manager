@@ -13,10 +13,10 @@ import { SPACE_TOOL_ICONS } from './spaceToolIcons';
 import styles from './SpaceRail.module.css';
 
 /**
- * Thanh biểu tượng bên trong Không gian trên máy tính (100% thuộc về Không gian đang mở):
+ * Thanh biểu tượng bên trong chủ đề trên máy tính (100% thuộc về chủ đề đang mở):
  * - Trên cùng: lối về Trang chủ.
- * - Giữa: các khu đang bật của Không gian.
- * - Dưới cùng: Bắt đầu Tập trung (khi bật tính năng) và Cài đặt Không gian.
+ * - Giữa: các khu đang bật của chủ đề.
+ * - Dưới cùng: Bắt đầu Tập trung (khi bật tính năng) và Cài đặt chủ đề.
  */
 export default function SpaceRail() {
   const pathname = usePathname();
@@ -36,7 +36,7 @@ export default function SpaceRail() {
   };
 
   return (
-    <aside className={styles.rail} aria-label="Công cụ của Không gian">
+    <aside className={styles.rail} aria-label="Công cụ của chủ đề">
       <Link href="/" className={styles.home} onClick={() => leave()} title="Về Trang chủ">
         <OrbitMark size={20} />
         <span className={styles.label}>Trang chủ</span>
@@ -89,9 +89,9 @@ export default function SpaceRail() {
         <Link
           href={href('/space-settings')}
           className={`${styles.item} ${isActive('/space-settings') ? styles.active : ''}`}
-          aria-label="Cài đặt Không gian"
+          aria-label="Cài đặt chủ đề"
           aria-current={isActive('/space-settings') ? 'page' : undefined}
-          title="Cài đặt Không gian"
+          title="Cài đặt chủ đề"
         >
           <span className={styles.iconWrap}>
             <SettingsIcon size={20} />

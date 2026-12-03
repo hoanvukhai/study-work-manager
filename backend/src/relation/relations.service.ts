@@ -72,7 +72,7 @@ export class RelationsService {
   }
 
   async findByObjectId(userId: string, objectId: string) {
-    // Thành viên Không gian chung xem được liên kết của mục (plan/11 C2, VR1); không có quyền thì 404
+    // Thành viên chủ đề chung xem được liên kết của mục (plan/11 C2, VR1); không có quyền thì 404
     const acc = await this.accessSvc.objectAccess(userId, objectId);
     if (!acc) throw new NotFoundException('Không tìm thấy đối tượng');
 
@@ -96,7 +96,7 @@ export class RelationsService {
       }),
     ]);
 
-    // VR6: bỏ liên kết tới mục người xem không được thấy (ví dụ ghi chú riêng của chủ ở Không gian khác)
+    // VR6: bỏ liên kết tới mục người xem không được thấy (ví dụ ghi chú riêng của chủ ở chủ đề khác)
     const otherIds = [...new Set([...outgoing.map((r) => r.toObjectId), ...incoming.map((r) => r.fromObjectId)])];
     const visible = new Set(
       otherIds.length === 0

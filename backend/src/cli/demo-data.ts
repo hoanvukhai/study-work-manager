@@ -339,7 +339,7 @@ function studentAccount(at: At, now: number): DemoAccount {
         '- Caddy làm cổng HTTPS duy nhất, tự gia hạn chứng chỉ',
         '',
         '## Quyết định đáng nhớ',
-        '- Mỗi mục (việc, ghi chú, sự kiện, bộ thẻ) thuộc đúng một Không gian',
+        '- Mỗi mục (việc, ghi chú, sự kiện, bộ thẻ) thuộc đúng một chủ đề',
         '- Liên kết giữa các mục do người dùng tự đặt, không tự sinh',
         '- Xoá là chuyển vào Thùng rác, có Hoàn tác',
       ].join('\n'), { url: 'https://docs.nestjs.com/', metadata: { sources: ['https://www.prisma.io/docs', 'https://caddyserver.com/docs/'] } }),
@@ -371,7 +371,7 @@ function studentAccount(at: At, now: number): DemoAccount {
         key: 'd-defense', title: 'Câu hỏi bảo vệ', noteKey: 'n-faq',
         cards: [
           card('Đối tượng sử dụng của Orbit là ai?', 'Sinh viên vừa học vừa làm, cần một chỗ chung cho học tập và công việc.', 'known'),
-          card('Điểm khác biệt chính so với Notion?', 'Gom học tập (thẻ ôn, tập trung) và công việc (Kanban, lịch) trên cùng mô hình một Không gian.', 'learning'),
+          card('Điểm khác biệt chính so với Notion?', 'Gom học tập (thẻ ôn, tập trung) và công việc (Kanban, lịch) trên cùng mô hình một chủ đề.', 'learning'),
           card('Vì sao chỉ cho phép GET ở lớp giao diện?', 'Giảm bề mặt tấn công: giao diện chỉ phục vụ trang, mọi thao tác dữ liệu đi qua API có xác thực.', 'due'),
           card('Dữ liệu được sao lưu thế nào?', 'pg_dump hằng đêm, giữ 14 bản gần nhất.', 'new'),
           card('Chứng chỉ HTTPS lấy từ đâu?', 'Let’s Encrypt, Caddy tự xin và tự gia hạn.', 'new'),

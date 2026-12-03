@@ -157,7 +157,7 @@ function SearchModal({ spaceId, href, open, onClose }: { spaceId: string; href: 
           type="search"
           autoFocus
           value={query}
-          aria-label="Tìm trong Không gian"
+          aria-label="Tìm trong chủ đề"
           placeholder="Tìm việc, ghi chú, sự kiện, bộ thẻ, thẻ…"
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
@@ -169,7 +169,7 @@ function SearchModal({ spaceId, href, open, onClose }: { spaceId: string; href: 
       </div>
 
       {query.trim().length < 2 ? (
-        <div className={styles.state}>Gõ ít nhất 2 ký tự để tìm trong Không gian này (có thể gõ không dấu).</div>
+        <div className={styles.state}>Gõ ít nhất 2 ký tự để tìm trong chủ đề này (có thể gõ không dấu).</div>
       ) : loading ? (
         <div className={styles.state}>Đang tìm…</div>
       ) : error ? (
@@ -177,7 +177,7 @@ function SearchModal({ spaceId, href, open, onClose }: { spaceId: string; href: 
       ) : groups.length === 0 ? (
         <div className={styles.state}>Không tìm thấy gì cho «{searchedFor ?? query.trim()}»</div>
       ) : (
-        <div className={styles.list} role="listbox" aria-label="Kết quả tìm trong Không gian">
+        <div className={styles.list} role="listbox" aria-label="Kết quả tìm trong chủ đề">
           {groups.map((g) => (
             <div key={g.type} className={styles.group} role="presentation">
               <div className={styles.groupHead}>
@@ -225,7 +225,7 @@ function SearchModal({ spaceId, href, open, onClose }: { spaceId: string; href: 
   );
 }
 
-/** Hộp tìm chung toàn Không gian (Ctrl+K / ⌘K, nút trên thanh Không gian và thanh điện thoại; QD-91). */
+/** Hộp tìm chung toàn chủ đề (Ctrl+K / ⌘K, nút trên thanh chủ đề và thanh điện thoại; QD-91). */
 export function SearchProvider({ children }: { children: React.ReactNode }) {
   const { level, spaceId, href } = useScope();
   const inside = level === 'inside' && Boolean(spaceId);

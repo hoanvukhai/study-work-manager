@@ -229,7 +229,7 @@ describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đ
       await http.put('/api/v1/knowledge/positions').send({ positions: [] }).expect(401);
     });
 
-    it('chuyển mục sang Không gian khác thì bỏ vị trí; xoá hẳn mục thì vị trí xoá theo', async () => {
+    it('chuyển mục sang chủ đề khác thì bỏ vị trí; xoá hẳn mục thì vị trí xoá theo', async () => {
       const s1 = await newSpace('VT nguồn');
       const s2 = await newSpace('VT đích');
       const n = await create({ type: 'NOTE', title: 'VT chuyển', spaceId: s1 });

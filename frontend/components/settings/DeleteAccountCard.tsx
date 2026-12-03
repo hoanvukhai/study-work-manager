@@ -57,7 +57,7 @@ export default function DeleteAccountCard() {
       </div>
 
       <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', margin: '0 0 10px', lineHeight: 1.5 }}>
-        Mọi Không gian, việc, ghi chú, sự kiện, bộ thẻ và lịch sử học tập sẽ bị xoá vĩnh viễn và không thể khôi phục.
+        Mọi chủ đề, việc, ghi chú, sự kiện, bộ thẻ và lịch sử học tập sẽ bị xoá vĩnh viễn và không thể khôi phục.
       </p>
       <div style={{ marginBottom: 14 }}>
         <Link href="/settings?tab=data" style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--primary-blue)' }}>
@@ -111,7 +111,7 @@ export default function DeleteAccountCard() {
       <ConfirmDialog
         open={confirmOpen}
         title="Xoá vĩnh viễn tài khoản?"
-        description="Toàn bộ Không gian và dữ liệu cá nhân sẽ bị xoá ngay lập tức và không thể lấy lại."
+        description="Toàn bộ chủ đề và dữ liệu cá nhân sẽ bị xoá ngay lập tức và không thể lấy lại."
         confirmLabel="Xoá vĩnh viễn"
         cancelLabel="Huỷ"
         variant="danger"

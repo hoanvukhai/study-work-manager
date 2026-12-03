@@ -23,7 +23,7 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'public', label: 'Công khai' },
 ];
 
-/** Danh sách Không gian dạng thẻ: đồng bộ Thanh đầu trang 2 tầng + Mặt bàn xám đá dịu + Dark Mode 3 lớp. */
+/** Danh sách chủ đề dạng thẻ: đồng bộ Thanh đầu trang 2 tầng + Mặt bàn xám đá dịu + Dark Mode 3 lớp. */
 export default function SpacesPage() {
   const router = useRouter();
   const toast = useToast();
@@ -46,7 +46,7 @@ export default function SpacesPage() {
   }, [all, trimmedQ, filter, pins.ids]);
 
   const togglePin = (id: string) => {
-    if (!pins.toggle(id)) toast.info('Chỉ ghim được tối đa 5 Không gian. Hãy bỏ ghim một cái trước.');
+    if (!pins.toggle(id)) toast.info('Chỉ ghim được tối đa 5 chủ đề. Hãy bỏ ghim một cái trước.');
   };
 
   return (
@@ -54,17 +54,17 @@ export default function SpacesPage() {
       <div className={styles.headerBand}>
         <div className={styles.topRow}>
           <div className={styles.titleGroup}>
-            <h1 className={styles.pageTitle}>Không gian</h1>
-            <p className={styles.pageSub}>Mỗi dự án, mảng việc hay chủ đề của bạn là một Không gian. Bên trong tự bật những chức năng cần dùng.</p>
+            <h1 className={styles.pageTitle}>Chủ đề</h1>
+            <p className={styles.pageSub}>Mỗi dự án, môn học hay mảng việc của bạn là một chủ đề. Bên trong tự bật những chức năng cần dùng.</p>
           </div>
           <button
             type="button"
             className={styles.primaryBtn}
-            aria-label="＋ Tạo Không gian"
+            aria-label="＋ Tạo chủ đề"
             onClick={() => setCreating(true)}
           >
             <Plus size={15} aria-hidden="true" />
-            <span>Tạo Không gian</span>
+            <span>Tạo chủ đề</span>
           </button>
         </div>
 
@@ -81,8 +81,8 @@ export default function SpacesPage() {
                     setQ('');
                   }
                 }}
-                placeholder="Tìm Không gian…"
-                aria-label="Tìm Không gian"
+                placeholder="Tìm chủ đề…"
+                aria-label="Tìm chủ đề"
               />
               {trimmedQ && (
                 <button type="button" className={styles.searchClear} aria-label="Xoá tìm kiếm" onClick={() => setQ('')}>
@@ -90,7 +90,7 @@ export default function SpacesPage() {
                 </button>
               )}
             </div>
-            <div className={styles.filters} role="group" aria-label="Lọc Không gian">
+            <div className={styles.filters} role="group" aria-label="Lọc chủ đề">
               {FILTERS.map((f) => (
                 <button
                   key={f.value}
@@ -111,19 +111,19 @@ export default function SpacesPage() {
         <div className={styles.stageInner}>
           {all.length === 0 ? (
             <div className={styles.empty}>
-              <p>Bạn chưa có Không gian nào.</p>
+              <p>Bạn chưa có chủ đề nào.</p>
               <Button variant="primary" onClick={() => setCreating(true)}>
-                ＋ Tạo Không gian đầu tiên
+                ＋ Tạo chủ đề đầu tiên
               </Button>
             </div>
           ) : list.length === 0 ? (
             <div className={styles.empty}>
               <p>
                 {filter === 'pinned' && !q
-                  ? 'Chưa ghim Không gian nào. Bấm biểu tượng ghim ở chân thẻ.'
+                  ? 'Chưa ghim chủ đề nào. Bấm biểu tượng ghim ở chân thẻ.'
                   : filter === 'public' && !q
-                    ? 'Chưa có Không gian nào công khai. Bật ở Cài đặt Không gian → Chia sẻ.'
-                    : 'Không có Không gian nào khớp.'}
+                    ? 'Chưa có chủ đề nào công khai. Bật ở Cài đặt chủ đề → Chia sẻ.'
+                    : 'Không có chủ đề nào khớp.'}
               </p>
             </div>
           ) : (
@@ -135,7 +135,7 @@ export default function SpacesPage() {
                 return (
                   <article key={s.id} className={styles.card}>
                     <div className={styles.strip} style={{ background: color }} />
-                    <button type="button" className={styles.open} onClick={() => select(s.id)} aria-label={`Mở Không gian ${s.name}`}>
+                    <button type="button" className={styles.open} onClick={() => select(s.id)} aria-label={`Mở chủ đề ${s.name}`}>
                       <span className={styles.head}>
                         <span className={styles.icon} style={{ background: `${color}22` }}>
                           {s.icon || '📁'}

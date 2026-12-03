@@ -1,13 +1,13 @@
 import type { Space } from './spaces-api';
 
 /**
- * Khu và tính năng của Không gian (plan/12 Phần 9, 9.D).
+ * Khu và tính năng của chủ đề (plan/12 Phần 9, 9.D).
  * - Khu (tính năng lớn): mỗi khu một mục trên thanh biểu tượng và một trang riêng. Công việc, Ghi chú, Thời gian, Bản đồ
  *   luôn có (Bản đồ đi cùng liên kết: ghi chú và việc nối với nhau, QD-58); Học tập bật tắt cả khu.
  *   Thư viện đã gộp vào Ghi chú (QD-61): liên kết, video là ghi chú có nguồn.
  * - Tính năng nhỏ: thuộc đúng một khu, hiện thành tab, trường hoặc nút trong trang của khu, không bao giờ có mục riêng trên thanh.
  *   Hiện có: Tập trung (tab của Thời gian, kèm nút đồng hồ ở thanh trái/thanh trên), Thanh tiến độ (khối ở Tổng quan).
- * Công tắc nằm ở một chỗ duy nhất: Cài đặt Không gian → Tính năng, xếp theo khu (`KHU_GROUPS`).
+ * Công tắc nằm ở một chỗ duy nhất: Cài đặt chủ đề → Tính năng, xếp theo khu (`KHU_GROUPS`).
  * Khoá khớp `SPACE_TOOL_KEYS` ở máy chủ.
  */
 export type FeatureKey = 'enableReview' | 'enableFocus';
@@ -49,13 +49,13 @@ export const FEATURES: FeatureInfo[] = [
 
 export const TOOLS = FEATURES;
 
-/** Một công tắc trong Cài đặt Không gian → Tính năng. */
+/** Một công tắc trong Cài đặt chủ đề → Tính năng. */
 export interface SettingRow {
   key: ToolKey;
   label: string;
   hint: string;
 }
-/** Một khu trong Cài đặt Không gian → Tính năng. `rows` rỗng: khu luôn có và chưa có tính năng nhỏ để bật tắt. */
+/** Một khu trong Cài đặt chủ đề → Tính năng. `rows` rỗng: khu luôn có và chưa có tính năng nhỏ để bật tắt. */
 export interface KhuGroup {
   id: KhuId;
   label: string;
@@ -72,7 +72,7 @@ export const KHU_GROUPS: KhuGroup[] = [
     always: true,
     intro: 'Việc cần làm: Danh sách, Bảng, Bảng tính và Dòng thời gian.',
     rows: [
-      { key: 'enableProgress', label: 'Thanh tiến độ', hint: 'Hiện khối phân tích tiến độ công việc của Không gian ở Tổng quan.' },
+      { key: 'enableProgress', label: 'Thanh tiến độ', hint: 'Hiện khối phân tích tiến độ công việc của chủ đề ở Tổng quan.' },
     ],
   },
   { id: 'notes', label: 'Ghi chú', always: true, intro: 'Ghi chú tự viết, liên kết lưu về và sơ đồ tư duy.', rows: [] },
@@ -89,7 +89,7 @@ export const KHU_GROUPS: KhuGroup[] = [
     label: 'Học tập',
     always: false,
     intro: 'Thẻ ôn đúng lúc sắp quên.',
-    rows: [{ key: 'enableReview', label: 'Bật khu Học tập', hint: 'Thẻ ôn tạo từ ghi chú, ôn theo lịch lặp lại ngắt quãng.' }],
+    rows: [{ key: 'enableReview', label: 'Bật Học tập', hint: 'Thẻ ôn tạo từ ghi chú, ôn theo lịch lặp lại ngắt quãng.' }],
   },
 ];
 
@@ -100,16 +100,16 @@ export interface NavItem {
   feature?: FeatureKey;
 }
 
-/** Menu ngoài: không có tham số Không gian. */
+/** Menu ngoài: không có tham số chủ đề. */
 export const OUTSIDE_NAV: NavItem[] = [
   { id: 'home', label: 'Trang chủ', href: '/' },
-  { id: 'spaces', label: 'Không gian', href: '/spaces' },
+  { id: 'spaces', label: 'Chủ đề', href: '/spaces' },
   { id: 'tasks', label: 'Tất cả việc', href: '/tasks' },
   { id: 'calendar', label: 'Lịch', href: '/calendar' },
   { id: 'reports', label: 'Báo cáo tuần', href: '/reports' },
 ];
 
-/** Các khu luôn có của một Không gian. */
+/** Các khu luôn có của một chủ đề. */
 export const CORE_NAV: NavItem[] = [
   { id: 'overview', label: 'Tổng quan', href: '/' },
   { id: 'tasks', label: 'Công việc', href: '/tasks' },
@@ -118,20 +118,20 @@ export const CORE_NAV: NavItem[] = [
   { id: 'map', label: 'Bản đồ', href: '/map' },
 ];
 
-/** Tính năng bật tắt có thật sự đang bật ở Không gian này (cả khu lẫn tính năng nhỏ). */
+/** Tính năng bật tắt có thật sự đang bật ở chủ đề này (cả khu lẫn tính năng nhỏ). */
 export function insideFeatures(space: Space | undefined): FeatureInfo[] {
   return FEATURES.filter((f) => featureOn(space?.settings, f.key));
 }
 
 /**
- * Danh mục khu của một Không gian (plan/12 8.6): một nguồn duy nhất cho thanh biểu tượng (máy tính),
- * menu điện thoại và tab Tính năng của Cài đặt Không gian. Chỉ có khu, không có tính năng nhỏ.
+ * Danh mục khu của một chủ đề (plan/12 8.6): một nguồn duy nhất cho thanh biểu tượng (máy tính),
+ * menu điện thoại và tab Tính năng của Cài đặt chủ đề. Chỉ có khu, không có tính năng nhỏ.
  */
 export interface SpaceTool {
   id: string;
   label: string;
   href: string;
-  /** core: luôn có; feature: khu bật tắt theo Không gian */
+  /** core: luôn có; feature: khu bật tắt theo chủ đề */
   group: 'core' | 'feature';
   feature?: FeatureKey;
 }
@@ -141,10 +141,10 @@ export const SPACE_TOOLS: SpaceTool[] = [
   ...FEATURES.filter((f) => f.level === 'khu').map((f): SpaceTool => ({ id: f.id, label: f.label, href: f.href, group: 'feature', feature: f.key })),
 ];
 
-/** Ba công cụ hiện ở thanh dưới điện thoại khi ở trong Không gian (phần còn lại trong ☰ Menu). */
+/** Ba công cụ hiện ở thanh dưới điện thoại khi ở trong chủ đề (phần còn lại trong ☰ Menu). */
 export const MOBILE_TOOL_IDS = ['overview', 'tasks', 'notes'];
 
-/** Khu đang có của Không gian: khu luôn có, khu bật tắt theo cài đặt của Không gian. */
+/** Khu đang có của chủ đề: khu luôn có, khu bật tắt theo cài đặt của chủ đề. */
 export function spaceTools(space: Space | undefined): SpaceTool[] {
   return SPACE_TOOLS.filter((t) => !t.feature || featureOn(space?.settings, t.feature));
 }

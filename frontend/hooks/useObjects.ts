@@ -45,7 +45,7 @@ export function useObject(id: string) {
   });
 }
 
-/** `undoable`: ghi thao tác «Thêm …» vào ↶ ↷ của Không gian (các ô thêm theo khu, plan/12). */
+/** `undoable`: ghi thao tác «Thêm …» vào ↶ ↷ của chủ đề (các ô thêm theo khu, plan/12). */
 export function useCreateObject(opts?: { undoable?: boolean }) {
   const queryClient = useQueryClient();
   const history = useUndo();
@@ -125,7 +125,7 @@ export function createdEntry(o: { id: string; title: string }): UndoEntry {
 
 /**
  * Xoá một mục: vào Thùng rác ngay, không hỏi lại, rồi hiện «Đã xoá … · Hoàn tác» 8 giây
- * (plan/12 «Xoá, hoàn tác và chia sẻ»). Thao tác được ghi vào ↶ ↷ của Không gian. Trả về true khi đã xoá được.
+ * (plan/12 «Xoá, hoàn tác và chia sẻ»). Thao tác được ghi vào ↶ ↷ của chủ đề. Trả về true khi đã xoá được.
  */
 export function useTrashWithUndo() {
   const { mutateAsync } = useUpdateObjectLifecycle();
@@ -271,7 +271,7 @@ export function useAttachObjectToSpace() {
   });
 }
 
-/** Chuyển một mục sang Không gian khác: không hỏi lại, hiện «Đã chuyển … · Hoàn tác» và ghi vào ↶ ↷. */
+/** Chuyển một mục sang chủ đề khác: không hỏi lại, hiện «Đã chuyển … · Hoàn tác» và ghi vào ↶ ↷. */
 export function useMoveToSpaceWithUndo() {
   const { mutateAsync } = useAttachObjectToSpace();
   const toast = useToast();

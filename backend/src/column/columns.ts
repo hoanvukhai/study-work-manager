@@ -1,7 +1,7 @@
 import { Prisma, TaskStatus } from '@prisma/client';
 
 /**
- * Cột trạng thái tự đặt (QD-49), phần thuần để kiểm thử. Mỗi Không gian có bộ cột riêng; mỗi cột thuộc một
+ * Cột trạng thái tự đặt (QD-49), phần thuần để kiểm thử. Mỗi chủ đề có bộ cột riêng; mỗi cột thuộc một
  * trong 4 nhóm cố định. Bảng hiện các cột theo thứ tự nhóm rồi thứ tự trong nhóm; Danh sách vẫn là ô tick
  * (tick là sang cột Xong, bỏ tick là về cột Cần làm).
  * QD-51: chỉ nhóm Đang làm có nhiều cột (thêm, đổi tên, xếp lại, xoá); Cần làm, Xong, Đã huỷ mỗi nhóm đúng một cột, tên cố định.
@@ -15,7 +15,7 @@ export const GROUP_LABEL: Record<TaskStatus, string> = {
   CANCELLED: 'Đã huỷ',
 };
 
-/** Bốn cột của một Không gian mới (tên mặc định thống nhất: Cần làm · Đang làm · Xong · Đã huỷ). */
+/** Bốn cột của một chủ đề mới (tên mặc định thống nhất: Cần làm · Đang làm · Xong · Đã huỷ). */
 export const DEFAULT_COLUMNS: { name: string; group: TaskStatus }[] = GROUP_ORDER.map((group) => ({ name: GROUP_LABEL[group], group }));
 
 /** Nhóm có cột tự đặt (QD-51): chỉ Đang làm. Các nhóm khác mỗi nhóm một cột, tên cố định. */
@@ -57,7 +57,7 @@ export function normalizeName(raw: string): string {
   return raw.replace(/\s+/g, ' ').trim();
 }
 
-/** Lỗi của tên cột (trống, quá dài, trùng tên cột khác trong cùng Không gian, không phân biệt hoa thường), hoặc null. */
+/** Lỗi của tên cột (trống, quá dài, trùng tên cột khác trong cùng chủ đề, không phân biệt hoa thường), hoặc null. */
 export function nameError(name: string, cols: ColumnLike[], exceptId?: string): string | null {
   if (!name) return 'Tên cột không được để trống';
   if (name.length > MAX_NAME) return `Tên cột tối đa ${MAX_NAME} ký tự`;
@@ -86,13 +86,13 @@ export function deleteError(col: ColumnLike, cols: ColumnLike[]): string | null 
 }
 
 /**
- * Xếp lại: `ids` phải đủ và đúng các cột của Không gian. Cột không đổi nhóm; thứ tự trong mỗi nhóm theo `ids`.
+ * Xếp lại: `ids` phải đủ và đúng các cột của chủ đề. Cột không đổi nhóm; thứ tự trong mỗi nhóm theo `ids`.
  * Trả về vị trí mới của từng cột, hoặc chuỗi lỗi.
  */
 export function reorderPositions(cols: ColumnLike[], ids: string[]): Map<string, number> | string {
   const known = new Set(cols.map((c) => c.id));
   if (ids.length !== cols.length || new Set(ids).size !== ids.length || ids.some((id) => !known.has(id))) {
-    return 'Danh sách cột không khớp với các cột của Không gian';
+    return 'Danh sách cột không khớp với các cột của chủ đề';
   }
   const byId = new Map(cols.map((c) => [c.id, c]));
   const next = new Map<string, number>();
@@ -106,7 +106,7 @@ export function reorderPositions(cols: ColumnLike[], ids: string[]): Map<string,
   return next;
 }
 
-/** Tạo bốn cột mặc định nếu Không gian chưa có cột nào (khi tạo Không gian; đọc cột cũng gọi phòng khi thiếu). */
+/** Tạo bốn cột mặc định nếu chủ đề chưa có cột nào (khi tạo chủ đề; đọc cột cũng gọi phòng khi thiếu). */
 export async function ensureDefaultColumns(db: Pick<Prisma.TransactionClient, 'taskColumn'>, spaceId: string) {
   const count = await db.taskColumn.count({ where: { spaceId } });
   if (count > 0) return;

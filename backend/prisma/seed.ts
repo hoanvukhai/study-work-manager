@@ -65,7 +65,7 @@ async function main() {
   await prisma.object.deleteMany({ where: { userId: demoUser.id } });
   await prisma.space.deleteMany({ where: { userId: demoUser.id } });
 
-  // 3. Tạo Không gian (Spaces) cho Demo User
+  // 3. Tạo chủ đề (Spaces) cho Demo User
   const thesisSpace = await prisma.space.create({
     data: {
       userId: demoUser.id,
@@ -90,7 +90,7 @@ async function main() {
       settings: {},
     },
   });
-  console.log(`[Seed] Đã tạo 2 Không gian: "${thesisSpace.name}", "${freelanceSpace.name}"`);
+  console.log(`[Seed] Đã tạo 2 chủ đề: "${thesisSpace.name}", "${freelanceSpace.name}"`);
 
   // 4. Tạo các đối tượng (Task, Note, Event)
   const now = Date.now();
@@ -177,8 +177,8 @@ async function main() {
     },
   });
 
-  // 5. Gán đối tượng vào các Không gian (SpaceObject)
-  // Mỗi mục thuộc đúng một Không gian (plan/14)
+  // 5. Gán đối tượng vào các chủ đề (SpaceObject)
+  // Mỗi mục thuộc đúng một chủ đề (plan/14)
   await prisma.spaceObject.createMany({
     data: [
       { spaceId: thesisSpace.id, objectId: noteThesis.id, position: 0, isPinned: true },
@@ -211,7 +211,7 @@ async function main() {
   console.log('[Seed] Đã tạo liên kết RELATES_TO');
 
   // 6b. Demo Học tập: bộ thẻ nối với ghi chú, ghi chú liên kết với việc sắp đến hạn → được ưu tiên ôn
-  /** Bộ thẻ (QD-66) trong Không gian, nối với ghi chú; thẻ ghi ghi chú đó làm nguồn, giữ thứ tự. */
+  /** Bộ thẻ (QD-66) trong chủ đề, nối với ghi chú; thẻ ghi ghi chú đó làm nguồn, giữ thứ tự. */
   const deckFor = async (title: string, note: { id: string }, spaceId: string, position: number, cards: { front: string; back: string }[]) => {
     const deck = await prisma.object.create({ data: { userId: demoUser.id, type: ObjectType.DECK, title, lifecycle: ObjectLifecycle.ACTIVE } });
     await prisma.spaceObject.create({ data: { spaceId, objectId: deck.id, position } });
@@ -365,7 +365,7 @@ async function main() {
     data: [
     ],
   });
-  console.log('[Seed] Đã tạo Không gian "Học Docker" và buổi "Họp GVHD" minh hoạ ghi chú, việc và sự kiện');
+  console.log('[Seed] Đã tạo chủ đề "Học Docker" và buổi "Họp GVHD" minh hoạ ghi chú, việc và sự kiện');
 
   // 6d. Bật Học tập & Tập trung cho "Học Docker"
   await prisma.space.update({
@@ -374,12 +374,12 @@ async function main() {
   });
   console.log('[Seed] Đã bật Học tập & Tập trung cho "Học Docker"');
 
-  // Cột trạng thái (QD-49): mỗi Không gian 4 cột mặc định; «Đồ án» có thêm «Chờ thầy xem» trong nhóm Đang làm
+  // Cột trạng thái (QD-49): mỗi chủ đề 4 cột mặc định; «Đồ án» có thêm «Chờ thầy xem» trong nhóm Đang làm
   for (const s of [thesisSpace, freelanceSpace, dockerSpace]) await ensureDefaultColumns(prisma, s.id);
   await prisma.taskColumn.create({ data: { spaceId: thesisSpace.id, name: 'Chờ thầy xem', group: TaskStatus.IN_PROGRESS, position: 1 } });
   console.log('[Seed] Đã tạo cột trạng thái, «Đồ án» có cột «Chờ thầy xem»');
 
-  // Mục nào còn chưa có Không gian thì xếp vào "Đồ án tốt nghiệp" (luật: mỗi mục đúng một Không gian)
+  // Mục nào còn chưa có chủ đề thì xếp vào "Đồ án tốt nghiệp" (luật: mỗi mục đúng một chủ đề)
   const orphans = await prisma.object.findMany({ where: { userId: demoUser.id, spaceObjects: { none: {} } }, select: { id: true } });
   if (orphans.length > 0) {
     await prisma.spaceObject.createMany({ data: orphans.map((o, i) => ({ spaceId: thesisSpace.id, objectId: o.id, position: 100 + i })) });

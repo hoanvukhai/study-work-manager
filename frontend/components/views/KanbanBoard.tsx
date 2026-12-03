@@ -25,13 +25,13 @@ export interface BoardPlace {
 
 interface Props {
   tasks: AppObject[];
-  /** Cột trạng thái của Không gian (QD-49), theo thứ tự hiển thị. */
+  /** Cột trạng thái của chủ đề (QD-49), theo thứ tự hiển thị. */
   columns: TaskColumn[];
   /** Đổi cột và/hoặc vị trí trong cột (thẻ phía trên/dưới chỗ thả); `from` là chỗ cũ để hoàn tác. */
   onMove: (p: { taskId: string; column: TaskColumn; beforeId?: string; afterId?: string; from: BoardPlace }) => Promise<unknown>;
   onTaskDeleted?: (task: AppObject) => void;
   onCopyTask?: (task: AppObject) => void;
-  /** Không gian đang xem: có thì thêm việc ngay trong cột và sửa các cột Đang làm ngay trên Bảng. */
+  /** Chủ đề đang xem: có thì thêm việc ngay trong cột và sửa các cột Đang làm ngay trên Bảng. */
   spaceId?: string;
   onSelectTask?: (task: AppObject) => void;
   showCancelled?: boolean;
@@ -220,7 +220,7 @@ function AddColumn({ full, onAdd }: { full: boolean; onAdd: (name: string) => Pr
 }
 
 /**
- * Mặt bàn Không gian Bảng (Spatial Kanban):
+ * Mặt bàn Bảng (Spatial Kanban):
  * - Mỗi cột giữ bề rộng chuẩn cố định (không phình/co méo mó khi thêm cột hay mở ngăn phải).
  * - Nền 3 khu vực (`Cần làm` · `Đang làm` · `Xong`) trong suốt tiệp màu mặt bàn, phân ranh giới bằng viền nét đứt 3 sắc độ.
  * - Kéo chuột vào nền trống để di chuyển (Pan), chặn biên thông minh ở 2 đầu `Cần làm` ↔ `Xong`;

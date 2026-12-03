@@ -291,7 +291,7 @@ function GraphPageInner() {
   const selectedNode = nodeOf(selectedId);
 
   const emptyText = () => {
-    if (allNodes.length === 0) return 'Không gian này chưa có ghi chú, việc hay sự kiện nào.';
+    if (allNodes.length === 0) return 'Chủ đề này chưa có ghi chú, việc hay sự kiện nào.';
     if (SHOWN_TYPES.every((t) => !shown[t])) return 'Chọn «Ghi chú», «Việc» hoặc «Sự kiện» để hiện lên bản đồ.';
     if (scope === 'linked') return 'Chưa có mục nào nối với nhau.';
     return 'Không có mục nào thuộc các loại đang chọn.';
@@ -303,7 +303,7 @@ function GraphPageInner() {
         <div className={styles.topRow}>
           <div className={styles.titleGroup}>
             <h1 className={styles.pageTitle}>Bản đồ</h1>
-            <p className={styles.pageSub}>Ghi chú, việc, sự kiện và bộ thẻ của Không gian. Mỗi đường là một liên kết bạn tự đặt.</p>
+            <p className={styles.pageSub}>Ghi chú, việc, sự kiện và bộ thẻ của chủ đề. Mỗi đường là một liên kết bạn tự đặt.</p>
           </div>
 
           {data && (

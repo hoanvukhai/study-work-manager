@@ -42,7 +42,7 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setError('Vui lòng nhập tên Không gian');
+      setError('Vui lòng nhập tên chủ đề');
       return;
     }
     setError('');
@@ -62,11 +62,11 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
             color,
             settings: tools,
           });
-      toast.success(`Đã tạo Không gian "${created.name}" thành công`);
+      toast.success(`Đã tạo chủ đề "${created.name}" thành công`);
       onCreated(created);
       onClose();
     } catch (err: any) {
-      setError(err?.message || 'Không thể tạo Không gian. Vui lòng thử lại.');
+      setError(err?.message || 'Không thể tạo chủ đề. Vui lòng thử lại.');
     }
   };
 
@@ -86,7 +86,7 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
         <div className={styles.header}>
           <div>
             <h2 id="create-space-title" className={styles.headerTitle}>
-              Tạo Không gian mới
+              Tạo chủ đề mới
             </h2>
             <p className={styles.headerSub}>Bàn làm việc nhóm các công việc, ghi chú và lịch trình</p>
           </div>
@@ -134,13 +134,13 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
               {icon}
             </div>
             <div style={{ minWidth: 0, flex: 1 }}>
-              <div className={styles.previewName}>{name || 'Tên Không gian'}</div>
-              <div className={styles.previewSub}>{templates.find((x) => x.id === templateId)?.summary ?? 'Không gian trống'}</div>
+              <div className={styles.previewName}>{name || 'Tên chủ đề'}</div>
+              <div className={styles.previewSub}>{templates.find((x) => x.id === templateId)?.summary ?? 'Chủ đề trống'}</div>
             </div>
           </div>
 
           <div>
-            <label className={styles.sectionTitle}>Tên Không gian *</label>
+            <label className={styles.sectionTitle}>Tên chủ đề *</label>
             <input
               type="text"
               className={styles.nameInput}
@@ -156,7 +156,7 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
             <span className={styles.sectionTitle} style={{ marginBottom: 4 }}>
               Tính năng
             </span>
-            <div className={styles.sectionHint}>Công việc, Ghi chú, Thời gian, Bản đồ luôn có. Bật tắt lại được sau trong Cài đặt Không gian.</div>
+            <div className={styles.sectionHint}>Công việc, Ghi chú, Thời gian, Bản đồ luôn có. Bật tắt lại được sau trong Cài đặt chủ đề.</div>
             <div className={styles.pillRow}>
               {TOOLS.map((t) => (
                 <label key={t.key} title={t.hint} className={`${styles.toolLabel} ${tools[t.key] ? styles.toolLabelOn : ''}`}>
@@ -211,7 +211,7 @@ export default function CreateSpaceModal({ onClose, onCreated }: Props) {
               Huỷ
             </Button>
             <Button type="submit" variant="primary" loading={busy} style={{ background: color, color: '#ffffff' }}>
-              {busy ? 'Đang tạo...' : 'Tạo Không gian'}
+              {busy ? 'Đang tạo...' : 'Tạo chủ đề'}
             </Button>
           </div>
         </form>

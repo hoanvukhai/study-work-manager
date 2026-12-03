@@ -5,9 +5,9 @@ import type { StepItem } from './steps';
 export type ObjectType = 'TASK' | 'NOTE' | 'EVENT' | 'DECK';
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
-/** Lưu trữ từng mục đã bỏ 22/11 (chỉ còn Lưu trữ cả Không gian). */
+/** Lưu trữ từng mục đã bỏ 22/11 (chỉ còn Lưu trữ cả chủ đề). */
 export type ObjectLifecycle = 'ACTIVE' | 'TRASH';
-/** Mục và Không gian nằm trong Thùng rác ngần này ngày thì tự xoá hẳn (QD-36, khớp backend). */
+/** Mục và chủ đề nằm trong Thùng rác ngần này ngày thì tự xoá hẳn (QD-36, khớp backend). */
 export const TRASH_KEEP_DAYS = 30;
 
 /** Số ngày còn lại trước khi Thùng rác tự xoá hẳn (ít nhất 0). */
@@ -60,7 +60,7 @@ export interface AppObject {
   boardRank?: number | null;
   /** Lúc đánh dấu xong (việc). */
   completedAt?: string | null;
-  /** Cột tự đặt (QD-49); null = cột đầu tiên của nhóm `status` trong Không gian của việc. */
+  /** Cột tự đặt (QD-49); null = cột đầu tiên của nhóm `status` trong chủ đề của việc. */
   columnId?: string | null;
   metadata: any;
   deletedAt: string | null;
@@ -75,7 +75,7 @@ export interface CreateObjectPayload {
   body?: string;
   steps?: StepItem[];
   status?: TaskStatus;
-  /** Cột tự đặt (QD-49), phải thuộc Không gian của việc; trạng thái theo nhóm của cột. */
+  /** Cột tự đặt (QD-49), phải thuộc chủ đề của việc; trạng thái theo nhóm của cột. */
   columnId?: string;
   priority?: Priority;
   dueDate?: string;
@@ -183,7 +183,7 @@ export async function emptyTrash(
   });
 }
 
-/** Tạo bản sao (QD-47) ở Không gian `spaceId`, bỏ trống là Không gian hiện tại. Bản sao là mục riêng. */
+/** Tạo bản sao (QD-47) ở chủ đề `spaceId`, bỏ trống là chủ đề hiện tại. Bản sao là mục riêng. */
 export async function copyObject(id: string, spaceId?: string): Promise<AppObject> {
   return apiRequest<AppObject>(`/objects/${id}/copy`, {
     method: 'POST',
@@ -191,7 +191,7 @@ export async function copyObject(id: string, spaceId?: string): Promise<AppObjec
   });
 }
 
-/** Chuyển mục sang Không gian khác. */
+/** Chuyển mục sang chủ đề khác. */
 export async function attachObjectToSpace(objectId: string, spaceId: string): Promise<AppObject> {
   return apiRequest<AppObject>(`/objects/${objectId}/spaces/${spaceId}`, {
     method: 'POST',

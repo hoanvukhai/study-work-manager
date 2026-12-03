@@ -49,7 +49,7 @@ export class ChatStreamDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
+  @IsUUID('4', { message: 'Mã chủ đề không hợp lệ' })
   spaceId?: string;
 
   @ApiPropertyOptional()
@@ -98,7 +98,7 @@ export class AiController {
     return this.attachments.ingestFiles(userId, files);
   }
 
-  /** Luồng chat AI theo phiên (SSE): hỗ trợ Toàn hệ thống & Trong Không gian, trích nguồn và bản nháp có duyệt. */
+  /** Luồng chat AI theo phiên (SSE): hỗ trợ Toàn hệ thống & Trong chủ đề, trích nguồn và bản nháp có duyệt. */
   @Post('chat/stream')
   @HttpCode(HttpStatus.OK)
   async chatStream(@CurrentUser('id') userId: string, @Body() dto: ChatStreamDto, @Res() res: Response) {

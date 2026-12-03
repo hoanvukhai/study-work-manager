@@ -5,7 +5,7 @@ import { Redo2, Undo2 } from 'lucide-react';
 import { useUndo } from './UndoProvider';
 import styles from './Undo.module.css';
 
-/** Nút ↶ ↷ ở thanh trên của Không gian (máy tính và điện thoại). Mờ đi khi chưa có gì để hoàn tác / làm lại. */
+/** Nút ↶ ↷ ở thanh trên của chủ đề (máy tính và điện thoại). Mờ đi khi chưa có gì để hoàn tác / làm lại. */
 export default function UndoButtons({ className = '' }: { className?: string }) {
   const history = useUndo();
   if (!history) return null;

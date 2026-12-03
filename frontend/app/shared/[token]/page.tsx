@@ -15,7 +15,7 @@ const TYPE_LABEL = { TASK: 'Việc', NOTE: 'Ghi chú', EVENT: 'Sự kiện', DEC
 const STATUS: Record<string, string> = { TODO: 'Cần làm', IN_PROGRESS: 'Đang làm', DONE: 'Xong', CANCELLED: 'Đã huỷ' };
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : '');
 
-/** Trang công khai chỉ xem của một Không gian được chia sẻ (không cần đăng nhập). */
+/** Trang công khai chỉ xem của một chủ đề được chia sẻ (không cần đăng nhập). */
 export default function SharedSpacePage() {
   const { token } = useParams<{ token: string }>();
   const [data, setData] = useState<SharedSpaceView | null>(null);
@@ -51,7 +51,7 @@ export default function SharedSpacePage() {
     return (
       <main className={styles.stateWrap}>
         <div className={styles.stateCard}>
-          <p className={styles.stateSub}>Đang tải Không gian chia sẻ…</p>
+          <p className={styles.stateSub}>Đang tải chủ đề chia sẻ…</p>
         </div>
       </main>
     );
@@ -103,7 +103,7 @@ export default function SharedSpacePage() {
         <div className={styles.objectList}>
           {data.objects.length === 0 && (
             <div className={styles.itemCard} style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
-              Chưa có mục nào trong Không gian này.
+              Chưa có mục nào trong chủ đề này.
             </div>
           )}
           {data.objects.map((o) => {

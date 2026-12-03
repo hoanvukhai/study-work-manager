@@ -52,7 +52,7 @@ export function useSpaceActivity(spaceId: string) {
 }
 
 /**
- * Biểu đồ hoạt động 14 ngày dùng 1 tông màu thống nhất theo Không gian (--space-accent)
+ * Biểu đồ hoạt động 14 ngày dùng 1 tông màu thống nhất theo chủ đề (--space-accent)
  * kèm bộ lọc nhanh theo loại hoạt động (Tất cả · Việc · Ghi chú · Tập trung · Ôn thẻ).
  */
 export default function SpaceActivityCard({

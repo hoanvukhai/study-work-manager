@@ -38,7 +38,7 @@ const DEFAULT_SETTINGS = {
 /** Từ ngần này thẻ đến hạn trở lên mới nhắc "đến lúc ôn" (tránh làm phiền vì 1–2 thẻ). */
 const STUDY_NOTIFY_MIN_CARDS = 5;
 
-/** Chỉ thẻ của bộ thẻ nằm trong Không gian đang bật Học tập mới được nhắc (plan/14 §3.8, QD-66). */
+/** Chỉ thẻ của bộ thẻ nằm trong chủ đề đang bật Học tập mới được nhắc (plan/14 §3.8, QD-66). */
 const IN_REVIEW_SPACE = {
   spaceObjects: { some: { space: { deletedAt: null, archivedAt: null, settings: { path: ['enableReview'], equals: true } } } },
 };
@@ -96,7 +96,7 @@ export class NotificationsService {
           data: true,
           isRead: true,
           createdAt: true,
-          // Tên Không gian của mục (nếu thông báo gắn với một mục)
+          // Tên chủ đề của mục (nếu thông báo gắn với một mục)
           object: { select: { spaceObjects: { take: 1, select: { space: { select: { id: true, name: true, icon: true } } } } } },
         },
       }),

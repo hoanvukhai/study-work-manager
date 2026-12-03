@@ -18,8 +18,8 @@ const left = (iso: string | null) => {
 };
 
 /**
- * Thùng rác tầng ngoài (`/trash`): chỉ quản lý các Không gian đã xoá (giữ 30 ngày trước khi tự xoá hẳn).
- * Ghi chú, Sơ đồ và Bộ thẻ xoá lẻ nằm trong mục «Cài đặt → Thùng rác» của từng Không gian.
+ * Thùng rác tầng ngoài (`/trash`): chỉ quản lý các chủ đề đã xoá (giữ 30 ngày trước khi tự xoá hẳn).
+ * Ghi chú, Sơ đồ và Bộ thẻ xoá lẻ nằm trong mục «Cài đặt → Thùng rác» của từng chủ đề.
  */
 export default function TrashPage() {
   const [showEmptyConfirm, setShowEmptyConfirm] = useState(false);
@@ -37,7 +37,7 @@ export default function TrashPage() {
       await restoreSpaceMut.mutateAsync(id);
       toast.success(`Đã khôi phục «${name}» cùng các mục bên trong`);
     } catch {
-      toast.error('Không thể khôi phục Không gian');
+      toast.error('Không thể khôi phục chủ đề');
     }
   };
 
@@ -46,9 +46,9 @@ export default function TrashPage() {
     try {
       await purgeSpaceMut.mutateAsync(purgeSpaceId);
       setPurgeSpaceId(null);
-      toast.success('Đã xoá vĩnh viễn Không gian');
+      toast.success('Đã xoá vĩnh viễn chủ đề');
     } catch {
-      toast.error('Không thể xoá Không gian');
+      toast.error('Không thể xoá chủ đề');
     }
   };
 
@@ -57,7 +57,7 @@ export default function TrashPage() {
     try {
       await Promise.all(trashedSpaces.map((sp) => purgeSpaceMut.mutateAsync(sp.id)));
       setShowEmptyConfirm(false);
-      toast.success('Đã dọn sạch Thùng rác Không gian');
+      toast.success('Đã dọn sạch Thùng rác chủ đề');
     } catch {
       toast.error('Không thể dọn sạch Thùng rác');
     } finally {
@@ -77,7 +77,7 @@ export default function TrashPage() {
               Thùng rác
             </h1>
             <p className={styles.subtitle}>
-              Không gian đã xoá nằm ở đây {TRASH_KEEP_DAYS} ngày rồi tự xoá hẳn. Ghi chú, Sơ đồ và Bộ thẻ của từng Không gian nằm trong mục «Cài đặt → Thùng rác» bên trong Không gian đó.
+              Chủ đề đã xoá nằm ở đây {TRASH_KEEP_DAYS} ngày rồi tự xoá hẳn. Ghi chú, Sơ đồ và Bộ thẻ của từng chủ đề nằm trong mục «Cài đặt → Thùng rác» bên trong chủ đề đó.
             </p>
           </div>
 
@@ -106,12 +106,12 @@ export default function TrashPage() {
               <EmptyState
                 icon={<Trash2 size={36} />}
                 title="Thùng rác trống"
-                description="Không gian bạn xoá sẽ nằm ở đây 30 ngày trước khi xoá hẳn."
+                description="Chủ đề bạn xoá sẽ nằm ở đây 30 ngày trước khi xoá hẳn."
               />
             </div>
           ) : (
-            <section aria-label="Không gian đã xoá" className={styles.group}>
-              <h2 className={styles.groupTitle}>Không gian đã xoá · {trashedSpaces.length}</h2>
+            <section aria-label="Chủ đề đã xoá" className={styles.group}>
+              <h2 className={styles.groupTitle}>Chủ đề đã xoá · {trashedSpaces.length}</h2>
               <div className={styles.list}>
                 {trashedSpaces.map((sp) => (
                   <div key={sp.id} className={styles.itemCard}>
@@ -156,8 +156,8 @@ export default function TrashPage() {
 
       <ConfirmDialog
         isOpen={showEmptyConfirm}
-        title="Dọn sạch Thùng rác Không gian?"
-        message="Mọi Không gian đã xoá cùng dữ liệu bên trong sẽ bị xoá vĩnh viễn, không thể khôi phục. Bạn có chắc chắn?"
+        title="Dọn sạch Thùng rác chủ đề?"
+        message="Mọi chủ đề đã xoá cùng dữ liệu bên trong sẽ bị xoá vĩnh viễn, không thể khôi phục. Bạn có chắc chắn?"
         confirmLabel="Dọn sạch"
         cancelLabel="Hủy"
         variant="danger"
@@ -167,8 +167,8 @@ export default function TrashPage() {
 
       <ConfirmDialog
         isOpen={Boolean(purgeSpaceId)}
-        title="Xoá vĩnh viễn Không gian này?"
-        message="Không gian và mọi mục bên trong sẽ bị xoá hoàn toàn, không thể khôi phục."
+        title="Xoá vĩnh viễn chủ đề này?"
+        message="Chủ đề và mọi mục bên trong sẽ bị xoá hoàn toàn, không thể khôi phục."
         confirmLabel="Xoá vĩnh viễn"
         cancelLabel="Hủy"
         variant="danger"

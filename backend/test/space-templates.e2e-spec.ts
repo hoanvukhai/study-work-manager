@@ -6,7 +6,7 @@ import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter
 import { PrismaService } from '../src/prisma/prisma.service';
 import { SPACE_TEMPLATES } from '../src/space/templates';
 
-describe('Mẫu Không gian (e2e)', () => {
+describe('Mẫu chủ đề (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let http: ReturnType<typeof request>;
@@ -41,7 +41,7 @@ describe('Mẫu Không gian (e2e)', () => {
     await http.get('/api/v1/spaces/templates').expect(401);
   });
 
-  it.each(SPACE_TEMPLATES.map((t) => t.id))('tạo từ mẫu "%s": Không gian + đủ mục, không còn liên kết «Đang chờ» (QD-48)', async (templateId) => {
+  it.each(SPACE_TEMPLATES.map((t) => t.id))('tạo từ mẫu "%s": chủ đề + đủ mục, không còn liên kết «Đang chờ» (QD-48)', async (templateId) => {
     const tpl = SPACE_TEMPLATES.find((t) => t.id === templateId)!;
     const space = (await http.post('/api/v1/spaces/from-template').set(auth(token)).send({ templateId }).expect(201)).body;
     expect(space.name).toBe(tpl.name);

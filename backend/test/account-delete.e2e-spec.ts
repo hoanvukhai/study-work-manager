@@ -38,12 +38,12 @@ describe('Xoá tài khoản vĩnh viễn (e2e, QD-33)', () => {
     await http.get('/api/v1/auth/me').set(auth(token)).expect(200);
   });
 
-  it('E-ACC-02: đúng mật khẩu xoá sạch tài khoản, token cũ 401, đăng nhập lại 401, Không gian mất hết', async () => {
+  it('E-ACC-02: đúng mật khẩu xoá sạch tài khoản, token cũ 401, đăng nhập lại 401, chủ đề mất hết', async () => {
     const email = `acc2-${Date.now()}@test.local`;
     const reg = await register(email);
     const token = reg.body.accessToken as string;
     const userId = reg.body.user.id as string;
-    await http.post('/api/v1/spaces').set(auth(token)).send({ name: 'Không gian tạm' }).expect(201);
+    await http.post('/api/v1/spaces').set(auth(token)).send({ name: 'Chủ đề tạm' }).expect(201);
 
     const del = await http.delete('/api/v1/account').set(auth(token)).send({ password: 'Password123!' }).expect(200);
     expect(del.body.message).toContain('Đã xoá tài khoản');

@@ -14,11 +14,11 @@ export interface SpacePickItem {
 
 interface Props {
   spaces: SpacePickItem[];
-  /** Nếu truyền (VD: Tạo bản sao), giữ Không gian này ở dòng đầu tiên trước cả nhóm Đã ghim. */
+  /** Nếu truyền (VD: Tạo bản sao), giữ chủ đề này ở dòng đầu tiên trước cả nhóm Đã ghim. */
   pinFirstId?: string;
-  /** Không gian đang được chọn (dùng cho bộ lọc: hiện dấu ✓). */
+  /** Chủ đề đang được chọn (dùng cho bộ lọc: hiện dấu ✓). */
   selectedId?: string;
-  /** Dòng «Mọi Không gian» ở đầu danh sách (dùng cho bộ lọc). */
+  /** Dòng «Mọi chủ đề» ở đầu danh sách (dùng cho bộ lọc). */
   allOption?: {
     label: string;
     active: boolean;
@@ -28,7 +28,7 @@ interface Props {
   ariaLabelPrefix?: string;
   /** Chữ phụ mờ bên phải từng dòng (VD: «đang ở đây»). */
   hintFor?: (space: SpacePickItem) => string | undefined;
-  /** Ngưỡng số lượng Không gian để tự động hiện ô tìm nhanh (mặc định ≥ 6). */
+  /** Ngưỡng số lượng chủ đề để tự động hiện ô tìm nhanh (mặc định ≥ 6). */
   searchThreshold?: number;
   emptyText?: string;
   autoFocusSearch?: boolean;
@@ -36,10 +36,10 @@ interface Props {
 }
 
 /**
- * Danh sách chọn Không gian chuẩn dùng chung toàn hệ thống:
- * - Tự đưa các Không gian Đã ghim lên đầu để thao tác hằng ngày chỉ 1 chạm.
+ * Danh sách chọn chủ đề chuẩn dùng chung toàn hệ thống:
+ * - Tự đưa các chủ đề Đã ghim lên đầu để thao tác hằng ngày chỉ 1 chạm.
  * - Khung cuộn gọn (~6 dòng), không bao giờ tràn dài khỏi màn hình.
- * - Khi có từ `searchThreshold` (mặc định 6) Không gian trở lên: tự hiện ô tìm tiếng Việt không dấu, Enter chọn ngay dòng đầu.
+ * - Khi có từ `searchThreshold` (mặc định 6) chủ đề trở lên: tự hiện ô tìm tiếng Việt không dấu, Enter chọn ngay dòng đầu.
  */
 export default function SpacePickerList({
   spaces,
@@ -49,7 +49,7 @@ export default function SpacePickerList({
   ariaLabelPrefix,
   hintFor,
   searchThreshold = 6,
-  emptyText = 'Chưa có Không gian nào khác',
+  emptyText = 'Chưa có chủ đề nào khác',
   autoFocusSearch = true,
   onSelect,
 }: Props) {
@@ -85,8 +85,8 @@ export default function SpacePickerList({
             className={styles.searchInput}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Tìm Không gian…"
-            aria-label="Tìm Không gian"
+            placeholder="Tìm chủ đề…"
+            aria-label="Tìm chủ đề"
             onKeyDown={(e) => {
               if (e.key === 'Escape' && q) {
                 e.stopPropagation();
@@ -103,7 +103,7 @@ export default function SpacePickerList({
               type="button"
               className={styles.clearBtn}
               onClick={() => setQ('')}
-              aria-label="Xoá từ khoá tìm Không gian"
+              aria-label="Xoá từ khoá tìm chủ đề"
             >
               <X size={12} />
             </button>
@@ -128,7 +128,7 @@ export default function SpacePickerList({
         )}
 
         {sorted.length === 0 && !showAllOpt ? (
-          <div className={styles.empty}>{spaces.length === 0 ? emptyText : 'Không có Không gian nào khớp'}</div>
+          <div className={styles.empty}>{spaces.length === 0 ? emptyText : 'Không có chủ đề nào khớp'}</div>
         ) : (
           sorted.map((s) => {
             const isCurrent = selectedId === s.id;

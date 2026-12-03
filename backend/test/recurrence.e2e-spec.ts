@@ -65,7 +65,7 @@ describe('Việc / sự kiện lặp lại (e2e)', () => {
   });
 
   describe('Task lặp lại', () => {
-    it('xong Task hằng tuần thì sinh Task mới: hạn +7 ngày, trạng thái TODO, giữ Không gian và thông tin', async () => {
+    it('xong Task hằng tuần thì sinh Task mới: hạn +7 ngày, trạng thái TODO, giữ chủ đề và thông tin', async () => {
       const space = (await http.post('/api/v1/spaces').set(auth()).send({ name: 'Lớp học' }).expect(201)).body.id;
       const due = new Date(Date.now() + 2 * D);
       const t = await create({

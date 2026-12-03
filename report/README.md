@@ -1,5 +1,7 @@
 # Report — Bản nháp báo cáo tốt nghiệp
 
+> **Viết báo cáo ĐATN (từ 24/11/2026): dùng [`docs/bao-cao/`](../docs/bao-cao/00_README.md)** — mục lục, nội dung từng chương, hình, bảng, tài liệu tham khảo theo bản hệ thống hiện tại. Bản nháp trong thư mục này (12/11) mô tả bản cũ.
+
 Thư mục này chứa **bản nháp** báo cáo tốt nghiệp viết bằng Markdown. Mỗi chương viết lại (paraphrase) từ tài liệu trong `docs/` và `spec/`, rồi gộp thành bản Word/PDF theo mẫu của trường.
 
 > **Cập nhật 12/11/2026.** Dàn ý năm chương viết lại theo bản hiện tại (sau QD-30, có vòng Tri–Hành và làm nhóm); Chương 2 thêm phần cơ sở lý thuyết (nguồn: [spec/01 §9](../spec/01_Tam_Nhin_Va_Nguyen_Tac.md)); hình sơ đồ trỏ tới bộ hình sinh từ mã nguồn (`python tools/gen_diagrams.py`, xem [diagrams/README](../diagrams/README.md) mục 5); danh mục tài liệu tham khảo bổ sung các nguồn lý thuyết.

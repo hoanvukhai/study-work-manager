@@ -62,10 +62,10 @@ export class CreateObjectDto {
   estimatedMinutes?: number;
 
   @IsOptional()
-  @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
+  @IsUUID('4', { message: 'Mã chủ đề không hợp lệ' })
   spaceId?: string;
 
-  /** Cột tự đặt (QD-49), phải thuộc Không gian của việc; trạng thái theo nhóm của cột. */
+  /** Cột tự đặt (QD-49), phải thuộc chủ đề của việc; trạng thái theo nhóm của cột. */
   @IsOptional()
   @IsUUID('4', { message: 'Mã cột không hợp lệ' })
   columnId?: string;

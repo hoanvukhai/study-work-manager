@@ -12,7 +12,7 @@ import FocusTab from '@/components/study/FocusTab';
 import styles from '@/components/screens/CalendarPage.module.css';
 
 /**
- * Ngoài: Lịch của mọi Không gian.
+ * Ngoài: Lịch của mọi chủ đề.
  * Trong: Thời gian (Lịch) và Tập trung (`?view=focus`, mở từ mục Tập trung trên thanh trái — không còn thanh chuyển tab Lịch | Tập trung).
  */
 function CalendarInner() {
@@ -48,7 +48,7 @@ function CalendarInner() {
 
   return (
     <CalendarScreen
-      title={inside ? 'Thời gian' : 'Lịch — mọi Không gian'}
+      title={inside ? 'Thời gian' : 'Lịch — mọi chủ đề'}
       sub="Một lịch cho cả việc và sự kiện."
     />
   );

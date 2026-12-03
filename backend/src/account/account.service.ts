@@ -4,11 +4,11 @@ import { assertReauth } from '../auth/reauth';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * 2: thêm thông tin tệp đính kèm (không kèm nội dung tệp), bình luận, Không gian đã tham gia (plan/11 L6).
- * 3: bỏ bình luận và Không gian đã tham gia vì không còn làm nhóm kiểu mời (22/11).
+ * 2: thêm thông tin tệp đính kèm (không kèm nội dung tệp), bình luận, chủ đề đã tham gia (plan/11 L6).
+ * 3: bỏ bình luận và chủ đề đã tham gia vì không còn làm nhóm kiểu mời (22/11).
  * 4: bỏ thông tin tệp đính kèm vì app không còn nhận tải tệp lên (QD-45, 22/11).
- * 5: thêm cột trạng thái tự đặt của các Không gian (`taskColumns`); mục có `columnId` (QD-49, 22/11).
- * 6: bỏ mô tả (QD-76, 24/11): mục có `body` (nội dung ghi chú) và `steps` (các bước của việc); Không gian không còn `description`.
+ * 5: thêm cột trạng thái tự đặt của các chủ đề (`taskColumns`); mục có `columnId` (QD-49, 22/11).
+ * 6: bỏ mô tả (QD-76, 24/11): mục có `body` (nội dung ghi chú) và `steps` (các bước của việc); chủ đề không còn `description`.
  * 7: bỏ bảng `reflections` và các giá trị cũ đã dọn ở KT-1 (QD-84, 25/11).
  */
 export const EXPORT_FORMAT_VERSION = 7;

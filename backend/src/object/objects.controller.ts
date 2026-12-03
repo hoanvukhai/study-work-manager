@@ -77,7 +77,7 @@ export class ObjectsController {
     return this.objectsService.remove(userId, id);
   }
 
-  /** Tạo bản sao (QD-47) ở Không gian `spaceId`, mặc định là Không gian hiện tại. */
+  /** Tạo bản sao (QD-47) ở chủ đề `spaceId`, mặc định là chủ đề hiện tại. */
   @Post(':id/copy')
   copy(@CurrentUser('id') userId: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CopyObjectDto) {
     return this.objectsService.copy(userId, id, dto.spaceId);

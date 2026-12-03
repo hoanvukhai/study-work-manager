@@ -22,7 +22,7 @@ import styles from './Notifications.module.css';
 export function destinationOf(n: AppNotification): { objectId?: string; href?: string } {
   if (n.data?.action === 'open' && n.data.href) return { href: n.data.href };
   if (n.objectId) return { objectId: n.objectId };
-  // Thẻ đến hạn có thể ở nhiều Không gian: Trang chủ có khối «Học tập» liệt kê từng Không gian
+  // Thẻ đến hạn có thể ở nhiều chủ đề: Trang chủ có khối «Học tập» liệt kê từng chủ đề
   if (n.type === 'STUDY_DUE') return { href: '/' };
   if (n.type === 'DAILY_DIGEST') return { href: '/' };
   if (n.type === 'WEEKLY_SUMMARY') return { href: '/reports' };
@@ -120,7 +120,7 @@ export default function NotificationBell({ align = 'right' }: { align?: 'left' |
                 className={`${styles.dropTab} ${scopeTab === 'space' ? styles.dropTabActive : ''}`}
                 onClick={() => setScopeTab('space')}
               >
-                Không gian này
+                Chủ đề này
               </button>
             </div>
           )}

@@ -162,11 +162,11 @@ describe('ObjectsService (Unit Tests)', () => {
       });
     });
 
-    it('6. Không khôi phục được mục khi Không gian của nó còn trong Thùng rác (QD-05)', async () => {
+    it('6. Không khôi phục được mục khi chủ đề của nó còn trong Thùng rác (QD-05)', async () => {
       mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId, lifecycle: ObjectLifecycle.TRASH });
       mockPrismaService.spaceObject.findFirst.mockResolvedValueOnce({ space: { name: 'Đồ án' } });
 
-      await expect(service.updateLifecycle(userId, objectId, 'RESTORE')).rejects.toThrow('Khôi phục Không gian «Đồ án» trước');
+      await expect(service.updateLifecycle(userId, objectId, 'RESTORE')).rejects.toThrow('Khôi phục chủ đề «Đồ án» trước');
       expect(mockPrismaService.object.update).not.toHaveBeenCalled();
     });
   });
@@ -191,7 +191,7 @@ describe('ObjectsService (Unit Tests)', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('8. Chuyển mục sang Không gian khác: cập nhật space_objects, reset columnId và xoá vị trí bản đồ cũ (QD-49, QD-59)', async () => {
+    it('8. Chuyển mục sang chủ đề khác: cập nhật space_objects, reset columnId và xoá vị trí bản đồ cũ (QD-49, QD-59)', async () => {
       mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId, type: ObjectType.TASK, title: 'Việc' });
       mockPrismaService.spaceObject.findFirst.mockResolvedValueOnce({ spaceId: 'space-a' });
       mockPrismaService.$transaction.mockImplementationOnce(async (ops: unknown) => ops);
@@ -204,7 +204,7 @@ describe('ObjectsService (Unit Tests)', () => {
       expect(mockPrismaService.mapPosition.deleteMany).toHaveBeenCalledWith({ where: { objectId } });
     });
 
-    it('8c. «Chuyển» vào đúng Không gian đang ở thì giữ vị trí trên Bản đồ (QD-59)', async () => {
+    it('8c. «Chuyển» vào đúng chủ đề đang ở thì giữ vị trí trên Bản đồ (QD-59)', async () => {
       mockPrismaService.object.findFirst.mockResolvedValue({ id: objectId, userId, type: ObjectType.NOTE, title: 'Ghi chú' });
       mockPrismaService.spaceObject.findFirst.mockResolvedValueOnce({ spaceId: 'space-b' });
       mockPrismaService.$transaction.mockImplementationOnce(async (ops: unknown) => ops);
@@ -219,7 +219,7 @@ describe('ObjectsService (Unit Tests)', () => {
 
       const res = await service.emptyTrash(userId);
 
-      // Chỉ xoá các mục TRASH của user, không đụng mục đi theo Không gian đã xoá (Không gian đó được dọn riêng)
+      // Chỉ xoá các mục TRASH của user, không đụng mục đi theo chủ đề đã xoá (chủ đề đó được dọn riêng)
       expect(mockPrismaService.object.deleteMany).toHaveBeenCalledWith({
         where: expect.objectContaining({ userId, lifecycle: ObjectLifecycle.TRASH, NOT: expect.anything() }),
       });

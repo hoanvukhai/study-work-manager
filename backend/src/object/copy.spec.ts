@@ -1,7 +1,7 @@
 import { copyTitle, uncheckSteps, COPY_SUFFIX } from './copy';
 
 describe('Tạo bản sao (QD-47)', () => {
-  it('cùng Không gian thì thêm «(bản sao)», khác Không gian thì giữ tên; không vượt 255 ký tự', () => {
+  it('cùng chủ đề thì thêm «(bản sao)», khác chủ đề thì giữ tên; không vượt 255 ký tự', () => {
     expect(copyTitle('Nộp báo cáo tuần', true)).toBe('Nộp báo cáo tuần (bản sao)');
     expect(copyTitle('Nộp báo cáo tuần', false)).toBe('Nộp báo cáo tuần');
     const long = 'a'.repeat(255);

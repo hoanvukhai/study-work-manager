@@ -74,20 +74,20 @@ export default function ImportCard() {
             <button
               type="button"
               className={profileStyles.pickerTrigger}
-              aria-label="Không gian nhận ghi chú"
+              aria-label="Chủ đề nhận ghi chú"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
             >
               <span aria-hidden>{selectedSpace?.icon || '📁'}</span>
-              <span className={profileStyles.pickerLabel}>{selectedSpace?.name || 'Chọn Không gian'}</span>
+              <span className={profileStyles.pickerLabel}>{selectedSpace?.name || 'Chọn chủ đề'}</span>
               <ChevronDown size={14} className={profileStyles.pickerCaret} />
             </button>
             {menuOpen && (
               <div
                 className={`${profileStyles.pickerPopover} ${profileStyles.pickerPopoverLeft}`}
                 role="menu"
-                aria-label="Chọn Không gian nhận ghi chú"
+                aria-label="Chọn chủ đề nhận ghi chú"
               >
                 {activeSpaces.map((s) => {
                   const checked = s.id === effectiveSpaceId;

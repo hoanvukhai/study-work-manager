@@ -30,7 +30,7 @@ export default function DataExportCard() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success(`Đã tải ${data.counts.objects} mục, ${data.counts.spaces} Không gian, ${data.counts.flashcards} thẻ ôn tập`);
+      toast.success(`Đã tải ${data.counts.objects} mục, ${data.counts.spaces} chủ đề, ${data.counts.flashcards} thẻ ôn tập`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Không tải được dữ liệu');
     } finally {
@@ -46,7 +46,7 @@ export default function DataExportCard() {
       </div>
       <div className={styles.settingsGrid}>
         <div className={styles.rowHint}>
-          Tải toàn bộ dữ liệu của bạn (Không gian, công việc, ghi chú kể cả liên kết và video, sự kiện, bộ thẻ và thẻ ôn, lịch sử học,
+          Tải toàn bộ dữ liệu của bạn (chủ đề, công việc, ghi chú kể cả liên kết và video, sự kiện, bộ thẻ và thẻ ôn, lịch sử học,
           phiên tập trung, thông báo, kể cả mục trong Thùng rác) dưới dạng tệp JSON để lưu trữ hoặc chuyển sang nơi khác. Tệp không chứa mật khẩu hay mã bí mật.
         </div>
         <div>

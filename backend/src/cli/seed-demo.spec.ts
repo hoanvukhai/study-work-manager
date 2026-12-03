@@ -133,7 +133,7 @@ describe('seed-demo: dữ liệu mẫu (QD-101)', () => {
     expect(later.due!.getTime() - first.due!.getTime()).toBe(10 * 86400000);
   });
 
-  it('có đúng một Không gian công khai (tài khoản freelance) để minh hoạ liên kết chỉ xem', () => {
+  it('có đúng một chủ đề công khai (tài khoản freelance) để minh hoạ liên kết chỉ xem', () => {
     const shared = accounts.flatMap((a) => a.spaces.filter((s) => s.shared));
     expect(shared).toHaveLength(1);
   });

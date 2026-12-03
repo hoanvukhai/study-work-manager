@@ -51,7 +51,7 @@ function dueLabel(iso: string | null, todayKey: string, tomorrowKey: string): { 
 }
 
 /**
- * Trang chủ (plan/12 7.5): các khối tóm tắt của mọi Không gian, đồng bộ Thanh đầu trang + Mặt bàn xám đá dịu.
+ * Trang chủ (plan/12 7.5): các khối tóm tắt của mọi chủ đề, đồng bộ Thanh đầu trang + Mặt bàn xám đá dịu.
  */
 export default function TodayScreen() {
   const { user } = useAuth();
@@ -104,7 +104,7 @@ export default function TodayScreen() {
           </div>
           <Link href="/spaces" className={styles.headerToolLink}>
             <FolderKanban size={14} aria-hidden="true" />
-            <span>Mọi Không gian</span>
+            <span>Mọi chủ đề</span>
           </Link>
         </div>
       </div>
@@ -122,7 +122,7 @@ export default function TodayScreen() {
             {planLoading && <div className={styles.muted}>Đang tải…</div>}
             {!planLoading && suggestions.length === 0 && (
               <div className={styles.muted}>
-                {noTasksAtAll ? 'Chưa có việc nào. Việc được thêm bên trong từng Không gian. ' : 'Không còn việc nào cần làm. Bạn có thể nghỉ ngơi.'}
+                {noTasksAtAll ? 'Chưa có việc nào. Việc được thêm bên trong từng chủ đề. ' : 'Không còn việc nào cần làm. Bạn có thể nghỉ ngơi.'}
                 {noTasksAtAll && defaultSpace && (
                   <Link href={spaceUrl(defaultSpace.id)} className={styles.link}>
                     Vào {defaultSpace.name} →
@@ -186,9 +186,9 @@ export default function TodayScreen() {
             </div>
           </section>
 
-          <section className={styles.card} aria-label="Không gian gần đây">
+          <section className={styles.card} aria-label="Chủ đề gần đây">
             <div className={styles.cardHead}>
-              <h2>Không gian gần đây</h2>
+              <h2>Chủ đề gần đây</h2>
               <Link href="/spaces" className={styles.link}>
                 Tất cả →
               </Link>
@@ -247,7 +247,7 @@ export default function TodayScreen() {
           <WeekSummary />
 
           {dueSpaces.length > 0 && (
-            <section className={styles.card} aria-label="Học tập theo Không gian">
+            <section className={styles.card} aria-label="Học tập theo chủ đề">
               <div className={styles.cardHead}>
                 <h2>Học tập</h2>
               </div>

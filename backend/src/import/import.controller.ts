@@ -11,7 +11,7 @@ import { MAX_IMPORT_REQUEST_BYTES } from './markdown-import';
 
 class ImportBodyDto {
   @IsOptional()
-  @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
+  @IsUUID('4', { message: 'Mã chủ đề không hợp lệ' })
   spaceId?: string;
 }
 

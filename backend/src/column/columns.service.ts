@@ -7,7 +7,7 @@ import { addError, deleteError, ensureDefaultColumns, nameError, normalizeName, 
 const columnSelect = { id: true, spaceId: true, name: true, group: true, position: true, createdAt: true } as const;
 
 /**
- * Cột trạng thái tự đặt của một Không gian (QD-49, QD-51: chỉ nhóm Đang làm): xem, thêm, đổi tên, xếp lại, xoá. Chỉ chủ Không gian.
+ * Cột trạng thái tự đặt của một chủ đề (QD-49, QD-51: chỉ nhóm Đang làm): xem, thêm, đổi tên, xếp lại, xoá. Chỉ chủ chủ đề.
  * Xoá cột thì việc trong cột tự về cột đầu của cùng nhóm (khoá ngoại đặt column_id = null).
  */
 @Injectable()
@@ -18,7 +18,7 @@ export class ColumnsService {
   ) {}
 
   private async assertSpace(userId: string, spaceId: string) {
-    if (!(await this.access.spaceRole(userId, spaceId))) throw new NotFoundException('Không tìm thấy Không gian');
+    if (!(await this.access.spaceRole(userId, spaceId))) throw new NotFoundException('Không tìm thấy chủ đề');
   }
 
   private async load(spaceId: string) {

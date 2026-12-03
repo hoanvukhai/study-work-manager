@@ -16,7 +16,7 @@ const THEMES: { value: ThemePreference; label: string; icon: React.ReactNode }[]
 /**
  * Khối tài khoản ngay dưới logo (plan/12 7.10). Bấm tên mở bảng: Cài đặt, Quản trị (chỉ ADMIN),
  * Giao diện Sáng/Tối/Theo máy, Đăng xuất. compact: chỉ còn ảnh đại diện (thanh thu gọn: bảng mở sang phải;
- * thanh trên của Không gian: placement="down-end", bảng mở xuống, canh phải).
+ * thanh trên của chủ đề: placement="down-end", bảng mở xuống, canh phải).
  */
 export default function AccountMenu({ compact = false, placement }: { compact?: boolean; placement?: 'down' | 'side' | 'down-end' }) {
   const where = placement ?? (compact ? 'side' : 'down');

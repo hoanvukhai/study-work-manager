@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from './auth-context';
 
-/** Không gian ghim lên menu: lưu theo từng tài khoản trên trình duyệt này (tối đa 5). */
+/** Chủ đề ghim lên menu: lưu theo từng tài khoản trên trình duyệt này (tối đa 5). */
 export const MAX_PINNED = 5;
 const EVENT = 'pinned-spaces-change';
 const keyOf = (uid: string) => `pinned-spaces:${uid}`;

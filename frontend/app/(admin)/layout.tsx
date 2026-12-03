@@ -9,7 +9,7 @@ import NotFound from '@/app/not-found';
 import styles from './AdminLayout.module.css';
 
 /**
- * Khung riêng của trang Quản trị (30/11, theo góp ý): tách khỏi khung người dùng nên không có thanh Không gian,
+ * Khung riêng của trang Quản trị (30/11, theo góp ý): tách khỏi khung người dùng nên không có thanh chủ đề,
  * Trợ lý AI, ô thêm nhanh hay tìm kiếm. Không có nút vào từ menu tài khoản: quản trị viên tự gõ /admin.
  * Người chưa đăng nhập hoặc không phải quản trị viên thấy trang 404 như một địa chỉ không tồn tại.
  * Quyền thật vẫn do máy chủ kiểm tra (JwtAuthGuard, RolesGuard, AdminTwoFactorGuard).

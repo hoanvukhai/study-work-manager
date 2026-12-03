@@ -87,7 +87,7 @@ interface DialogState {
 
 /**
  * Thêm theo khu (plan/12 «Thêm theo khu», 21/11): mỗi loại có một cách thêm riêng, thêm ở khu nào ra loại của khu đó.
- * «Thêm nhanh» là chỗ duy nhất chọn được loại. Chỉ thêm được bên trong một Không gian và không phải người chỉ xem.
+ * «Thêm nhanh» là chỗ duy nhất chọn được loại. Chỉ thêm được bên trong một chủ đề và không phải người chỉ xem.
  */
 export function CaptureProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<DialogState | null>(null);
@@ -100,7 +100,7 @@ export function CaptureProvider({ children }: { children: React.ReactNode }) {
     (opts?: CaptureOptions): string | null => {
       const sid = opts?.spaceId ?? scope.spaceId;
       if (!sid) {
-        toast.info('Vào một Không gian để thêm');
+        toast.info('Vào một chủ đề để thêm');
         return null;
       }
       return sid;
