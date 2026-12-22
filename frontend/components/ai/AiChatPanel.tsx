@@ -987,7 +987,7 @@ export default function AiChatPanel() {
                 onKeyDown={handleKeyDown}
                 placeholder={
                   !status?.enabled
-                    ? 'Trợ lý AI chưa được cấu hình khoá API…'
+                    ? 'Trợ lý AI đang tạm tắt'
                     : outOfQuota
                       ? 'Đã hết lượt AI hôm nay…'
                       : pendingFiles.length > 0

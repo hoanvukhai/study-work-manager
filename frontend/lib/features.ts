@@ -70,7 +70,7 @@ export const KHU_GROUPS: KhuGroup[] = [
     id: 'tasks',
     label: 'Công việc',
     always: true,
-    intro: 'Việc cần làm: Danh sách, Bảng, Bảng tính và Dòng thời gian.',
+    intro: 'Việc cần làm: Danh sách và Bảng.',
     rows: [
       { key: 'enableProgress', label: 'Thanh tiến độ', hint: 'Hiện khối phân tích tiến độ công việc của chủ đề ở Tổng quan.' },
     ],
