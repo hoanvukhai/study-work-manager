@@ -121,7 +121,7 @@ function UsersTab() {
               <th>Trạng thái</th>
               <th>Ngày tạo</th>
               <th>Đăng nhập cuối</th>
-              <th>Không gian</th>
+              <th>Chủ đề</th>
               <th>Mục</th>
               <th />
             </tr>
@@ -144,7 +144,7 @@ function UsersTab() {
                 </td>
                 <td data-label="Ngày tạo">{fmtDate(u.createdAt)}</td>
                 <td data-label="Đăng nhập cuối">{fmtDate(u.lastLoginAt)}</td>
-                <td data-label="Không gian">{u.spacesCount}</td>
+                <td data-label="Chủ đề">{u.spacesCount}</td>
                 <td data-label="Mục">{u.objectsCount}</td>
                 <td>
                   <div className={styles.rowActions}>
@@ -210,7 +210,7 @@ function UsersTab() {
         title="Xoá tài khoản vĩnh viễn?"
         description={
           deleteTarget
-            ? `Tài khoản ${deleteTarget.email} cùng toàn bộ Không gian và dữ liệu sẽ bị xoá ngay, không thể khôi phục.`
+            ? `Tài khoản ${deleteTarget.email} cùng toàn bộ chủ đề và dữ liệu sẽ bị xoá ngay, không thể khôi phục.`
             : undefined
         }
         maxWidth={460}
@@ -314,7 +314,7 @@ function StatsTab() {
         </div>
         <div className={styles.statCard}>
           <div className={styles.statValue}>{data.spacesTotal}</div>
-          <div className={styles.statLabel}>Không gian</div>
+          <div className={styles.statLabel}>Chủ đề</div>
         </div>
         <div className={styles.statCard}>
           <div className={styles.statValue}>{data.flashcardsTotal}</div>

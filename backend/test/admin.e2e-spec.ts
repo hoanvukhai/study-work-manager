@@ -112,7 +112,7 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
         ].sort(),
       );
       expect(item.objectsCount).toBe(2);
-      expect(item.spacesCount).toBe(2); // «Không gian của tôi» + Không gian đã tạo
+      expect(item.spacesCount).toBe(2); // «Chủ đề của tôi» + chủ đề đã tạo
       expect(item).not.toHaveProperty('passwordHash');
 
       const page = (await http.get('/api/v1/admin/users?page=1&pageSize=2').set(auth(adminToken)).expect(200)).body;
@@ -123,7 +123,7 @@ describe('Admin (e2e) — phân quyền, khoá tài khoản, thống kê, quyề
   });
 
   describe('Quyền riêng tư: Admin không đọc được nội dung cá nhân', () => {
-    it('không API admin nào trả tiêu đề, nội dung, URL hay tên Không gian của người dùng', async () => {
+    it('không API admin nào trả tiêu đề, nội dung, URL hay tên chủ đề của người dùng', async () => {
       const bodies = await Promise.all(
         ['/api/v1/admin/users', '/api/v1/admin/stats', '/api/v1/admin/audit-logs'].map(async (u) =>
           JSON.stringify((await http.get(u).set(auth(adminToken)).expect(200)).body),

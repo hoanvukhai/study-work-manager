@@ -63,7 +63,7 @@ describe('Space (e2e) — tiến độ, ghim, sắp xếp, công cụ', () => {
       expect((await http.get(`/api/v1/spaces/${space}`).set(auth(token))).body.progress).toEqual({ done: 0, total: 3 });
     });
 
-    it('Không gian rỗng có progress 0/0; người khác không xem được (404)', async () => {
+    it('Chủ đề rỗng có progress 0/0; người khác không xem được (404)', async () => {
       const space = await mkSpace('Rỗng');
       expect((await http.get(`/api/v1/spaces/${space}`).set(auth(token)).expect(200)).body.progress).toEqual({ done: 0, total: 0 });
       await http.get(`/api/v1/spaces/${space}`).set(auth(tokenOther)).expect(404);

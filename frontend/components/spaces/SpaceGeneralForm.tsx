@@ -71,13 +71,13 @@ export default function SpaceGeneralForm({ space, readOnly }: { space: Space; re
   return (
     <div className={settingsStyles.tabPanel}>
       <div className={settingsStyles.sectionGroup}>
-        <p className={settingsStyles.sectionLabel}>Không gian của bạn</p>
+        <p className={settingsStyles.sectionLabel}>Chủ đề của bạn</p>
         <form onSubmit={submit} className={styles.card}>
           {/* Nhóm 1: Thông tin cơ bản */}
           <div className={styles.group}>
             <div className={styles.row}>
               <label htmlFor="space-name-input" className={styles.label}>
-                Tên Không gian
+                Tên chủ đề
               </label>
               <div className={styles.control}>
                 <input
@@ -88,7 +88,7 @@ export default function SpaceGeneralForm({ space, readOnly }: { space: Space; re
                   required
                   onChange={(e) => setName(e.target.value)}
                   disabled={readOnly}
-                  aria-label="Tên Không gian"
+                  aria-label="Tên chủ đề"
                 />
               </div>
             </div>

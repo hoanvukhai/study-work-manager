@@ -16,7 +16,7 @@ import { Dialog, useToast } from '@/components/ui';
 import styles from './CalendarPage.module.css';
 
 /**
- * Khu Thời gian (trong Không gian) và trang Lịch mọi Không gian (ngoài).
+ * Khu Thời gian (trong chủ đề) và trang Lịch mọi chủ đề (ngoài).
  * Đồng bộ thanh đầu trang 2 tầng gọn gàng và mặt bàn xám đá dịu với Công việc & Ghi chú.
  */
 export default function CalendarScreen({

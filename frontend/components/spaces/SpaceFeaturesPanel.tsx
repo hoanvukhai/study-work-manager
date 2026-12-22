@@ -28,7 +28,7 @@ export default function SpaceFeaturesPanel({ space, readOnly }: { space: Space; 
   return (
     <div aria-label="Tính năng" className={settingsStyles.tabPanel}>
       <p className={settingsStyles.sectionHint}>
-        Mỗi khu là một mục trên thanh biểu tượng bên trái. Tính năng nhỏ hiện thành tab hoặc đồng hồ trong khu của nó; tắt đi chỉ ẩn giao diện, dữ liệu vẫn giữ nguyên.
+        Mỗi chức năng là một biểu tượng trên thanh bên trái. Tính năng nhỏ hiện thành tab hoặc đồng hồ trong trang của chức năng đó; tắt đi chỉ ẩn giao diện, dữ liệu vẫn giữ nguyên.
       </p>
 
       <div className={settingsStyles.sectionGroup}>
@@ -66,8 +66,8 @@ export default function SpaceFeaturesPanel({ space, readOnly }: { space: Space; 
 
       {alwaysOnly.length > 0 && (
         <div className={settingsStyles.sectionGroup}>
-          <p className={settingsStyles.sectionLabel}>Các khu mặc định</p>
-          <section className={settingsStyles.panelCard} aria-label="Các khu mặc định">
+          <p className={settingsStyles.sectionLabel}>Các chức năng mặc định</p>
+          <section className={settingsStyles.panelCard} aria-label="Các chức năng mặc định">
             <div className={settingsStyles.alwaysGrid} style={{ marginTop: 0 }}>
               {alwaysOnly.map((g) => (
                 <div key={g.id} className={settingsStyles.alwaysItem}>

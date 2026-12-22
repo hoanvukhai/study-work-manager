@@ -55,9 +55,9 @@ export interface TimePatch {
 interface Props {
   headerTop?: React.ReactNode;
   items: AppObject[];
-  /** Ở Lịch ngoài (mọi Không gian): mỗi mục kèm tên Không gian. */
+  /** Ở Lịch ngoài (mọi chủ đề): mỗi mục kèm tên chủ đề. */
   showSpace?: boolean;
-  /** Có thì bấm hoặc kéo chọn ô trống để thêm (chỉ ở trong một Không gian). */
+  /** Có thì bấm hoặc kéo chọn ô trống để thêm (chỉ ở trong một chủ đề). */
   onAdd?: (at: { date: string; startTime?: string; endTime?: string; allDay?: boolean }) => void;
   onOpen: (id: string) => void;
   onToggleTask: (task: AppObject) => void;

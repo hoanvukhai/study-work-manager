@@ -2,7 +2,7 @@
 
 export const COPY_SUFFIX = ' (bản sao)';
 
-/** Chép trong cùng Không gian thì thêm «(bản sao)» cho khỏi lẫn; sang Không gian khác thì giữ nguyên tên. */
+/** Chép trong cùng chủ đề thì thêm «(bản sao)» cho khỏi lẫn; sang chủ đề khác thì giữ nguyên tên. */
 export function copyTitle(title: string, sameSpace: boolean): string {
   if (!sameSpace) return title;
   return `${title.slice(0, 255 - COPY_SUFFIX.length)}${COPY_SUFFIX}`;

@@ -105,7 +105,7 @@ const PRIORITIES: { value: Priority; label: string }[] = [
   { value: 'LOW', label: 'Thấp' },
 ];
 
-/** Khi chưa tải được cột của Không gian: chọn theo nhóm (ẩn Đã huỷ khỏi thao tác tay, chỉ giữ khi mục cũ đã mang trạng thái đó). */
+/** Khi chưa tải được cột của chủ đề: chọn theo nhóm (ẩn Đã huỷ khỏi thao tác tay, chỉ giữ khi mục cũ đã mang trạng thái đó). */
 const STATUSES: { value: TaskStatus; label: string }[] = [
   { value: 'TODO', label: 'Cần làm' },
   { value: 'IN_PROGRESS', label: 'Đang làm' },
@@ -206,7 +206,7 @@ export default function ObjectDetailDrawer({
     return () => document.body.classList.remove('dock-open');
   }, [isDesktop, objectId]);
   const { data: relations } = useObjectRelations(objectId || '');
-  // Cột trạng thái tự đặt của Không gian chứa việc (QD-49)
+  // Cột trạng thái tự đặt của chủ đề chứa việc (QD-49)
   const { data: columns = [] } = useColumns(object?.type === 'TASK' ? object?.spaceObjects?.[0]?.spaceId : null);
   const { data: allObjects = [] } = useObjects({ lifecycle: 'ACTIVE' });
 
@@ -536,7 +536,7 @@ export default function ObjectDetailDrawer({
     }
   };
 
-  /** Chuyển sang Không gian khác: không hỏi, có Hoàn tác (QD-46). */
+  /** Chuyển sang chủ đề khác: không hỏi, có Hoàn tác (QD-46). */
   const handleMove = async (target: { id: string; name: string }) => {
     if (!object) return;
     const fromSpaceId = object.spaceObjects?.[0]?.spaceId;
@@ -545,7 +545,7 @@ export default function ObjectDetailDrawer({
     await moveWithUndo({ id: object.id, title: title.trim() || object.title, fromSpaceId }, target);
   };
 
-  /** Tạo bản sao (QD-47) ở Không gian đã chọn; bản gốc giữ nguyên. Lưu nốt chỗ đang sửa để bản sao có đủ. */
+  /** Tạo bản sao (QD-47) ở chủ đề đã chọn; bản gốc giữ nguyên. Lưu nốt chỗ đang sửa để bản sao có đủ. */
   const handleCopy = async (target: { id: string; name: string }) => {
     if (!object) return;
     if (isDirty && title.trim()) await handleSave(true);
@@ -754,11 +754,11 @@ export default function ObjectDetailDrawer({
                 width={248}
                 items={[
                   {
-                    label: 'Chuyển sang Không gian',
+                    label: 'Chuyển sang chủ đề',
                     icon: <FolderInput size={14} />,
                     disabled: availableSpaces.length === 0,
                     hint: availableSpaces.length === 0 ? 'chưa có' : undefined,
-                    submenuTitle: 'Chuyển sang Không gian',
+                    submenuTitle: 'Chuyển sang chủ đề',
                     submenuRender:
                       availableSpaces.length > 0
                         ? (close) => (
@@ -801,7 +801,7 @@ export default function ObjectDetailDrawer({
                 title={
                   object.type === 'TASK' || object.type === 'EVENT'
                     ? 'Xoá (hoàn tác được ngay bằng ↶ hoặc Ctrl+Z)'
-                    : 'Xoá (hoàn tác được ngay; khôi phục ở Thùng rác Không gian trong 30 ngày)'
+                    : 'Xoá (hoàn tác được ngay; khôi phục ở Thùng rác chủ đề trong 30 ngày)'
                 }
               >
                 <Trash2 size={18} />
@@ -842,9 +842,9 @@ export default function ObjectDetailDrawer({
                   setIsDirty(true);
                 }}
               />
-              {/* Mỗi mục thuộc đúng một Không gian; chuyển ở nút ⋯ (QD-46) */}
+              {/* Mỗi mục thuộc đúng một chủ đề; chuyển ở nút ⋯ (QD-46) */}
               {currentSpace && (
-                <div className={styles.spaceLine} aria-label="Không gian của mục">
+                <div className={styles.spaceLine} aria-label="Chủ đề của mục">
                   <span>{currentSpace.icon || '📁'}</span>
                   <span>{currentSpace.name}</span>
                 </div>

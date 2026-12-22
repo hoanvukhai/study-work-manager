@@ -44,8 +44,8 @@ interface Props {
 }
 
 /**
- * Thùng rác riêng của khu Ghi chú trong một Không gian:
- * - Chỉ hiển thị và dọn sạch các mục loại `NOTE` (Ghi chú văn bản, kể cả có nguồn URL, và Sơ đồ tư duy / Bảng vẽ), không ảnh hưởng Bộ thẻ hay Không gian khác.
+ * Thùng rác riêng của khu Ghi chú trong một chủ đề:
+ * - Chỉ hiển thị và dọn sạch các mục loại `NOTE` (Ghi chú văn bản, kể cả có nguồn URL, và Sơ đồ tư duy / Bảng vẽ), không ảnh hưởng Bộ thẻ hay chủ đề khác.
  * - Giải thích rõ quy tắc bảo toàn liên kết khi Khôi phục và bảo toàn thẻ ôn tập khi Xoá vĩnh viễn.
  */
 export default function NotesTrashDialog({ open, onClose, spaceId, spaceName }: Props) {
@@ -186,7 +186,7 @@ export default function NotesTrashDialog({ open, onClose, spaceId, spaceName }: 
                 <Trash2 size={24} />
               </span>
               <p className={styles.emptyTitle}>Thùng rác Ghi chú trống</p>
-              <p className={styles.emptySub}>Ghi chú hoặc Sơ đồ bạn xoá trong Không gian này sẽ nằm ở đây 30 ngày.</p>
+              <p className={styles.emptySub}>Ghi chú hoặc Sơ đồ bạn xoá trong chủ đề này sẽ nằm ở đây 30 ngày.</p>
             </div>
           ) : shown.length === 0 ? (
             <div className={styles.empty}>

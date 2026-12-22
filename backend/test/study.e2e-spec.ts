@@ -248,7 +248,7 @@ describe('Khu Học tập (e2e) — bộ thẻ, thẻ, SM-2, giới hạn thẻ 
     ).rejects.toThrow();
   });
 
-  it('E-FS-01..03 (TG-4): phiên tập trung ghi Không gian, chặn spaceId người khác, GET /study/sessions theo ngày và Không gian', async () => {
+  it('E-FS-01..03 (TG-4): phiên tập trung ghi chủ đề, chặn spaceId người khác, GET /study/sessions theo ngày và chủ đề', async () => {
     const tA = await register('study-fs1@test.local');
     const tB = await register('study-fs2@test.local');
     const s1 = (await http.post('/api/v1/spaces').set(auth(tA)).send({ name: 'KG 1' }).expect(201)).body;
@@ -267,7 +267,7 @@ describe('Khu Học tập (e2e) — bộ thẻ, thẻ, SM-2, giới hạn thẻ 
     // E-FS-02: spaceId của người khác → 404
     await http.post('/api/v1/study/sessions').set(auth(tA)).send({ minutes: 20, spaceId: sB.id }).expect(404);
 
-    // E-FS-03: GET /study/sessions chỉ trả phiên hôm nay của mình, đúng Không gian
+    // E-FS-03: GET /study/sessions chỉ trả phiên hôm nay của mình, đúng chủ đề
     await http.post('/api/v1/study/sessions').set(auth(tA)).send({ minutes: 15, objectId: task.id, spaceId: s1.id }).expect(201);
     await http.post('/api/v1/study/sessions').set(auth(tA)).send({ minutes: 10, spaceId: s2.id }).expect(201);
     await http.post('/api/v1/study/sessions').set(auth(tB)).send({ minutes: 30, spaceId: sB.id }).expect(201);
@@ -288,7 +288,7 @@ describe('Khu Học tập (e2e) — bộ thẻ, thẻ, SM-2, giới hạn thẻ 
     expect(listAllA).toHaveLength(3);
   });
 
-  it('HC-3: chuyển bộ thẻ sang Không gian khác thì thẻ đi theo; sao sang Không gian khác giữ đủ thẻ', async () => {
+  it('HC-3: chuyển bộ thẻ sang chủ đề khác thì thẻ đi theo; sao sang chủ đề khác giữ đủ thẻ', async () => {
     const t = await register('study-hc3@test.local');
     const sA = (await http.post('/api/v1/spaces').set(auth(t)).send({ name: 'KG A' }).expect(201)).body;
     const sB = (await http.post('/api/v1/spaces').set(auth(t)).send({ name: 'KG B' }).expect(201)).body;

@@ -1,12 +1,12 @@
 import { Prisma } from '@prisma/client';
 import { ensureDefaultColumns } from '../column/columns';
 
-/** Tên «Không gian trắng» tạo khi đăng ký (plan/14 §3.10); người dùng đổi tên tuỳ ý. */
-export const DEFAULT_SPACE_NAME = 'Không gian của tôi';
+/** Tên «chủ đề trống» tạo khi đăng ký (plan/14 §3.10); người dùng đổi tên tuỳ ý. */
+export const DEFAULT_SPACE_NAME = 'Chủ đề của tôi';
 
 /**
- * Không gian mặc định = Không gian của mình cũ nhất còn dùng (chưa lưu trữ, chưa vào Thùng rác);
- * chưa có thì tạo «Không gian của tôi». Mọi mục tạo mà không nêu Không gian đều vào đây.
+ * Chủ đề mặc định = chủ đề của mình cũ nhất còn dùng (chưa lưu trữ, chưa vào Thùng rác);
+ * chưa có thì tạo «Chủ đề của tôi». Mọi mục tạo mà không nêu chủ đề đều vào đây.
  */
 export async function ensureDefaultSpace(db: Pick<Prisma.TransactionClient, 'space' | 'taskColumn'>, userId: string) {
   const existing = await db.space.findFirst({

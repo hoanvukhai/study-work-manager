@@ -23,7 +23,7 @@ function makeMocks(provider: AiProvider | null, attachments = new AiAttachmentSe
     build: jest.fn(async () => ({
       scope: 'space',
       scopeLabel: 'Đồ án',
-      summaryLabel: 'Không gian «Đồ án» · 2 việc mở',
+      summaryLabel: 'Chủ đề «Đồ án» · 2 việc mở',
       contextText: '<du_lieu_nguoi_dung>[1] Viết báo cáo</du_lieu_nguoi_dung>',
       sources: [{ ref: 1, id: 'obj-1', type: 'TASK', title: 'Viết báo cáo', spaceId: 'sp-1', spaceName: 'Đồ án' }],
       activeSpaceId: 'sp-1',

@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { createApp, makeApi } from './helpers';
 
-describe('Báo cáo và ôn tập theo Không gian (e2e, plan/14 §3.8, §3.12)', () => {
+describe('Báo cáo và ôn tập theo chủ đề (e2e, plan/14 §3.8, §3.12)', () => {
   let app: INestApplication;
   let api: ReturnType<typeof makeApi>;
 
@@ -14,7 +14,7 @@ describe('Báo cáo và ôn tập theo Không gian (e2e, plan/14 §3.8, §3.12)'
   });
 
 
-  it('E-BS-01 báo cáo tuần lọc được theo Không gian: việc xong, phút tập trung, thẻ ôn', async () => {
+  it('E-BS-01 báo cáo tuần lọc được theo chủ đề: việc xong, phút tập trung, thẻ ôn', async () => {
     const u = await api.newUser();
     const a = await api.space(u.token, 'A', { enableReview: true });
     const b = await api.space(u.token, 'B');
@@ -53,7 +53,7 @@ describe('Báo cáo và ôn tập theo Không gian (e2e, plan/14 §3.8, §3.12)'
     await api.get(u.token, '/study/objects/khong-hop-le/focus').expect(400);
   });
 
-  it('E-BS-02 /study/due-by-space: chỉ Không gian bật Ôn tập, đếm đúng thẻ đến hạn, xếp nhiều thẻ trước', async () => {
+  it('E-BS-02 /study/due-by-space: chỉ chủ đề bật Ôn tập, đếm đúng thẻ đến hạn, xếp nhiều thẻ trước', async () => {
     const u = await api.newUser();
     const on1 = await api.space(u.token, 'Docker', { enableReview: true });
     const on2 = await api.space(u.token, 'Go', { enableReview: true });
@@ -65,7 +65,7 @@ describe('Báo cáo và ôn tập theo Không gian (e2e, plan/14 §3.8, §3.12)'
     expect(res.map((r) => [r.name, r.dueNow])).toEqual([['Docker', 3], ['Go', 1]]);
   });
 
-  it('E-BS-03 thống kê ôn tập theo Không gian chỉ đếm thẻ của Không gian đó', async () => {
+  it('E-BS-03 thống kê ôn tập theo chủ đề chỉ đếm thẻ của chủ đề đó', async () => {
     const u = await api.newUser();
     const a = await api.space(u.token, 'A', { enableReview: true });
     const b = await api.space(u.token, 'B', { enableReview: true });

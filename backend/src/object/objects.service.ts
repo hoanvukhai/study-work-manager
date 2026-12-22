@@ -20,7 +20,7 @@ const URL_INVALID_MESSAGE = 'Đường dẫn không hợp lệ (chỉ nhận li�
 /** Giới hạn cứng số mục trả về một lần (chống truy vấn quá nặng). */
 export const MAX_PAGE_SIZE = 500;
 
-/** Mục và Không gian nằm trong Thùng rác quá ngần này ngày thì tự xoá hẳn (QD-36). */
+/** Mục và chủ đề nằm trong Thùng rác quá ngần này ngày thì tự xoá hẳn (QD-36). */
 export const TRASH_KEEP_DAYS = 30;
 
 @Injectable()
@@ -38,11 +38,11 @@ export class ObjectsService {
   async create(userId: string, dto: CreateObjectDto) {
     const spaceIds = dto.spaceId ? [dto.spaceId] : [];
     if (spaceIds.length > 0) {
-      // Chỉ chủ Không gian mới tạo được mục trong đó
+      // Chỉ chủ chủ đề mới tạo được mục trong đó
       const roles = await this.access.rolesIn(userId, spaceIds);
       const allowed = spaceIds.every((sid) => roles.has(sid));
       if (!allowed) {
-        throw new NotFoundException('Không tìm thấy Không gian được chọn');
+        throw new NotFoundException('Không tìm thấy chủ đề được chọn');
       }
     }
     // Kiểm tra ràng buộc theo loại đối tượng (QD-07, SEC-06)
@@ -84,11 +84,11 @@ export class ObjectsService {
 
     // BUG-07: Đưa tạo Object và gán Space vào transaction
     const created = await this.prisma.$transaction(async (tx) => {
-      // Mỗi mục thuộc đúng một Không gian: không nêu thì vào Không gian mặc định (plan/14 §3.9)
+      // Mỗi mục thuộc đúng một chủ đề: không nêu thì vào chủ đề mặc định (plan/14 §3.9)
       const targetSpaceId = spaceIds[0] ?? (await this.spaces.ensureDefault(userId, tx)).id;
-      // Cột tự đặt (QD-49): phải thuộc Không gian đó; trạng thái là nhóm của cột
+      // Cột tự đặt (QD-49): phải thuộc chủ đề đó; trạng thái là nhóm của cột
       const column = dto.columnId ? await tx.taskColumn.findFirst({ where: { id: dto.columnId, spaceId: targetSpaceId } }) : null;
-      if (dto.columnId && !column) throw new BadRequestException('Cột không thuộc Không gian của việc này');
+      if (dto.columnId && !column) throw new BadRequestException('Cột không thuộc chủ đề của việc này');
       const defaultStatus = dto.type === ObjectType.TASK ? (column?.group ?? dto.status ?? TaskStatus.TODO) : null;
 
       const object = await tx.object.create({
@@ -121,7 +121,7 @@ export class ObjectsService {
     return this.findOne(userId, created.id);
   }
 
-  /** Chỉ mục của chính người dùng (mỗi Không gian và mục trong đó thuộc về một người). */
+  /** Chỉ mục của chính người dùng (mỗi chủ đề và mục trong đó thuộc về một người). */
   private buildWhere(userId: string, query: QueryObjectsDto): Prisma.ObjectWhereInput {
     return {
       userId,
@@ -135,9 +135,9 @@ export class ObjectsService {
           some: { spaceId: query.spaceId },
         },
       }),
-      // Mỗi mục đều thuộc một Không gian nên «chưa xếp» luôn rỗng (giữ tham số cho khỏi lỗi)
+      // Mỗi mục đều thuộc một chủ đề nên «chưa xếp» luôn rỗng (giữ tham số cho khỏi lỗi)
       ...(query.unassigned === true || query.unassigned === 'true' ? { id: { in: [] as string[] } } : {}),
-      // Mục đi theo Không gian đã xoá không hiện riêng trong Thùng rác
+      // Mục đi theo chủ đề đã xoá không hiện riêng trong Thùng rác
       ...(query.lifecycle === ObjectLifecycle.TRASH ? { NOT: { spaceObjects: { some: { space: { deletedAt: { not: null } } } } } } : {}),
       ...(query.search && {
         OR: [
@@ -306,7 +306,7 @@ export class ObjectsService {
       } else {
         const spaceId = existing.spaceObjects[0]?.spaceId;
         const column = spaceId ? await this.prisma.taskColumn.findFirst({ where: { id: dto.columnId, spaceId } }) : null;
-        if (!column) throw new BadRequestException('Cột không thuộc Không gian của việc này');
+        if (!column) throw new BadRequestException('Cột không thuộc chủ đề của việc này');
         if (dto.status !== undefined && dto.status !== column.group) throw new BadRequestException('Trạng thái không khớp với nhóm của cột');
         dto = { ...dto, status: column.group };
         columnPatch = { columnId: column.id };
@@ -418,7 +418,7 @@ export class ObjectsService {
 
     if (action === 'RESTORE') {
       const inDeleted = await this.prisma.spaceObject.findFirst({ where: { objectId: id, space: { deletedAt: { not: null } } }, select: { space: { select: { name: true } } } });
-      if (inDeleted) throw new ConflictException(`Khôi phục Không gian «${inDeleted.space.name}» trước`);
+      if (inDeleted) throw new ConflictException(`Khôi phục chủ đề «${inDeleted.space.name}» trước`);
     }
 
     const trash = action === 'TRASH';
@@ -441,19 +441,19 @@ export class ObjectsService {
     return { message: 'Đã xoá mục thành công' };
   }
 
-  /** Chuyển mục sang một Không gian khác của mình (mỗi mục đúng một Không gian). */
+  /** Chuyển mục sang một chủ đề khác của mình (mỗi mục đúng một chủ đề). */
   async attachToSpace(userId: string, spaceId: string, objectId: string) {
     const object = await this.prisma.object.findFirst({ where: { id: objectId, userId } });
     if (!object) throw new NotFoundException('Không tìm thấy mục');
-    if (!(await this.access.spaceRole(userId, spaceId))) throw new NotFoundException('Không tìm thấy Không gian');
+    if (!(await this.access.spaceRole(userId, spaceId))) throw new NotFoundException('Không tìm thấy chủ đề');
 
     const from = await this.prisma.spaceObject.findFirst({ where: { objectId }, select: { spaceId: true } });
     await this.prisma.$transaction([
       this.prisma.spaceObject.deleteMany({ where: { objectId } }),
       this.prisma.spaceObject.createMany({ data: [{ spaceId, objectId }] }),
-      // Cột tự đặt thuộc Không gian cũ: sang chỗ mới thì về cột đầu của cùng nhóm (QD-49)
+      // Cột tự đặt thuộc chủ đề cũ: sang chỗ mới thì về cột đầu của cùng nhóm (QD-49)
       this.prisma.object.updateMany({ where: { id: objectId }, data: { columnId: null } }),
-      // Vị trí trên Bản đồ thuộc bản đồ cũ: sang Không gian khác thì bỏ, bản đồ mới tự đặt (QD-59)
+      // Vị trí trên Bản đồ thuộc bản đồ cũ: sang chủ đề khác thì bỏ, bản đồ mới tự đặt (QD-59)
       ...(from?.spaceId !== spaceId ? [this.prisma.mapPosition.deleteMany({ where: { objectId } })] : []),
     ]);
 
@@ -461,8 +461,8 @@ export class ObjectsService {
   }
 
   /**
-   * Tạo bản sao một mục (QD-47) ở Không gian `spaceId` (mặc định: Không gian hiện tại). Bản sao là mục riêng:
-   * sửa bên này không đổi bên kia. Chép tên (cùng Không gian thì thêm «(bản sao)»), nội dung ghi chú, các bước (bỏ tick),
+   * Tạo bản sao một mục (QD-47) ở chủ đề `spaceId` (mặc định: chủ đề hiện tại). Bản sao là mục riêng:
+   * sửa bên này không đổi bên kia. Chép tên (cùng chủ đề thì thêm «(bản sao)»), nội dung ghi chú, các bước (bỏ tick),
    * ưu tiên, ước lượng, hạn, giờ, link, lặp lại; việc về «Cần làm».
    * Không chép «Mục liên quan», thời gian đã ghi, thẻ ôn (trừ bộ thẻ).
    */
@@ -490,7 +490,7 @@ export class ObjectsService {
     };
     const copy = await this.create(userId, dto);
 
-    // Bộ thẻ (QD-66): sao chép cả các thẻ, lịch ôn bắt đầu lại; sang Không gian khác thì bỏ ghi chú nguồn (ở Không gian cũ)
+    // Bộ thẻ (QD-66): sao chép cả các thẻ, lịch ôn bắt đầu lại; sang chủ đề khác thì bỏ ghi chú nguồn (ở chủ đề cũ)
     if (src.type === ObjectType.DECK) {
       const cards = await this.prisma.flashcard.findMany({
         where: { deckId: id, userId, deletedAt: null },
@@ -509,7 +509,7 @@ export class ObjectsService {
   }
 
   async removeFromSpace(_userId: string, _spaceId: string, _objectId: string) {
-    throw new BadRequestException('Mục phải thuộc một Không gian. Hãy chuyển sang Không gian khác.');
+    throw new BadRequestException('Mục phải thuộc một chủ đề. Hãy chuyển sang chủ đề khác.');
   }
 
   /** Luật lặp chỉ dùng cho Task (cần hạn chót) và Event (cần giờ bắt đầu). */
@@ -543,10 +543,10 @@ export class ObjectsService {
           spaceObjects: { some: { spaceId } },
         },
       });
-      return { message: `Đã dọn sạch ${count} mục trong Thùng rác Không gian`, count, spaces: 0 };
+      return { message: `Đã dọn sạch ${count} mục trong Thùng rác chủ đề`, count, spaces: 0 };
     }
 
-    // Không gian đã xoá đi cùng mọi mục của chúng
+    // Chủ đề đã xoá đi cùng mọi mục của chúng
     const purged = await this.spaces.purgeAllDeleted(userId);
     const where: Prisma.ObjectWhereInput = {
       userId,
@@ -559,8 +559,8 @@ export class ObjectsService {
   }
 
   /**
-   * Thùng rác tự dọn (QD-36): Không gian đã xoá và mục nằm trong Thùng rác quá TRASH_KEEP_DAYS ngày thì xoá hẳn,
-   * Nhận `now` để kiểm thử được. Trả về số Không gian và số mục đã xoá.
+   * Thùng rác tự dọn (QD-36): chủ đề đã xoá và mục nằm trong Thùng rác quá TRASH_KEEP_DAYS ngày thì xoá hẳn,
+   * Nhận `now` để kiểm thử được. Trả về số chủ đề và số mục đã xoá.
    */
   async purgeExpiredTrash(now: Date) {
     const cutoff = new Date(now.getTime() - TRASH_KEEP_DAYS * 24 * 3600 * 1000);
@@ -574,7 +574,7 @@ export class ObjectsService {
   async scheduledTrashCleanup() {
     try {
       const r = await this.purgeExpiredTrash(new Date());
-      if (r.items + r.spaces > 0) this.logger.log(`Thùng rác tự dọn: ${r.spaces} Không gian, ${r.items} mục`);
+      if (r.items + r.spaces > 0) this.logger.log(`Thùng rác tự dọn: ${r.spaces} chủ đề, ${r.items} mục`);
     } catch (e) {
       this.logger.error('Tự dọn Thùng rác thất bại', e instanceof Error ? e.stack : String(e));
     }

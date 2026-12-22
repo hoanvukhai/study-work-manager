@@ -87,10 +87,10 @@ test('chụp ảnh cho báo cáo', async ({ page, request, browser }) => {
 
   // Hình 4.4: Trang chủ
   await page.goto('/'); await shot(page, 'H4-04_trang_chu');
-  // Hình 4.5: tạo Không gian từ mẫu
+  // Hình 4.5: tạo chủ đề từ mẫu
   await page.goto('/spaces');
   await shot(page, 'H4-05_tao_khong_gian_tu_mau', async () => {
-    await page.getByRole('button', { name: /Tạo Không gian|Không gian mới|Thêm Không gian/ }).first().click();
+    await page.getByRole('button', { name: /Tạo chủ đề|chủ đề mới|Thêm chủ đề/ }).first().click();
   });
   await page.keyboard.press('Escape').catch(() => undefined);
   // Hình 4.6: Tổng quan
@@ -149,19 +149,19 @@ test('chụp ảnh cho báo cáo', async ({ page, request, browser }) => {
   // Tìm kiếm
   await page.goto(`/?${S}`, { waitUntil: 'networkidle' });
   await shot(page, 'H4-19_tim_kiem', async () => {
-    const trigger = page.getByRole('button', { name: /Tìm trong Không gian/i }).first();
+    const trigger = page.getByRole('button', { name: /Tìm trong chủ đề/i }).first();
     await trigger.waitFor({ state: 'visible' });
     await trigger.click();
-    const input = page.getByLabel('Tìm trong Không gian', { exact: true });
+    const input = page.getByLabel('Tìm trong chủ đề', { exact: true });
     await input.fill('kiến trúc');
-    await page.getByRole('listbox', { name: 'Kết quả tìm trong Không gian' }).waitFor({ state: 'visible' });
+    await page.getByRole('listbox', { name: 'Kết quả tìm trong chủ đề' }).waitFor({ state: 'visible' });
   });
   await page.keyboard.press('Escape').catch(() => undefined);
 
   // Báo cáo tuần
   await page.goto('/reports', { waitUntil: 'networkidle' }); await page.waitForTimeout(1200); await shot(page, 'H4-20_bao_cao_tuan');
 
-  // Thùng rác của Không gian
+  // Thùng rác của chủ đề
   await page.goto(`/space-settings?${S}&tab=trash`, { waitUntil: 'networkidle' });
   await shot(page, 'H4-21_thung_rac_khong_gian');
 

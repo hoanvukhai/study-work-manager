@@ -152,20 +152,20 @@ export default function TaskList({
               ? 'Không có việc nào khớp bộ lọc hiện tại'
               : spaceId
                 ? canAdd
-                  ? 'Không gian này chưa có việc nào'
+                  ? 'Chủ đề này chưa có việc nào'
                   : 'Chưa có việc nào'
-                : 'Chưa có việc nào trong các Không gian'}
+                : 'Chưa có việc nào trong các chủ đề'}
           </p>
           <p className={styles.emptySub}>
             {hasFilter
               ? 'Hãy thử đổi bộ lọc hoặc xoá từ khoá tìm kiếm.'
               : spaceId && canAdd
                 ? 'Gõ việc đầu tiên vào ô «Thêm việc» phía trên (ví dụ: Nộp báo cáo thứ 6 17h !cao).'
-                : 'Mở một Không gian để thêm và sắp xếp công việc.'}
+                : 'Mở một chủ đề để thêm và sắp xếp công việc.'}
           </p>
           {!spaceId && !hasFilter && (
             <Link href="/spaces" className={styles.primary}>
-              Mở trang Không gian →
+              Mở trang chủ đề →
             </Link>
           )}
         </div>
@@ -299,7 +299,7 @@ export default function TaskList({
               </span>
             )}
             {spInfo && (
-              <span className={styles.spacePill} title={`Không gian: ${spInfo.name}`}>
+              <span className={styles.spacePill} title={`Chủ đề: ${spInfo.name}`}>
                 <span>{spInfo.icon || '📁'}</span>
                 <span className={styles.spacePillName}>{spInfo.name}</span>
               </span>

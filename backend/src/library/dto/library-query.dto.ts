@@ -3,7 +3,7 @@ import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from '
 
 export class LibraryQueryDto {
   @IsOptional()
-  @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
+  @IsUUID('4', { message: 'Mã chủ đề không hợp lệ' })
   spaceId?: string;
 
   /** Chỉ còn ghi chú; giữ tham số cho chỗ gọi cũ. */

@@ -307,13 +307,13 @@ export default function BulkBar({ tasks, totalVisible, allSelected, onToggleAll,
           )}
         </div>
 
-        {/* Menu 3: Chuyển sang Không gian khác (bung ngược lên trên) */}
+        {/* Menu 3: Chuyển sang chủ đề khác (bung ngược lên trên) */}
         {targets.length > 0 && (
           <div className={styles.popAnchor}>
             <button
               type="button"
               className={`${styles.btn} ${openMenu === 'move' ? styles.btnActive : ''}`}
-              aria-label="Chuyển việc đã chọn sang Không gian khác"
+              aria-label="Chuyển việc đã chọn sang chủ đề khác"
               aria-haspopup="menu"
               aria-expanded={openMenu === 'move'}
               disabled={busy}
@@ -325,8 +325,8 @@ export default function BulkBar({ tasks, totalVisible, allSelected, onToggleAll,
             </button>
 
             {openMenu === 'move' && (
-              <div className={`${styles.popover} ${styles.popoverMove}`} role="menu" aria-label="Chuyển việc đã chọn sang Không gian khác">
-                <div className={styles.popHeading}>Chuyển tới Không gian</div>
+              <div className={`${styles.popover} ${styles.popoverMove}`} role="menu" aria-label="Chuyển việc đã chọn sang chủ đề khác">
+                <div className={styles.popHeading}>Chuyển tới chủ đề</div>
                 <SpacePickerList
                   spaces={targets}
                   ariaLabelPrefix="Chuyển sang"

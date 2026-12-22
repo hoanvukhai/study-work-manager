@@ -5,7 +5,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ShareService } from './share.service';
 
-@ApiTags('Chia sẻ Không gian (chỉ xem)')
+@ApiTags('Chia sẻ chủ đề (chỉ xem)')
 @Controller()
 export class ShareController {
   constructor(private readonly share: ShareService) {}

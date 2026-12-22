@@ -38,7 +38,7 @@ import { formatClock, useFocus } from '@/components/study/FocusProvider';
 import styles from './Sidebar.module.css';
 import { spaceUrl } from '@/lib/space-url';
 
-/** Biểu tượng menu ngoài; công cụ bên trong Không gian lấy từ danh mục chung (plan/12 8.6). */
+/** Biểu tượng menu ngoài; công cụ bên trong chủ đề lấy từ danh mục chung (plan/12 8.6). */
 const ICONS: Record<string, React.ReactNode> = {
   home: <Home size={18} />,
   spaces: <LayoutGrid size={18} />,
@@ -53,11 +53,11 @@ const toolIcon = (id: string) => {
 };
 
 /**
- * Thanh trái của sảnh (ngoài) và ngăn kéo trên điện thoại (plan/12 7.1, 7.2, 7.10). Máy tính ở trong Không gian
+ * Thanh trái của sảnh (ngoài) và ngăn kéo trên điện thoại (plan/12 7.1, 7.2, 7.10). Máy tính ở trong chủ đề
  * dùng khung riêng SpaceShell (8.5); thanh này chỉ còn hiện phần «trong» trên điện thoại. Trên cùng: logo Orbit, rồi hàng tài khoản
  * (bấm tên mở Cài đặt, Quản trị, Giao diện, Đăng xuất) cạnh chuông Thông báo. Không có ô tìm kiếm, không có chân thanh.
- * Ngoài: ＋ Không gian mới, Trang chủ, Không gian, Tất cả việc, Lịch, Báo cáo tuần, Đã ghim, Lưu trữ, Thùng rác.
- * Trong (điện thoại): Không gian đang mở + ＋ Thêm nhanh, rồi các khu như thanh biểu tượng của máy tính (Tổng quan, Công việc,
+ * Ngoài: ＋ chủ đề mới, Trang chủ, Chủ đề, Tất cả việc, Lịch, Báo cáo tuần, Đã ghim, Lưu trữ, Thùng rác.
+ * Trong (điện thoại): chủ đề đang mở + ＋ Thêm nhanh, rồi các khu như thanh biểu tượng của máy tính (Tổng quan, Công việc,
  * Ghi chú, Thời gian, Bản đồ, Học tập khi bật), «+ Thêm tính năng» (chủ).
  */
 export default function Sidebar() {
@@ -85,7 +85,7 @@ export default function Sidebar() {
   // Một danh sách khu, giống thanh biểu tượng (plan/12 Phần 9): khu bật tắt (Học tập) đứng cùng hàng, không tách nhóm
   const tools = useMemo(() => spaceTools(space), [space]);
   const inside = level === 'inside' && !!space;
-  // Chỉ thêm mục được ở trong một Không gian (plan/12 7.3)
+  // Chỉ thêm mục được ở trong một chủ đề (plan/12 7.3)
   const canAdd = inside;
   const pinned = useMemo(() => pins.ids.map((id) => spaces.find((s) => s.id === id && !s.archivedAt)).filter((s) => !!s), [pins.ids, spaces]);
   const isActive = (full: string) => {
@@ -141,7 +141,7 @@ export default function Sidebar() {
             <div className={styles.picker}>
               <SpaceSwitcher compact={slim} onCreate={() => setShowCreate(true)} />
               {!slim && (
-                <Link href={href('/space-settings')} className={styles.gear} aria-label="Cài đặt Không gian" title="Cài đặt Không gian">
+                <Link href={href('/space-settings')} className={styles.gear} aria-label="Cài đặt chủ đề" title="Cài đặt chủ đề">
                   <SettingsIcon size={16} />
                 </Link>
               )}
@@ -153,15 +153,15 @@ export default function Sidebar() {
           <div className={styles.navSection}>
             {inside ? (
               canAdd && (
-                <button type="button" className={styles.addAction} onClick={() => capture.quick()} title="Thêm nhanh một việc, ghi chú, sự kiện hoặc liên kết vào Không gian này">
+                <button type="button" className={styles.addAction} onClick={() => capture.quick()} title="Thêm nhanh một việc, ghi chú, sự kiện hoặc liên kết vào chủ đề này">
                   <Plus size={18} />
                   <span>Thêm nhanh</span>
                 </button>
               )
             ) : (
-              <button type="button" className={styles.addAction} onClick={() => setShowCreate(true)} title="Tạo Không gian mới">
+              <button type="button" className={styles.addAction} onClick={() => setShowCreate(true)} title="Tạo chủ đề mới">
                 <Plus size={18} />
-                <span>Không gian mới</span>
+                <span>Chủ đề mới</span>
               </button>
             )}
             {inside

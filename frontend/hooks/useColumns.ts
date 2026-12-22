@@ -7,7 +7,7 @@ import { OBJECTS_QUERY_KEY } from './useObjects';
 
 export const columnsKey = (spaceId?: string | null) => ['columns', spaceId ?? ''];
 
-/** Cột trạng thái của một Không gian (QD-49). Không có Không gian thì không tải. */
+/** Cột trạng thái của một chủ đề (QD-49). Không có chủ đề thì không tải. */
 export function useColumns(spaceId?: string | null) {
   return useQuery({
     queryKey: columnsKey(spaceId),

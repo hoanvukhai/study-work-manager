@@ -11,7 +11,7 @@ import settingsStyles from './SpaceSettings.module.css';
 import styles from './Share.module.css';
 
 /**
- * Tab «Chia sẻ» của Cài đặt Không gian: hai chế độ Riêng tư / Công khai bằng liên kết (chỉ xem).
+ * Tab «Chia sẻ» của Cài đặt chủ đề: hai chế độ Riêng tư / Công khai bằng liên kết (chỉ xem).
  */
 export default function SpaceSharePanel({ space }: { space: Space }) {
   const toast = useToast();
@@ -135,11 +135,11 @@ export default function SpaceSharePanel({ space }: { space: Space }) {
         <div className={styles.privacyGrid}>
           <div className={styles.privacyBox}>
             <div className={styles.privacyLabel}>Người xem thấy được</div>
-            <div className={styles.privacyText}>Tên, mục tiêu và các mục đang hoạt động của Không gian này (việc, sự kiện, ghi chú, tên các bộ thẻ).</div>
+            <div className={styles.privacyText}>Tên, mục tiêu và các mục đang hoạt động của chủ đề này (việc, sự kiện, ghi chú, tên các bộ thẻ).</div>
           </div>
           <div className={styles.privacyBox}>
             <div className={styles.privacyLabel}>Luôn được giữ riêng tư</div>
-            <div className={styles.privacyText}>Nội dung thẻ ôn, thông tin tài khoản và mọi Không gian khác. Nếu lưu trữ hoặc xoá, liên kết lập tức vô hiệu.</div>
+            <div className={styles.privacyText}>Nội dung thẻ ôn, thông tin tài khoản và mọi chủ đề khác. Nếu lưu trữ hoặc xoá, liên kết lập tức vô hiệu.</div>
           </div>
         </div>
       </section>

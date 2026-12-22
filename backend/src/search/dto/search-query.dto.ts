@@ -8,6 +8,6 @@ export class SearchQueryDto {
   @MaxLength(100, { message: 'Từ khoá tối đa 100 ký tự' })
   q!: string;
 
-  @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
+  @IsUUID('4', { message: 'Mã chủ đề không hợp lệ' })
   spaceId!: string;
 }

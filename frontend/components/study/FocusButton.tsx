@@ -50,7 +50,7 @@ function FocusPanel({ onClose }: { onClose: () => void }) {
 }
 
 /**
- * Nút đồng hồ Tập trung trên thanh trên (plan/12 9.A). Chỉ hiện ở trong Không gian đã bật Tập trung.
+ * Nút đồng hồ Tập trung trên thanh trên (plan/12 9.A). Chỉ hiện ở trong chủ đề đã bật Tập trung.
  * Khi `onlyWhenActive` bật (trên `SpaceTopBar`): chỉ hiện viên thuốc đếm ngược khi phiên đang chạy;
  * nút bắt đầu khi nghỉ nằm ở cuối `SpaceRail`.
  */

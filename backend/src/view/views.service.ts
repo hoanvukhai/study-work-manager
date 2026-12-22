@@ -161,7 +161,7 @@ export class ViewsService {
 
   async getDashboardSummary(userId: string) {
     const now = new Date();
-    // Không gian còn dùng được của người dùng
+    // Chủ đề còn dùng được của người dùng
     const accessibleSpace: Prisma.SpaceWhereInput = { deletedAt: null, archivedAt: null, userId };
 
     const [
@@ -211,8 +211,8 @@ export class ViewsService {
       this.prisma.object.count({
         where: { userId, type: ObjectType.NOTE, lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null },
       }),
-      // 8. Không gian gần đây
-      // Mục mới sửa (mọi loại, mọi Không gian truy cập được): cho «Mới sửa gần đây» và để xếp «Không gian gần đây»
+      // 8. Chủ đề gần đây
+      // Mục mới sửa (mọi loại, mọi chủ đề truy cập được): cho «Mới sửa gần đây» và để xếp «Chủ đề gần đây»
       this.prisma.object.findMany({
         where: { lifecycle: ObjectLifecycle.ACTIVE, deletedAt: null, spaceObjects: { some: { space: accessibleSpace } } },
         orderBy: { updatedAt: 'desc' },
@@ -280,7 +280,7 @@ export class ViewsService {
 
     const completionRate = tasksTotal > 0 ? Math.round((doneCount / tasksTotal) * 100) : 0;
 
-    // Không gian gần đây (plan/12 7.5): Không gian có mục mới sửa nhất đứng trước, rồi tới Không gian mới sửa
+    // Chủ đề gần đây (plan/12 7.5): chủ đề có mục mới sửa nhất đứng trước, rồi tới chủ đề mới sửa
     const order: string[] = [];
     for (const r of recentRows) {
       const sid = r.spaceObjects[0]?.space.id;
@@ -293,7 +293,7 @@ export class ViewsService {
     });
     const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
     const recent = [...allSpaces].sort((x, y) => rank(x.id) - rank(y.id)).slice(0, 6);
-    // Số việc chưa xong có hạn trong 7 ngày tới (kể cả quá hạn) của từng Không gian
+    // Số việc chưa xong có hạn trong 7 ngày tới (kể cả quá hạn) của từng chủ đề
     const soon = await this.prisma.object.findMany({
       where: {
         type: ObjectType.TASK,

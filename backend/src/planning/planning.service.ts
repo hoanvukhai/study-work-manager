@@ -72,7 +72,7 @@ export class PlanningService {
     }));
 
     const overview = buildOverview(planTasks, now);
-    // Mỗi gợi ý kèm Không gian của việc (Trang chủ hiện chip tên Không gian)
+    // Mỗi gợi ý kèm chủ đề của việc (Trang chủ hiện chip tên chủ đề)
     const placed = overview.suggestions.length
       ? await this.prisma.spaceObject.findMany({
           where: { objectId: { in: overview.suggestions.map((x) => x.id) } },
@@ -126,7 +126,7 @@ export class PlanningService {
     };
   }
 
-  /** B4: nhận các khối gợi ý → tạo Sự kiện "⏱ {việc}" nối với việc, cùng Không gian. */
+  /** B4: nhận các khối gợi ý → tạo Sự kiện "⏱ {việc}" nối với việc, cùng chủ đề. */
   async acceptBlocks(userId: string, blocks: { taskId: string; start: string; end: string }[]) {
     const ids = [...new Set(blocks.map((b) => b.taskId))];
     const tasks = await this.prisma.object.findMany({

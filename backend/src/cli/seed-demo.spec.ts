@@ -62,6 +62,13 @@ describe('seed-demo: dữ liệu mẫu (QD-101)', () => {
     }
   });
 
+  it('mọi liên kết có ít nhất một đầu là ghi chú (QD-102)', () => {
+    for (const a of accounts) {
+      const notes = new Set(a.spaces.flatMap((s) => s.objects.filter((o) => o.type === ObjectType.NOTE).map((o) => o.key)));
+      for (const r of a.relations) expect([r.from, r.to].some((k) => notes.has(k))).toBe(true);
+    }
+  });
+
   it('việc, sự kiện, thẻ hợp lệ theo luật của hệ thống', () => {
     for (const a of accounts) {
       for (const s of a.spaces) {
@@ -133,7 +140,7 @@ describe('seed-demo: dữ liệu mẫu (QD-101)', () => {
     expect(later.due!.getTime() - first.due!.getTime()).toBe(10 * 86400000);
   });
 
-  it('có đúng một Không gian công khai (tài khoản freelance) để minh hoạ liên kết chỉ xem', () => {
+  it('có đúng một chủ đề công khai (tài khoản freelance) để minh hoạ liên kết chỉ xem', () => {
     const shared = accounts.flatMap((a) => a.spaces.filter((s) => s.shared));
     expect(shared).toHaveLength(1);
   });

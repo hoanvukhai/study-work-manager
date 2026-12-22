@@ -18,8 +18,8 @@ import SpaceSwitcher from './SpaceSwitcher';
 import styles from './SpaceTopBar.module.css';
 
 /**
- * Thanh trên của Không gian (thích ứng theo từng trang):
- * - Cài đặt Không gian (`/space-settings`): liền mạch không viền dưới; ẩn Hoàn tác/Tìm/Thêm nhanh; giữ đồng hồ đang chạy, Thông báo và Avatar.
+ * Thanh trên của chủ đề (thích ứng theo từng trang):
+ * - Cài đặt chủ đề (`/space-settings`): liền mạch không viền dưới; ẩn Hoàn tác/Tìm/Thêm nhanh; giữ đồng hồ đang chạy, Thông báo và Avatar.
  * - Tổng quan (`/`): ẩn Hoàn tác & Thêm nhanh để trang sạch thoáng; giữ Tìm kiếm (Ctrl+K), Chia sẻ, đồng hồ đang chạy, Thông báo và Avatar.
  * - Các khu làm việc (`/tasks`, `/notes`, `/calendar`, `/map`, `/review`): hiện đầy đủ Hoàn tác/Làm lại, Tìm, Chia sẻ, Thêm nhanh, đồng hồ đang chạy, Thông báo và Avatar.
  */
@@ -37,7 +37,7 @@ export default function SpaceTopBar() {
   const isWorkZone = !isOverview && !isSettings;
 
   return (
-    <header className={`${styles.bar}${isSettings ? ` ${styles.barSeamless}` : ''}`} aria-label="Thanh Không gian">
+    <header className={`${styles.bar}${isSettings ? ` ${styles.barSeamless}` : ''}`} aria-label="Thanh chủ đề">
       <div className={styles.left}>
         <SpaceSwitcher variant="title" onCreate={() => setCreating(true)} />
       </div>
@@ -48,11 +48,11 @@ export default function SpaceTopBar() {
             type="button"
             className={isOverview ? `${styles.searchBtn} ${styles.searchPill}` : styles.searchBtn}
             onClick={openSearch}
-            aria-label="Tìm trong Không gian (Ctrl+K)"
-            title="Tìm trong Không gian (Ctrl+K)"
+            aria-label="Tìm trong chủ đề (Ctrl+K)"
+            title="Tìm trong chủ đề (Ctrl+K)"
           >
             <Search size={15} aria-hidden="true" />
-            <span>{isOverview ? 'Tìm trong Không gian…' : 'Tìm'}</span>
+            <span>{isOverview ? 'Tìm trong chủ đề…' : 'Tìm'}</span>
             {isOverview && <kbd className={styles.kbd}>Ctrl K</kbd>}
           </button>
         )}
@@ -67,7 +67,7 @@ export default function SpaceTopBar() {
           </Link>
         )}
         {space && isWorkZone && (
-          <button type="button" className={styles.add} onClick={() => capture.quick()} title="Thêm nhanh một việc, ghi chú hoặc sự kiện vào Không gian này">
+          <button type="button" className={styles.add} onClick={() => capture.quick()} title="Thêm nhanh một việc, ghi chú hoặc sự kiện vào chủ đề này">
             <Plus size={16} />
             <span>Thêm nhanh</span>
           </button>

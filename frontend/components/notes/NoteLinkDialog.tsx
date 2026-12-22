@@ -221,7 +221,7 @@ export default function NoteLinkDialog({ open, onClose, noteId, noteTitle, space
 
         <div className={styles.listScroll}>
           {groups.length === 0 ? (
-            <p className={styles.emptyText}>{q.trim() ? 'Không có mục có sẵn trùng tên.' : 'Chưa có mục nào khác trong Không gian để nối.'}</p>
+            <p className={styles.emptyText}>{q.trim() ? 'Không có mục có sẵn trùng tên.' : 'Chưa có mục nào khác trong chủ đề để nối.'}</p>
           ) : (
             groups.map((g) => (
               <div key={g.label} className={styles.groupBlock}>

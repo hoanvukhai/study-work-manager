@@ -33,7 +33,7 @@ interface RankedItem {
 }
 
 /**
- * Tìm kiếm toàn Không gian trong bộ nhớ (QD-91): nạp mục đang dùng + thẻ của các bộ trong Không gian,
+ * Tìm kiếm toàn chủ đề trong bộ nhớ (QD-91): nạp mục đang dùng + thẻ của các bộ trong chủ đề,
  * so khớp không dấu bằng hàm thuần (tối đa 8 mục mỗi nhóm, thứ tự Việc · Ghi chú · Sự kiện · Bộ thẻ · Thẻ).
  */
 @Injectable()
@@ -45,7 +45,7 @@ export class SearchService {
       where: { id: spaceId, userId, deletedAt: null },
       select: { id: true },
     });
-    if (!space) throw new NotFoundException('Không tìm thấy Không gian');
+    if (!space) throw new NotFoundException('Không tìm thấy chủ đề');
 
     const [objects, cards] = await Promise.all([
       this.prisma.object.findMany({

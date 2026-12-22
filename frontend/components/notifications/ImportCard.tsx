@@ -63,7 +63,7 @@ export default function ImportCard() {
     <section className={profileStyles.card}>
       <div className={profileStyles.cardHeader}>
         <FileUp size={18} style={{ color: 'var(--primary-blue)' }} />
-        <h3 className={profileStyles.cardTitle}>Nhập ghi chú từ Markdown / Obsidian</h3>
+        <h3 className={profileStyles.cardTitle}>Nhập ghi chú từ ứng dụng khác</h3>
       </div>
       <p className={profileStyles.cardDesc}>
         Chọn nhiều tệp <code>.md</code>, <code>.txt</code> hoặc một tệp <code>.zip</code> (mỗi lần tối đa 25 MB, tệp zip tối đa 5 MB, 500 ghi chú). Tiêu đề lấy từ <code>#</code> đầu tiên hoặc tên tệp; <code>[[liên kết]]</code> được nối tự động; các dòng <code>Hỏi :: Đáp</code> thành một bộ thẻ nối với ghi chú đó.
@@ -74,20 +74,20 @@ export default function ImportCard() {
             <button
               type="button"
               className={profileStyles.pickerTrigger}
-              aria-label="Không gian nhận ghi chú"
+              aria-label="Chủ đề nhận ghi chú"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
             >
               <span aria-hidden>{selectedSpace?.icon || '📁'}</span>
-              <span className={profileStyles.pickerLabel}>{selectedSpace?.name || 'Chọn Không gian'}</span>
+              <span className={profileStyles.pickerLabel}>{selectedSpace?.name || 'Chọn chủ đề'}</span>
               <ChevronDown size={14} className={profileStyles.pickerCaret} />
             </button>
             {menuOpen && (
               <div
                 className={`${profileStyles.pickerPopover} ${profileStyles.pickerPopoverLeft}`}
                 role="menu"
-                aria-label="Chọn Không gian nhận ghi chú"
+                aria-label="Chọn chủ đề nhận ghi chú"
               >
                 {activeSpaces.map((s) => {
                   const checked = s.id === effectiveSpaceId;

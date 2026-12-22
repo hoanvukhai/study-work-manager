@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 
 /**
- * Lưu trữ: chỉ còn Không gian đã lưu trữ (bỏ Lưu trữ từng mục 22/11, plan/12 «Xoá, hoàn tác và chia sẻ»).
+ * Lưu trữ: chỉ còn chủ đề đã lưu trữ (bỏ Lưu trữ từng mục 22/11, plan/12 «Xoá, hoàn tác và chia sẻ»).
  * Lưu trữ là ẩn khỏi menu và danh sách nhưng giữ nguyên mọi thứ; khôi phục để dùng tiếp.
  */
 export default function ArchivePage() {
@@ -22,9 +22,9 @@ export default function ArchivePage() {
   const restore = async (id: string, name: string) => {
     try {
       await updateSpace.mutateAsync({ id, payload: { isArchived: false } });
-      toast.success(`Đã khôi phục Không gian «${name}»`);
+      toast.success(`Đã khôi phục chủ đề «${name}»`);
     } catch {
-      toast.error('Không thể khôi phục Không gian');
+      toast.error('Không thể khôi phục chủ đề');
     }
   };
 
@@ -40,11 +40,11 @@ export default function ArchivePage() {
               Lưu trữ
             </h1>
             <p className={styles.subtitle}>
-              Không gian đã xong việc hoặc tạm gác: ẩn khỏi menu và danh sách, mọi thứ bên trong giữ nguyên. Khôi phục để dùng tiếp.
+              Chủ đề đã xong việc hoặc tạm gác: ẩn khỏi menu và danh sách, mọi thứ bên trong giữ nguyên. Khôi phục để dùng tiếp.
             </p>
           </div>
           {!isLoading && archivedSpaces.length > 0 && (
-            <span className={styles.countBadge}>{archivedSpaces.length} Không gian</span>
+            <span className={styles.countBadge}>{archivedSpaces.length} chủ đề</span>
           )}
         </div>
       </header>
@@ -60,12 +60,12 @@ export default function ArchivePage() {
             <div className={styles.emptyWrap}>
               <EmptyState
                 icon={<Folder size={36} />}
-                title="Chưa có Không gian nào được lưu trữ"
-                description="Lưu trữ một Không gian ở Cài đặt Không gian → Lưu trữ & xoá."
+                title="Chưa có chủ đề nào được lưu trữ"
+                description="Lưu trữ một chủ đề ở Cài đặt chủ đề → Lưu trữ & xoá."
               />
             </div>
           ) : (
-            <div className={styles.list} role="list" aria-label="Không gian đã lưu trữ">
+            <div className={styles.list} role="list" aria-label="Chủ đề đã lưu trữ">
               {archivedSpaces.map((space) => (
                 <div key={space.id} className={styles.itemCard} role="listitem">
                   <div className={styles.itemLeft}>
@@ -89,7 +89,7 @@ export default function ArchivePage() {
                       onClick={() => restore(space.id, space.name)}
                       disabled={updateSpace.isPending}
                     >
-                      <RotateCcw size={14} /> Khôi phục Không gian
+                      <RotateCcw size={14} /> Khôi phục chủ đề
                     </Button>
                   </div>
                 </div>

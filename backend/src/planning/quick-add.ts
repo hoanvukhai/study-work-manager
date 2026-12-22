@@ -1,12 +1,12 @@
 // Thêm nhanh bằng câu tiếng Việt thường (không cần AI) — HÀM THUẦN (spec/06 A8).
 // Ví dụ: "Nộp chương 2 thứ 6 17h !cao @Đồ_án ~2h"
-//   → tiêu đề "Nộp chương 2", hạn thứ Sáu gần nhất 17:00 (giờ VN), ưu tiên cao, Không gian "Đồ án", ước lượng 120 phút.
+//   → tiêu đề "Nộp chương 2", hạn thứ Sáu gần nhất 17:00 (giờ VN), ưu tiên cao, chủ đề "Đồ án", ước lượng 120 phút.
 //
 // Cú pháp (không phân biệt hoa thường và dấu):
 //   Ngày  : hôm nay · mai / ngày mai · kia / ngày kia · thứ 2…thứ 7 / t2…t7 · chủ nhật / cn · tuần sau · cuối tuần · dd/mm · dd/mm/yyyy
 //   Giờ   : 17h · 17h30 · 17:30 · 5h chiều · 9 giờ tối · 8h sáng
 //   Ưu tiên: !thấp !tb !cao !gấp hoặc !1…!4
-//   Không gian: @Tên (gạch dưới = khoảng trắng) hoặc @"Tên có dấu cách" (khớp tiền tố)
+//   Chủ đề: @Tên (gạch dưới = khoảng trắng) hoặc @"Tên có dấu cách" (khớp tiền tố)
 //   Ước lượng: ~30p ~45ph ~2h ~1h30
 //   Lặp lại (24/11): hằng ngày / hằng tuần / hằng tháng (hoặc «mỗi», «hàng») · mỗi 2 tuần · 2 tuần một lần · cách tuần ·
 //                   mỗi thứ 2 (lặp hằng tuần, hạn là thứ 2 gần nhất). Không ghi ngày thì hạn là hôm nay.
@@ -158,7 +158,7 @@ export function parseQuickAdd(input: string, now: Date, spaces: { id: string; na
   const estimatedMinutes: number | null = null;
   let priority: QuickPriority | null = null;
 
-  // Không gian: @Tên hoặc @"Tên có dấu cách" — không khớp thì giữ nguyên trong tiêu đề (không mất chữ âm thầm)
+  // Chủ đề: @Tên hoặc @"Tên có dấu cách" — không khớp thì giữ nguyên trong tiêu đề (không mất chữ âm thầm)
   const sm = /@"([^"]+)"|@(\S+)/.exec(rest);
   if (sm) {
     const target = norm((sm[1] ?? sm[2]).replace(/_/g, ' ')).trim();

@@ -38,7 +38,7 @@ export class ImportService {
     if (!files || files.length === 0) throw new BadRequestException('Hãy chọn ít nhất một tệp .md, .txt hoặc một tệp .zip');
     if (spaceId) {
       const sp = await this.prisma.space.findFirst({ where: { id: spaceId, userId, deletedAt: null }, select: { id: true } });
-      if (!sp) throw new NotFoundException('Không tìm thấy Không gian được chọn');
+      if (!sp) throw new NotFoundException('Không tìm thấy chủ đề được chọn');
     }
 
     const skipped: { file: string; reason: string }[] = [];
@@ -101,7 +101,7 @@ export class ImportService {
         const note = await tx.object.create({
           data: { userId, type: ObjectType.NOTE, title: parsed.title, body: parsed.body || null, lifecycle: ObjectLifecycle.ACTIVE },
         });
-        // Mỗi mục một Không gian: không nêu thì vào Không gian mặc định
+        // Mỗi mục một chủ đề: không nêu thì vào chủ đề mặc định
         targetSpaceId ??= (await ensureDefaultSpace(tx, userId)).id;
         await tx.spaceObject.create({ data: { spaceId: targetSpaceId, objectId: note.id } });
         created.push({ id: note.id, title: note.title });

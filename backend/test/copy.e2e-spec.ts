@@ -13,7 +13,7 @@ describe('Tạo bản sao (e2e, QD-47)', () => {
     await app.close();
   });
 
-  it('E-CP-01 chép trong cùng Không gian: tên thêm «(bản sao)», việc về Cần làm, các bước bỏ tick, giữ hạn, lặp lại, ước lượng', async () => {
+  it('E-CP-01 chép trong cùng chủ đề: tên thêm «(bản sao)», việc về Cần làm, các bước bỏ tick, giữ hạn, lặp lại, ước lượng', async () => {
     const u = await api.newUser();
     const s = await api.space(u.token, 'Môn A');
     const due = new Date(Date.now() + 3 * D).toISOString();
@@ -48,7 +48,7 @@ describe('Tạo bản sao (e2e, QD-47)', () => {
     expect((await api.get(u.token, `/objects/${t.id}`).expect(200)).body.title).toBe('Nộp báo cáo tuần');
   });
 
-  it('E-CP-02 chép sang Không gian khác: giữ tên, không kèm Mục liên quan; tài liệu giữ link', async () => {
+  it('E-CP-02 chép sang chủ đề khác: giữ tên, không kèm Mục liên quan; tài liệu giữ link', async () => {
     const u = await api.newUser();
     const a = await api.space(u.token, 'A');
     const b = await api.space(u.token, 'B');
@@ -69,7 +69,7 @@ describe('Tạo bản sao (e2e, QD-47)', () => {
     expect(rc).toMatchObject({ type: 'NOTE', title: 'Giáo trình', url: 'https://drive.google.com/file/d/abc/view' });
   });
 
-  it('E-CP-03 không chép được mục trong Thùng rác (400), mục hoặc Không gian của người khác (404)', async () => {
+  it('E-CP-03 không chép được mục trong Thùng rác (400), mục hoặc chủ đề của người khác (404)', async () => {
     const u = await api.newUser();
     const v = await api.newUser();
     const t = await api.create(u.token, { type: 'TASK', title: 'Của u' });

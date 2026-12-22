@@ -35,9 +35,9 @@ export interface DashboardSummaryResponse {
     completionRate: number;
   };
   upcomingDeadlines: AppObject[];
-  /** Không gian có mục mới sửa nhất trước; `dueSoon`: việc chưa xong có hạn trong 7 ngày (kể cả quá hạn). */
+  /** Chủ đề có mục mới sửa nhất trước; `dueSoon`: việc chưa xong có hạn trong 7 ngày (kể cả quá hạn). */
   recentSpaces: (Space & { _count?: { spaceObjects: number }; dueSoon?: number })[];
-  /** Mục mới sửa ở mọi Không gian truy cập được (tối đa 6). */
+  /** Mục mới sửa ở mọi chủ đề truy cập được (tối đa 6). */
   recentItems: RecentItem[];
   recentTasks: AppObject[];
 }

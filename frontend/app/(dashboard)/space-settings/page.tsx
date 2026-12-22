@@ -19,7 +19,7 @@ const TABS = [
   { value: 'danger', label: 'Lưu trữ & xoá' },
 ];
 
-/** Cài đặt của một Không gian: dải đầu trang + Tab trải toàn bề ngang kiểu Firebase, nội dung căn giữa gọn gàng. */
+/** Cài đặt của một chủ đề: dải đầu trang + Tab trải toàn bề ngang kiểu Firebase, nội dung căn giữa gọn gàng. */
 export default function SpaceSettingsPage() {
   const { space } = useScope();
   const [tab, setTab] = useViewParam(TABS, 'tab');
@@ -33,7 +33,7 @@ export default function SpaceSettingsPage() {
         <div className={styles.headerInner}>
           <div className={styles.titleRow}>
             <div>
-              <h1 className={styles.pageTitle}>Cài đặt Không gian</h1>
+              <h1 className={styles.pageTitle}>Cài đặt chủ đề</h1>
             </div>
             <div className={styles.heroBadges}>
               <span className={`${styles.statusPill} ${space.isPublic ? styles.statusPillPublic : ''}`}>
@@ -45,7 +45,7 @@ export default function SpaceSettingsPage() {
           </div>
 
           <div className={styles.tabsWrap}>
-            <ViewTabs variant="tabs" label="Nhóm cài đặt Không gian" options={TABS} value={tab} onChange={setTab} />
+            <ViewTabs variant="tabs" label="Nhóm cài đặt chủ đề" options={TABS} value={tab} onChange={setTab} />
           </div>
         </div>
       </section>

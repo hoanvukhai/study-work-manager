@@ -2,7 +2,7 @@ import { apiRequest } from './api';
 import type { TaskStatus } from './objects-api';
 
 /**
- * Cột trạng thái tự đặt của một Không gian (QD-49). Mỗi cột thuộc một trong 4 nhóm cố định; máy chủ trả các cột
+ * Cột trạng thái tự đặt của một chủ đề (QD-49). Mỗi cột thuộc một trong 4 nhóm cố định; máy chủ trả các cột
  * theo thứ tự hiển thị (nhóm Cần làm → Đã huỷ, trong nhóm theo thứ tự đã xếp). Việc có `columnId` null nằm ở cột
  * đầu tiên của nhóm trạng thái.
  */

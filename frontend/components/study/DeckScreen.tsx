@@ -269,10 +269,10 @@ export default function DeckScreen({ deckId }: { deckId: string }) {
     ? []
     : [
         {
-          label: 'Chuyển sang Không gian',
+          label: 'Chuyển sang chủ đề',
           disabled: otherSpaces.length === 0,
           hint: otherSpaces.length === 0 ? 'chưa có' : undefined,
-          submenuTitle: 'Chuyển sang Không gian',
+          submenuTitle: 'Chuyển sang chủ đề',
           submenuRender:
             otherSpaces.length > 0
               ? (close) => (

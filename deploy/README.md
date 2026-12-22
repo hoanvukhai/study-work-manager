@@ -33,11 +33,25 @@ Lệnh chỉ đụng tới email `@demo.orbit.id.vn` và từ chối nếu email
 
 ## Cập nhật
 ```bash
-cd study-work-manager
+cd ~/study-work-manager
+./deploy/backup.sh            # sao lưu CSDL trước khi cập nhật
 git pull
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 Đổi `NEXT_PUBLIC_API_URL` hoặc `DOMAIN` thì phải build lại giao diện (lệnh trên đã làm).
+
+## Khoá thông báo đẩy (VAPID)
+Chưa có khoá thì app ẩn khung «Thông báo đẩy» ở Cài đặt → Thông báo. Tạo khoá ngay trong container backend và ghi thẳng vào `.env`, không in khoá bí mật ra màn hình (thay email ở dòng `VAPID_SUBJECT`):
+```bash
+cd ~/study-work-manager
+read PUB PRIV <<< "$(docker compose -f docker-compose.prod.yml exec -T backend node -e "const k=require('web-push').generateVAPIDKeys();console.log(k.publicKey, k.privateKey)")"
+sed -i "s|^VAPID_PUBLIC_KEY=.*|VAPID_PUBLIC_KEY=$PUB|; s|^VAPID_PRIVATE_KEY=.*|VAPID_PRIVATE_KEY=$PRIV|" .env
+unset PUB PRIV
+sed -i "s|^VAPID_SUBJECT=.*|VAPID_SUBJECT=mailto:email-cua-ban@gmail.com|" .env
+docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml exec -T backend sh -c 'test -n "$VAPID_PUBLIC_KEY" && test -n "$VAPID_PRIVATE_KEY" && echo "Da co khoa VAPID"'
+```
+Chỉ tạo một lần: đổi khoá thì các thiết bị đã bật thông báo phải bật lại.
 
 ## Sao lưu hằng đêm
 ```bash
@@ -52,3 +66,38 @@ Khôi phục: `gunzip -c orbit-XXXX.sql.gz | docker compose -f docker-compose.pr
 - `curl -I https://<DOMAIN>/_next/image` trả 404; `curl -X POST https://<DOMAIN>/` trả 405.
 - `docker compose -f docker-compose.prod.yml exec backend whoami` và `... exec frontend whoami` đều ra `node`.
 - Đăng nhập Google: thêm `https://<DOMAIN>` vào «Authorized JavaScript origins» của client và bấm Publish app.
+
+## Chạy dự phòng trên máy Windows (khi VPS hoặc mạng gặp sự cố)
+Chạy bản mã nguồn trên máy với **bản sao dữ liệu mới nhất của VPS**, nên tài khoản demo và dữ liệu giống hệt trên `orbit.id.vn`. Cần Docker Desktop (Postgres của `docker-compose.yml`, cổng 5435) và Node như khi phát triển. CSDL làm việc hằng ngày `study_work_db` giữ nguyên; bản sao nạp vào CSDL riêng `orbit_demo`.
+
+1. Lấy bản sao lưu mới nhất (tối hôm trước, sau khi đã dựng xong dữ liệu):
+   ```bash
+   # trên VPS
+   cd ~/study-work-manager && ./deploy/backup.sh
+   ```
+   ```powershell
+   # trên máy: xem tên tệp mới nhất rồi chép về thư mục đang đứng
+   ssh hoan@221.132.33.150 "ls -t ~/backups | head -1"
+   scp hoan@221.132.33.150:~/backups/orbit-YYYYMMDD-HHMMSS.sql.gz .
+   ```
+2. Nạp vào máy (PowerShell, ở thư mục dự án và thư mục có tệp vừa chép; nếu đang chạy backend dự phòng thì tắt trước, vì đang có kết nối thì không xoá được `orbit_demo`):
+   ```powershell
+   docker compose up -d
+   docker exec study_work_postgres psql -U postgres -c "DROP DATABASE IF EXISTS orbit_demo;" -c "CREATE DATABASE orbit_demo;"
+   docker cp .\orbit-YYYYMMDD-HHMMSS.sql.gz study_work_postgres:/tmp/orbit.sql.gz
+   docker exec study_work_postgres sh -c "gunzip -c /tmp/orbit.sql.gz | psql -q -U postgres -d orbit_demo"
+   ```
+3. Chạy (hai cửa sổ PowerShell). Backend đọc `orbit_demo` nhờ biến đặt tạm trong cửa sổ đó, không phải sửa `backend/.env`:
+   ```powershell
+   cd backend
+   $env:DATABASE_URL = "postgresql://postgres:postgrespassword@localhost:5435/orbit_demo?schema=public"
+   npm run start
+   ```
+   ```powershell
+   cd frontend
+   npm run build
+   npm run start
+   ```
+   Giao diện chạy bản đã build (`npm run start`) nên mở trang nhanh như bản thật, không chậm như `npm run dev`. Mở `http://localhost:3000`.
+
+Giới hạn khi chạy dự phòng không có mạng: đăng nhập Google, Trợ lý AI, email và thông báo đẩy cần Internet, nên đăng nhập bằng email và mật khẩu. Tài khoản đã bật xác thực hai lớp không dùng được mã 6 số trên máy (khoá được mã hoá theo `JWT_SECRET` của VPS), chỉ dùng được mã khôi phục. Chạy thử trọn vẹn một lần trước ngày bảo vệ.

@@ -18,7 +18,7 @@ import styles from './Study.module.css';
 export const learnedPct = (learned: number, total: number) => (total > 0 ? Math.round((learned / total) * 100) : 0);
 
 /**
- * Tab «Bộ thẻ» của khu Học tập (QD-66): các bộ thẻ của Không gian (sửa gần đây trước), mỗi bộ ghi số thẻ, số đến hạn,
+ * Tab «Bộ thẻ» của khu Học tập (QD-66): các bộ thẻ của chủ đề (sửa gần đây trước), mỗi bộ ghi số thẻ, số đến hạn,
  * số thẻ mới và % đã thuộc; «＋ Bộ thẻ» đặt tên rồi mở trang bộ để thêm thẻ.
  */
 export default function DeckList({ spaceId }: { spaceId?: string }) {

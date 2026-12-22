@@ -51,8 +51,8 @@ export default function Header() {
             type="button"
             className={styles.iconBtn}
             onClick={openSearch}
-            aria-label="Tìm trong Không gian (Ctrl+K)"
-            title="Tìm trong Không gian (Ctrl+K)"
+            aria-label="Tìm trong chủ đề (Ctrl+K)"
+            title="Tìm trong chủ đề (Ctrl+K)"
           >
             <Search size={18} aria-hidden="true" />
           </button>
@@ -62,7 +62,7 @@ export default function Header() {
         <AiTriggerIcon />
         <NotificationBell />
         {inside && (
-          <Link href={href('/space-settings')} className={styles.iconBtn} aria-label="Cài đặt Không gian" title="Cài đặt Không gian">
+          <Link href={href('/space-settings')} className={styles.iconBtn} aria-label="Cài đặt chủ đề" title="Cài đặt chủ đề">
             <SettingsIcon size={18} />
           </Link>
         )}

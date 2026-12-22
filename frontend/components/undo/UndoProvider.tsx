@@ -17,9 +17,9 @@ function zoneOf(pathname: string): string {
 }
 
 /**
- * Hoàn tác / Làm lại trong phiên (plan/12 «Xoá, hoàn tác và chia sẻ», QD-44): nút ↶ ↷ ở thanh trên của Không gian,
+ * Hoàn tác / Làm lại trong phiên (plan/12 «Xoá, hoàn tác và chia sẻ», QD-44): nút ↶ ↷ ở thanh trên của chủ đề,
  * Ctrl+Z, Ctrl+Shift+Z (Ctrl+Y). Chỉ giữ trong bộ nhớ: tải lại trang là hết, không có lịch sử phiên bản.
- * Mỗi Không gian (và tầng ngoài) một chồng riêng: ↶ trong «Đồ án» chỉ hoàn tác việc vừa làm trong «Đồ án».
+ * Mỗi chủ đề (và tầng ngoài) một chồng riêng: ↶ trong «Đồ án» chỉ hoàn tác việc vừa làm trong «Đồ án».
  * Thao tác ghi vào: thêm, xoá, tick xong / mở lại, kéo thẻ sang cột khác.
  */
 export interface UndoEntry {
@@ -43,7 +43,7 @@ interface UndoContextType {
   push: (entry: UndoEntry) => number | undefined;
   undo: () => Promise<void>;
   redo: () => Promise<void>;
-  /** Hoàn tác đúng một thao tác, kể cả khi sau nó đã có thao tác khác hoặc đã sang Không gian khác. */
+  /** Hoàn tác đúng một thao tác, kể cả khi sau nó đã có thao tác khác hoặc đã sang chủ đề khác. */
   undoEntry: (id: number) => Promise<void>;
   canUndo: boolean;
   canRedo: boolean;

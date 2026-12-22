@@ -14,9 +14,9 @@ class WeeklyQueryDto {
   @Max(520)
   offset?: number;
 
-  /** Chỉ tính việc, thẻ ôn và phút tập trung của một Không gian. */
+  /** Chỉ tính việc, thẻ ôn và phút tập trung của một chủ đề. */
   @IsOptional()
-  @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
+  @IsUUID('4', { message: 'Mã chủ đề không hợp lệ' })
   spaceId?: string;
 }
 
@@ -29,9 +29,9 @@ class ActivityQueryDto {
   @Max(52)
   weeks?: number;
 
-  /** Chỉ tính hoạt động và cơ cấu việc của một Không gian. */
+  /** Chỉ tính hoạt động và cơ cấu việc của một chủ đề. */
   @IsOptional()
-  @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
+  @IsUUID('4', { message: 'Mã chủ đề không hợp lệ' })
   spaceId?: string;
 }
 

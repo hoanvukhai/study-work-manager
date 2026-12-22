@@ -60,12 +60,12 @@ describe('Dữ liệu mẫu để trình bày (e2e, QD-101)', () => {
     expect(await prisma.notification.count({ where: { userId: userIds[0] } })).toBe(want.notifications.length);
     expect(await prisma.objectRelation.count({ where: { fromObject: { userId: userIds[0] } } })).toBe(want.relations.length);
     expect(await prisma.flashcardReview.count({ where: { userId: userIds[0] } })).toBeGreaterThan(0);
-    // Tài khoản thứ ba để trống: chỉ có Không gian mặc định
+    // Tài khoản thứ ba để trống: chỉ có chủ đề mặc định
     expect(await prisma.space.count({ where: { userId: userIds[2] } })).toBe(1);
     expect(await prisma.object.count({ where: { userId: userIds[2] } })).toBe(0);
   });
 
-  it('E-DEMO-02 đăng nhập được bằng mật khẩu đã đặt; Không gian đang dùng hiện đúng, bản lưu trữ không lẫn vào', async () => {
+  it('E-DEMO-02 đăng nhập được bằng mật khẩu đã đặt; chủ đề đang dùng hiện đúng, bản lưu trữ không lẫn vào', async () => {
     const token = await login(accounts[0].email);
     const spaces = (await http.get('/api/v1/spaces').set(auth(token)).expect(200)).body as { name: string }[];
     const names = spaces.map((s) => s.name);

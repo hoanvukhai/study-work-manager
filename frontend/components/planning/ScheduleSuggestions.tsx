@@ -12,7 +12,7 @@ const when = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 const mins = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000);
 
-/** B4: gợi ý khung giờ làm cho các việc sắp đến hạn của Không gian này; người dùng nhận từng khối hoặc tất cả. */
+/** B4: gợi ý khung giờ làm cho các việc sắp đến hạn của chủ đề này; người dùng nhận từng khối hoặc tất cả. */
 /**
  * `inDialog` (QD-64): đặt trong hộp «Gợi ý xếp lịch» mở từ nút trên thanh của lịch: tự gợi ý ngay khi mở, không lặp tên
  * (hộp đã có), nhận xong thì gọi `onDone` để đóng hộp.

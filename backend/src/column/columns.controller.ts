@@ -4,7 +4,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ColumnsService } from './columns.service';
 import { CreateColumnDto, RenameColumnDto, ReorderColumnsDto } from './dto/column.dto';
 
-/** Cột trạng thái tự đặt của Không gian (QD-49). Mỗi thao tác trả lại toàn bộ cột theo thứ tự hiển thị. */
+/** Cột trạng thái tự đặt của chủ đề (QD-49). Mỗi thao tác trả lại toàn bộ cột theo thứ tự hiển thị. */
 @Controller('spaces/:spaceId/columns')
 @UseGuards(JwtAuthGuard)
 export class ColumnsController {

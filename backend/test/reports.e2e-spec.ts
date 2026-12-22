@@ -126,7 +126,7 @@ describe('Báo cáo tuần (e2e)', () => {
     expect(r.vsPreviousWeek.minutes).toBe(25);
   });
 
-  it('thống kê theo Không gian chỉ gồm việc đã xong trong tuần', async () => {
+  it('thống kê theo chủ đề chỉ gồm việc đã xong trong tuần', async () => {
     const u = await newUser();
     const space = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Đồ án' }).expect(201)).body.id;
     for (const title of ['a', 'b']) {
@@ -138,10 +138,10 @@ describe('Báo cáo tuần (e2e)', () => {
     expect(r.topSpaces).toEqual([expect.objectContaining({ name: 'Đồ án', completed: 2 })]);
   });
 
-  it('TG-4: báo cáo tuần theo Không gian tính cả phiên tập trung không gắn mục', async () => {
+  it('TG-4: báo cáo tuần theo chủ đề tính cả phiên tập trung không gắn mục', async () => {
     const u = await newUser();
-    const s1 = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Không gian 1' }).expect(201)).body.id;
-    const s2 = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Không gian 2' }).expect(201)).body.id;
+    const s1 = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Chủ đề 1' }).expect(201)).body.id;
+    const s2 = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Chủ đề 2' }).expect(201)).body.id;
     await http.post('/api/v1/study/sessions').set(auth(u.token)).send({ minutes: 25, spaceId: s1 }).expect(201);
     const r1 = (await http.get(`/api/v1/reports/weekly?spaceId=${s1}`).set(auth(u.token)).expect(200)).body;
     const r2 = (await http.get(`/api/v1/reports/weekly?spaceId=${s2}`).set(auth(u.token)).expect(200)).body;
@@ -161,7 +161,7 @@ describe('Báo cáo tuần (e2e)', () => {
     await http.get('/api/v1/reports/weekly').expect(401);
   });
 
-  it('biểu đồ hoạt động 16 tuần & cơ cấu công việc theo Không gian', async () => {
+  it('biểu đồ hoạt động 16 tuần & cơ cấu công việc theo chủ đề', async () => {
     const u = await newUser();
     const s1 = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Bento 1' }).expect(201)).body.id;
     const s2 = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Bento 2' }).expect(201)).body.id;

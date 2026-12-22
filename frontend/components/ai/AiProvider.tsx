@@ -197,7 +197,7 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
       ? spaceId
       : undefined;
 
-  // Khi chuyển Không gian, chuyển tầng hoặc đổi trang thì nhả ghim & xoá mục tạm nhớ từ khung chi tiết cũ
+  // Khi chuyển chủ đề, chuyển tầng hoặc đổi trang thì nhả ghim & xoá mục tạm nhớ từ khung chi tiết cũ
   const navKey = `${level}:${spaceId ?? ''}:${pathname}`;
   const prevNavRef = useRef(navKey);
   useEffect(() => {
@@ -515,7 +515,7 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
         statusLabel: atts
           ? 'Đang chuẩn bị đọc tệp đính kèm…'
           : scopeMode === 'space'
-            ? 'Đang kết nối Không gian…'
+            ? 'Đang kết nối chủ đề…'
             : 'Đang tổng hợp dữ liệu…',
         createdAt: Date.now() + 1,
       };

@@ -30,8 +30,8 @@ const noteSubKind = (n: { url?: string | null; metadata?: unknown }): 'diagram' 
 /**
  * Dòng «Liên kết» trên trang ghi chú (QD-54, QD-56, QD-63): ghi chú, việc, sự kiện đã nối, như Obsidian nhưng không gõ ký hiệu.
  * Ghi chú: chip bấm để mở. Việc: chip có ô tick (đổi trạng thái chính việc đó) và hạn, bấm tên mở khung chi tiết.
- * Sự kiện: chip kèm ngày giờ, bấm mở khung chi tiết. Bộ thẻ (QD-66, khi Không gian bật Học tập): chip bấm mở trang bộ thẻ.
- * «＋» mở ngay danh sách các nhóm Việc · Sự kiện · Ghi chú · Bộ thẻ của Không gian (gần đây trước); gõ tên rồi «＋ Việc mới»
+ * Sự kiện: chip kèm ngày giờ, bấm mở khung chi tiết. Bộ thẻ (QD-66, khi chủ đề bật Học tập): chip bấm mở trang bộ thẻ.
+ * «＋» mở ngay danh sách các nhóm Việc · Sự kiện · Ghi chú · Bộ thẻ của chủ đề (gần đây trước); gõ tên rồi «＋ Việc mới»
  * là tạo việc và nối luôn. Liên kết hai chiều: bên kia cũng thấy.
  */
 export default function NoteLinks({

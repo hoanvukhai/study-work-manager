@@ -16,7 +16,7 @@ const SEEN_CARD: Prisma.FlashcardWhereInput = { OR: [{ repetitions: { gt: 0 } },
 
 type Scope = { spaceId?: string; deckId?: string };
 
-/** Bộ thẻ đang dùng (không ở Thùng rác) của người dùng, theo Không gian hoặc một bộ. */
+/** Bộ thẻ đang dùng (không ở Thùng rác) của người dùng, theo chủ đề hoặc một bộ. */
 function deckWhere(userId: string, scope: Scope = {}): Prisma.ObjectWhereInput {
   return {
     userId,
@@ -80,7 +80,7 @@ export class StudyService {
 
   // ---------------------------------------------------------------- Bộ thẻ, thẻ (QD-66)
 
-  /** Bộ thẻ của Không gian, kèm số thẻ, số đến hạn, số mới, số đã thuộc. Sửa gần đây lên trước. */
+  /** Bộ thẻ của chủ đề, kèm số thẻ, số đến hạn, số mới, số đã thuộc. Sửa gần đây lên trước. */
   async listDecks(userId: string, scope: { spaceId?: string } = {}, now: Date = new Date()) {
     const decks = await this.prisma.object.findMany({
       where: deckWhere(userId, scope),
@@ -205,7 +205,7 @@ export class StudyService {
 
   /**
    * Nhập tệp .md (vd từ Obsidian): các dòng «Câu hỏi :: Trả lời» của ghi chú vừa nhập thành thẻ trong một bộ cùng tên,
-   * cùng Không gian, nối với ghi chú đó. Ghi chú không có dòng nào như vậy thì thôi. Chỉ dùng khi nhập; gõ trong app
+   * cùng chủ đề, nối với ghi chú đó. Ghi chú không có dòng nào như vậy thì thôi. Chỉ dùng khi nhập; gõ trong app
    * không còn cú pháp này (QD-53).
    */
   async importCardsFromNote(userId: string, noteId: string) {
@@ -242,7 +242,7 @@ export class StudyService {
     return rows.length;
   }
 
-  /** Còn được đưa bao nhiêu thẻ mới hôm nay (giới hạn tính theo Không gian, ôn một bộ cũng dùng chung giới hạn). */
+  /** Còn được đưa bao nhiêu thẻ mới hôm nay (giới hạn tính theo chủ đề, ôn một bộ cũng dùng chung giới hạn). */
   private async newRemaining(userId: string, scope: Scope, now: Date) {
     return Math.max(0, NEW_CARDS_PER_DAY - (await this.newIntroducedToday(userId, scope, now)));
   }
@@ -337,7 +337,7 @@ export class StudyService {
   async createSession(userId: string, minutes: number, objectId?: string, spaceId?: string) {
     if (spaceId) {
       const space = await this.prisma.space.findFirst({ where: { id: spaceId, userId, deletedAt: null }, select: { id: true } });
-      if (!space) throw new NotFoundException('Không tìm thấy Không gian');
+      if (!space) throw new NotFoundException('Không tìm thấy chủ đề');
     }
     let resolvedSpaceId: string | null = spaceId ?? null;
     if (objectId) {
@@ -397,7 +397,7 @@ export class StudyService {
         where: { userId, reviewedAt: { gte: since }, ...(scope.spaceId && { card: { deck: { spaceObjects: { some: { spaceId: scope.spaceId } } } } }) },
         select: { reviewedAt: true },
       }),
-      // Phiên thuộc Không gian (phiên cũ chưa có spaceId thì suy từ Không gian của mục, QD-86)
+      // Phiên thuộc chủ đề (phiên cũ chưa có spaceId thì suy từ chủ đề của mục, QD-86)
       this.prisma.studySession.findMany({
         where: { userId, createdAt: { gte: since }, ...(scope.spaceId && sessionInSpace(scope.spaceId)) },
         select: { createdAt: true, minutes: true },
@@ -438,7 +438,7 @@ export class StudyService {
     };
   }
 
-  /** Số thẻ cần ôn hôm nay theo từng Không gian (của mình) đang bật Học tập. */
+  /** Số thẻ cần ôn hôm nay theo từng chủ đề (của mình) đang bật Học tập. */
   async dueBySpace(userId: string, now: Date = new Date()) {
     const spaces = await this.prisma.space.findMany({
       where: { userId, deletedAt: null, archivedAt: null },

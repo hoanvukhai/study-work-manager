@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 /**
- * Bộ màu của một Không gian (plan/12 8.7). Tính một lần ở gốc khung bên trong rồi các phần dùng biến CSS:
+ * Bộ màu của một chủ đề (plan/12 8.7). Tính một lần ở gốc khung bên trong rồi các phần dùng biến CSS:
  * --space-color (màu gốc), --space-accent (màu nhấn đọc được trên nền), --space-accent-soft / -strong (nền nhạt).
  * Màu nhấn được pha dần về đen (nền sáng) hoặc trắng (nền tối) cho tới khi đủ tương phản.
  */
@@ -50,7 +50,7 @@ export function readableAccent(color: string | null | undefined, mode: ThemeMode
   return toHex(c);
 }
 
-/** Biến CSS màu Không gian, gắn ở gốc khung bên trong. */
+/** Biến CSS màu chủ đề, gắn ở gốc khung bên trong. */
 export function spaceThemeVars(color: string | null | undefined, mode: ThemeMode): CSSProperties {
   const accent = readableAccent(color, mode);
   const soft = mode === 'light' ? 12 : 22;

@@ -28,8 +28,8 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     tokenA = await reg('exp1@test.local');
     tokenB = await reg('exp2@test.local');
 
-    // Dữ liệu của A: Không gian, mục (kể cả Thùng rác), liên kết, thẻ ôn, phiên học
-    const space = (await http.post('/api/v1/spaces').set(auth(tokenA)).send({ name: 'Không gian của A' }).expect(201)).body.id;
+    // Dữ liệu của A: chủ đề, mục (kể cả Thùng rác), liên kết, thẻ ôn, phiên học
+    const space = (await http.post('/api/v1/spaces').set(auth(tokenA)).send({ name: 'Chủ đề của A' }).expect(201)).body.id;
     const note = await create(tokenA, { type: 'NOTE', title: 'Ghi chú A', body: 'Q :: A', spaceId: space });
     const task = await create(tokenA, { type: 'TASK', title: 'Việc A' });
     const trashed = await create(tokenA, { type: 'NOTE', title: 'Trong rác của A' });
@@ -53,7 +53,7 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     const d = res.body;
     expect(d.format).toBe('study-work-manager-export');
     expect(d.version).toBe(7);
-    // Cột trạng thái của các Không gian (QD-49): mỗi Không gian ít nhất 4 cột mặc định
+    // Cột trạng thái của các chủ đề (QD-49): mỗi chủ đề ít nhất 4 cột mặc định
     expect(d.taskColumns.length).toBeGreaterThanOrEqual(8);
     const spaceIds = new Set(d.spaces.map((s: { id: string }) => s.id));
     expect(d.taskColumns.every((c: { spaceId: string }) => spaceIds.has(c.spaceId))).toBe(true);
@@ -64,8 +64,8 @@ describe('Xuất dữ liệu cá nhân (e2e)', () => {
     expect(d.comments).toBeUndefined();
     expect(d.memberships).toBeUndefined();
     expect(d.objects.map((o: { title: string }) => o.title).sort()).toEqual(['Bộ thẻ A', 'Ghi chú A', 'Trong rác của A', 'Việc A']);
-    expect(d.placements).toHaveLength(4); // mỗi mục đúng một Không gian
-    // Bỏ mô tả (QD-76): ghi chú có `body`, việc có `steps`, Không gian không còn `description`
+    expect(d.placements).toHaveLength(4); // mỗi mục đúng một chủ đề
+    // Bỏ mô tả (QD-76): ghi chú có `body`, việc có `steps`, chủ đề không còn `description`
     expect(d.objects.find((o: { title: string }) => o.title === 'Ghi chú A')).toMatchObject({ body: 'Q :: A', steps: [] });
     expect(d.objects.every((o: Record<string, unknown>) => !('description' in o))).toBe(true);
     expect(d.spaces.every((s: Record<string, unknown>) => !('description' in s))).toBe(true);

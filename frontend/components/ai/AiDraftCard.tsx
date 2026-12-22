@@ -806,18 +806,18 @@ export default function AiDraftCard({
               <button
                 type="button"
                 className={styles.draftPickerBtn}
-                aria-label="Chọn Không gian lưu"
+                aria-label="Chọn chủ đề lưu"
                 aria-haspopup="menu"
                 aria-expanded={spaceMenuOpen}
                 onClick={() => setSpaceMenuOpen((v) => !v)}
               >
                 <span className={styles.draftPickerText}>
-                  {currentSpace ? `${currentSpace.icon || '📁'} ${currentSpace.name}` : 'Chọn Không gian'}
+                  {currentSpace ? `${currentSpace.icon || '📁'} ${currentSpace.name}` : 'Chọn chủ đề'}
                 </span>
                 <ChevronDown size={13} className={styles.draftPickerCaret} />
               </button>
               {spaceMenuOpen && (
-                <div className={styles.draftPickerMenu} role="menu" aria-label="Danh sách Không gian lưu">
+                <div className={styles.draftPickerMenu} role="menu" aria-label="Danh sách chủ đề lưu">
                   {liveSpaces.map((s) => {
                     const checked = s.id === targetSpaceId;
                     return (
@@ -942,7 +942,7 @@ export default function AiDraftCard({
             open={noteModalOpen}
             onClose={() => setNoteModalOpen(false)}
             title="Xem & chỉnh sửa Ghi chú nháp"
-            description="Bạn có thể chỉnh tiêu đề hoặc nội dung Markdown trước khi lưu vào Không gian."
+            description="Bạn có thể chỉnh tiêu đề hoặc nội dung Markdown trước khi lưu vào chủ đề."
             maxWidth={680}
             footer={
               <>

@@ -10,7 +10,7 @@ const p = (text: string, now = NOW) => parseQuickAdd(text, now, SPACES);
 const due = (text: string, now = NOW) => p(text, now).dueDate;
 
 describe('parseQuickAdd — thêm nhanh bằng câu tiếng Việt', () => {
-  it('U-QA-01 ví dụ đầy đủ: tiêu đề, thứ 6 17h, ưu tiên cao, Không gian, ước lượng 2h', () => {
+  it('U-QA-01 ví dụ đầy đủ: tiêu đề, thứ 6 17h, ưu tiên cao, chủ đề, ước lượng 2h', () => {
     const r = p('Nộp chương 2 thứ 6 17h !cao @Đồ_án');
     expect(r).toMatchObject({
       title: 'Nộp chương 2',
@@ -100,7 +100,7 @@ describe('parseQuickAdd — thêm nhanh bằng câu tiếng Việt', () => {
     });
   });
 
-  describe('ưu tiên, ước lượng, Không gian', () => {
+  describe('ưu tiên, ước lượng, chủ đề', () => {
     it('U-QA-17 !thấp !tb !cao !gấp và !1…!4', () => {
       expect(p('a !thấp').priority).toBe('LOW');
       expect(p('a !thap').priority).toBe('LOW');
@@ -118,13 +118,13 @@ describe('parseQuickAdd — thêm nhanh bằng câu tiếng Việt', () => {
       expect(r.recognized.estimate).toBeUndefined();
       expect(r.title).toContain('~2h');
     });
-    it('U-QA-19 Không gian: khớp tiền tố không dấu, dấu gạch dưới, dấu ngoặc kép', () => {
+    it('U-QA-19 chủ đề: khớp tiền tố không dấu, dấu gạch dưới, dấu ngoặc kép', () => {
       expect(p('a @do_an').spaceId).toBe('s1');
       expect(p('a @Đồ_án_tốt').spaceId).toBe('s1');
       expect(p('a @"đồ án"').spaceId).toBe('s1');
       expect(p('a @Việc').spaceId).toBe('s2');
     });
-    it('U-QA-20 Không gian không khớp: không mất chữ, giữ trong tiêu đề', () => {
+    it('U-QA-20 chủ đề không khớp: không mất chữ, giữ trong tiêu đề', () => {
       const r = p('làm bài @xyz');
       expect(r.spaceId).toBeNull();
       expect(r.title).toBe('làm bài @xyz');

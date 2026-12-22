@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { client, newUser, signIn } from './helpers';
 
 test.describe('Trợ lý AI — Ngăn chat thống nhất Ngoài & Trong', () => {
-  test('P95 mở AI ở Tầng ngoài & Trong Không gian, stream SSE, trích nguồn, áp dụng Bản nháp việc và giữ phiên sau tải lại', async ({ page, request }) => {
+  test('P95 mở AI ở Tầng ngoài & Trong chủ đề, stream SSE, trích nguồn, áp dụng Bản nháp việc và giữ phiên sau tải lại', async ({ page, request }) => {
     const u = await newUser(request);
     const api = client(request, u);
     const space = await api.post('/spaces', { name: 'Đồ án AI', icon: '🚀', color: '#4f46e5' });
@@ -39,9 +39,9 @@ test.describe('Trợ lý AI — Ngăn chat thống nhất Ngoài & Trong', () =>
         expect(body.scope).toBe('global');
         const sse = [
           `event: status\ndata: ${JSON.stringify({ stage: 'context', label: 'Đang tổng hợp dữ liệu toàn hệ thống…' })}\n\n`,
-          `event: delta\ndata: ${JSON.stringify({ text: 'Tuần này bạn có **1 Không gian** đang hoạt động là «Đồ án AI».' })}\n\n`,
+          `event: delta\ndata: ${JSON.stringify({ text: 'Tuần này bạn có **1 chủ đề** đang hoạt động là «Đồ án AI».' })}\n\n`,
           `event: done\ndata: ${JSON.stringify({
-            text: 'Tuần này bạn có **1 Không gian** đang hoạt động là «Đồ án AI».',
+            text: 'Tuần này bạn có **1 chủ đề** đang hoạt động là «Đồ án AI».',
             draft: null,
             sources: [],
             remainingToday: 27,
@@ -51,14 +51,14 @@ test.describe('Trợ lý AI — Ngăn chat thống nhất Ngoài & Trong', () =>
         return;
       }
 
-      // Lượt 2: trong Không gian, trả về trích dẫn nguồn [1] + Bản nháp 2 việc
+      // Lượt 2: trong chủ đề, trả về trích dẫn nguồn [1] + Bản nháp 2 việc
       expect(body.scope).toBe('space');
       expect(body.spaceId).toBe(space.id);
       const sse = [
         `event: meta\ndata: ${JSON.stringify({
           scope: 'space',
           scopeLabel: space.name,
-          summaryLabel: 'Không gian «Đồ án AI»',
+          summaryLabel: 'Chủ đề «Đồ án AI»',
           sources: [{ ref: 1, id: note.id, type: 'NOTE', title: note.title, spaceId: space.id, spaceName: space.name }],
           activeSpaceId: space.id,
           activeSpaceName: space.name,
@@ -95,14 +95,14 @@ test.describe('Trợ lý AI — Ngăn chat thống nhất Ngoài & Trong', () =>
 
     // Bấm 1 gợi ý mở đầu ở Tầng ngoài
     await panel.getByRole('button', { name: /Nhận xét tiến độ tuần này/i }).click();
-    await expect(panel.getByText(/1 Không gian/)).toBeVisible();
+    await expect(panel.getByText(/1 chủ đề/)).toBeVisible();
     await expect(panel.getByText('Còn 27/30 lượt hôm nay')).toBeVisible();
 
-    // 2. Bấm vào Không gian «Đồ án AI» ngay từ Trang chủ (điều hướng SPA: ngăn AI vẫn giữ mở và phạm vi tự chuyển sang «Đồ án AI»)
+    // 2. Bấm vào chủ đề «Đồ án AI» ngay từ Trang chủ (điều hướng SPA: ngăn AI vẫn giữ mở và phạm vi tự chuyển sang «Đồ án AI»)
     await page.getByText('Đồ án AI').first().click();
     await expect(panel).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Chọn phạm vi dữ liệu AI' })).toContainText('Đồ án AI');
-    // Chuyển sang khu Công việc ngay trong Không gian để xem việc mới xuất hiện tức thì
+    // Chuyển sang khu Công việc ngay trong chủ đề để xem việc mới xuất hiện tức thì
     await page.getByRole('link', { name: 'Công việc' }).first().click();
     await expect(panel).toBeVisible();
 
@@ -193,7 +193,7 @@ test.describe('Trợ lý AI — Ngăn chat thống nhất Ngoài & Trong', () =>
           `event: meta\ndata: ${JSON.stringify({
             scope: 'space',
             scopeLabel: space.name,
-            summaryLabel: 'Không gian «Học kỳ cuối»',
+            summaryLabel: 'Chủ đề «Học kỳ cuối»',
             sources: [],
             activeSpaceId: space.id,
             activeSpaceName: space.name,
@@ -226,7 +226,7 @@ test.describe('Trợ lý AI — Ngăn chat thống nhất Ngoài & Trong', () =>
           `event: meta\ndata: ${JSON.stringify({
             scope: 'space',
             scopeLabel: space.name,
-            summaryLabel: 'Không gian «Học kỳ cuối»',
+            summaryLabel: 'Chủ đề «Học kỳ cuối»',
             sources: [],
             activeSpaceId: space.id,
             activeSpaceName: space.name,
@@ -254,7 +254,7 @@ test.describe('Trợ lý AI — Ngăn chat thống nhất Ngoài & Trong', () =>
         `event: meta\ndata: ${JSON.stringify({
           scope: 'space',
           scopeLabel: space.name,
-          summaryLabel: 'Không gian «Học kỳ cuối»',
+          summaryLabel: 'Chủ đề «Học kỳ cuối»',
           sources: [],
           activeSpaceId: space.id,
           activeSpaceName: space.name,

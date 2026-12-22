@@ -251,8 +251,8 @@ export default function NotePage() {
   if (isNew && !scopeId) {
     return (
       <div className={styles.missing}>
-        <p>Vào một Không gian để tạo {isDiagram ? 'sơ đồ' : 'ghi chú'}.</p>
-        <Link href="/spaces">Mở trang Không gian →</Link>
+        <p>Vào một chủ đề để tạo {isDiagram ? 'sơ đồ' : 'ghi chú'}.</p>
+        <Link href="/spaces">Mở trang chủ đề →</Link>
       </div>
     );
   }
@@ -433,11 +433,11 @@ export default function NotePage() {
               },
             ]),
         {
-          label: 'Chuyển sang Không gian',
+          label: 'Chuyển sang chủ đề',
           dividerBefore: true,
           disabled: otherSpaces.length === 0,
           hint: otherSpaces.length === 0 ? 'chưa có' : undefined,
-          submenuTitle: 'Chuyển sang Không gian',
+          submenuTitle: 'Chuyển sang chủ đề',
           submenuRender:
             otherSpaces.length > 0
               ? (close) => (

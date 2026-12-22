@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { createApp, makeApi } from './helpers';
 
-describe('Trang chủ: Không gian gần đây, mục mới sửa (e2e, plan/12 7.5)', () => {
+describe('Trang chủ: chủ đề gần đây, mục mới sửa (e2e, plan/12 7.5)', () => {
   let app: INestApplication;
   let api: ReturnType<typeof makeApi>;
 
@@ -15,7 +15,7 @@ describe('Trang chủ: Không gian gần đây, mục mới sửa (e2e, plan/12 
 
   const tomorrow = () => new Date(Date.now() + 86400000).toISOString();
 
-  it('E-HOME-01 Không gian có mục mới sửa nhất đứng trước; đếm việc sắp hạn; mục mới sửa đủ loại kèm Không gian', async () => {
+  it('E-HOME-01 chủ đề có mục mới sửa nhất đứng trước; đếm việc sắp hạn; mục mới sửa đủ loại kèm chủ đề', async () => {
     const u = await api.newUser();
     const a = await api.space(u.token, 'A');
     const b = await api.space(u.token, 'B');
@@ -36,18 +36,18 @@ describe('Trang chủ: Không gian gần đây, mục mới sửa (e2e, plan/12 
     expect(s2.recentItems[0].title).toBe('Ghi chú ở A (sửa)');
   });
 
-  it('E-HOME-02 Không gian đã xoá không hiện; Không gian của người khác không hiện', async () => {
+  it('E-HOME-02 chủ đề đã xoá không hiện; chủ đề của người khác không hiện', async () => {
     const owner = await api.newUser();
     const other = await api.newUser();
     const gone = await api.space(owner.token, 'Sẽ xoá');
-    await api.create(owner.token, { type: 'TASK', title: 'Việc trong Không gian xoá', spaceId: gone.id });
+    await api.create(owner.token, { type: 'TASK', title: 'Việc trong chủ đề xoá', spaceId: gone.id });
     await api.http.delete(`/api/v1/spaces/${gone.id}`).set(api.auth(owner.token)).expect(200);
     const mine = await api.space(owner.token, 'Của tôi');
     await api.create(owner.token, { type: 'NOTE', title: 'Ghi chú của tôi', spaceId: mine.id });
 
     const o = (await api.get(owner.token, '/dashboard/summary').expect(200)).body;
     expect(o.recentSpaces.some((x: { id: string }) => x.id === gone.id)).toBe(false);
-    expect(o.recentItems.some((x: { title: string }) => x.title === 'Việc trong Không gian xoá')).toBe(false);
+    expect(o.recentItems.some((x: { title: string }) => x.title === 'Việc trong chủ đề xoá')).toBe(false);
     expect(o.recentItems[0].title).toBe('Ghi chú của tôi');
     const g = (await api.get(other.token, '/dashboard/summary').expect(200)).body;
     expect(g.recentSpaces.some((x: { id: string }) => x.id === mine.id)).toBe(false);

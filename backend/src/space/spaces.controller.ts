@@ -43,7 +43,7 @@ export class SpacesController {
     return this.spacesService.findAll(userId, includeArchived === 'true');
   }
 
-  /** Phải đứng trước `:id` để «trash» không bị hiểu là mã Không gian. */
+  /** Phải đứng trước `:id` để «trash» không bị hiểu là mã chủ đề. */
   @Get('trash')
   listTrash(@CurrentUser('id') userId: string) {
     return this.spacesService.listTrash(userId);

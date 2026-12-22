@@ -21,7 +21,7 @@ export interface SearchResponse {
   groups: SearchGroup[];
 }
 
-/** Tìm nhanh toàn bộ mục và thẻ trong một Không gian (QD-91). */
+/** Tìm nhanh toàn bộ mục và thẻ trong một chủ đề (QD-91). */
 export const searchInSpace = (spaceId: string, q: string, signal?: AbortSignal) => {
   const params = new URLSearchParams({ spaceId, q });
   return apiRequest<SearchResponse>(`/search?${params.toString()}`, { signal });

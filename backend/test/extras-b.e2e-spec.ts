@@ -138,7 +138,7 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       expect(docker!.body).not.toContain('tags');
       const k = await prisma.object.findFirst({ where: { userId: u.id, title: 'Kubernetes' } });
       expect(await prisma.objectRelation.count({ where: { fromObjectId: docker!.id, toObjectId: k!.id, auto: false } })).toBe(1);
-      // Dòng «Hỏi :: Đáp» thành thẻ trong bộ cùng tên, cùng Không gian, nối với ghi chú (QD-66)
+      // Dòng «Hỏi :: Đáp» thành thẻ trong bộ cùng tên, cùng chủ đề, nối với ghi chú (QD-66)
       expect(await prisma.flashcard.count({ where: { noteId: docker!.id } })).toBe(1);
       const deck = await prisma.object.findFirst({ where: { userId: u.id, type: 'DECK', title: 'Docker' } });
       expect(await prisma.objectRelation.count({ where: { fromObjectId: deck!.id, toObjectId: docker!.id } })).toBe(1);
@@ -259,7 +259,7 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       expect((await api.get(u.token, '/ai/status').expect(200)).body.remainingToday).toBe(2);
     });
 
-    it('E-AI-02 bản nháp sai JSON vẫn an toàn (draft=null); vượt lượt mỗi ngày → 429; cách ly Không gian người khác', async () => {
+    it('E-AI-02 bản nháp sai JSON vẫn an toàn (draft=null); vượt lượt mỗi ngày → 429; cách ly chủ đề người khác', async () => {
       const u = await api.newUser();
       const sp = await api.space(u.token, 'Riêng tư');
       aiReply = 'Trả lời kèm khối hỏng.\n```orbit-draft\n{không phải JSON\n```';
@@ -280,7 +280,7 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       const lim = await api.post(u.token, '/ai/chat/stream', { scope: 'global', messages: [{ role: 'user', content: 'Lượt 4' }] }).expect(429);
       expect(lim.body.message).toContain('đã dùng hết 3 lượt AI hôm nay');
 
-      // Người dùng khác không thể đọc Không gian của u (hoàn lượt và phát lỗi Không tìm thấy Không gian)
+      // Người dùng khác không thể đọc chủ đề của u (hoàn lượt và phát lỗi Không tìm thấy chủ đề)
       const o = await api.newUser();
       const iso = await api
         .post(o.token, '/ai/chat/stream', {
@@ -290,11 +290,11 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
         })
         .expect(200);
       const errEv = parseSse(iso.text).find((e) => e.event === 'error');
-      expect(errEv?.data.message).toBe('Không tìm thấy Không gian');
+      expect(errEv?.data.message).toBe('Không tìm thấy chủ đề');
       expect((await api.get(o.token, '/ai/status').expect(200)).body.remainingToday).toBe(3);
     });
 
-    it('E-AI-03 phạm vi Toàn hệ thống không gửi nội dung ghi chú riêng tư xuyên Không gian', async () => {
+    it('E-AI-03 phạm vi Toàn hệ thống không gửi nội dung ghi chú riêng tư xuyên chủ đề', async () => {
       const u = await api.newUser();
       const sp = await api.space(u.token, 'Nhật ký cá nhân');
       await api.note(u.token, 'Tiêu đề ghi chú riêng tư QWE-777', 'Nội dung bí mật XYZ-999', sp.id);
@@ -338,7 +338,7 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       // Chỉ trả bản nháp, không tự ý ghi đè CSDL
       expect((await api.get(u.token, `/objects/${t.id}`).expect(200)).body.steps).toEqual(steps);
 
-      // Người khác truyền activeObjectId của u vào Không gian của họ: không rò rỉ dữ liệu & không gắn targetTaskId
+      // Người khác truyền activeObjectId của u vào chủ đề của họ: không rò rỉ dữ liệu & không gắn targetTaskId
       const o = await api.newUser();
       const oSp = await api.space(o.token, 'Của người khác');
       const rOther = await api
@@ -463,7 +463,7 @@ describe('Mở rộng bậc B + C1-lite (e2e)', () => {
       await api.http.post(`/api/v1/spaces/${s.id}/share-link`).expect(401);
     });
 
-    it('E-SH-03 cờ isPublic theo liên kết; Không gian vào Thùng rác thì liên kết thôi mở được, khôi phục thì mở lại', async () => {
+    it('E-SH-03 cờ isPublic theo liên kết; chủ đề vào Thùng rác thì liên kết thôi mở được, khôi phục thì mở lại', async () => {
       const u = await api.newUser();
       const s = await api.space(u.token, 'Sẽ xoá');
       const isPublic = async () => (await api.get(u.token, '/spaces').expect(200)).body.find((x: { id: string }) => x.id === s.id).isPublic;

@@ -10,7 +10,7 @@ export class CalendarQueryDto {
   to?: string;
 
   @IsOptional()
-  @IsUUID('4', { message: 'Mã Không gian không hợp lệ' })
+  @IsUUID('4', { message: 'Mã chủ đề không hợp lệ' })
   spaceId?: string;
 
   @IsOptional()

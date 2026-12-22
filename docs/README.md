@@ -1,5 +1,7 @@
 # Tài liệu Phân tích & Thiết kế
 
+> **Viết báo cáo ĐATN (từ 24/11/2026): dùng [`docs/bao-cao/`](bao-cao/00_README.md)** — bộ tài liệu chuẩn bị viết báo cáo theo bản hệ thống hiện tại. Các tài liệu 01–16 dưới đây mô tả bản cũ, chỉ để tra lịch sử.
+
 Thư mục này chứa toàn bộ 15 tài liệu phân tích, thiết kế và hướng dẫn của đồ án. **Từ 31/10/2026 hướng đi "Tri Hành" (vòng Học ⇄ Làm) được đặc tả ở [`../spec/`](../spec/README.md); khi tài liệu ở đây khác với spec thì spec là bản đúng** (các tài liệu 01–05, 08, 09, 12 sẽ được viết lại theo spec ở giai đoạn báo cáo). Các tài liệu được xây dựng theo chuỗi phụ thuộc nối tiếp nhau — mỗi tài liệu ra đời làm căn cứ cho tài liệu tiếp theo.
 
 Quy định về quy tắc commit, đặt tên file và quy trình làm việc chung: Xem tại [Workflow.md](Workflow.md).

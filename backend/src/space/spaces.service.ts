@@ -8,9 +8,9 @@ import { findTemplate, SPACE_TEMPLATES } from './templates';
 import { ensureDefaultSpace } from './default-space';
 import { ensureDefaultColumns } from '../column/columns';
 
-export const LAST_SPACE_MESSAGE = 'Bạn cần giữ ít nhất một Không gian';
+export const LAST_SPACE_MESSAGE = 'Bạn cần giữ ít nhất một chủ đề';
 
-/** Đếm kèm theo Không gian: số mục và số liên kết công khai còn hiệu lực (để biết Riêng tư hay Công khai). */
+/** Đếm kèm theo chủ đề: số mục và số liên kết công khai còn hiệu lực (để biết Riêng tư hay Công khai). */
 const COUNTS = { spaceObjects: true, shareLinks: { where: { revokedAt: null } } } as const;
 
 /** Thêm cờ isPublic (đang công khai bằng liên kết) và trả _count về dạng cũ { spaceObjects }. */
@@ -19,11 +19,11 @@ function withPublic<T extends { _count: { spaceObjects: number; shareLinks: numb
   return { ...space, _count: { spaceObjects }, isPublic: shareLinks > 0 };
 }
 
-/** Công cụ bật/tắt theo từng Không gian (QD-03). Khoá lạ bị bỏ, giá trị không phải boolean bị bỏ. */
+/** Công cụ bật/tắt theo từng chủ đề (QD-03). Khoá lạ bị bỏ, giá trị không phải boolean bị bỏ. */
 export const SPACE_TOOL_KEYS = [
   'enableProgress',
   'enableReview',
-  // plan/14: Tập trung là tính năng của Không gian
+  // plan/14: Tập trung là tính năng của chủ đề
   'enableFocus',
 ] as const;
 
@@ -44,7 +44,7 @@ export class SpacesService {
     private readonly prisma: PrismaService,
   ) {}
 
-  /** Không gian mặc định của người dùng (tạo «Không gian của tôi» nếu chưa có). */
+  /** Chủ đề mặc định của người dùng (tạo «Chủ đề của tôi» nếu chưa có). */
   ensureDefault(userId: string, tx?: Prisma.TransactionClient) {
     return ensureDefaultSpace(tx ?? this.prisma, userId);
   }
@@ -81,14 +81,14 @@ export class SpacesService {
     }));
   }
 
-  /** Tạo Không gian từ mẫu: Không gian + cột trạng thái mặc định + các mục, tất cả trong một transaction. */
+  /** Tạo chủ đề từ mẫu: chủ đề + cột trạng thái mặc định + các mục, tất cả trong một transaction. */
   async createFromTemplate(
     userId: string,
     templateId: string,
     overrides: { name?: string; icon?: string; color?: string; settings?: unknown } = {},
   ) {
     const tpl = findTemplate(templateId);
-    if (!tpl) throw new NotFoundException('Không tìm thấy mẫu Không gian');
+    if (!tpl) throw new NotFoundException('Không tìm thấy mẫu chủ đề');
 
     return this.prisma.$transaction(async (tx) => {
       const space = await tx.space.create({
@@ -142,14 +142,14 @@ export class SpacesService {
         _count: { select: { spaceObjects: true } },
       },
     });
-    if (!space) throw new NotFoundException('Không tìm thấy Không gian yêu cầu');
+    if (!space) throw new NotFoundException('Không tìm thấy chủ đề yêu cầu');
     return space;
   }
 
-  /** Chi tiết Không gian kèm tiến độ: số Task đã xong / tổng số Task (bỏ việc đã huỷ, mục trong Thùng rác). */
+  /** Chi tiết chủ đề kèm tiến độ: số Task đã xong / tổng số Task (bỏ việc đã huỷ, mục trong Thùng rác). */
   async getWithProgress(userId: string, id: string) {
     const space = await this.prisma.space.findFirst({ where: { id, userId, deletedAt: null }, include: { _count: { select: COUNTS } } });
-    if (!space) throw new NotFoundException('Không tìm thấy Không gian yêu cầu');
+    if (!space) throw new NotFoundException('Không tìm thấy chủ đề yêu cầu');
     const taskWhere = {
       type: ObjectType.TASK,
       lifecycle: ObjectLifecycle.ACTIVE,
@@ -164,13 +164,13 @@ export class SpacesService {
     return { ...withPublic(space), progress: { done, total } };
   }
 
-  /** Ghim / đặt vị trí một mục trong một Không gian. */
+  /** Ghim / đặt vị trí một mục trong một chủ đề. */
   async updatePlacement(userId: string, spaceId: string, objectId: string, dto: UpdatePlacementDto) {
     await this.findOne(userId, spaceId);
     const placement = await this.prisma.spaceObject.findFirst({
       where: { spaceId, objectId, object: { userId } },
     });
-    if (!placement) throw new NotFoundException('Mục không nằm trong Không gian này');
+    if (!placement) throw new NotFoundException('Mục không nằm trong chủ đề này');
     return this.prisma.spaceObject.update({
       where: { spaceId_objectId: { spaceId, objectId } },
       data: {
@@ -189,7 +189,7 @@ export class SpacesService {
       select: { objectId: true },
     });
     if (placements.length !== objectIds.length) {
-      throw new BadRequestException('Danh sách có mục không thuộc Không gian này');
+      throw new BadRequestException('Danh sách có mục không thuộc chủ đề này');
     }
     await this.prisma.$transaction(
       objectIds.map((objectId, position) =>
@@ -222,14 +222,14 @@ export class SpacesService {
     });
   }
 
-  /** Luôn còn ít nhất một Không gian của mình đang dùng (chưa lưu trữ, chưa vào Thùng rác). */
+  /** Luôn còn ít nhất một chủ đề của mình đang dùng (chưa lưu trữ, chưa vào Thùng rác). */
   private async assertNotLast(userId: string, id: string) {
     const others = await this.prisma.space.count({ where: { userId, id: { not: id }, archivedAt: null, deletedAt: null } });
     if (others === 0) throw new BadRequestException(LAST_SPACE_MESSAGE);
   }
 
   /**
-   * Xoá mềm (plan/14 §3.11): Không gian vào Thùng rác cùng mọi mục đang dùng bên trong,
+   * Xoá mềm (plan/14 §3.11): chủ đề vào Thùng rác cùng mọi mục đang dùng bên trong,
    * mỗi mục ghi `metadata.trashedWithSpace` để khôi phục đúng. Mục đã ở Thùng rác từ trước giữ nguyên.
    */
   async remove(userId: string, id: string) {
@@ -246,10 +246,10 @@ export class SpacesService {
       await tx.space.update({ where: { id }, data: { deletedAt: new Date() } });
       return n;
     });
-    return { message: 'Đã chuyển Không gian vào Thùng rác. Khôi phục được ở Thùng rác.', trashedItems: trashed };
+    return { message: 'Đã chuyển chủ đề vào Thùng rác. Khôi phục được ở Thùng rác.', trashedItems: trashed };
   }
 
-  /** Không gian đã xoá của mình, kèm số mục. */
+  /** Chủ đề đã xoá của mình, kèm số mục. */
   async listTrash(userId: string) {
     return this.prisma.space.findMany({
       where: { userId, deletedAt: { not: null } },
@@ -260,11 +260,11 @@ export class SpacesService {
 
   private async findDeleted(userId: string, id: string) {
     const space = await this.prisma.space.findFirst({ where: { id, userId, deletedAt: { not: null } } });
-    if (!space) throw new NotFoundException('Không tìm thấy Không gian trong Thùng rác');
+    if (!space) throw new NotFoundException('Không tìm thấy chủ đề trong Thùng rác');
     return space;
   }
 
-  /** Khôi phục: mục đi theo Không gian trở lại bình thường, bỏ dấu đánh dấu; mục đã ở Thùng rác từ trước vẫn ở đó. */
+  /** Khôi phục: mục đi theo chủ đề trở lại bình thường, bỏ dấu đánh dấu; mục đã ở Thùng rác từ trước vẫn ở đó. */
   async restore(userId: string, id: string) {
     await this.findDeleted(userId, id);
     await this.prisma.$transaction(async (tx) => {
@@ -280,7 +280,7 @@ export class SpacesService {
     return this.findOne(userId, id);
   }
 
-  /** Xoá hẳn một Không gian đang trong Thùng rác cùng mọi mục của nó. */
+  /** Xoá hẳn một chủ đề đang trong Thùng rác cùng mọi mục của nó. */
   async purge(userId: string, id: string) {
     await this.findDeleted(userId, id);
     return this.purgeRow(id);
@@ -293,10 +293,10 @@ export class SpacesService {
       this.prisma.object.deleteMany({ where: { id: { in: objectIds } } }),
       this.prisma.space.delete({ where: { id } }),
     ]);
-    return { message: 'Đã xoá vĩnh viễn Không gian', items: objectIds.length };
+    return { message: 'Đã xoá vĩnh viễn chủ đề', items: objectIds.length };
   }
 
-  /** Thùng rác tự dọn (QD-36): xoá hẳn mọi Không gian (của mọi người) đã xoá trước mốc `cutoff`. */
+  /** Thùng rác tự dọn (QD-36): xoá hẳn mọi chủ đề (của mọi người) đã xoá trước mốc `cutoff`. */
   async purgeDeletedBefore(cutoff: Date) {
     const spaces = await this.prisma.space.findMany({ where: { deletedAt: { lt: cutoff } }, select: { id: true } });
     let items = 0;
@@ -304,7 +304,7 @@ export class SpacesService {
     return { spaces: spaces.length, items };
   }
 
-  /** Dọn sạch Thùng rác: xoá hẳn mọi Không gian đã xoá của mình. Trả về số Không gian đã xoá. */
+  /** Dọn sạch Thùng rác: xoá hẳn mọi chủ đề đã xoá của mình. Trả về số chủ đề đã xoá. */
   async purgeAllDeleted(userId: string) {
     const spaces = await this.prisma.space.findMany({ where: { userId, deletedAt: { not: null } }, select: { id: true } });
     let items = 0;

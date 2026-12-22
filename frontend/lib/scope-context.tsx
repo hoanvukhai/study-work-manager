@@ -17,11 +17,11 @@ interface ScopeValue {
   spaceId?: string;
   space?: Space;
   spaces: Space[];
-  /** Không gian dùng gần nhất (còn tồn tại, chưa lưu trữ), không có thì cái cũ nhất của mình. */
+  /** Chủ đề dùng gần nhất (còn tồn tại, chưa lưu trữ), không có thì cái cũ nhất của mình. */
   defaultSpace?: Space;
-  /** Thêm Không gian hiện tại (hoặc `over`) vào đường dẫn; trang chỉ-ngoài thì luôn bỏ. `null` = bỏ. */
+  /** Thêm chủ đề hiện tại (hoặc `over`) vào đường dẫn; trang chỉ-ngoài thì luôn bỏ. `null` = bỏ. */
   href: (path: string, over?: { spaceId?: string | null }) => string;
-  /** Đổi Không gian: ở nguyên trang nếu trang đó có ở Không gian kia, không thì về Tổng quan. Không truyền = ra ngoài. */
+  /** Đổi chủ đề: ở nguyên trang nếu trang đó có ở chủ đề kia, không thì về Tổng quan. Không truyền = ra ngoài. */
   select: (spaceId?: string) => void;
   /** Ra ngoài (Trang chủ). */
   leave: () => void;
@@ -64,7 +64,7 @@ export function ScopeProvider({ children }: { children: React.ReactNode }) {
 
   const build = useCallback((path: string, sid?: string | null) => spaceUrl(sid, path), []);
 
-  // Nhớ Không gian đang ở
+  // Nhớ chủ đề đang ở
   useEffect(() => {
     if (space && !space.archivedAt) {
       writeLast(space.id);
@@ -79,7 +79,7 @@ export function ScopeProvider({ children }: { children: React.ReactNode }) {
       // Danh sách có thể cũ (vừa tạo, vừa khôi phục): tải lại một lần rồi mới kết luận
       void refetchSpaces().then((r) => {
         if ((r.data ?? []).some((s) => s.id === spaceId)) return;
-        toast.info('Không tìm thấy Không gian');
+        toast.info('Không tìm thấy chủ đề');
         router.replace('/', { scroll: false });
       });
       return;
@@ -89,7 +89,7 @@ export function ScopeProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     if (!spaceId && isInsideOnly(pathname)) {
-      // /notes/[id], /review/decks/[id] tự thêm Không gian của mục (xem hai trang đó)
+      // /notes/[id], /review/decks/[id] tự thêm chủ đề của mục (xem hai trang đó)
       if (pathname.startsWith('/notes/') || pathname.startsWith('/review/decks/')) return;
       router.replace('/spaces', { scroll: false });
       return;

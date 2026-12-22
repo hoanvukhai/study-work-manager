@@ -42,14 +42,14 @@ export async function openTask(page: Page, title: string) {
   await page.locator('ul li', { hasText: title }).first().getByText(title, { exact: true }).click();
 }
 
-/** Thanh trái: ở ngoài là thanh đầy đủ, ở trong Không gian là thanh biểu tượng (plan/12 8.1). */
+/** Thanh trái: ở ngoài là thanh đầy đủ, ở trong chủ đề là thanh biểu tượng (plan/12 8.1). */
 export const nav = (page: Page) => page.locator('aside').first();
 
-/** Thanh trên của Không gian (plan/12 8.2): tên ▾, Thêm nhanh, Thông báo, tài khoản. Chỉ có khi đang ở trong. */
-export const spaceBar = (page: Page) => page.getByRole('banner', { name: 'Thanh Không gian' });
+/** Thanh trên của chủ đề (plan/12 8.2): tên ▾, Thêm nhanh, Thông báo, tài khoản. Chỉ có khi đang ở trong. */
+export const spaceBar = (page: Page) => page.getByRole('banner', { name: 'Thanh chủ đề' });
 
-/** Ô ▾ chọn Không gian ở thanh trên; chữ trong ô là tên Không gian đang đứng. Chỉ có khi đang ở trong một Không gian. */
-export const scopePicker = (page: Page) => page.getByRole('button', { name: 'Chọn Không gian', exact: true });
+/** Ô ▾ chọn chủ đề ở thanh trên; chữ trong ô là tên chủ đề đang đứng. Chỉ có khi đang ở trong một chủ đề. */
+export const scopePicker = (page: Page) => page.getByRole('button', { name: 'Chọn chủ đề', exact: true });
 
 /** Ra ngoài: bấm «Trang chủ» ở đầu thanh biểu tượng. */
 export async function viewAll(page: Page) {
@@ -58,23 +58,23 @@ export async function viewAll(page: Page) {
   await expect(scopePicker(page)).toHaveCount(0);
 }
 
-/** Tạo Không gian: ngoài thì bấm ＋ ở trang Không gian, trong thì dùng ô ▾; xong luôn đang đứng trong Không gian mới. */
+/** Tạo chủ đề: ngoài thì bấm ＋ ở trang chủ đề, trong thì dùng ô ▾; xong luôn đang đứng trong chủ đề mới. */
 export async function createSpace(page: Page, name: string, template?: string | RegExp) {
   if (await scopePicker(page).count()) {
     await scopePicker(page).click();
-    await page.getByRole('button', { name: 'Tạo Không gian', exact: true }).click();
+    await page.getByRole('button', { name: 'Tạo chủ đề', exact: true }).click();
   } else {
     await page.goto('/spaces');
-    await page.getByRole('button', { name: /＋ Tạo Không gian/ }).first().click();
+    await page.getByRole('button', { name: /＋ Tạo chủ đề/ }).first().click();
   }
   if (template) await page.locator('form', { hasText: 'Bắt đầu từ' }).getByRole('button', { name: template }).click();
   await page.getByPlaceholder('VD: Đồ án tốt nghiệp, Việc Freelance...').fill(name);
-  await page.getByRole('button', { name: 'Tạo Không gian', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Tạo chủ đề', exact: true }).last().click();
   await expect(scopePicker(page)).toContainText(name);
 }
 
 /**
- * Thêm bằng nút «Thêm nhanh» ở thanh trên của Không gian (plan/12 «Thêm theo khu»); mục vào Không gian đang đứng.
+ * Thêm bằng nút «Thêm nhanh» ở thanh trên của chủ đề (plan/12 «Thêm theo khu»); mục vào chủ đề đang đứng.
  * Ghi chú: gõ tên rồi Enter thì mở trang viết mới (ghi chú được tạo khi đã có tên).
  */
 export async function quickAdd(page: Page, type: 'Việc' | 'Ghi chú' | 'Sự kiện', text: string) {

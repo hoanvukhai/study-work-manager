@@ -221,7 +221,7 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
       expect((await list(empty.token)).items.filter((i) => i.type === 'DAILY_DIGEST')).toHaveLength(0);
     });
 
-    it('nhắc ôn tập khi có từ 5 thẻ đến hạn trong Không gian bật Ôn tập, một lần mỗi ngày', async () => {
+    it('nhắc ôn tập khi có từ 5 thẻ đến hạn trong chủ đề bật Ôn tập, một lần mỗi ngày', async () => {
       const u = await newUser();
       const sp = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Học', settings: { enableReview: true } }).expect(201)).body;
       const deck = await createObj(u.token, { type: 'DECK', title: 'Nhiều thẻ', spaceId: sp.id });
@@ -238,9 +238,9 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
       expect(study[0].message).toContain('6 thẻ');
     });
 
-    it('E-NT-S1 thẻ ở Không gian chưa bật Ôn tập thì không nhắc ôn tập', async () => {
+    it('E-NT-S1 thẻ ở chủ đề chưa bật Ôn tập thì không nhắc ôn tập', async () => {
       const u = await newUser();
-      const deck = await createObj(u.token, { type: 'DECK', title: 'Thẻ ở Không gian mặc định' });
+      const deck = await createObj(u.token, { type: 'DECK', title: 'Thẻ ở chủ đề mặc định' });
       await http
         .post(`/api/v1/study/decks/${deck.id}/cards`)
         .set(auth(u.token))
@@ -250,7 +250,7 @@ describe('Thông báo (e2e) — quét định kỳ, chống trùng, cài đặt,
       expect((await list(u.token)).items.filter((i) => i.type === 'STUDY_DUE')).toHaveLength(0);
     });
 
-    it('E-NT-S2 thông báo gắn với một mục kèm tên Không gian của mục', async () => {
+    it('E-NT-S2 thông báo gắn với một mục kèm tên chủ đề của mục', async () => {
       const u = await newUser();
       const sp = (await http.post('/api/v1/spaces').set(auth(u.token)).send({ name: 'Đồ án', icon: '🎓' }).expect(201)).body;
       await createObj(u.token, { type: 'TASK', title: 'Nộp báo cáo', spaceId: sp.id, dueDate: new Date(Date.now() + H).toISOString() });

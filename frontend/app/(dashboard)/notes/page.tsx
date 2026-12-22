@@ -50,7 +50,7 @@ function NotesInner() {
     }
   }, [rawView, setView]);
 
-  /** «Hôm nay» (Y-04): đã có ghi chú của hôm nay trong Không gian thì mở, chưa có thì viết mới từ mẫu. */
+  /** «Hôm nay» (Y-04): đã có ghi chú của hôm nay trong chủ đề thì mở, chưa có thì viết mới từ mẫu. */
   const openToday = async () => {
     if (!spaceId) return;
     const title = templateById('daily')!.title(todayVN());
@@ -91,7 +91,7 @@ function NotesInner() {
             {trashCount > 0 && <span className={styles.trashBadge}>{trashCount}</span>}
           </button>
 
-          <div className={styles.primarySplit} role="group" aria-label="Tạo mới trong khu Ghi chú">
+          <div className={styles.primarySplit} role="group" aria-label="Tạo mới trong trang Ghi chú">
             <button
               type="button"
               className={styles.primarySplitMain}
@@ -157,7 +157,7 @@ function NotesInner() {
           open={trashOpen}
           onClose={() => setTrashOpen(false)}
           spaceId={spaceId}
-          spaceName={space?.name ?? 'Không gian'}
+          spaceName={space?.name ?? 'Chủ đề'}
         />
       )}
     </div>

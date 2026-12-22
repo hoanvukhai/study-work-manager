@@ -20,7 +20,7 @@ export interface AppNotification {
   data?: { action?: 'open'; objectId?: string; href?: string } | null;
   isRead: boolean;
   createdAt: string;
-  /** Không gian của mục liên quan (nếu có). */
+  /** Chủ đề của mục liên quan (nếu có). */
   space?: { id: string; name: string; icon: string } | null;
 }
 

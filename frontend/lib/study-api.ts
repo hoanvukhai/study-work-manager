@@ -90,7 +90,7 @@ export interface DueBySpace {
   icon: string;
   dueNow: number;
 }
-/** Số thẻ cần ôn hôm nay theo từng Không gian đang bật Học tập. */
+/** Số thẻ cần ôn hôm nay theo từng chủ đề đang bật Học tập. */
 export const getDueBySpace = () => apiRequest<DueBySpace[]>('/study/due-by-space');
 export const reviewCard = (id: string, grade: Grade) =>
   apiRequest<{ id: string; intervalDays: number; dueAt: string }>(`/study/cards/${id}/review`, {

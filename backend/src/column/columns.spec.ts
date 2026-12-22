@@ -2,7 +2,7 @@ import { TaskStatus } from '@prisma/client';
 import { addError, ColumnLike, deleteError, DEFAULT_COLUMNS, effectiveColumnId, MAX_PROGRESS_COLUMNS, nameError, normalizeName, renameError, reorderPositions, sortColumns } from './columns';
 
 const col = (id: string, group: TaskStatus, position = 0, name = id): ColumnLike => ({ id, name, group, position });
-// Bộ cột của Không gian Đồ án: thêm «Chờ thầy xem» vào nhóm Đang làm
+// Bộ cột của chủ đề Đồ án: thêm «Chờ thầy xem» vào nhóm Đang làm
 const cols: ColumnLike[] = [
   col('xong', 'DONE', 0, 'Xong'),
   col('cho', 'IN_PROGRESS', 1, 'Chờ thầy xem'),

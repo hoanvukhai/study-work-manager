@@ -11,7 +11,7 @@ import overviewStyles from './SpaceShell.module.css';
 
 /**
  * Khung bên ngoài (sảnh) và khung điện thoại (plan/12 8.5): thanh trái đầy đủ; điện thoại có thanh trên, thanh dưới
- * và thanh trái dạng ngăn kéo (cả khi đang ở trong một Không gian, 8.4).
+ * và thanh trái dạng ngăn kéo (cả khi đang ở trong một chủ đề, 8.4).
  */
 export default function HomeShell({ children }: { children: React.ReactNode }) {
   const { isDesktop } = useLayout();

@@ -28,7 +28,7 @@ export function formatInterval(minutes: number): string {
 
 /**
  * «Ôn hôm nay» của khu Học tập (QD-66): thẻ đã học đến hạn trước, rồi thẻ mới (tối đa 20 thẻ mới mỗi ngày mỗi Không
- * gian). Ôn mọi bộ của Không gian, hoặc một bộ (`deckId`). Lật thẻ, chấm 4 mức; mỗi nút ghi kèm lần ôn tới.
+ * gian). Ôn mọi bộ của chủ đề, hoặc một bộ (`deckId`). Lật thẻ, chấm 4 mức; mỗi nút ghi kèm lần ôn tới.
  */
 export default function ReviewSession({ spaceId, deckId, deckTitle, onPickDecks }: { spaceId?: string; deckId?: string; deckTitle?: string; onPickDecks?: () => void }) {
   const { href } = useScope();

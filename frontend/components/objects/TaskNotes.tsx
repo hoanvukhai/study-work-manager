@@ -76,7 +76,8 @@ function isDiagramMeta(meta: unknown): boolean {
 /**
  * Mục «Ghi chú & Tài liệu» trong khung chi tiết việc, sự kiện và trang bộ thẻ:
  * - «＋ Ghi chú mới» (nút chính) + mũi tên «▾» mở chọn nhanh Đính kèm liên kết (URL ngay tại chỗ), Sơ đồ tư duy, Bảng vẽ tự do.
- * - «Gắn mục có sẵn»: tìm và gắn nhanh ghi chú, liên kết, sơ đồ, bộ thẻ, sự kiện đã có trong Không gian mà không cần rời trang.
+ * - «Gắn ghi chú có sẵn»: tìm và gắn nhanh ghi chú (kể cả ghi chú kèm nguồn, sơ đồ) đã có trong chủ đề mà không cần rời trang.
+ *   Chỉ ghi chú: ghi chú là trung tâm, việc, sự kiện, bộ thẻ chỉ nối với ghi chú (QD-102).
  * - «Nối trên bản đồ»: mở khu Bản đồ ở chế độ nối trực quan.
  */
 export default function TaskNotes({
@@ -150,7 +151,7 @@ export default function TaskNotes({
     };
   }, [addMenuOpen]);
 
-  // Đóng Popover «Gắn mục có sẵn» khi bấm ra ngoài hoặc Esc
+  // Đóng Popover «Gắn ghi chú có sẵn» khi bấm ra ngoài hoặc Esc
   useEffect(() => {
     if (!pickOpen) return;
     const onDown = (e: MouseEvent) => {
@@ -204,11 +205,9 @@ export default function TaskNotes({
 
   const candidates = useMemo(() => {
     const q = fold(pickQuery.trim());
-    const typeOrder: Record<string, number> = { NOTE: 0, DECK: 1, EVENT: 2, TASK: 3 };
     return spaceObjects
-      .filter((o) => !allLinkedIds.has(o.id) && o.lifecycle === 'ACTIVE' && o.status !== 'CANCELLED')
+      .filter((o) => o.type === 'NOTE' && !allLinkedIds.has(o.id) && o.lifecycle === 'ACTIVE')
       .filter((o) => !q || fold(o.title).includes(q))
-      .sort((a, b) => (typeOrder[a.type] ?? 9) - (typeOrder[b.type] ?? 9))
       .slice(0, 20);
   }, [spaceObjects, allLinkedIds, pickQuery]);
 
@@ -261,7 +260,7 @@ export default function TaskNotes({
       setPickOpen(false);
       setPickQuery('');
     } catch (e) {
-      fail(e, 'Không gắn được mục này');
+      fail(e, 'Không gắn được ghi chú này');
     }
   };
 
@@ -444,19 +443,19 @@ export default function TaskNotes({
                 }}
               >
                 <Link2 size={13} aria-hidden="true" />
-                <span>Gắn mục có sẵn</span>
+                <span>Gắn ghi chú có sẵn</span>
               </button>
 
               {pickOpen && (
-                <div className={`${styles.popover} ${styles.pickerPopover}`} role="menu" aria-label="Gắn mục có sẵn" data-inner-popover="true">
+                <div className={`${styles.popover} ${styles.pickerPopover}`} role="menu" aria-label="Gắn ghi chú có sẵn" data-inner-popover="true">
                   <div className={styles.pickerSearchWrap}>
                     <Search size={13} className={styles.pickerSearchIcon} aria-hidden="true" />
                     <input
                       autoFocus
                       type="text"
                       value={pickQuery}
-                      placeholder="Tìm ghi chú, sơ đồ, bộ thẻ, sự kiện…"
-                      aria-label="Tìm mục để gắn"
+                      placeholder="Tìm ghi chú, sơ đồ…"
+                      aria-label="Tìm ghi chú để gắn"
                       className={styles.pickerSearchInput}
                       onChange={(e) => setPickQuery(e.target.value)}
                     />
@@ -464,7 +463,7 @@ export default function TaskNotes({
                   <div className={styles.pickerList}>
                     {candidates.length === 0 ? (
                       <div className={styles.pickerEmpty}>
-                        {pickQuery.trim() ? 'Không có mục nào khớp từ khoá' : 'Chưa có mục nào khác trong Không gian'}
+                        {pickQuery.trim() ? 'Không có ghi chú nào khớp từ khoá' : 'Chưa có ghi chú nào khác trong chủ đề'}
                       </div>
                     ) : (
                       candidates.map((c) => (
@@ -502,7 +501,7 @@ export default function TaskNotes({
             <button
               type="button"
               className={styles.secondaryBtn}
-              title={`Xem tất cả tài liệu của ${noun} này trong khu Ghi chú`}
+              title={`Xem tất cả tài liệu của ${noun} này trong trang Ghi chú`}
               onClick={() => void onViewAll()}
             >
               Xem tất cả

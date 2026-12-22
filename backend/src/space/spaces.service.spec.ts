@@ -66,7 +66,7 @@ describe('SpacesService (Unit Tests)', () => {
         }),
       });
       expect(result).toEqual(createdSpace);
-      // Không gian mới có sẵn 4 cột trạng thái (QD-49)
+      // Chủ đề mới có sẵn 4 cột trạng thái (QD-49)
       const cols = mockPrismaService.taskColumn.createMany.mock.calls[0][0].data.map((c: { name: string; group: string }) => `${c.group}:${c.name}`);
       expect(cols).toEqual(['TODO:Cần làm', 'IN_PROGRESS:Đang làm', 'DONE:Xong', 'CANCELLED:Đã huỷ']);
     });
@@ -92,12 +92,12 @@ describe('SpacesService (Unit Tests)', () => {
   });
 
   describe('remove', () => {
-    it('3. Xoá Không gian là xoá mềm: đặt deletedAt, mục chuyển vào Thùng rác, không xoá dòng nào (plan/14 §3.11)', async () => {
+    it('3. Xoá chủ đề là xoá mềm: đặt deletedAt, mục chuyển vào Thùng rác, không xoá dòng nào (plan/14 §3.11)', async () => {
       const userId = 'user-uuid-1';
       const spaceId = 'space-uuid-1';
 
       mockPrismaService.space.findFirst.mockResolvedValue({ id: spaceId, userId });
-      mockPrismaService.space.count.mockResolvedValue(1); // còn một Không gian khác
+      mockPrismaService.space.count.mockResolvedValue(1); // còn một chủ đề khác
       mockPrismaService.space.update.mockResolvedValue({ id: spaceId });
       mockPrismaService.$executeRaw.mockResolvedValue(3);
 
@@ -108,27 +108,27 @@ describe('SpacesService (Unit Tests)', () => {
       expect(result.trashedItems).toBe(3);
     });
 
-    it('4. Không xoá được Không gian cuối cùng', async () => {
+    it('4. Không xoá được chủ đề cuối cùng', async () => {
       mockPrismaService.space.findFirst.mockResolvedValue({ id: 's1', userId: 'u1' });
       mockPrismaService.space.count.mockResolvedValue(0);
-      await expect(service.remove('u1', 's1')).rejects.toThrow('Bạn cần giữ ít nhất một Không gian');
+      await expect(service.remove('u1', 's1')).rejects.toThrow('Bạn cần giữ ít nhất một chủ đề');
       expect(mockPrismaService.space.update).not.toHaveBeenCalled();
     });
   });
 
   describe('ensureDefault', () => {
-    it('5. Có Không gian dùng được thì dùng cái cũ nhất, không tạo thêm', async () => {
+    it('5. Có chủ đề dùng được thì dùng cái cũ nhất, không tạo thêm', async () => {
       mockPrismaService.space.findFirst.mockResolvedValue({ id: 'old' });
       expect((await service.ensureDefault('u1')).id).toBe('old');
       expect(mockPrismaService.space.findFirst).toHaveBeenCalledWith({ where: { userId: 'u1', archivedAt: null, deletedAt: null }, orderBy: { createdAt: 'asc' } });
       expect(mockPrismaService.space.create).not.toHaveBeenCalled();
     });
 
-    it('6. Chưa có thì tạo «Không gian của tôi»', async () => {
+    it('6. Chưa có thì tạo «Chủ đề của tôi»', async () => {
       mockPrismaService.space.findFirst.mockResolvedValue(null);
       mockPrismaService.space.create.mockResolvedValue({ id: 'new' });
       await service.ensureDefault('u1');
-      expect(mockPrismaService.space.create).toHaveBeenCalledWith({ data: expect.objectContaining({ userId: 'u1', name: 'Không gian của tôi' }) });
+      expect(mockPrismaService.space.create).toHaveBeenCalledWith({ data: expect.objectContaining({ userId: 'u1', name: 'Chủ đề của tôi' }) });
     });
   });
 

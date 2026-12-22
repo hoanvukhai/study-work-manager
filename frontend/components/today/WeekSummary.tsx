@@ -13,8 +13,8 @@ function Delta({ n }: { n: number }) {
 }
 
 /**
- * Khối «Tuần này» (plan/12 7.6): tóm tắt báo cáo tuần. Ở Trang chủ là mọi Không gian;
- * ở Tổng quan truyền `spaceId` để chỉ tính Không gian đó, bấm sang trang báo cáo đã lọc sẵn.
+ * Khối «Tuần này» (plan/12 7.6): tóm tắt báo cáo tuần. Ở Trang chủ là mọi chủ đề;
+ * ở Tổng quan truyền `spaceId` để chỉ tính chủ đề đó, bấm sang trang báo cáo đã lọc sẵn.
  */
 export default function WeekSummary({ spaceId, className }: { spaceId?: string; className?: string }) {
   const { data } = useQuery({ queryKey: ['reports', 'weekly', 0, spaceId ?? null], queryFn: () => getWeeklyReport(0, spaceId) });

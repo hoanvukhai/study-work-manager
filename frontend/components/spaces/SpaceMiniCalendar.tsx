@@ -11,7 +11,7 @@ import styles from './SpaceOverview.module.css';
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
 /**
- * Widget Lịch thu nhỏ cho Tổng quan Không gian:
+ * Widget Lịch thu nhỏ cho Tổng quan chủ đề:
  * - Lưới lịch tháng gọn có chấm đánh dấu ngày có sự kiện / hạn việc.
  * - Bấm vào một ngày để xem các mục của ngày đó; mặc định hiện sự kiện sắp tới trong 14 ngày.
  */

@@ -36,7 +36,7 @@ function kindMeta(obj: AppObject): { label: string; icon: React.ReactNode; color
 }
 
 /**
- * Thùng rác riêng của Không gian: chỉ lưu giữ tài sản tri thức dài hạn (`NOTE` — Ghi chú / Sơ đồ, và `DECK` — Bộ thẻ)
+ * Thùng rác riêng của chủ đề: chỉ lưu giữ tài sản tri thức dài hạn (`NOTE` — Ghi chú / Sơ đồ, và `DECK` — Bộ thẻ)
  * trong 30 ngày. Công việc và Sự kiện chỉ dùng hoàn tác tức thì trong phiên (↶ / Ctrl+Z) nên không xuất hiện ở đây.
  */
 export default function SpaceTrashPanel({ space }: { space: { id: string; name: string } }) {
@@ -88,18 +88,18 @@ export default function SpaceTrashPanel({ space }: { space: { id: string; name: 
       setShowEmptyConfirm(false);
       toast.success(`Đã dọn sạch Thùng rác của «${space.name}»`);
     } catch {
-      toast.error('Không thể dọn sạch Thùng rác Không gian');
+      toast.error('Không thể dọn sạch Thùng rác chủ đề');
     }
   };
 
   return (
     <div className={shared.tabPanel}>
-      <section className={shared.sectionGroup} aria-label="Thùng rác Không gian">
+      <section className={shared.sectionGroup} aria-label="Thùng rác chủ đề">
         <div className={styles.headBar}>
           <div>
             <h2 className={shared.sectionLabel}>Tài liệu & Bộ thẻ đã xoá</h2>
             <p className={shared.sectionHint}>
-              Ghi chú, Sơ đồ và Bộ thẻ xoá trong Không gian này được giữ {TRASH_KEEP_DAYS} ngày trước khi tự xoá hẳn. Công việc và Sự kiện chỉ dùng hoàn tác nhanh trong phiên (↶ hoặc Ctrl+Z).
+              Ghi chú, Sơ đồ và Bộ thẻ xoá trong chủ đề này được giữ {TRASH_KEEP_DAYS} ngày trước khi tự xoá hẳn. Công việc và Sự kiện chỉ dùng hoàn tác nhanh trong phiên (↶ hoặc Ctrl+Z).
             </p>
           </div>
           {items.length > 0 && (
@@ -155,7 +155,7 @@ export default function SpaceTrashPanel({ space }: { space: { id: string; name: 
               <span className={styles.emptyIcon} aria-hidden="true">
                 <Trash2 size={24} />
               </span>
-              <p className={styles.emptyTitle}>Thùng rác Không gian trống</p>
+              <p className={styles.emptyTitle}>Thùng rác chủ đề trống</p>
               <p className={styles.emptySub}>Chưa có Ghi chú, Sơ đồ hay Bộ thẻ nào bị xoá trong «{space.name}».</p>
             </div>
           ) : shown.length === 0 ? (
@@ -204,7 +204,7 @@ export default function SpaceTrashPanel({ space }: { space: { id: string; name: 
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}
         title="Xoá vĩnh viễn mục này?"
-        message={`«${deleteTarget?.title ?? ''}» sẽ bị xoá hoàn toàn khỏi Không gian và không thể khôi phục. Bạn có chắc chắn?`}
+        message={`«${deleteTarget?.title ?? ''}» sẽ bị xoá hoàn toàn khỏi chủ đề và không thể khôi phục. Bạn có chắc chắn?`}
         confirmLabel="Xoá vĩnh viễn"
         cancelLabel="Hủy"
         variant="danger"
@@ -214,7 +214,7 @@ export default function SpaceTrashPanel({ space }: { space: { id: string; name: 
 
       <ConfirmDialog
         isOpen={showEmptyConfirm}
-        title="Dọn sạch Thùng rác Không gian?"
+        title="Dọn sạch Thùng rác chủ đề?"
         message={`Mọi Ghi chú, Sơ đồ và Bộ thẻ trong Thùng rác của «${space.name}» sẽ bị xoá vĩnh viễn, không thể khôi phục.`}
         confirmLabel="Dọn sạch"
         cancelLabel="Hủy"

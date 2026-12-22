@@ -33,13 +33,13 @@ export interface BuiltAiContext {
 }
 
 const ORBIT_SYSTEM_GUIDE = `Tóm tắt tính năng hệ thống Orbit:
-- Cấu trúc 2 tầng: Tầng ngoài (Trang chủ, Không gian, Tất cả việc, Lịch, Báo cáo tuần, Lưu trữ, Thùng rác) và Trong Không gian (mỗi Không gian là một môn học hoặc dự án riêng có màu & tính năng bật/tắt).
+- Cấu trúc 2 tầng: Tầng ngoài (Trang chủ, Chủ đề, Tất cả việc, Lịch, Báo cáo tuần, Lưu trữ, Thùng rác) và Trong chủ đề (mỗi chủ đề là một môn học hoặc dự án riêng có màu & tính năng bật/tắt).
 - Công việc: xem dạng Danh sách, Bảng Kanban (kéo thả cột), Bảng tính; hỗ trợ Các bước (checklist), ưu tiên, hạn, việc lặp.
 - Ghi chú: gồm 2 nhóm hiển thị chính là Ghi chú văn bản (có bảng, callout, toggle và dòng Nguồn gắn URL YouTube/Google Docs/tài liệu…) và Sơ đồ (gồm Sơ đồ tư duy & Bảng vẽ tự do). Từ nhánh Sơ đồ tư duy có thể bấm «Tạo việc» để sinh việc nối sẵn.
 - Thời gian: Lịch (ngày/tuần/tháng) và Tập trung (đồng hồ Pomodoro 15/25/45/60 phút, biểu đồ 7 ngày).
 - Bản đồ: trực quan hoá liên kết giữa Việc, Ghi chú, Sơ đồ, Sự kiện, Bộ thẻ; có 2 chế độ Mạng chấm và Bảng thẻ (Canvas).
-- Học tập (bật/tắt theo Không gian): Bộ thẻ ôn tập dùng thuật toán lặp lại ngắt quãng SM-2.
-- Chia sẻ chỉ xem theo Không gian, xuất/nhập dữ liệu, Hoàn tác (Ctrl+Z), tìm nhanh trong Không gian (Ctrl+K), mở Trợ lý AI (Ctrl+J).`;
+- Học tập (bật/tắt theo chủ đề): Bộ thẻ ôn tập dùng thuật toán lặp lại ngắt quãng SM-2.
+- Chia sẻ chỉ xem theo chủ đề, xuất/nhập dữ liệu, Hoàn tác (Ctrl+Z), tìm nhanh trong chủ đề (Ctrl+K), mở Trợ lý AI (Ctrl+J).`;
 
 const fmtDate = (d: Date | null | undefined) => (d ? toLocalDateKey(d) : null);
 
@@ -105,8 +105,8 @@ export function scoreNoteRelevance(title: string, plainBody: string, terms: { to
 
 /**
  * Bộ lắp ráp ngữ cảnh 3 tầng (có ngân sách ký tự & bảo vệ ranh giới dữ liệu):
- * - Toàn hệ thống (`global`): CHỈ đọc thống kê, tên/hạn việc & sự kiện, KHÔNG gửi nội dung ghi chú xuyên Không gian.
- * - Trong Không gian (`space`): ưu tiên mục đang mở (Tầng A) + ảnh chụp gọn Không gian (Tầng B) + Mini-RAG xếp hạng từ khoá & cụm từ (Tầng C).
+ * - Toàn hệ thống (`global`): CHỈ đọc thống kê, tên/hạn việc & sự kiện, KHÔNG gửi nội dung ghi chú xuyên chủ đề.
+ * - Trong chủ đề (`space`): ưu tiên mục đang mở (Tầng A) + ảnh chụp gọn chủ đề (Tầng B) + Mini-RAG xếp hạng từ khoá & cụm từ (Tầng C).
  */
 @Injectable()
 export class AiContextService {
@@ -187,7 +187,7 @@ export class AiContextService {
       }),
     ]);
 
-    // Tính sẵn thống kê thật từng Không gian bằng code (AI không phải tự đếm)
+    // Tính sẵn thống kê thật từng chủ đề bằng code (AI không phải tự đếm)
     const perSpace = new Map<string, { open: number; overdue: number; due7d: number }>();
     let totalOverdue = 0;
     let totalDue7d = 0;
@@ -217,21 +217,21 @@ export class AiContextService {
     };
 
     const lines: string[] = [];
-    lines.push(`${buildCalendarRef(now)} Phạm vi: Toàn hệ thống (chỉ số liệu và tiêu đề/hạn, không đọc nội dung ghi chú xuyên Không gian).`);
+    lines.push(`${buildCalendarRef(now)} Phạm vi: Toàn hệ thống (chỉ số liệu và tiêu đề/hạn, không đọc nội dung ghi chú xuyên chủ đề).`);
     lines.push(
       `Thống kê tuần này (${weekly.weekStart} → ${weekly.weekEnd}): hoàn thành ${weekly.tasks.completed} việc (đúng hạn ${weekly.tasks.onTimeRate ?? 'chưa có'}%), còn ${weekly.tasks.dueNotDone} việc đến hạn tuần này chưa xong; ôn ${weekly.study.reviews} lượt thẻ (${dueCardsCount} thẻ đang đến hạn); tập trung ${weekly.study.minutes} phút trong ${weekly.study.activeDays}/7 ngày.`,
     );
     lines.push(`Tổng việc đang mở: ${openTasks.length} (quá hạn: ${totalOverdue}, đến hạn 7 ngày tới: ${totalDue7d}).`);
 
     if (spaces.length > 0) {
-      lines.push('\nDanh sách Không gian đang hoạt động:');
+      lines.push('\nDanh sách chủ đề đang hoạt động:');
       for (const s of spaces) {
         const st = perSpace.get(s.id) ?? { open: 0, overdue: 0, due7d: 0 };
         const extra = [
           st.open > 0 ? `${st.open} việc mở` : '0 việc mở',
           st.overdue > 0 ? `${st.overdue} quá hạn` : null,
           st.due7d > 0 ? `${st.due7d} hạn 7 ngày` : null,
-          s.dueDate ? `hạn Không gian ${fmtDate(s.dueDate)}` : null,
+          s.dueDate ? `hạn chủ đề ${fmtDate(s.dueDate)}` : null,
           s.goal ? `mục tiêu: ${sanitizeForPrompt(s.goal, 80)}` : null,
         ]
           .filter(Boolean)
@@ -261,7 +261,7 @@ export class AiContextService {
         const dueKey = fmtDate(t.dueDate);
         const tag = dueKey ? (dueKey < todayKey ? `QUÁ HẠN ${dueKey}` : `hạn ${dueKey}`) : 'chưa đặt hạn';
         lines.push(
-          `[${ref}] ${sanitizeForPrompt(t.title, 120)} | Không gian: ${sp?.space?.name ? sanitizeForPrompt(sp.space.name, 60) : 'Chưa gắn'} | ${tag} | ưu tiên ${t.priority ?? 'MEDIUM'} | ${t.status}`,
+          `[${ref}] ${sanitizeForPrompt(t.title, 120)} | chủ đề: ${sp?.space?.name ? sanitizeForPrompt(sp.space.name, 60) : 'Chưa gắn'} | ${tag} | ưu tiên ${t.priority ?? 'MEDIUM'} | ${t.status}`,
         );
       }
     }
@@ -277,7 +277,7 @@ export class AiContextService {
           spaceId: sp?.spaceId ?? null,
           spaceName: sp?.space?.name ?? null,
         });
-        lines.push(`[${ref}] ${sanitizeForPrompt(ev.title, 120)} | ${fmtDate(ev.startAt)} | Không gian: ${sp?.space?.name ?? 'Chung'}`);
+        lines.push(`[${ref}] ${sanitizeForPrompt(ev.title, 120)} | ${fmtDate(ev.startAt)} | chủ đề: ${sp?.space?.name ?? 'Chung'}`);
       }
     }
 
@@ -286,7 +286,7 @@ export class AiContextService {
     return {
       scope: 'global',
       scopeLabel: 'Toàn hệ thống',
-      summaryLabel: `Toàn hệ thống · ${spaces.length} Không gian · ${openTasks.length} việc đang mở`,
+      summaryLabel: `Toàn hệ thống · ${spaces.length} chủ đề · ${openTasks.length} việc đang mở`,
       contextText: `<du_lieu_nguoi_dung>\n${lines.join('\n')}\n</du_lieu_nguoi_dung>`,
       sources,
       decks: [],
@@ -303,7 +303,7 @@ export class AiContextService {
       where: { id: spaceId, userId, deletedAt: null },
       select: { id: true, name: true, goal: true, dueDate: true },
     });
-    if (!space) throw new NotFoundException('Không tìm thấy Không gian');
+    if (!space) throw new NotFoundException('Không tìm thấy chủ đề');
 
     const now = new Date();
     const todayKey = toLocalDateKey(now);
@@ -407,11 +407,11 @@ export class AiContextService {
     const doneTasksCount = tasks.filter((t) => t.status === TaskStatus.DONE).length;
     const overdueTasks = openTasks.filter((t) => t.dueDate && fmtDate(t.dueDate)! < todayKey);
 
-    lines.push(`${buildCalendarRef(now)} Phạm vi: Không gian «${sanitizeForPrompt(space.name, 80)}».`);
-    if (space.goal) lines.push(`Mục tiêu Không gian: ${sanitizeForPrompt(space.goal, 240)}`);
-    if (space.dueDate) lines.push(`Hạn Không gian: ${fmtDate(space.dueDate)}`);
+    lines.push(`${buildCalendarRef(now)} Phạm vi: chủ đề «${sanitizeForPrompt(space.name, 80)}».`);
+    if (space.goal) lines.push(`Mục tiêu chủ đề: ${sanitizeForPrompt(space.goal, 240)}`);
+    if (space.dueDate) lines.push(`Hạn chủ đề: ${fmtDate(space.dueDate)}`);
     lines.push(
-      `Thống kê Không gian: ${openTasks.length} việc đang mở (${overdueTasks.length} quá hạn), ${doneTasksCount} việc đã xong, ${recentNotes.length} ghi chú/tài liệu gần đây, ${decks.length} bộ thẻ (${dueCards} thẻ đến hạn ôn).`,
+      `Thống kê chủ đề: ${openTasks.length} việc đang mở (${overdueTasks.length} quá hạn), ${doneTasksCount} việc đã xong, ${recentNotes.length} ghi chú/tài liệu gần đây, ${decks.length} bộ thẻ (${dueCards} thẻ đến hạn ôn).`,
     );
 
     let activeTaskId: string | undefined;
@@ -504,7 +504,7 @@ export class AiContextService {
     // Tầng B: Ảnh chụp gọn Việc, Lịch và Mục lục Ghi chú
     const topTasks = openTasks.slice(0, 14);
     if (topTasks.length > 0) {
-      lines.push('\nCông việc đang mở trong Không gian:');
+      lines.push('\nCông việc đang mở trong chủ đề:');
       for (const t of topTasks) {
         const ref = addSource({ id: t.id, type: 'TASK', title: t.title, spaceId: space.id, spaceName: space.name });
         const stList = readSteps(t.steps);
@@ -516,7 +516,7 @@ export class AiContextService {
     }
 
     if (events.length > 0) {
-      lines.push('\nSự kiện 7 ngày tới trong Không gian:');
+      lines.push('\nSự kiện 7 ngày tới trong chủ đề:');
       for (const ev of events) {
         const ref = addSource({ id: ev.id, type: 'EVENT', title: ev.title, spaceId: space.id, spaceName: space.name });
         lines.push(`[${ref}] ${sanitizeForPrompt(ev.title, 120)} | ${fmtDate(ev.startAt)}`);
@@ -574,7 +574,7 @@ export class AiContextService {
     return {
       scope: 'space',
       scopeLabel: space.name,
-      summaryLabel: `Không gian «${space.name}» · ${summaryTail}`,
+      summaryLabel: `Chủ đề «${space.name}» · ${summaryTail}`,
       contextText: `<du_lieu_nguoi_dung>\n${lines.join('\n')}\n</du_lieu_nguoi_dung>`,
       sources,
       activeSpaceId: space.id,

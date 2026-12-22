@@ -35,7 +35,7 @@ enum Priority {
   URGENT
 }
 
-// Không còn ARCHIVED từ 22/11: bỏ Lưu trữ cho từng mục, chỉ còn Lưu trữ cả Không gian (spaces.archived_at)
+// Không còn ARCHIVED từ 22/11: bỏ Lưu trữ cho từng mục, chỉ còn Lưu trữ cả chủ đề (spaces.archived_at)
 enum ObjectLifecycle {
   ACTIVE
   TRASH
@@ -106,7 +106,7 @@ model Space {
   goal        String?
   dueDate     DateTime? @map("due_date") @db.Timestamptz
   archivedAt  DateTime? @map("archived_at") @db.Timestamptz
-  // Xoá mềm: Không gian vào Thùng rác cùng các mục của nó (plan/14 §3.11)
+  // Xoá mềm: chủ đề vào Thùng rác cùng các mục của nó (plan/14 §3.11)
   deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
@@ -123,7 +123,7 @@ model Space {
   @@map("spaces")
 }
 
-/// Cột trạng thái tự đặt của Không gian (QD-49): Bảng hiện mỗi cột một hàng dọc, gom theo nhóm cố định.
+/// Cột trạng thái tự đặt của chủ đề (QD-49): Bảng hiện mỗi cột một hàng dọc, gom theo nhóm cố định.
 /// `group` là nhóm (Cần làm · Đang làm · Xong · Đã huỷ); `objects.status` luôn bằng nhóm của cột việc đang ở.
 model TaskColumn {
   id        String     @id @default(uuid()) @db.Uuid
@@ -163,7 +163,7 @@ model Object {
   estimatedMinutes  Int?            @map("estimated_minutes")
   // Thứ tự trong cột Kanban (số thực để chèn giữa hai thẻ); null = chưa sắp
   boardRank         Float?          @map("board_rank")
-  // Cột tự đặt (QD-49); null = cột đầu tiên của nhóm `status` trong Không gian của việc
+  // Cột tự đặt (QD-49); null = cột đầu tiên của nhóm `status` trong chủ đề của việc
   columnId          String?         @map("column_id") @db.Uuid
   metadata          Json            @default("{}")
   deletedAt         DateTime?       @map("deleted_at") @db.Timestamptz
@@ -203,7 +203,7 @@ model SpaceObject {
   object Object @relation(fields: [objectId], references: [id], onDelete: Cascade)
 
   @@unique([spaceId, objectId])
-  // Mỗi mục thuộc đúng một Không gian (plan/14 §3.9)
+  // Mỗi mục thuộc đúng một chủ đề (plan/14 §3.9)
   @@unique([objectId])
   @@index([spaceId, position])
   @@map("space_objects")
@@ -228,8 +228,8 @@ model ObjectRelation {
   @@map("object_relations")
 }
 
-/// Vị trí một mục trên Bản đồ của Không gian (QD-59): chấm người dùng kéo, hoặc mục mới máy tự đặt, rồi lưu lại.
-/// Mỗi mục thuộc đúng một Không gian nên khoá là mục; chuyển sang Không gian khác thì xoá (mục sang bản đồ khác).
+/// Vị trí một mục trên Bản đồ của chủ đề (QD-59): chấm người dùng kéo, hoặc mục mới máy tự đặt, rồi lưu lại.
+/// Mỗi mục thuộc đúng một chủ đề nên khoá là mục; chuyển sang chủ đề khác thì xoá (mục sang bản đồ khác).
 model MapPosition {
   objectId  String   @id @map("object_id") @db.Uuid
   x         Float
@@ -312,7 +312,7 @@ model FlashcardReview {
   @@map("flashcard_reviews")
 }
 
-// Phiên học tập trung (Pomodoro) — thời gian học thật (QD-86: ghi Không gian kể cả khi không gắn mục).
+// Phiên học tập trung (Pomodoro) — thời gian học thật (QD-86: ghi chủ đề kể cả khi không gắn mục).
 model StudySession {
   id        String   @id @default(uuid()) @db.Uuid
   userId    String   @map("user_id") @db.Uuid
@@ -432,7 +432,7 @@ model AiUsage {
   @@map("ai_usage")
 }
 
-/// C1-lite: liên kết chia sẻ chỉ xem một Không gian (chỉ lưu băm của token)
+/// C1-lite: liên kết chia sẻ chỉ xem một chủ đề (chỉ lưu băm của token)
 model SpaceShareLink {
   id        String    @id @default(uuid()) @db.Uuid
   spaceId   String    @map("space_id") @db.Uuid

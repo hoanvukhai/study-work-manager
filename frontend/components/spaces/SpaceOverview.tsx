@@ -18,9 +18,9 @@ import SpaceMiniCalendar from './SpaceMiniCalendar';
 import styles from './SpaceOverview.module.css';
 
 /**
- * Tổng quan Không gian kiểu Bento gọn đẹp, thích ứng mượt với mọi tổ hợp tính năng bật/tắt:
+ * Tổng quan chủ đề kiểu Bento gọn đẹp, thích ứng mượt với mọi tổ hợp tính năng bật/tắt:
  * - Bỏ tiêu đề & thanh tiến độ bị lặp với thanh trên; chỉ hiện dải ngữ cảnh mảnh nếu có Mục tiêu / Hạn chót / Công khai.
- * - Hàng 1: Tiến độ công việc (Donut + độ gấp, tuân theo `enableProgress`) + Hoạt động 14 ngày (1 màu theo Không gian + bộ lọc loại).
+ * - Hàng 1: Tiến độ công việc (Donut + độ gấp, tuân theo `enableProgress`) + Hoạt động 14 ngày (1 màu theo chủ đề + bộ lọc loại).
  * - Hàng 2: 3 khối cốt lõi rộng rãi — Việc tiếp theo · Ghi chú · Lịch tháng thu nhỏ.
  * - Hàng 3: Dải tính năng mở rộng (chỉ hiện các tính năng đang bật: Tập trung, Học tập — tắt hết thì ẩn luôn).
  */
@@ -128,7 +128,7 @@ export default function SpaceOverview() {
 
                 <div className={styles.healthDetails}>
                   {bdTotal === 0 ? (
-                    <p className={styles.emptyText}>Chưa có công việc nào trong Không gian.</p>
+                    <p className={styles.emptyText}>Chưa có công việc nào trong chủ đề.</p>
                   ) : (
                     <>
                       <div className={styles.breakdownStats}>
@@ -262,7 +262,7 @@ export default function SpaceOverview() {
                     <p className={styles.big}>
                       <strong>{stats?.dueNow}</strong> thẻ đến hạn
                     </p>
-                    <span className={styles.muted}>{decks.length} bộ thẻ trong Không gian</span>
+                    <span className={styles.muted}>{decks.length} bộ thẻ trong chủ đề</span>
                   </>
                 ) : (
                   <>

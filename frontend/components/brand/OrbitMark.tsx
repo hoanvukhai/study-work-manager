@@ -1,6 +1,6 @@
 /**
  * Logo Orbit (plan/12 7.10): một hành tinh, một quỹ đạo nghiêng và một vệ tinh nhỏ.
- * Mỗi Không gian là một hành tinh, Trang chủ là cả quỹ đạo. Màu theo currentColor.
+ * Mỗi chủ đề là một hành tinh, Trang chủ là cả quỹ đạo. Màu theo currentColor.
  */
 export default function OrbitMark({ size = 20, className }: { size?: number; className?: string }) {
   return (

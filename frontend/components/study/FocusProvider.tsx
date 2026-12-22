@@ -107,7 +107,7 @@ interface FocusValue {
   running: boolean;
   objectId: string;
   soundEnabled: boolean;
-  /** Không gian đã bấm «Bắt đầu» (để nút đồng hồ dẫn về đúng chỗ). */
+  /** Chủ đề đã bấm «Bắt đầu» (để nút đồng hồ dẫn về đúng chỗ). */
   startedInSpace?: string;
   /** Có phiên đang chạy hoặc tạm dừng giữa chừng (để nút đồng hồ hiện số phút). */
   active: boolean;

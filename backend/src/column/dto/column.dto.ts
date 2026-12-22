@@ -20,9 +20,9 @@ export class RenameColumnDto {
 }
 
 export class ReorderColumnsDto {
-  /** Mọi cột của Không gian theo thứ tự mới (cột không đổi nhóm). */
+  /** Mọi cột của chủ đề theo thứ tự mới (cột không đổi nhóm). */
   @IsArray({ message: 'Danh sách cột không hợp lệ' })
-  @ArrayMaxSize(10, { message: 'Mỗi Không gian tối đa 10 cột' })
+  @ArrayMaxSize(10, { message: 'Mỗi chủ đề tối đa 10 cột' })
   @IsUUID('4', { each: true, message: 'Mã cột không hợp lệ' })
   ids: string[];
 }

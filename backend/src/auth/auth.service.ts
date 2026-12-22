@@ -141,7 +141,7 @@ export class AuthService {
       },
     });
 
-    // Mỗi người có sẵn một Không gian trắng «Không gian của tôi» (plan/14 §3.10)
+    // Mỗi người có sẵn một chủ đề trống «Chủ đề của tôi» (plan/14 §3.10)
     await ensureDefaultSpace(this.prisma, user.id);
 
     // Xác thực email «mềm» (QD-94): gửi thư có liên kết, chưa xác thực vẫn dùng app ngay
@@ -448,7 +448,7 @@ export class AuthService {
    * 1. Đã nối `googleId` → đăng nhập.
    * 2. Email trùng tài khoản có sẵn → nối (Google đã xác thực email). Nếu tài khoản đó CHƯA xác thực email mà có mật khẩu,
    *    mật khẩu có thể do người khác đặt trước để chờ chiếm tài khoản → huỷ mật khẩu, đăng xuất mọi phiên, báo qua thư.
-   * 3. Chưa có → tạo tài khoản mới không mật khẩu, email đã xác thực, kèm Không gian mặc định.
+   * 3. Chưa có → tạo tài khoản mới không mật khẩu, email đã xác thực, kèm chủ đề mặc định.
    */
   async loginWithGoogle(credential: string) {
     if (!this.google) throw new ServiceUnavailableException('Chưa bật đăng nhập bằng Google');

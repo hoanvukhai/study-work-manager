@@ -17,8 +17,8 @@ import { UndoProvider } from '@/components/undo/UndoProvider';
 import { AiProvider } from '@/components/ai/AiProvider';
 
 /**
- * Chọn khung theo tầng (plan/12 8.5): ngoài là sảnh (HomeShell); vào một Không gian trên máy tính là phòng riêng
- * (SpaceShell: thanh biểu tượng + thanh trên). Ở trong thì gắn bộ màu của Không gian ở gốc (8.7).
+ * Chọn khung theo tầng (plan/12 8.5): ngoài là sảnh (HomeShell); vào một chủ đề trên máy tính là phòng riêng
+ * (SpaceShell: thanh biểu tượng + thanh trên). Ở trong thì gắn bộ màu của chủ đề ở gốc (8.7).
  */
 function Shell({ children }: { children: React.ReactNode }) {
   const { isDesktop } = useLayout();
@@ -82,7 +82,7 @@ export default function DashboardLayout({
             animation: 'spin 0.8s linear infinite',
           }}
         />
-        <span>Đang tải không gian làm việc...</span>
+        <span>Đang tải dữ liệu...</span>
       </div>
     );
   }

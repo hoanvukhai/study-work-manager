@@ -15,33 +15,33 @@ import { slowMo, resetCounter, step, register, nav, scopePicker, viewAll, create
 test.use({ launchOptions: { slowMo }, actionTimeout: 15_000 }); // lỗi báo sớm kèm ảnh thay vì treo
 test.setTimeout(180_000);
 
-test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con số 0 và bật dần công cụ', async ({ page }) => {
+test('Câu chuyện 1 · Lan, tự học Docker, dựng chủ đề từ con số 0 và bật dần công cụ', async ({ page }) => {
   const S = 'lan';
   resetCounter();
   const email = `lan-${Date.now()}@test.local`;
 
   await step(page, S, 'Lan đăng ký tài khoản bằng email của mình', async () => {
     await register(page, 'Lan Nguyễn', email);
-    // mới đăng ký thì đang ở tầng ngoài: chưa vào Không gian nào nên chưa có ô ▾
+    // mới đăng ký thì đang ở tầng ngoài: chưa vào chủ đề nào nên chưa có ô ▾
     await expect(scopePicker(page)).toHaveCount(0);
   });
 
-  await step(page, S, 'Menu ngoài chỉ có Trang chủ, Không gian, Lịch, Báo cáo tuần', async () => {
-    for (const t of ['Trang chủ', 'Không gian', 'Lịch', 'Báo cáo tuần']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
+  await step(page, S, 'Menu ngoài chỉ có Trang chủ, Chủ đề, Lịch, Báo cáo tuần', async () => {
+    for (const t of ['Trang chủ', 'Chủ đề', 'Lịch', 'Báo cáo tuần']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
     for (const t of ['Công việc', 'Ghi chú', 'Thư viện', 'Thời gian', 'Học tập']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toHaveCount(0);
   });
 
-  await step(page, S, 'Lan tạo Không gian «Học Docker» (để trống, không dùng mẫu)', async () => {
+  await step(page, S, 'Lan tạo chủ đề «Học Docker» (để trống, không dùng mẫu)', async () => {
     await createSpace(page, 'Học Docker');
     // vào trong: có Tổng quan, Công việc, Ghi chú, Thời gian, Bản đồ; chưa có Học tập; Thư viện đã gộp vào Ghi chú (QD-61)
     for (const t of ['Tổng quan', 'Công việc', 'Ghi chú', 'Thời gian', 'Bản đồ']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toBeVisible();
     for (const t of ['Học tập', 'Thư viện']) await expect(nav(page).getByRole('link', { name: t, exact: true })).toHaveCount(0);
   });
 
-  await step(page, S, 'Lan vào ⚙ Cài đặt Không gian → Tính năng và bật Tập trung, Học tập: «Học tập» thành mục trên thanh, «Tập trung» thành tab trong Thời gian', async () => {
-    await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
+  await step(page, S, 'Lan vào ⚙ Cài đặt chủ đề → Tính năng và bật Tập trung, Học tập: «Học tập» thành mục trên thanh, «Tập trung» thành tab trong Thời gian', async () => {
+    await nav(page).getByRole('link', { name: 'Cài đặt chủ đề' }).click();
     await page.getByRole('tab', { name: 'Tính năng' }).click();
-    for (const t of ['Tập trung', 'Bật khu Học tập']) {
+    for (const t of ['Tập trung', 'Bật Học tập']) {
       await page.getByRole('switch', { name: t, exact: true }).click();
       await expect(page.getByRole('switch', { name: t, exact: true })).toBeChecked();
     }
@@ -106,9 +106,9 @@ test('Câu chuyện 1 · Lan, tự học Docker, dựng Không gian từ con s�
     await expect(page.getByText('Container khác image ở đâu?')).toHaveCount(0);
   });
 
-  await step(page, S, 'Lan bấm «Trang chủ» để ra ngoài; vì đã ôn hết thẻ nên thẻ «Học tập theo Không gian» không còn hiện', async () => {
+  await step(page, S, 'Lan bấm «Trang chủ» để ra ngoài; vì đã ôn hết thẻ nên thẻ «Học tập theo chủ đề» không còn hiện', async () => {
     await viewAll(page);
-    await expect(page.getByRole('region', { name: 'Học tập theo Không gian' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Học tập theo chủ đề' })).toHaveCount(0);
   });
 
   // Kiểm chéo bằng API: những gì Lan làm qua giao diện thật sự nằm trong dữ liệu
@@ -123,7 +123,7 @@ test('Câu chuyện 2 · Minh làm đồ án: thêm việc, sửa việc, rồi 
   resetCounter();
   const minhEmail = `minh-${Date.now()}@test.local`;
 
-  await step(page, S, 'Minh đăng ký và tạo Không gian «Đồ án nhóm» từ mẫu «Đồ án / Dự án» (có sẵn việc và ghi chú khởi đầu)', async () => {
+  await step(page, S, 'Minh đăng ký và tạo chủ đề «Đồ án nhóm» từ mẫu «Đồ án / Dự án» (có sẵn việc và ghi chú khởi đầu)', async () => {
     await register(page, 'Minh Trần', minhEmail);
     await createSpace(page, 'Đồ án nhóm', /Đồ án \/ Dự án/);
     await nav(page).getByRole('link', { name: 'Công việc', exact: true }).click();
@@ -151,8 +151,8 @@ test('Câu chuyện 2 · Minh làm đồ án: thêm việc, sửa việc, rồi 
   });
 
   let link = '';
-  await step(page, S, 'Minh bật «Công khai» ở Cài đặt Không gian → Chia sẻ và sao chép liên kết chỉ xem', async () => {
-    await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
+  await step(page, S, 'Minh bật «Công khai» ở Cài đặt chủ đề → Chia sẻ và sao chép liên kết chỉ xem', async () => {
+    await nav(page).getByRole('link', { name: 'Cài đặt chủ đề' }).click();
     await page.getByRole('tab', { name: 'Chia sẻ', exact: true }).click();
     const modes = page.getByRole('radiogroup', { name: 'Chế độ chia sẻ' });
     await expect(modes.getByRole('radio', { name: /Riêng tư/ })).toHaveAttribute('aria-checked', 'true');
@@ -192,7 +192,7 @@ test('Câu chuyện 2 · Minh làm đồ án: thêm việc, sửa việc, rồi 
   });
 
   await step(page, S, 'Minh đổi về «Riêng tư»: Hà tải lại thì liên kết không dùng được nữa', async () => {
-    await nav(page).getByRole('link', { name: 'Cài đặt Không gian' }).click();
+    await nav(page).getByRole('link', { name: 'Cài đặt chủ đề' }).click();
     await page.getByRole('tab', { name: 'Chia sẻ', exact: true }).click();
     const modes = page.getByRole('radiogroup', { name: 'Chế độ chia sẻ' });
     await modes.getByRole('radio', { name: /Riêng tư/ }).click();

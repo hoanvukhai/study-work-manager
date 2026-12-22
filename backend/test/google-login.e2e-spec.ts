@@ -56,7 +56,7 @@ describe('Đăng nhập bằng Google (e2e, QD-95)', () => {
     expect(res.body).toEqual({ google: { clientId: fakeGoogle.clientId } });
   });
 
-  it('E-GG-02 email mới: tạo tài khoản không mật khẩu, email đã xác thực, có Không gian mặc định; đăng nhập lại bằng Google', async () => {
+  it('E-GG-02 email mới: tạo tài khoản không mật khẩu, email đã xác thực, có chủ đề mặc định; đăng nhập lại bằng Google', async () => {
     const email = `gg2-${Date.now()}@gmail.test`;
     const first = await google(cred({ sub: 'sub-gg2', email, picture: 'javascript:alert(1)' })).expect(200);
     expect(first.body.created).toBe(true);

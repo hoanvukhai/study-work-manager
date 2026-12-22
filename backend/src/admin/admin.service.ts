@@ -9,7 +9,7 @@ import { assertReauth } from '../auth/reauth';
 /**
  * QUY TẮC QUYỀN RIÊNG TƯ: Admin quản lý HỆ THỐNG, không đọc NỘI DUNG của người dùng.
  * Mọi hàm ở đây chỉ được trả thông tin tài khoản và các con số tổng hợp — tuyệt đối không trả
- * tiêu đề / nội dung / các bước / URL / metadata của Object, tên Không gian, nội dung thông báo.
+ * tiêu đề / nội dung / các bước / URL / metadata của Object, tên chủ đề, nội dung thông báo.
  * (Có test kiểm tra điều này trong test/admin.e2e-spec.ts.)
  */
 @Injectable()

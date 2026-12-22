@@ -54,7 +54,7 @@ run('Performance (e2e) — đo độ trễ 2.000 mục, chỉ chạy khi PERF=1 
       .post('/api/v1/spaces')
       .set({ Authorization: `Bearer ${token}` })
       .send({
-        name: 'Không gian hiệu năng',
+        name: 'Chủ đề hiệu năng',
         settings: { enableReview: true, enableFocus: true, enableProgress: true },
       })
       .expect(201);
@@ -223,7 +223,7 @@ run('Performance (e2e) — đo độ trễ 2.000 mục, chỉ chạy khi PERF=1 
       {
         label: 'GET /views/summary (Trang chủ)',
         url: '/api/v1/views/summary',
-        summarize: (b) => `${(b as { recentSpaces: unknown[] }).recentSpaces.length} Không gian`,
+        summarize: (b) => `${(b as { recentSpaces: unknown[] }).recentSpaces.length} chủ đề`,
       },
       {
         label: 'GET /planning/overview (Trang chủ)',
@@ -233,7 +233,7 @@ run('Performance (e2e) — đo độ trễ 2.000 mục, chỉ chạy khi PERF=1 
       {
         label: 'GET /study/due-by-space (Trang chủ)',
         url: '/api/v1/study/due-by-space',
-        summarize: (b) => `${(b as unknown[]).length} Không gian`,
+        summarize: (b) => `${(b as unknown[]).length} chủ đề`,
       },
       {
         label: 'GET /search?spaceId&q=giao trinh',

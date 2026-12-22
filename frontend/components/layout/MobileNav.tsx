@@ -13,7 +13,7 @@ import CreateSpaceModal from '@/components/spaces/CreateSpaceModal';
 import styles from './MobileNav.module.css';
 import { spaceUrl } from '@/lib/space-url';
 
-/** Thanh tab dưới (điện thoại). Ngoài: Trang chủ · Không gian · ＋ (Không gian mới) · Lịch · Báo cáo tuần (cùng tên với máy tính, plan/11 U8). Trong: Tổng quan · Công việc · ＋ · Ghi chú · ☰. */
+/** Thanh tab dưới (điện thoại). Ngoài: Trang chủ · chủ đề · ＋ (chủ đề mới) · Lịch · Báo cáo tuần (cùng tên với máy tính, plan/11 U8). Trong: Tổng quan · Công việc · ＋ · Ghi chú · ☰. */
 export default function MobileNav() {
   const pathname = usePathname();
   const capture = useCapture();
@@ -25,7 +25,7 @@ export default function MobileNav() {
   const starts = (p: string) => pathname === p || pathname.startsWith(`${p}/`);
 
   type Item = { label: string; path: string; icon: React.ReactNode; active: boolean };
-  // Ở trong: ba công cụ lấy từ danh mục chung của Không gian (plan/12 8.6)
+  // Ở trong: ba công cụ lấy từ danh mục chung của chủ đề (plan/12 8.6)
   const tools: Item[] = spaceTools(space)
     .filter((t) => MOBILE_TOOL_IDS.includes(t.id))
     .map((t) => {
@@ -36,7 +36,7 @@ export default function MobileNav() {
     ? [tools[0], tools[1], null, tools[2], { menu: true as const }].filter((x) => x !== undefined)
     : [
         { label: 'Trang chủ', path: '/', icon: <Home size={20} />, active: pathname === '/' },
-        { label: 'Không gian', path: '/spaces', icon: <LayoutGrid size={20} />, active: starts('/spaces') },
+        { label: 'Chủ đề', path: '/spaces', icon: <LayoutGrid size={20} />, active: starts('/spaces') },
         null,
         { label: 'Lịch', path: '/calendar', icon: <CalendarIcon size={20} />, active: starts('/calendar') },
         { label: 'Báo cáo tuần', path: '/reports', icon: <BarChart3 size={20} />, active: starts('/reports') },
@@ -47,7 +47,7 @@ export default function MobileNav() {
     <nav className={styles.mobileNav} aria-label="Thanh điều hướng di động">
       {ITEMS.map((item, i) =>
         item === null ? (
-          <button key="add" type="button" className={styles.addBtn} onClick={() => (inside ? capture.quick() : setCreating(true))} aria-label={inside ? 'Thêm nhanh' : 'Tạo Không gian mới'}>
+          <button key="add" type="button" className={styles.addBtn} onClick={() => (inside ? capture.quick() : setCreating(true))} aria-label={inside ? 'Thêm nhanh' : 'Tạo chủ đề mới'}>
             <Plus size={22} />
           </button>
         ) : 'menu' in item ? (
