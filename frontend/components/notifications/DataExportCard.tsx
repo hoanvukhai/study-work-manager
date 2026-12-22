@@ -47,7 +47,7 @@ export default function DataExportCard() {
       <div className={styles.settingsGrid}>
         <div className={styles.rowHint}>
           Tải toàn bộ dữ liệu của bạn (chủ đề, công việc, ghi chú kể cả liên kết và video, sự kiện, bộ thẻ và thẻ ôn, lịch sử học,
-          phiên tập trung, thông báo, kể cả mục trong Thùng rác) dưới dạng tệp JSON để lưu trữ hoặc chuyển sang nơi khác. Tệp không chứa mật khẩu hay mã bí mật.
+          phiên tập trung, thông báo, kể cả mục trong Thùng rác) dưới dạng tệp JSON để lưu trữ hoặc chuyển sang nơi khác. Tệp không chứa mật khẩu hay mã bí mật. Tệp này chỉ để lưu giữ, không nhập lại vào ứng dụng được.
         </div>
         <div>
           <Button variant="outline" onClick={download} disabled={busy}>

@@ -13,7 +13,10 @@ function keyToBytes(base64: string): Uint8Array {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
-/** B2: bật thông báo đẩy trên thiết bị này (cần HTTPS hoặc localhost; iPhone cần "Thêm vào Màn hình chính"). */
+/**
+ * B2: bật thông báo đẩy trên thiết bị này (cần HTTPS hoặc localhost; iPhone cần "Thêm vào Màn hình chính").
+ * Máy chủ chưa có khoá VAPID (hoặc chưa hỏi xong) thì ẩn cả khung: người dùng không cần biết cấu hình máy chủ.
+ */
 export default function PushCard() {
   const toast = useToast();
   const [supported, setSupported] = useState(true);
@@ -65,6 +68,8 @@ export default function PushCard() {
     }
   };
 
+  if (!key) return null;
+
   return (
     <section className={profileStyles.card}>
       <div className={profileStyles.cardHeader}>
@@ -75,11 +80,9 @@ export default function PushCard() {
         <p className={profileStyles.cardDesc}>
           Trình duyệt này không hỗ trợ. Trên iPhone: dùng Safari → Chia sẻ → “Thêm vào Màn hình chính” (iOS 16.4 trở lên) rồi mở ứng dụng từ biểu tượng đó.
         </p>
-      ) : key === null ? (
-        <p className={profileStyles.cardDesc}>Máy chủ chưa cấu hình khoá VAPID nên chưa gửi được thông báo đẩy (xem docs/11).</p>
       ) : (
         <>
-          <p className={profileStyles.cardDesc}>Nhận nhắc hạn và nhắc sự kiện ngay cả khi không mở ứng dụng. Cần HTTPS (localhost vẫn được).</p>
+          <p className={profileStyles.cardDesc}>Nhận nhắc hạn và nhắc sự kiện ngay cả khi không mở ứng dụng.</p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {on ? (
               <>
@@ -99,7 +102,7 @@ export default function PushCard() {
                 </Button>
               </>
             ) : (
-              <Button size="sm" onClick={enable} loading={busy} disabled={key === undefined}>
+              <Button size="sm" onClick={enable} loading={busy}>
                 Bật thông báo đẩy
               </Button>
             )}

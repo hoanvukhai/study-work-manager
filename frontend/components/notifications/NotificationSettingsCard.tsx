@@ -25,7 +25,7 @@ const TOGGLES: { key: keyof NotificationSettings; label: string }[] = [
   { key: 'enableEvent', label: 'Sự kiện sắp diễn ra' },
   { key: 'enableDigest', label: 'Bản tin buổi sáng (07:00)' },
   { key: 'enableStudy', label: 'Đến lúc ôn tập' },
-  { key: 'emailDigest', label: 'Gửi bản tin buổi sáng qua email (cần máy chủ đã cấu hình SMTP)' },
+  { key: 'emailDigest', label: 'Gửi bản tin buổi sáng qua email' },
   { key: 'emailWeekly', label: 'Gửi nhắc tổng kết tuần qua email' },
 ];
 
