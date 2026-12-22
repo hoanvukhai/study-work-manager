@@ -478,8 +478,8 @@ function studentAccount(at: At, now: number): DemoAccount {
     relations: [
       { from: 't-ch3', to: 'n-advice', label: 'Sửa theo góp ý' },
       { from: 't-compare', to: 'n-advice' },
-      { from: 't-ch3', to: 't-erd' },
-      { from: 't-ch4', to: 't-e2e' },
+      // Ghi chú là trung tâm (QD-102): việc, sự kiện, bộ thẻ chỉ nối với ghi chú; hai việc liên quan thì cùng nối vào một ghi chú
+      { from: 't-erd', to: 'n-advice' },
       { from: 't-vps', to: 'n-arch' },
       { from: 'n-arch', to: 'n-board', label: 'Sơ đồ minh hoạ' },
       { from: 'n-arch', to: 'n-prisma' },
@@ -487,9 +487,9 @@ function studentAccount(at: At, now: number): DemoAccount {
       { from: 't-slide', to: 'n-faq' },
       { from: 'd-sec', to: 'n-arch' },
       { from: 'd-defense', to: 'n-faq' },
-      { from: 'x-sql', to: 'x-deck' },
+      { from: 'x-sql', to: 'x-note' },
       { from: 'x-deck', to: 'x-note' },
-      { from: 'x-study', to: 'x-sql' },
+      { from: 'x-study', to: 'x-note' },
     ],
     focus,
     notifications,
@@ -591,7 +591,7 @@ function freelancerAccount(at: At, now: number): DemoAccount {
     relations: [
       { from: 'w-home', to: 'wn-brief' },
       { from: 'w-handover', to: 'wn-check' },
-      { from: 'we-client', to: 'w-home' },
+      { from: 'we-client', to: 'wn-brief' },
       { from: 'j-grammar', to: 'j-note' },
       { from: 'j-deck', to: 'j-note' },
       { from: 'j-plan', to: 'j-reg', label: 'Kế hoạch thi' },

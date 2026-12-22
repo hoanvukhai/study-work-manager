@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, BadRequestException, ConflictException }
 import { PrismaService } from '../prisma/prisma.service';
 import { AccessService } from '../access/access.service';
 import { CreateRelationDto } from './dto/create-relation.dto';
-import { ObjectLifecycle } from '@prisma/client';
+import { ObjectLifecycle, ObjectType, Prisma } from '@prisma/client';
 
 const objectSelect = {
   id: true,
@@ -17,6 +17,17 @@ const objectSelect = {
   endAt: true,
   lifecycle: true,
 };
+
+type LinkEnd = { id: string; type: ObjectType; metadata: Prisma.JsonValue };
+
+/** Khối giờ (sự kiện có metadata.blockFor) và đúng việc mà nó dành giờ cho. */
+function isTimeBlockPair(a: LinkEnd, b: LinkEnd): boolean {
+  const blockFor = (o: LinkEnd) =>
+    o.type === ObjectType.EVENT && o.metadata && typeof o.metadata === 'object' && !Array.isArray(o.metadata)
+      ? (o.metadata as Record<string, unknown>).blockFor
+      : undefined;
+  return (blockFor(a) === b.id && b.type === ObjectType.TASK) || (blockFor(b) === a.id && a.type === ObjectType.TASK);
+}
 
 @Injectable()
 export class RelationsService {
@@ -41,6 +52,12 @@ export class RelationsService {
     // QD-09: Không cho phép liên kết với mục trong Thùng rác
     if (fromObject.lifecycle === ObjectLifecycle.TRASH || toObject.lifecycle === ObjectLifecycle.TRASH) {
       throw new BadRequestException('Không thể liên kết với đối tượng đang nằm trong Thùng rác');
+    }
+
+    // Ghi chú là trung tâm (QD-56, QD-63, QD-66, QD-102): việc, sự kiện, bộ thẻ chỉ nối với ghi chú.
+    // Ngoại lệ: khối giờ do «Gợi ý xếp lịch» tạo nối với chính việc của nó (gỡ rồi «Hoàn tác» vẫn nối lại được).
+    if (fromObject.type !== ObjectType.NOTE && toObject.type !== ObjectType.NOTE && !isTimeBlockPair(fromObject, toObject)) {
+      throw new BadRequestException('Việc, sự kiện, bộ thẻ chỉ nối với ghi chú');
     }
 
     const existing = await this.prisma.objectRelation.findUnique({

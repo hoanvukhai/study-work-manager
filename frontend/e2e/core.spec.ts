@@ -2371,6 +2371,7 @@ test('P63 Ghi chú của việc (QD-78): «＋ Ghi chú mới» mở trang viế
   const t = await api.post('/objects', { type: 'TASK', title: 'Viết chương 3', spaceId: sp.id });
   const cancelled = await api.post('/objects', { type: 'TASK', title: 'Việc đã huỷ', spaceId: sp.id, status: 'CANCELLED' });
   await api.post('/objects', { type: 'NOTE', title: 'Dàn ý chương 3', spaceId: sp.id });
+  await api.post('/objects', { type: 'EVENT', title: 'Họp nhóm chương 3', startAt: new Date(Date.now() + 86400000).toISOString(), spaceId: sp.id });
   await signIn(page, u);
 
   // Chưa gõ gì rồi quay về: không có ghi chú, không có liên kết
@@ -2396,7 +2397,9 @@ test('P63 Ghi chú của việc (QD-78): «＋ Ghi chú mới» mở trang viế
   await page.getByLabel('Địa chỉ liên kết đính kèm').fill('https://docs.google.com/document/d/de-cuong');
   await page.getByRole('button', { name: 'Đính kèm', exact: true }).click();
   await expect(page.getByText('Đã thêm ghi chú kèm nguồn')).toBeVisible();
-  await page.getByRole('button', { name: 'Gắn mục có sẵn' }).click();
+  // Ghi chú là trung tâm (QD-102): ô chọn chỉ liệt kê ghi chú, không có sự kiện hay việc khác
+  await page.getByRole('button', { name: 'Gắn ghi chú có sẵn' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Họp nhóm chương 3' })).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'Dàn ý chương 3' }).click();
   await expect(page.getByRole('button', { name: 'Dàn ý chương 3', exact: true })).toBeVisible();
 

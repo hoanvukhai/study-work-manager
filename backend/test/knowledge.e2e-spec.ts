@@ -66,6 +66,28 @@ describe('Trụ Tri thức (e2e) — liên kết tự đặt, backlink, bản đ
     });
   });
 
+  describe('Ghi chú là trung tâm (QD-102)', () => {
+    it('việc, sự kiện chỉ nối với ghi chú; khối giờ vẫn nối được với đúng việc của nó', async () => {
+      const start = new Date(Date.now() + 86400000).toISOString();
+      const a = await create({ type: 'TASK', title: 'Việc A' });
+      const b = await create({ type: 'TASK', title: 'Việc B' });
+      const ev = await create({ type: 'EVENT', title: 'Họp nhóm', startAt: start });
+      const n = await create({ type: 'NOTE', title: 'Ghi chú gom hai việc' });
+      const link = (from: string, to: string) =>
+        http.post('/api/v1/relations').set(auth(token)).send({ fromObjectId: from, toObjectId: to, relationType: 'RELATES_TO' });
+      const r = await link(a.id, b.id).expect(400);
+      expect(String(r.body.message)).toContain('chỉ nối với ghi chú');
+      await link(a.id, ev.id).expect(400);
+      await link(ev.id, b.id).expect(400);
+      await link(a.id, n.id).expect(201);
+      await link(n.id, b.id).expect(201);
+      await link(ev.id, n.id).expect(201);
+      const block = await create({ type: 'EVENT', title: '⏱ Việc A', startAt: start, metadata: { blockFor: a.id } });
+      await link(block.id, a.id).expect(201);
+      await link(block.id, b.id).expect(400);
+    });
+  });
+
   describe('Bản đồ tri thức GET /knowledge/graph', () => {
     it('trả các mục đang hoạt động và liên kết giữa chúng; không có mục Thùng rác', async () => {
       const a = await create({ type: 'TASK', title: 'G-Task' });

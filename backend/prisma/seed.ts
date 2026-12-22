@@ -199,8 +199,8 @@ async function main() {
         toObjectId: noteThesis.id,
         relationType: RelationType.RELATES_TO,
       },
-      // Hai việc liên quan nhau (làm sau khi khởi tạo Prisma)
-      { fromObjectId: taskModule.id, toObjectId: taskSeed.id, relationType: RelationType.RELATES_TO },
+      // Hai việc liên quan nhau cùng nối vào ghi chú góp ý (ghi chú là trung tâm, QD-102)
+      { fromObjectId: taskModule.id, toObjectId: noteThesis.id, relationType: RelationType.RELATES_TO },
       {
         fromObjectId: taskApi.id,
         toObjectId: refNest.id,
@@ -320,7 +320,11 @@ async function main() {
     data: [noteDocker, tInstall, tDockerfile, tCompose].map((o, position) => ({ spaceId: dockerSpace.id, objectId: o.id, position })),
   });
   await prisma.objectRelation.createMany({
-    data: [{ fromObjectId: tCompose.id, toObjectId: tDockerfile.id, relationType: RelationType.RELATES_TO }],
+    // Hai việc của lộ trình nối vào ghi chú Docker (QD-102); việc sắp đến hạn làm bộ thẻ của ghi chú được ưu tiên ôn
+    data: [
+      { fromObjectId: tDockerfile.id, toObjectId: noteDocker.id, relationType: RelationType.RELATES_TO },
+      { fromObjectId: tCompose.id, toObjectId: noteDocker.id, relationType: RelationType.RELATES_TO },
+    ],
   });
   await deckFor('Docker cơ bản', noteDocker, dockerSpace.id, 4, [
     { front: 'Image khác container thế nào?', back: 'Image là khuôn chỉ đọc; container là bản đang chạy của image.' },

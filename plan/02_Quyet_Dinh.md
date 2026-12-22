@@ -940,3 +940,13 @@ Chốt cùng bạn ở [`12_Ra_Soat_Thiet_Ke.md`](12_Ra_Soat_Thiet_Ke.md) Phần
 - **Hạn chế:** tệp lưu kiểu ANSI (bảng mã cũ của Windows) sẽ sai dấu tiếng Việt; Notepad mới mặc định UTF-8 nên ít gặp.
 - **Commit:** `7da6006`. Test: `markdown-import.spec` U-IM-03, U-IM-05; e2e `extras-b` E-IM-04. Test tay CV79.
 
+## QD-102 — Ghi chú là trung tâm: việc, sự kiện, bộ thẻ chỉ nối với ghi chú (04/12) ✅
+
+- **Chọn gì:** (Hoàn đồng ý 04/12) mỗi liên kết có ít nhất một đầu là ghi chú. Ghi chú nối được với ghi chú khác, việc, sự kiện, bộ thẻ; việc, sự kiện, bộ thẻ không nối thẳng với nhau, muốn gom hai việc thì nối cả hai vào cùng một ghi chú. Ngoại lệ: khối giờ do «Gợi ý xếp lịch» tạo (sự kiện có `metadata.blockFor`) nối với đúng việc mà nó dành giờ cho, để gỡ rồi «Hoàn tác» vẫn nối lại được.
+- **Đã làm:**
+  - Máy chủ: `RelationsService.create()` kiểm thêm luật trên, sai thì 400 «Việc, sự kiện, bộ thẻ chỉ nối với ghi chú». Trước đây chỉ Bản đồ giữ luật này ở giao diện (QD-56, QD-63, QD-65, QD-66); khung chi tiết việc, sự kiện và trang bộ thẻ («Gắn mục có sẵn») vẫn cho chọn việc, sự kiện, bộ thẻ khác và máy chủ không chặn.
+  - Giao diện: `TaskNotes` đổi thành «Gắn ghi chú có sẵn», hộp chọn chỉ liệt kê ghi chú (kể cả sơ đồ, ghi chú kèm nguồn).
+  - Dữ liệu mẫu: `prisma/seed.ts` và `src/cli/demo-data.ts` bỏ các liên kết việc ↔ việc, việc ↔ sự kiện, việc ↔ bộ thẻ; thay bằng nối qua ghi chú cùng ý (ví dụ «Họp duyệt thiết kế với khách» nối với «Brief của khách hàng»), bỏ hẳn cặp «Viết chương 4» ↔ «Chạy kiểm thử Playwright».
+- **Vì sao:** khớp mô hình ghi chú làm trung tâm trong báo cáo và các chức năng đang dựa vào nó: ôn thẻ ưu tiên theo việc sắp đến hạn → ghi chú → bộ thẻ; Trợ lý AI đọc ghi chú nối với việc đang mở; ghi chú thay cho mô tả việc (QD-76); Bản đồ lọc và nối quanh ghi chú. Lấy việc làm trung tâm thì ghi chú học tập không thuộc việc nào sẽ bị lạc, ôn thẻ và AI phải viết lại.
+- **Hạn chế:** chưa biểu diễn được quan hệ phụ thuộc trực tiếp giữa các việc (việc này phải xong trước việc kia); đã ghi ở phần Hạn chế của báo cáo. Liên kết cũ đã có trong CSDL đang chạy không tự xoá; tài khoản mẫu trên máy chủ thật cần nạp lại (`seed-demo --xoa` rồi `seed-demo`).
+- **Commit:** 22/12, cùng đợt đưa lên VPS. Test: e2e `knowledge` «Ghi chú là trung tâm (QD-102)»; `seed-demo.spec` «mọi liên kết có ít nhất một đầu là ghi chú»; Playwright P63 (hộp chọn không còn sự kiện).
