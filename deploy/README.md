@@ -32,11 +32,18 @@ docker compose -f docker-compose.prod.yml exec backend node dist/cli/seed-demo.j
 Lệnh chỉ đụng tới email `@demo.orbit.id.vn` và từ chối nếu email đó là quản trị viên.
 
 ## Cập nhật
+Từ máy Windows, ở thư mục gốc repo, một lệnh làm hết: đẩy nhánh đang làm lên GitHub và cập nhật luôn `main` (không qua PR), rồi SSH vào VPS kéo code, sao lưu CSDL, build lại. Build lỗi thì bản cũ vẫn chạy.
+```powershell
+.\deploy\day-len.cmd            # build lại cả backend và frontend
+.\deploy\day-len.cmd frontend   # chỉ sửa giao diện thì chỉ build lại phần này
+```
+Nhánh trên máy phải chứa mọi commit của `main` trên GitHub, nếu không GitHub từ chối đẩy thẳng. Lỡ gộp PR trên web thì chạy `git fetch origin` rồi `git merge --no-edit origin/main` trước khi đẩy.
+
+Làm tay trên VPS:
 ```bash
 cd ~/study-work-manager
-./deploy/backup.sh            # sao lưu CSDL trước khi cập nhật
-git pull
-docker compose -f docker-compose.prod.yml up -d --build
+git pull --ff-only
+bash deploy/update.sh            # sao lưu CSDL, build lại, dọn image cũ; thêm "frontend" để chỉ build giao diện
 ```
 Đổi `NEXT_PUBLIC_API_URL` hoặc `DOMAIN` thì phải build lại giao diện (lệnh trên đã làm).
 
