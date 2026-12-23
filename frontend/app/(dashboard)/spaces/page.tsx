@@ -134,38 +134,40 @@ export default function SpacesPage() {
                 const pinned = pins.ids.includes(s.id);
                 return (
                   <article key={s.id} className={styles.card}>
-                    <div className={styles.strip} style={{ background: color }} />
-                    <button type="button" className={styles.open} onClick={() => select(s.id)} aria-label={`Mở chủ đề ${s.name}`}>
-                      <span className={styles.head}>
-                        <span className={styles.icon} style={{ background: `${color}22` }}>
-                          {s.icon || '📁'}
+                    <div className={styles.body}>
+                      <div className={styles.strip} style={{ background: color }} />
+                      <button type="button" className={styles.open} onClick={() => select(s.id)} aria-label={`Mở chủ đề ${s.name}`}>
+                        <span className={styles.head}>
+                          <span className={styles.icon} style={{ background: `${color}22` }}>
+                            {s.icon || '📁'}
+                          </span>
+                          <h2 className={styles.name}>
+                            {trimmedQ ? renderHighlightedText(s.name, trimmedQ, styles.searchMark) : s.name}
+                          </h2>
+                          {s.isPublic && (
+                            <span className={styles.shared} title="Ai có liên kết đều xem được (chỉ xem)">
+                              <Globe size={11} /> Công khai
+                            </span>
+                          )}
                         </span>
-                        <h2 className={styles.name}>
-                          {trimmedQ ? renderHighlightedText(s.name, trimmedQ, styles.searchMark) : s.name}
-                        </h2>
-                        {s.isPublic && (
-                          <span className={styles.shared} title="Ai có liên kết đều xem được (chỉ xem)">
-                            <Globe size={11} /> Công khai
+                        {s.goal && (
+                          <span className={styles.goal}>
+                            Mục tiêu: {trimmedQ ? renderHighlightedText(s.goal, trimmedQ, styles.searchMark) : s.goal}
                           </span>
                         )}
-                      </span>
-                      {s.goal && (
-                        <span className={styles.goal}>
-                          Mục tiêu: {trimmedQ ? renderHighlightedText(s.goal, trimmedQ, styles.searchMark) : s.goal}
+                        <span className={styles.chips}>
+                          {tools.length === 0 ? (
+                            <span className={styles.chip}>Chỉ có Việc</span>
+                          ) : (
+                            tools.map((t) => (
+                              <span key={t.key} className={styles.chip}>
+                                {t.label}
+                              </span>
+                            ))
+                          )}
                         </span>
-                      )}
-                      <span className={styles.chips}>
-                        {tools.length === 0 ? (
-                          <span className={styles.chip}>Chỉ có Việc</span>
-                        ) : (
-                          tools.map((t) => (
-                            <span key={t.key} className={styles.chip}>
-                              {t.label}
-                            </span>
-                          ))
-                        )}
-                      </span>
-                    </button>
+                      </button>
+                    </div>
                     <div className={styles.foot}>
                       <span>{s._count?.spaceObjects ?? 0} mục</span>
                       <span className={styles.footBtns}>
