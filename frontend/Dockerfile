@@ -18,6 +18,8 @@ ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
 # Không chạy bằng root (A-3, QD-98); Next cần ghi được .next/cache
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
+# Bản standalone không tự kèm thư mục public: thiếu nó thì /sw.js (thông báo đẩy), /icon.svg và font Noto Sans đều 404 (24/12)
+COPY --from=build --chown=node:node /app/public ./public
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]
