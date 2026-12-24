@@ -35,15 +35,20 @@ export default function PushCard() {
 
   const enable = async () => {
     setBusy(true);
+    let sub: PushSubscription | null = null;
     try {
       if ((await Notification.requestPermission()) !== 'granted') throw new Error('Bạn chưa cho phép thông báo trong trình duyệt');
       const reg = await navigator.serviceWorker.register('/sw.js');
       await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(key as string) as unknown as BufferSource });
-      await subscribePush(sub.toJSON());
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(key as string) as unknown as BufferSource });
+      // Chỉ gửi địa chỉ và khoá: toJSON() còn kèm expirationTime (luôn null), API kiểm tra chặt sẽ từ chối (24/12)
+      const { endpoint, keys } = sub.toJSON();
+      await subscribePush({ endpoint, keys });
       setOn(true);
       toast.success('Đã bật thông báo đẩy trên thiết bị này');
     } catch (e) {
+      // Máy chủ không lưu được thì huỷ cả đăng ký trong trình duyệt, để lần sau mở trang thẻ không báo nhầm là đã bật
+      await sub?.unsubscribe().catch(() => undefined);
       toast.error(e instanceof Error ? e.message : 'Không bật được thông báo đẩy');
     } finally {
       setBusy(false);
